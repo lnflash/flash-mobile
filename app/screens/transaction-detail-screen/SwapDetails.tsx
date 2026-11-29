@@ -123,6 +123,8 @@ const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => (
     color: sg.color.textMuted,
   },
   valueContainer: {
+    minHeight: sg.size.headerButton,
+    justifyContent: "center",
     paddingVertical: sg.space.xs,
   },
   value: {

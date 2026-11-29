@@ -2,6 +2,8 @@ import React from "react"
 import { View } from "react-native"
 import { makeStyles, Text } from "@rneui/themed"
 import { useI18nContext } from "@app/i18n/i18n-react"
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // types
 import { Wallet, WalletCurrency } from "@app/graphql/generated"
@@ -28,7 +30,8 @@ const ConfirmationDetails: React.FC<Props> = ({
   moneyAmount,
   totalFee,
 }) => {
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { LL } = useI18nContext()
   const { formatMoneyAmount, displayCurrency } = useDisplayCurrency()
   const { convertMoneyAmount } = usePriceConversion()
@@ -43,87 +46,99 @@ const ConfirmationDetails: React.FC<Props> = ({
 
   return (
     <View style={styles.conversionInfoCard}>
-      <View style={styles.conversionInfoField}>
-        <Text style={styles.conversionInfoFieldTitle}>
-          {LL.ConversionConfirmationScreen.sendingAccount()}
-        </Text>
-        <Text style={styles.conversionInfoFieldValue}>
-          {toWallet?.walletCurrency === WalletCurrency.Btc
-            ? LL.common.usdAccount()
-            : LL.common.btcAccount()}
-        </Text>
-      </View>
-      <View style={styles.conversionInfoField}>
-        <Text style={styles.conversionInfoFieldTitle}>
-          {LL.ConversionConfirmationScreen.receivingAccount()}
-        </Text>
-        <Text style={styles.conversionInfoFieldValue}>
-          {toWallet?.walletCurrency === WalletCurrency.Btc
-            ? LL.common.btcAccount()
-            : LL.common.usdAccount()}
-        </Text>
-      </View>
-      <View style={styles.conversionInfoField}>
-        <Text style={styles.conversionInfoFieldTitle}>
-          {LL.ConversionConfirmationScreen.youreConverting()}
-        </Text>
-        <Text style={styles.conversionInfoFieldValue}>
-          {formatMoneyAmount({ moneyAmount: fromAmount })}
-          {displayCurrency !== fromWallet?.walletCurrency &&
-          displayCurrency !== toWallet?.walletCurrency
-            ? ` (${formatMoneyAmount({
-                moneyAmount: convertingAmount,
-              })})`
-            : ""}
-        </Text>
-      </View>
-      <View style={styles.conversionInfoField}>
-        <Text style={styles.conversionInfoFieldTitle}>{LL.common.to()}</Text>
-        <Text style={styles.conversionInfoFieldValue}>
-          {formatMoneyAmount({ moneyAmount: toAmount, isApproximate: true })}
-        </Text>
-      </View>
-      <View style={styles.conversionInfoField}>
-        <Text style={styles.conversionInfoFieldTitle}>
-          {LL.ConversionConfirmationScreen.conversionFee()}
-        </Text>
-        <Text style={styles.conversionInfoFieldValue}>
-          {formatMoneyAmount({
-            moneyAmount: toBtcMoneyAmount(totalFee),
-          })}
-          {` (${formatMoneyAmount({ moneyAmount: fee })})`}
-        </Text>
-      </View>
-      <View style={styles.conversionInfoField}>
-        <Text style={styles.conversionInfoFieldTitle}>{LL.common.rate()}</Text>
-        <Text style={styles.conversionInfoFieldValue}>
-          {formatMoneyAmount({
-            moneyAmount: rate,
-            isApproximate: true,
-          })}{" "}
-          / 1 BTC
-        </Text>
-      </View>
+      <Surface look={sg.list.surface} contentStyle={styles.group}>
+        <View style={styles.conversionInfoField}>
+          <Text style={styles.conversionInfoFieldTitle}>
+            {LL.ConversionConfirmationScreen.sendingAccount()}
+          </Text>
+          <Text style={styles.conversionInfoFieldValue}>
+            {toWallet?.walletCurrency === WalletCurrency.Btc
+              ? LL.common.usdAccount()
+              : LL.common.btcAccount()}
+          </Text>
+        </View>
+        <View style={styles.conversionInfoField}>
+          <Text style={styles.conversionInfoFieldTitle}>
+            {LL.ConversionConfirmationScreen.receivingAccount()}
+          </Text>
+          <Text style={styles.conversionInfoFieldValue}>
+            {toWallet?.walletCurrency === WalletCurrency.Btc
+              ? LL.common.btcAccount()
+              : LL.common.usdAccount()}
+          </Text>
+        </View>
+      </Surface>
+      <Surface look={sg.list.surface} contentStyle={styles.group}>
+        <View style={styles.conversionInfoField}>
+          <Text style={styles.conversionInfoFieldTitle}>
+            {LL.ConversionConfirmationScreen.youreConverting()}
+          </Text>
+          <Text style={styles.conversionInfoFieldValue}>
+            {formatMoneyAmount({ moneyAmount: fromAmount })}
+            {displayCurrency !== fromWallet?.walletCurrency &&
+            displayCurrency !== toWallet?.walletCurrency
+              ? ` (${formatMoneyAmount({
+                  moneyAmount: convertingAmount,
+                })})`
+              : ""}
+          </Text>
+        </View>
+        <View style={styles.conversionInfoField}>
+          <Text style={styles.conversionInfoFieldTitle}>{LL.common.to()}</Text>
+          <Text style={styles.conversionInfoFieldValue}>
+            {formatMoneyAmount({ moneyAmount: toAmount, isApproximate: true })}
+          </Text>
+        </View>
+      </Surface>
+      <Surface look={sg.list.surface} contentStyle={styles.group}>
+        <View style={styles.conversionInfoField}>
+          <Text style={styles.conversionInfoFieldTitle}>
+            {LL.ConversionConfirmationScreen.conversionFee()}
+          </Text>
+          <Text style={styles.conversionInfoFieldValue}>
+            {formatMoneyAmount({
+              moneyAmount: toBtcMoneyAmount(totalFee),
+            })}
+            {` (${formatMoneyAmount({ moneyAmount: fee })})`}
+          </Text>
+        </View>
+        <View style={styles.conversionInfoField}>
+          <Text style={styles.conversionInfoFieldTitle}>{LL.common.rate()}</Text>
+          <Text style={styles.conversionInfoFieldValue}>
+            {formatMoneyAmount({
+              moneyAmount: rate,
+              isApproximate: true,
+            })}{" "}
+            / 1 BTC
+          </Text>
+        </View>
+      </Surface>
     </View>
   )
 }
 
 export default ConfirmationDetails
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   conversionInfoCard: {
-    margin: 20,
-    backgroundColor: colors.grey5,
-    borderRadius: 10,
-    padding: 20,
+    margin: sg.space.page,
+    gap: sg.space.md,
+  },
+  group: {
+    padding: sg.space.xl,
+    gap: sg.space.lg,
   },
   conversionInfoField: {
-    marginBottom: 20,
+    gap: sg.space.xs,
   },
-  conversionInfoFieldTitle: { color: colors.grey1 },
+  conversionInfoFieldTitle: {
+    color: sg.color.textMuted,
+    fontFamily: sg.font.regular,
+    fontSize: sg.type.caption.size,
+  },
   conversionInfoFieldValue: {
-    color: colors.grey0,
-    fontWeight: "bold",
-    fontSize: 18,
+    color: sg.color.text,
+    fontFamily: sg.font.semibold,
+    fontSize: sg.type.label.size,
   },
 }))

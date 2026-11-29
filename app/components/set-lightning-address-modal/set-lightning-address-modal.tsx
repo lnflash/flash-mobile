@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from "react"
-import { View, TextInput } from "react-native"
+import { StyleSheet, View, TextInput } from "react-native"
 import CustomModal from "../custom-modal/custom-modal"
 import { Text, makeStyles, useTheme } from "@rneui/themed"
 import { useAppConfig } from "@app/hooks"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { GaloyErrorBox } from "../atomic/galoy-error-box"
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
+import { SgIcon } from "@app/components/style-guide/sg-icon"
 import { gql } from "@apollo/client"
 import {
   useUserUpdateUsernameMutation,
@@ -124,7 +127,9 @@ export const SetLightningAddressModal = ({
         nip05: lnAddress,
       },
     })
-    getSigner().then((signer) => setPreferredRelay(signer)).catch(console.warn)
+    getSigner()
+      .then((signer) => setPreferredRelay(signer))
+      .catch(console.warn)
     if ((data?.userUpdateUsername?.errors ?? []).length > 0) {
       if (data?.userUpdateUsername?.errors[0]?.code === "USERNAME_ERROR") {
         setError(SetAddressError.ADDRESS_UNAVAILABLE)
@@ -184,8 +189,9 @@ export const SetLightningAddressModalUI = ({
     theme: { colors },
   } = useTheme()
   const { LL } = useI18nContext()
+  const sg = useStyleGuide()
 
-  const styles = useStyles()
+  const styles = useStyles(sg)
 
   const setLightningAddress = () => {
     onSetLightningAddress()
@@ -222,7 +228,13 @@ export const SetLightningAddressModalUI = ({
       primaryButtonDisabled={!lnAddress}
       body={
         <View style={styles.bodyStyle}>
-          <View style={styles.textInputContainerStyle}>
+          <View
+            style={[
+              styles.textInputContainerStyle,
+              errorMessage ? { borderColor: colors.error } : null,
+            ]}
+          >
+            <SgIcon name="bolt" size={sg.size.icon.header} look={sg.row.glyph} />
             <TextInput
               autoCorrect={false}
               autoComplete="off"
@@ -231,15 +243,29 @@ export const SetLightningAddressModalUI = ({
               onChangeText={setLnAddress}
               value={lnAddress}
               placeholder={"your-username"}
-              placeholderTextColor={colors.grey3}
+              placeholderTextColor={sg.color.textMuted}
               keyboardType="default"
             />
           </View>
-          <Text style={{ textAlign: "center" }} type={"p1"}>{`${
-            lnAddress || "___"
-          }@${lnAddressHostname}`}</Text>
+          <Surface
+            look={sg.list.surface}
+            contentStyle={{
+              ...paymentLayout.alignCenter,
+              paddingVertical: sg.space.md,
+              paddingHorizontal: sg.space.lg,
+            }}
+          >
+            <Text
+              style={[
+                styles.addressPreview,
+                lnAddress ? null : { color: sg.color.textMuted },
+              ]}
+              type={"p1"}
+              selectable
+            >{`${lnAddress || "___"}@${lnAddressHostname}`}</Text>
+          </Surface>
           {errorMessage && <GaloyErrorBox errorMessage={errorMessage} />}
-          <Text type={"p1"} style={styles.centerAlign}>
+          <Text type={"p1"} style={[styles.centerAlign, styles.caption]}>
             {LL.SetAddressModal.receiveMoney({ bankName })}
             <Text color={colors.warning} bold={true}>
               {" "}
@@ -300,21 +326,35 @@ const validateLightningAddress = (
   }
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors }, sg: ReturnType<typeof useStyleGuide>) => ({
   bodyStyle: {
     display: "flex",
     flexDirection: "column",
     flexGrow: 1,
     alignItems: "stretch",
-    rowGap: 20,
+    rowGap: sg.space.lg,
+  },
+  addressPreview: {
+    textAlign: "center",
+    fontFamily: sg.font.semibold,
+    fontSize: sg.type.label.size,
+    color: sg.color.text,
+  },
+  caption: {
+    fontFamily: sg.font.regular,
+    fontSize: sg.type.rowTitle.size,
+    color: sg.color.textMuted,
   },
   textInputContainerStyle: {
     display: "flex",
     flexDirection: "row",
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    minHeight: 60,
+    paddingVertical: sg.space.sm,
+    paddingHorizontal: sg.space.lg,
+    columnGap: sg.space.sm,
+    borderRadius: sg.space.md,
+    borderWidth: 1,
+    borderColor: sg.color.divider,
+    minHeight: sg.size.rowHeight,
     backgroundColor: colors.grey5,
     alignItems: "center",
     justifyContent: "space-between",
@@ -324,11 +364,16 @@ const useStyles = makeStyles(({ colors }) => ({
     paddingBottom: 0,
     flex: 1,
     textAlignVertical: "center",
-    fontSize: 18,
+    fontSize: sg.type.button.size,
     lineHeight: 24,
-    color: colors.black,
+    fontFamily: sg.font.medium,
+    color: sg.color.text,
   },
   centerAlign: {
     textAlign: "center",
   },
 }))
+
+const paymentLayout = StyleSheet.create({
+  alignCenter: { alignItems: "center" },
+})

@@ -1,5 +1,5 @@
 import React from "react"
-import { ActivityIndicator, Text } from "react-native"
+import { StyleSheet, ActivityIndicator, Text } from "react-native"
 import { useAppConfig } from "@app/hooks"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
@@ -31,7 +31,7 @@ export const PaymentDestinationDisplay = ({
       accessibilityLabel={display}
       textBreakStrategy="simple"
       style={{
-        flexShrink: 1,
+        ...paymentLayout.shrink1,
         color: sg.color.text,
         fontFamily: sg.font.medium,
         fontSize: sg.type.label.size,
@@ -49,3 +49,7 @@ export const PaymentDestinationDisplay = ({
     </Text>
   )
 }
+
+const paymentLayout = StyleSheet.create({
+  shrink1: { flexShrink: 1 },
+})

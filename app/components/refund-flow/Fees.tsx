@@ -113,7 +113,7 @@ const Fees: React.FC<Props> = ({
                 >
                   <Text
                     style={{
-                      flexShrink: 1,
+                      ...paymentLayout.shrink1,
                       color: disabled ? sg.color.textMuted : sg.color.text,
                       fontFamily: checked ? sg.font.bold : sg.font.medium,
                       fontSize: sg.type.label.size,
@@ -124,8 +124,10 @@ const Fees: React.FC<Props> = ({
                   {fee && (
                     <Text
                       style={{
-                        flexShrink: 1,
-                        textAlign: stackValues ? "left" : "right",
+                        ...paymentLayout.shrink1,
+                        ...(stackValues
+                          ? paymentLayout.textLeft
+                          : paymentLayout.textRight),
                         color: disabled ? sg.color.textMuted : sg.color.text,
                         fontFamily: sg.font.medium,
                         fontSize: sg.type.label.size,
@@ -154,3 +156,9 @@ const styles = StyleSheet.create({
 })
 
 export default Fees
+
+const paymentLayout = StyleSheet.create({
+  shrink1: { flexShrink: 1 },
+  textLeft: { textAlign: "left" },
+  textRight: { textAlign: "right" },
+})

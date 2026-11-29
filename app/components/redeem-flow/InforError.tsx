@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from "react"
 import { makeStyles, Text } from "@rneui/themed"
+import { View } from "react-native"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
+import { SgIcon } from "@app/components/style-guide/sg-icon"
 
 // hooks
 import { useDisplayCurrency, usePriceConversion } from "@app/hooks"
@@ -24,7 +27,8 @@ const InforError: React.FC<Props> = ({
   amountIsFlexible,
   setHasError,
 }) => {
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { LL } = useI18nContext()
   const { formatMoneyAmount } = useDisplayCurrency()
   const { convertMoneyAmount } = usePriceConversion()
@@ -74,22 +78,37 @@ const InforError: React.FC<Props> = ({
           })}
         </Text>
       )}
-      {Boolean(errorMsg) && <Text style={styles.withdrawalErrorText}>{errorMsg}</Text>}
+      {Boolean(errorMsg) && (
+        <View style={styles.errorRow} accessibilityRole="alert">
+          <SgIcon look={sg.row.glyph} name="shield" size={sg.type.label.size} />
+          <Text style={styles.withdrawalErrorText}>{errorMsg}</Text>
+        </View>
+      )}
     </>
   )
 }
 
 export default InforError
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors }, sg: ReturnType<typeof useStyleGuide>) => ({
   infoText: {
-    color: colors.grey2,
-    fontSize: 14,
-    marginTop: 10,
+    color: sg.color.textMuted,
+    fontFamily: sg.font.regular,
+    fontSize: sg.type.rowTitle.size,
+    marginTop: sg.space.md,
+    textAlign: "center",
+  },
+  errorRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: sg.space.tight,
+    marginTop: sg.space.md,
   },
   withdrawalErrorText: {
+    flexShrink: 1,
     color: colors.error,
-    fontSize: 14,
-    marginTop: 10,
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.rowTitle.size,
   },
 }))

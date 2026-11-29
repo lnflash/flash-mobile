@@ -1,5 +1,5 @@
 import React, { useState } from "react"
-import { Modal } from "react-native"
+import { StyleSheet, Modal } from "react-native"
 import styled from "styled-components/native"
 import { Icon, Text, useTheme } from "@rneui/themed"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -23,7 +23,7 @@ const ReceiveTypeBottomSheet: React.FC<Props> = ({
   onChange,
 }) => {
   const { LL } = useI18nContext()
-  const { colors, mode } = useTheme().theme
+  const { mode } = useTheme().theme
   const sg = useStyleGuide()
 
   const [modalVisible, setModalVisible] = useState(false)
@@ -59,12 +59,12 @@ const ReceiveTypeBottomSheet: React.FC<Props> = ({
       <Btn
         onPress={() => setModalVisible(true)}
         style={{
-          flex: 1,
+          ...paymentLayout.flex1,
+          ...(disabled ? paymentLayout.opacity05 : paymentLayout.opacity1),
           minHeight: sg.size.rowHeight,
           borderColor: sg.color.divider,
           backgroundColor: sg.switchTrack.fill,
           paddingHorizontal: sg.space.lg,
-          opacity: disabled ? 0.5 : 1,
         }}
         disabled={disabled}
       >
@@ -80,7 +80,7 @@ const ReceiveTypeBottomSheet: React.FC<Props> = ({
             adjustsFontSizeToFit
             minimumFontScale={0.8}
             style={{
-              flexShrink: 1,
+              ...paymentLayout.shrink1,
               color: sg.color.text,
               fontFamily: sg.font.medium,
               fontSize: sg.type.label.size,
@@ -108,7 +108,7 @@ const ReceiveTypeBottomSheet: React.FC<Props> = ({
               <Text
                 numberOfLines={2}
                 style={{
-                  flex: 1,
+                  ...paymentLayout.flex1,
                   color: sg.color.text,
                   fontFamily: sg.font.bold,
                   fontSize: sg.type.button.size + sg.space.xs,
@@ -120,14 +120,11 @@ const ReceiveTypeBottomSheet: React.FC<Props> = ({
                 accessibilityLabel={LL.common.close()}
                 onPress={() => setModalVisible(false)}
                 accessibilityRole="button"
-                style={[
-                  {
-                    width: sg.size.headerButton,
-                    height: sg.size.headerButton,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  },
-                ]}
+                style={{
+                  ...paymentLayout.alignCenterJustifyCenter,
+                  width: sg.size.headerButton,
+                  height: sg.size.headerButton,
+                }}
               >
                 <SgIcon look={sg.row.glyph} name="close" size={sg.size.icon.header} />
               </Close>
@@ -140,13 +137,11 @@ const ReceiveTypeBottomSheet: React.FC<Props> = ({
                   accessibilityRole="button"
                   accessibilityState={{ selected: el.key === type }}
                   style={{
-                    justifyContent: "flex-start",
-                    borderWidth: 0,
+                    ...paymentLayout.justifyFlexStartBorder0,
                     minHeight: sg.size.rowHeight,
                     gap: sg.space.md,
                     paddingHorizontal: sg.space.lg,
-                    backgroundColor:
-                      el.key === type ? sg.switchThumb.fill : "transparent",
+                    backgroundColor: el.key === type ? sg.switchThumb.fill : undefined,
                   }}
                 >
                   <Icon
@@ -160,7 +155,7 @@ const ReceiveTypeBottomSheet: React.FC<Props> = ({
                     adjustsFontSizeToFit
                     minimumFontScale={0.8}
                     style={{
-                      flexShrink: 1,
+                      ...paymentLayout.shrink1,
                       color: el.key === type ? sg.color.accent : sg.color.text,
                       fontFamily: el.key === type ? sg.font.semibold : sg.font.medium,
                       fontSize: sg.type.label.size,
@@ -219,3 +214,12 @@ const TitleWrapper = styled.View`
 const Close = styled.TouchableOpacity`
   padding: 5px;
 `
+
+const paymentLayout = StyleSheet.create({
+  opacity05: { opacity: 0.5 },
+  opacity1: { opacity: 1 },
+  flex1: { flex: 1 },
+  shrink1: { flexShrink: 1 },
+  alignCenterJustifyCenter: { alignItems: "center", justifyContent: "center" },
+  justifyFlexStartBorder0: { justifyContent: "flex-start", borderWidth: 0 },
+})

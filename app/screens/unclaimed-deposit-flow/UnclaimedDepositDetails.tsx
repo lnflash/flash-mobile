@@ -10,6 +10,8 @@ import { useDisplayCurrency, usePriceConversion } from "@app/hooks"
 // components
 import { Screen } from "@app/components/screen"
 import { PrimaryBtn } from "@app/components/buttons"
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // utils
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
@@ -19,7 +21,8 @@ import { claimDeposit } from "@app/utils/breez-sdk"
 type Props = StackScreenProps<RootStackParamList, "UnclaimedDepositDetails">
 
 const UnclaimedDepositDetails: React.FC<Props> = ({ navigation, route }) => {
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { LL } = useI18nContext()
   const { convertMoneyAmount } = usePriceConversion()
   const { formatDisplayAndWalletAmount } = useDisplayCurrency()
@@ -86,7 +89,10 @@ const UnclaimedDepositDetails: React.FC<Props> = ({ navigation, route }) => {
     : Number(deposit.amountSats)
 
   const formattedReceivable = formatDisplayAndWalletAmount({
-    displayAmount: convertMoneyAmount(toBtcMoneyAmount(receivableAmount), DisplayCurrency),
+    displayAmount: convertMoneyAmount(
+      toBtcMoneyAmount(receivableAmount),
+      DisplayCurrency,
+    ),
     walletAmount: toBtcMoneyAmount(receivableAmount),
   })
 
@@ -101,31 +107,31 @@ const UnclaimedDepositDetails: React.FC<Props> = ({ navigation, route }) => {
   }
 
   return (
-    <Screen preset="fixed" style={styles.screenStyle}>
+    <Screen preset="fixed" style={styles.screenStyle} backgroundColor={sg.color.page}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* Amount */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{LL.SendBitcoinScreen.amount()}</Text>
-          <View style={styles.amountContainer}>
+          <Surface look={sg.list.surface} contentStyle={styles.amountContainer}>
             <Text style={styles.amountText}>{formattedAmount}</Text>
-          </View>
+          </Surface>
         </View>
 
         {/* Transaction ID */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{LL.RefundFlow.txId()}</Text>
-          <View style={styles.fieldBackground}>
+          <Surface look={sg.list.surface} contentStyle={styles.fieldBackground}>
             <Text style={styles.txIdText} numberOfLines={1} ellipsizeMode="middle">
               {deposit.txid}
             </Text>
-          </View>
+          </Surface>
         </View>
 
         {/* Scenario: Fee too high — Approve or Reject */}
         {isFeeError && requiredFeeSats !== undefined && (
           <>
             <View style={styles.section}>
-              <View style={styles.feeBreakdown}>
+              <Surface look={sg.list.surface} contentStyle={styles.feeBreakdown}>
                 <View style={styles.feeRow}>
                   <Text style={styles.feeLabel}>{LL.SendBitcoinScreen.amount()}</Text>
                   <Text style={styles.feeValue}>{formattedAmount}</Text>
@@ -138,7 +144,7 @@ const UnclaimedDepositDetails: React.FC<Props> = ({ navigation, route }) => {
                   <Text style={styles.feeLabelBold}>{LL.RefundFlow.youReceive()}</Text>
                   <Text style={styles.feeValueBold}>{formattedReceivable}</Text>
                 </View>
-              </View>
+              </Surface>
             </View>
 
             <View style={styles.infoBox}>
@@ -193,79 +199,76 @@ const UnclaimedDepositDetails: React.FC<Props> = ({ navigation, route }) => {
 
 export default UnclaimedDepositDetails
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors }, sg: ReturnType<typeof useStyleGuide>) => ({
   screenStyle: {
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: sg.color.page,
   },
   scrollContent: {
-    padding: 20,
+    padding: sg.space.page,
     flexGrow: 1,
   },
   section: {
-    marginBottom: 20,
+    marginBottom: sg.space.xl,
   },
   sectionTitle: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.grey1,
-    marginBottom: 8,
+    fontSize: sg.type.label.size,
+    fontFamily: sg.font.medium,
+    color: sg.color.textMuted,
+    marginBottom: sg.space.sm,
   },
   amountContainer: {
-    backgroundColor: colors.grey5,
-    padding: 16,
-    borderRadius: 12,
+    paddingVertical: sg.space.xxl,
+    paddingHorizontal: sg.space.lg,
     alignItems: "center",
   },
   amountText: {
-    fontSize: 24,
-    fontWeight: "bold",
-    color: colors.black,
+    fontSize: sg.type.balanceFraction.size,
+    fontFamily: sg.font.bold,
+    color: sg.color.text,
   },
   fieldBackground: {
-    backgroundColor: colors.grey5,
-    padding: 12,
-    borderRadius: 8,
+    padding: sg.space.lg,
   },
   txIdText: {
-    fontSize: 12,
+    fontSize: sg.type.caption.size,
     fontFamily: "monospace",
-    color: colors.grey1,
+    color: sg.color.textMuted,
   },
   feeBreakdown: {
-    backgroundColor: colors.grey5,
-    padding: 16,
-    borderRadius: 12,
+    padding: sg.space.xl,
   },
   feeRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: 12,
+    marginBottom: sg.space.lg,
   },
   totalRow: {
     borderTopWidth: 1,
-    borderTopColor: colors.grey3,
-    paddingTop: 12,
-    marginTop: 4,
+    borderTopColor: sg.color.divider,
+    paddingTop: sg.space.lg,
+    marginTop: sg.space.xs,
     marginBottom: 0,
   },
   feeLabel: {
-    fontSize: 14,
-    color: colors.grey1,
+    fontSize: sg.type.rowTitle.size,
+    fontFamily: sg.font.regular,
+    color: sg.color.textMuted,
   },
   feeValue: {
-    fontSize: 14,
-    color: colors.grey1,
+    fontSize: sg.type.rowTitle.size,
+    fontFamily: sg.font.medium,
+    color: sg.color.text,
   },
   feeLabelBold: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: colors.black,
+    fontSize: sg.type.button.size,
+    fontFamily: sg.font.semibold,
+    color: sg.color.text,
   },
   feeValueBold: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: colors.black,
+    fontSize: sg.type.button.size,
+    fontFamily: sg.font.bold,
+    color: sg.color.text,
   },
   infoBox: {
     backgroundColor: colors.primary + "20",
@@ -274,8 +277,9 @@ const useStyles = makeStyles(({ colors }) => ({
     marginBottom: 20,
   },
   infoText: {
-    fontSize: 14,
-    color: colors.black,
+    fontSize: sg.type.rowTitle.size,
+    fontFamily: sg.font.regular,
+    color: sg.color.text,
     textAlign: "center",
   },
   warningBox: {

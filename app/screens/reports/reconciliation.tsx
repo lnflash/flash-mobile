@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react"
 import { View, Text, ScrollView } from "react-native"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { Button, makeStyles } from "@rneui/themed"
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { StackScreenProps } from "@react-navigation/stack"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 
@@ -39,7 +41,8 @@ export const ReconciliationReport: React.FC<Props> = ({ route }) => {
   const { from, to } = route.params
   const { LL } = useI18nContext()
   const isAuthed = useIsAuthed()
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
 
   const [balance, setBalance] = useState("$0.00")
   const [balanceInDisplayCurrency, setBalanceInDisplayCurrency] = useState("$0.00")
@@ -105,13 +108,21 @@ export const ReconciliationReport: React.FC<Props> = ({ route }) => {
   return (
     <Screen>
       <View style={styles.container}>
-        <DateRangeDisplay from={from} to={to} />
-        <Text style={styles.totalText}>
-          {LL.reports.total()}:{"\nUSD"} {balance}{" "}
-          {balanceInDisplayCurrency !== balance && (
-            <Text>{`( ~${balanceInDisplayCurrency} )`}</Text>
-          )}
-        </Text>
+        <Surface
+          look={sg.list.surface}
+          style={styles.summary}
+          contentStyle={{ padding: sg.space.lg, gap: sg.space.sm }}
+        >
+          <DateRangeDisplay from={from} to={to} />
+          <Text style={styles.totalText}>
+            {LL.reports.total()}:{"\nUSD"} {balance}{" "}
+            {balanceInDisplayCurrency !== balance && (
+              <Text
+                style={styles.totalSecondary}
+              >{`( ~${balanceInDisplayCurrency} )`}</Text>
+            )}
+          </Text>
+        </Surface>
         <View style={styles.filterContainer}>
           <Button
             title="All"
@@ -176,31 +187,41 @@ export const ReconciliationReport: React.FC<Props> = ({ route }) => {
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   container: {
     flex: 1,
-    padding: 16,
-    backgroundColor: colors.background,
+    padding: sg.space.page,
+    backgroundColor: sg.color.page,
+  },
+  summary: {
+    marginBottom: sg.space.xl,
   },
   filterContainer: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: 16,
+    gap: sg.space.sm,
+    marginBottom: sg.space.lg,
   },
   totalText: {
-    fontSize: 24,
-    fontWeight: "bold",
-    marginBottom: 16,
+    fontSize: sg.type.balanceFraction.size,
+    fontFamily: sg.font.bold,
     textAlign: "center",
-    color: colors.black,
+    color: sg.color.text,
+  },
+  totalSecondary: {
+    fontSize: sg.type.label.size,
+    fontFamily: sg.font.medium,
+    color: sg.color.textMuted,
   },
   scrollView: {
-    marginBottom: 16,
+    marginBottom: sg.space.xl,
   },
   transactionRow: {
-    paddingVertical: 8,
-    borderTopWidth: 2,
-    borderTopColor: colors.grey4,
+    minHeight: sg.size.rowHeight,
+    justifyContent: "center",
+    paddingVertical: sg.space.sm,
+    borderTopWidth: 1,
+    borderTopColor: sg.color.divider,
   },
   transactionDetailsRow: {
     flexDirection: "row",
@@ -208,19 +229,22 @@ const useStyles = makeStyles(({ colors }) => ({
     alignItems: "center",
   },
   dateText: {
-    fontSize: 14,
-    color: colors.black,
+    fontSize: sg.type.rowTitle.size,
+    fontFamily: sg.font.regular,
+    color: sg.color.textMuted,
     flex: 1,
   },
   txDirectionText: {
-    fontSize: 14,
-    color: colors.black,
+    fontSize: sg.type.caption.size,
+    fontFamily: sg.font.medium,
+    color: sg.color.textMuted,
     textAlign: "center",
     flex: 1,
   },
   amountText: {
-    fontSize: 14,
-    color: colors.black,
+    fontSize: sg.type.rowTitle.size,
+    fontFamily: sg.font.semibold,
+    color: sg.color.text,
     textAlign: "right",
     flex: 1,
   },
@@ -230,6 +254,6 @@ const useStyles = makeStyles(({ colors }) => ({
     paddingHorizontal: 40,
   },
   spacer: {
-    height: 3,
+    height: sg.space.sm,
   },
 }))

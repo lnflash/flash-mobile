@@ -10,6 +10,8 @@ import { testProps } from "@app/utils/testProps"
 import { Button } from "@rneui/base"
 
 import { Text, makeStyles, useTheme } from "@rneui/themed"
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 const multiple = (currentUnit: string) => {
   switch (currentUnit) {
@@ -44,12 +46,14 @@ gql`
 `
 
 export const PriceHistory = () => {
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const {
     theme: { colors },
   } = useTheme()
 
   const { LL } = useI18nContext()
+  const [chartWidth, setChartWidth] = React.useState<number>()
   const [graphRange, setGraphRange] = React.useState<GraphRangeType>(GraphRange.ONE_DAY)
 
   const { error, loading, data } = useBtcPriceListQuery({
@@ -65,7 +69,7 @@ export const PriceHistory = () => {
   if (loading || data === null || data?.btcPriceList === null) {
     return (
       <View style={styles.verticalAlignment}>
-        <ActivityIndicator animating size="large" color={colors.primary} />
+        <ActivityIndicator animating size="large" color={sg.color.accent} />
       </View>
     )
   }
@@ -137,14 +141,18 @@ export const PriceHistory = () => {
       : styles.buttonStyleTime
   }
   const titleStyleForRange = (titleGraphRange: GraphRangeType): StyleProp<TextStyle> => {
-    return graphRange === titleGraphRange ? null : styles.titleStyleTime
+    return graphRange === titleGraphRange
+      ? styles.titleStyleTimeActive
+      : styles.titleStyleTime
   }
 
   return (
     <View style={styles.verticalAlignment}>
       <View {...testProps(LL.PriceHistoryScreen.satPrice())} style={styles.textView}>
-        <Text type="p1">{LL.PriceHistoryScreen.satPrice()}</Text>
-        <Text type="p1" bold>
+        <Text type="p1" style={styles.label}>
+          {LL.PriceHistoryScreen.satPrice()}
+        </Text>
+        <Text type="p1" bold style={styles.price}>
           ${price.toFixed(2)}
         </Text>
       </View>
@@ -152,68 +160,79 @@ export const PriceHistory = () => {
         <Text type="p1" style={[styles.delta, color]}>
           {(delta * 100).toFixed(2)}%{" "}
         </Text>
-        <Text type="p1" {...testProps("range")}>
+        <Text type="p1" style={styles.label} {...testProps("range")}>
           {label()}
         </Text>
       </View>
-      <View style={styles.chart}>
-        <VictoryChart
-          padding={{ top: 50, bottom: 50, left: 50, right: 25 }}
-          domainPadding={{ y: 10 }}
-        >
-          <Defs>
-            <LinearGradient id="gradient" x1="0.5" y1="0" x2="0.5" y2="1">
-              <Stop offset="20%" stopColor={colors.primary} />
-              <Stop offset="100%" stopColor={colors.white} />
-            </LinearGradient>
-          </Defs>
-          <VictoryAxis
-            dependentAxis
-            standalone
-            style={{
-              axis: { strokeWidth: 0 },
-              grid: {
-                stroke: colors.black,
-                strokeOpacity: 0.1,
-                strokeWidth: 1,
-                strokeDasharray: "6, 6",
-              },
-              tickLabels: {
-                fill: colors.grey3,
-                fontSize: 16,
-              },
-            }}
-          />
-          <VictoryArea
-            animate={{
-              duration: 500,
-              easing: "expInOut",
-            }}
-            data={prices.map((index) => ({
-              y:
-                (index.price.base / 10 ** index.price.offset) *
-                multiple(index.price.currencyUnit),
-            }))}
-            domain={{ y: priceDomain }}
-            interpolation="monotoneX"
-            style={{
-              data: {
-                stroke: colors.primary,
-                strokeWidth: 3,
-                fillOpacity: 0.3,
-                fill: "url(#gradient)",
-              },
-            }}
-          />
-        </VictoryChart>
-      </View>
-      <View style={styles.pricesContainer}>
+      <Surface look={sg.list.surface} style={styles.chart}>
+        <View onLayout={({ nativeEvent }) => setChartWidth(nativeEvent.layout.width)}>
+          {chartWidth ? (
+            <VictoryChart
+              width={chartWidth}
+              padding={{ top: 50, bottom: 50, left: 50, right: 25 }}
+              domainPadding={{ y: 10 }}
+            >
+              <Defs>
+                <LinearGradient id="gradient" x1="0.5" y1="0" x2="0.5" y2="1">
+                  <Stop offset="20%" stopColor={colors.primary} />
+                  <Stop offset="100%" stopColor={colors.white} />
+                </LinearGradient>
+              </Defs>
+              <VictoryAxis
+                dependentAxis
+                standalone
+                style={{
+                  axis: { strokeWidth: 0 },
+                  grid: {
+                    stroke: colors.black,
+                    strokeOpacity: 0.1,
+                    strokeWidth: 1,
+                    strokeDasharray: "6, 6",
+                  },
+                  tickLabels: {
+                    fill: colors.grey3,
+                    fontSize: 16,
+                  },
+                }}
+              />
+              <VictoryArea
+                animate={{
+                  duration: 500,
+                  easing: "expInOut",
+                }}
+                data={prices.map((index) => ({
+                  y:
+                    (index.price.base / 10 ** index.price.offset) *
+                    multiple(index.price.currencyUnit),
+                }))}
+                domain={{ y: priceDomain }}
+                interpolation="monotoneX"
+                style={{
+                  data: {
+                    stroke: colors.primary,
+                    strokeWidth: 3,
+                    fillOpacity: 0.3,
+                    fill: "url(#gradient)",
+                  },
+                }}
+              />
+            </VictoryChart>
+          ) : null}
+        </View>
+      </Surface>
+      <Surface
+        look={sg.list.surface}
+        style={styles.rangeSurface}
+        contentStyle={styles.pricesContainer}
+      >
         <Button
           {...testProps(LL.PriceHistoryScreen.oneDay())}
           title={LL.PriceHistoryScreen.oneDay()}
           buttonStyle={buttonStyleForRange(GraphRange.ONE_DAY)}
           titleStyle={titleStyleForRange(GraphRange.ONE_DAY)}
           onPress={() => setGraphRange(GraphRange.ONE_DAY)}
+          accessibilityRole="button"
+          accessibilityState={{ selected: graphRange === GraphRange.ONE_DAY }}
         />
         <Button
           {...testProps(LL.PriceHistoryScreen.oneWeek())}
@@ -221,6 +240,8 @@ export const PriceHistory = () => {
           buttonStyle={buttonStyleForRange(GraphRange.ONE_WEEK)}
           titleStyle={titleStyleForRange(GraphRange.ONE_WEEK)}
           onPress={() => setGraphRange(GraphRange.ONE_WEEK)}
+          accessibilityRole="button"
+          accessibilityState={{ selected: graphRange === GraphRange.ONE_WEEK }}
         />
         <Button
           {...testProps(LL.PriceHistoryScreen.oneMonth())}
@@ -228,6 +249,8 @@ export const PriceHistory = () => {
           buttonStyle={buttonStyleForRange(GraphRange.ONE_MONTH)}
           titleStyle={titleStyleForRange(GraphRange.ONE_MONTH)}
           onPress={() => setGraphRange(GraphRange.ONE_MONTH)}
+          accessibilityRole="button"
+          accessibilityState={{ selected: graphRange === GraphRange.ONE_MONTH }}
         />
         <Button
           {...testProps(LL.PriceHistoryScreen.oneYear())}
@@ -235,6 +258,8 @@ export const PriceHistory = () => {
           buttonStyle={buttonStyleForRange(GraphRange.ONE_YEAR)}
           titleStyle={titleStyleForRange(GraphRange.ONE_YEAR)}
           onPress={() => setGraphRange(GraphRange.ONE_YEAR)}
+          accessibilityRole="button"
+          accessibilityState={{ selected: graphRange === GraphRange.ONE_YEAR }}
         />
         <Button
           {...testProps(LL.PriceHistoryScreen.fiveYears())}
@@ -242,50 +267,80 @@ export const PriceHistory = () => {
           buttonStyle={buttonStyleForRange(GraphRange.FIVE_YEARS)}
           titleStyle={titleStyleForRange(GraphRange.FIVE_YEARS)}
           onPress={() => setGraphRange(GraphRange.FIVE_YEARS)}
+          accessibilityRole="button"
+          accessibilityState={{ selected: graphRange === GraphRange.FIVE_YEARS }}
         />
-      </View>
+      </Surface>
     </View>
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors }, sg: ReturnType<typeof useStyleGuide>) => ({
   buttonStyleTime: {
     backgroundColor: colors.transparent,
-    borderRadius: 40,
-    width: 48,
-    height: 48,
+    borderRadius: sg.size.headerButton / 2,
+    width: sg.size.headerButton,
+    height: sg.size.headerButton,
   },
 
   buttonStyleTimeActive: {
-    backgroundColor: colors.primary,
-    borderRadius: 40,
-    width: 48,
-    height: 48,
+    backgroundColor: sg.color.accent,
+    borderRadius: sg.size.headerButton / 2,
+    width: sg.size.headerButton,
+    height: sg.size.headerButton,
+  },
+
+  label: {
+    color: sg.color.textMuted,
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.label.size,
+    marginRight: sg.space.xs,
+  },
+
+  price: {
+    color: sg.color.text,
+    fontFamily: sg.font.bold,
+    fontSize: sg.type.label.size,
+  },
+
+  rangeSurface: {
+    alignSelf: "stretch",
+    marginHorizontal: sg.space.page,
   },
 
   chart: {
-    alignSelf: "center",
+    alignSelf: "stretch",
     marginLeft: 0,
   },
 
   delta: {
-    fontWeight: "bold",
+    fontFamily: sg.font.bold,
+    fontSize: sg.type.label.size,
   },
 
   pricesContainer: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginHorizontal: 32,
+    padding: sg.space.sm,
   },
 
   textView: {
     alignSelf: "center",
     flexDirection: "row",
-    marginVertical: 3,
+    alignItems: "baseline",
+    marginVertical: sg.space.xs,
   },
 
   titleStyleTime: {
-    color: colors.grey3,
+    color: sg.color.textMuted,
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.rowTitle.size,
+  },
+
+  titleStyleTimeActive: {
+    color: sg.color.accentText,
+    fontFamily: sg.font.semibold,
+    fontSize: sg.type.rowTitle.size,
   },
 
   verticalAlignment: { flex: 1, justifyContent: "center", alignItems: "center" },

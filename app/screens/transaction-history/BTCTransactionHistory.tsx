@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react"
-import { RefreshControl, SectionList, View } from "react-native"
+import { StyleSheet, RefreshControl, SectionList, View } from "react-native"
 import { usePriceConversion } from "@app/hooks"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useNavigation } from "@react-navigation/native"
@@ -143,8 +143,7 @@ export const BTCTransactionHistory = () => {
             />
           }
           contentContainerStyle={{
-            flexGrow: 1,
-            paddingBottom: 100,
+            ...paymentLayout.grow1PaddingBottom100,
             paddingHorizontal: sg.space.page,
           }}
         />
@@ -200,3 +199,7 @@ const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => (
     bottom: 20,
   },
 }))
+
+const paymentLayout = StyleSheet.create({
+  grow1PaddingBottom100: { flexGrow: 1, paddingBottom: 100 },
+})

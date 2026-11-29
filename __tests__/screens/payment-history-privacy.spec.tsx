@@ -1,5 +1,4 @@
 import React from "react"
-import { describe, it } from "@jest/globals"
 import { createTheme, ThemeProvider } from "@rneui/themed"
 import { fireEvent, render } from "@testing-library/react-native"
 import { PaymentStatus, PaymentType } from "@breeztech/breez-sdk-spark-react-native"
@@ -50,43 +49,41 @@ const breez = {
   },
 } as UnifiedTransaction
 
-describe.each(["light", "dark"] as const)("History in %s", (mode) => {
-  const show = (tx: UnifiedTransaction) =>
-    render(
-      <ThemeProvider theme={createTheme({ mode })}>
-        <TxItem tx={tx} />
-      </ThemeProvider>,
+;(["light", "dark"] as const).forEach((mode) =>
+  describe(`History in ${mode}`, () => {
+    const show = (tx: UnifiedTransaction) =>
+      render(
+        <ThemeProvider theme={createTheme({ mode })}>
+          <TxItem tx={tx} />
+        </ThemeProvider>,
+      )
+
+    beforeEach(() => {
+      mockHidden = false
+      mockNavigate.mockClear()
+    })
+    ;[ibex, breez].forEach((tx) =>
+      it(`opens the existing receipt for each transaction source (${tx.source})`, () => {
+        const screen = show(tx)
+        fireEvent.press(screen.getByText(/primary fixture amount/))
+        if (tx.source === "ibex") {
+          expect(mockNavigate).toHaveBeenCalledWith("transactionDetail", {
+            tx: tx.transaction,
+          })
+        } else {
+          expect(mockNavigate).toHaveBeenCalledWith("breezTransactionDetail", {
+            payment: tx.payment,
+          })
+        }
+      }),
     )
-
-  beforeEach(() => {
-    mockHidden = false
-    mockNavigate.mockClear()
-  })
-
-  it.each([ibex, breez])(
-    "opens the existing receipt for each transaction source",
-    (tx) => {
-      const screen = show(tx)
-      fireEvent.press(screen.getByText(/primary fixture amount/))
-      if (tx.source === "ibex") {
-        expect(mockNavigate).toHaveBeenCalledWith("transactionDetail", {
-          tx: tx.transaction,
-        })
-      } else {
-        expect(mockNavigate).toHaveBeenCalledWith("breezTransactionDetail", {
-          payment: tx.payment,
-        })
-      }
-    },
-  )
-
-  it.each([ibex, breez])(
-    "hides both formatted amounts from the accessibility tree",
-    (tx) => {
-      mockHidden = true
-      const screen = show(tx)
-      expect(screen.queryByText(/fixture amount/)).toBeNull()
-      expect(screen.queryByLabelText(/fixture amount/)).toBeNull()
-    },
-  )
-})
+    ;[ibex, breez].forEach((tx) =>
+      it(`hides both formatted amounts from the accessibility tree (${tx.source})`, () => {
+        mockHidden = true
+        const screen = show(tx)
+        expect(screen.queryByText(/fixture amount/)).toBeNull()
+        expect(screen.queryByLabelText(/fixture amount/)).toBeNull()
+      }),
+    )
+  }),
+)

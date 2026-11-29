@@ -133,7 +133,6 @@ export const AmountInputButton: React.FC<AmountInputButtonProps> = ({
         <Text
           type="p4"
           color={error ? colors.error : sg.color.textMuted}
-          numberOfLines={1}
           style={styles.secondaryText}
         >
           {secondaryValue}

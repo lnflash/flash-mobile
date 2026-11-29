@@ -12,20 +12,34 @@ import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { RouteProp, useNavigation, useRoute } from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
 import { Text, makeStyles } from "@rneui/themed"
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
-const useStyles = makeStyles(() => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   successText: {
-    marginTop: 20,
     textAlign: "center",
+    color: sg.color.text,
+    fontFamily: sg.font.bold,
   },
   pendingText: {
-    marginTop: 20,
     textAlign: "center",
-    paddingHorizontal: 24,
+    color: sg.color.textMuted,
+    fontFamily: sg.font.regular,
+    fontSize: sg.type.label.size,
   },
   container: {
     flex: 1,
     justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: sg.space.page,
+    gap: sg.space.xl,
+  },
+  receipt: {
+    alignSelf: "stretch",
+  },
+  receiptContent: {
+    paddingHorizontal: sg.space.xl,
+    paddingVertical: sg.space.lg,
     alignItems: "center",
   },
   screen: {
@@ -34,7 +48,8 @@ const useStyles = makeStyles(() => ({
 }))
 
 export const ConversionSuccessScreen = () => {
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
 
   const navigation =
     useNavigation<StackNavigationProp<RootStackParamList, "conversionSuccess">>()
@@ -52,23 +67,29 @@ export const ConversionSuccessScreen = () => {
   }, [navigation, CALLBACK_DELAY])
 
   return (
-    <Screen preset="scroll" style={styles.screen}>
+    <Screen preset="scroll" style={styles.screen} backgroundColor={sg.color.page}>
       <View style={styles.container}>
         <SuccessIconAnimation>
           <GaloyIcon name={pending ? "payment-pending" : "payment-success"} size={128} />
         </SuccessIconAnimation>
         <SuccessTextAnimation>
-          {pending ? (
-            // Same copy the send flow already uses for an unconfirmed payment
-            // (payment-status-indicator.tsx), so it is translated everywhere.
-            <Text type="p1" style={styles.pendingText}>
-              {LL.SendBitcoinScreen.notConfirmed()}
-            </Text>
-          ) : (
-            <Text type="h2" style={styles.successText}>
-              {LL.ConversionSuccessScreen.message()}
-            </Text>
-          )}
+          <Surface
+            look={sg.list.surface}
+            style={styles.receipt}
+            contentStyle={styles.receiptContent}
+          >
+            {pending ? (
+              // Same copy the send flow already uses for an unconfirmed payment
+              // (payment-status-indicator.tsx), so it is translated everywhere.
+              <Text type="p1" style={styles.pendingText}>
+                {LL.SendBitcoinScreen.notConfirmed()}
+              </Text>
+            ) : (
+              <Text type="h2" style={styles.successText}>
+                {LL.ConversionSuccessScreen.message()}
+              </Text>
+            )}
+          </Surface>
         </SuccessTextAnimation>
       </View>
     </Screen>

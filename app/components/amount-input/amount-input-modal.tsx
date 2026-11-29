@@ -51,13 +51,8 @@ export const AmountInputModal: React.FC<AmountInputModalProps> = ({
       onRequestClose={close}
       style={styles.modal}
       animationType="slide"
-      presentationStyle="fullScreen"
-      statusBarTranslucent={false}
     >
-      <SafeAreaView
-        style={styles.amountInputScreenContainer}
-        edges={["top", "bottom", "left", "right"]}
-      >
+      <SafeAreaView style={styles.amountInputScreenContainer}>
         <AmountInputScreen
           initialAmount={moneyAmount}
           convertMoneyAmount={convertMoneyAmount}

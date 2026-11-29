@@ -12,6 +12,8 @@ import {
 } from "@app/components/swap-flow"
 import { Screen } from "@app/components/screen"
 import { PrimaryBtn } from "@app/components/buttons"
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // hooks
 import {
@@ -47,7 +49,8 @@ import {
 type Props = StackScreenProps<RootStackParamList, "conversionDetails">
 
 export const ConversionDetailsScreen: React.FC<Props> = ({ navigation }) => {
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { LL } = useI18nContext()
   const { btcWallet } = useBreez()
   const { zeroDisplayAmount } = useDisplayCurrency()
@@ -163,8 +166,11 @@ export const ConversionDetailsScreen: React.FC<Props> = ({ navigation }) => {
   }
 
   return (
-    <Screen preset="fixed">
-      <ScrollView style={styles.scrollViewContainer}>
+    <Screen preset="fixed" backgroundColor={sg.color.page}>
+      <ScrollView
+        style={styles.scrollViewContainer}
+        contentContainerStyle={styles.scrollContent}
+      >
         <SwapWallets
           fromWalletCurrency={fromWalletCurrency}
           formattedBtcBalance={formattedBtcBalance}
@@ -184,10 +190,12 @@ export const ConversionDetailsScreen: React.FC<Props> = ({ navigation }) => {
           setMoneyAmount={setMoneyAmount}
           setErrorMsg={setErrorMsg}
         />
-        <PercentageAmount
-          fromWalletCurrency={fromWalletCurrency}
-          setAmountToBalancePercentage={setAmountToBalancePercentage}
-        />
+        <Surface look={sg.list.surface} contentStyle={styles.chipsContent}>
+          <PercentageAmount
+            fromWalletCurrency={fromWalletCurrency}
+            setAmountToBalancePercentage={setAmountToBalancePercentage}
+          />
+        </Surface>
         {submitErrorMsg && <Text style={styles.submitErrMsg}>{submitErrorMsg}</Text>}
       </ScrollView>
       <PrimaryBtn
@@ -200,16 +208,25 @@ export const ConversionDetailsScreen: React.FC<Props> = ({ navigation }) => {
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors }, sg: ReturnType<typeof useStyleGuide>) => ({
   scrollViewContainer: {
-    margin: 20,
+    flex: 1,
+  },
+  scrollContent: {
+    padding: sg.space.page,
+    gap: sg.space.lg,
+  },
+  chipsContent: {
+    padding: sg.space.md,
   },
   btnStyle: {
-    marginHorizontal: 20,
-    marginBottom: 20,
+    marginHorizontal: sg.space.page,
+    marginBottom: sg.space.page,
   },
   submitErrMsg: {
-    marginTop: 10,
     color: colors.error,
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.label.size,
+    textAlign: "center",
   },
 }))

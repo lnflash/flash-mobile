@@ -167,11 +167,11 @@ export const AmountInputScreenUI: React.FC<AmountInputScreenUIProps> = ({
           <TouchableOpacity
             style={styles.secondaryAmount}
             onPress={onToggleCurrency}
+            accessibilityHint={LL.common.currency()}
             accessibilityRole="button"
           >
             <Text
               style={styles.secondaryAmountText}
-              numberOfLines={1}
             >{`${secondaryCurrencySymbol}${secondaryCurrencyFormattedAmount} ${
               secondaryCurrencySymbol ? "" : secondaryCurrencyCode
             }`}</Text>
@@ -276,7 +276,7 @@ const useStyles = makeStyles(({ colors }, sg: ReturnType<typeof useStyleGuide>) 
   },
   balance: {
     flex: 1,
-    marginLeft: sg.size.headerButton + sg.space.sm,
+    marginLeft: sg.size.headerButton,
   },
   close: {
     width: sg.size.headerButton,

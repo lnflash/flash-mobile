@@ -13,6 +13,8 @@ import { useActivityIndicator } from "@app/hooks"
 
 // components
 import { Screen } from "@app/components/screen"
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { ResultError, ResultSuccess } from "@app/components/redeem-flow"
 import { withMyLnUpdateSub } from "../receive-bitcoin-screen/my-ln-updates-sub"
 
@@ -43,7 +45,8 @@ const RedeemBitcoinResultScreen: React.FC<Prop> = ({ route, navigation }) => {
     lnurl,
   } = route.params
 
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const client = useApolloClient()
   const { LL } = useI18nContext()
   const { formatDisplayAndWalletAmount } = useDisplayCurrency()
@@ -160,15 +163,23 @@ const RedeemBitcoinResultScreen: React.FC<Prop> = ({ route, navigation }) => {
   }
 
   return (
-    <Screen preset="scroll" style={styles.contentContainer}>
+    <Screen
+      preset="scroll"
+      backgroundColor={sg.color.page}
+      style={styles.contentContainer}
+    >
       <View style={[styles.inputForm, styles.container]}>
         {defaultDescription && (
           <Text type={"p1"} style={styles.withdrawableDescriptionText}>
             {defaultDescription}
           </Text>
         )}
-        <View style={styles.currencyInputContainer}>
-          <Text style={{ textAlign: "center" }}>
+        <Surface
+          look={sg.list.surface}
+          style={styles.currencyInputContainer}
+          contentStyle={styles.currencyInputContent}
+        >
+          <Text style={styles.redeemAmountText}>
             {LL.RedeemBitcoinScreen.redeemAmountFrom({
               amountToRedeem: formatDisplayAndWalletAmount({
                 primaryAmount: unitOfAccountAmount,
@@ -178,7 +189,7 @@ const RedeemBitcoinResultScreen: React.FC<Prop> = ({ route, navigation }) => {
               domain,
             })}
           </Text>
-        </View>
+        </Surface>
         <ResultError err={err} />
         <ResultSuccess success={success} />
       </View>
@@ -188,28 +199,39 @@ const RedeemBitcoinResultScreen: React.FC<Prop> = ({ route, navigation }) => {
 
 export default withMyLnUpdateSub(RedeemBitcoinResultScreen)
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   container: {
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 14,
-    marginLeft: 20,
-    marginRight: 20,
+    gap: sg.space.md,
+    marginTop: sg.space.lg,
+    marginHorizontal: sg.space.page,
   },
   inputForm: {
-    marginVertical: 20,
+    marginVertical: sg.space.page,
   },
   currencyInputContainer: {
-    padding: 10,
-    marginTop: 10,
-    backgroundColor: colors.grey5,
-    borderRadius: 10,
+    alignSelf: "stretch",
+    marginTop: sg.space.sm,
+  },
+  currencyInputContent: {
+    paddingVertical: sg.space.xl,
+    paddingHorizontal: sg.space.lg,
+  },
+  redeemAmountText: {
+    textAlign: "center",
+    color: sg.color.text,
+    fontFamily: sg.font.semibold,
+    fontSize: sg.type.label.size,
   },
   withdrawableDescriptionText: {
     textAlign: "center",
+    color: sg.color.textMuted,
+    fontFamily: sg.font.regular,
+    fontSize: sg.type.rowTitle.size,
   },
   contentContainer: {
-    padding: 20,
+    padding: sg.space.page,
     flexGrow: 1,
   },
 }))

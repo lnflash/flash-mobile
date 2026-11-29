@@ -1,8 +1,9 @@
 import React, { useMemo } from "react"
-import { makeStyles, Text, useTheme } from "@rneui/themed"
+import { makeStyles, Text } from "@rneui/themed"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 import {
+  StyleSheet,
   ActivityIndicator,
   useWindowDimensions,
   StyleProp,
@@ -55,7 +56,6 @@ export const QRView: React.FC<Props> = ({
 }) => {
   const { LL } = useI18nContext()
   const { width, height } = useWindowDimensions()
-  const { colors } = useTheme().theme
   const sg = useStyleGuide()
   const styles = useStyles(sg)
 
@@ -162,7 +162,6 @@ export const QRView: React.FC<Props> = ({
     isReady,
     completed,
     styles,
-    colors,
     sg,
     expired,
     isPayCode,
@@ -180,7 +179,7 @@ export const QRView: React.FC<Props> = ({
       <Animated.View
         style={[
           styles.container,
-          { maxWidth: fieldSize, alignSelf: "center" },
+          { ...paymentLayout.selfCenter, maxWidth: fieldSize },
           displayingQR && styles.qrField,
           style,
           { transform: [{ scale: scaleAnim }] },
@@ -226,3 +225,7 @@ const useStyles = makeStyles(({ colors }, sg: ReturnType<typeof useStyleGuide>) 
 }))
 
 export default React.memo(QRView)
+
+const paymentLayout = StyleSheet.create({
+  selfCenter: { alignSelf: "center" },
+})
