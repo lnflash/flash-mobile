@@ -48,14 +48,22 @@ export const TransactionHistoryTabs: React.FC<Props> = ({ route }) => {
         <Tab.Screen
           name="BTCTransactionHistory"
           component={BTCTransactionHistory}
-          options={{ title: LL.TransactionHistoryTabs.titleBTC() }}
+          options={{
+            title: LL.TransactionHistoryTabs.titleBTC(),
+            tabBarAccessibilityLabel: LL.TransactionHistoryTabs.titleBTC(),
+            tabBarTestID: "activity-btc-tab",
+          }}
         />
       )}
 
       <Tab.Screen
         name="USDTransactionHistory"
         component={USDTransactionHistory}
-        options={{ title: LL.TransactionHistoryTabs.titleUSD() }}
+        options={{
+          title: LL.TransactionHistoryTabs.titleUSD(),
+          tabBarAccessibilityLabel: LL.TransactionHistoryTabs.titleUSD(),
+          tabBarTestID: "activity-usd-tab",
+        }}
       />
     </Tab.Navigator>
   )
