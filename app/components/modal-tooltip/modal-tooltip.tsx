@@ -4,6 +4,7 @@ import { View, TouchableOpacity, ScrollView } from "react-native"
 import Icon from "react-native-vector-icons/Ionicons"
 
 import Modal from "react-native-modal"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import { useModalInsetStyle } from "@app/hooks/use-modal-insets"
 import { useAppConfig } from "@app/hooks"
 import { LocalizedString } from "typesafe-i18n"
@@ -23,7 +24,7 @@ export const ModalTooltip: React.FC<ModalTooltipProps> = ({
   text,
 }) => {
   const {
-    theme: { colors },
+    theme: { mode, colors },
   } = useTheme()
 
   const { LL } = useI18nContext()
@@ -34,6 +35,7 @@ export const ModalTooltip: React.FC<ModalTooltipProps> = ({
   } = useAppConfig()
   const [isVisible, setIsVisible] = React.useState(false)
   const toggleModal = () => setIsVisible(!isVisible)
+  const guide = styleGuideFor(mode)
   const styles = useStyles()
   const sheetInsetStyle = useModalInsetStyle(styles.modalCard)
 
@@ -60,7 +62,9 @@ export const ModalTooltip: React.FC<ModalTooltipProps> = ({
   return (
     <>
       <Icon
-        color={type === "info" ? colors.black : colors.error}
+        accessibilityRole="button"
+        accessibilityLabel={modalTitle}
+        color={type === "info" ? guide.color.accentText : colors.error}
         size={size}
         {...iconParams}
         onPress={toggleModal}
@@ -73,17 +77,25 @@ export const ModalTooltip: React.FC<ModalTooltipProps> = ({
         // inline instead. See #545.
         coverScreen={false}
         style={styles.modalStyle}
-        backdropOpacity={0.3}
-        backdropColor={colors.grey3}
+        backdropOpacity={1}
+        backdropColor={guide.sheet.scrim}
       >
-        <TouchableOpacity style={styles.fillerOpacity} onPress={toggleModal} />
+        <TouchableOpacity
+          accessible={false}
+          style={styles.fillerOpacity}
+          onPress={toggleModal}
+        />
         <View style={[styles.modalCard, sheetInsetStyle]} testID="modal-tooltip-sheet">
           <View style={styles.modalTitleContainer}>
             <Icon size={24} {...iconParams} style={styles.iconContainer} />
-            <Text type={"h1"}>{modalTitle}</Text>
+            <Text type="h1" style={styles.title}>
+              {modalTitle}
+            </Text>
           </View>
           <ScrollView>
-            <Text type={"p1"}>{text}</Text>
+            <Text type="p1" color={guide.color.text}>
+              {text}
+            </Text>
           </ScrollView>
         </View>
       </Modal>
@@ -91,29 +103,36 @@ export const ModalTooltip: React.FC<ModalTooltipProps> = ({
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  modalStyle: {
-    margin: 0,
-    flexDirection: "column",
-    justifyContent: "flex-end",
-  },
-  fillerOpacity: {
-    flex: 1,
-  },
-  modalCard: {
-    backgroundColor: colors.white,
-    maxFlex: 2,
-    borderTopLeftRadius: 40,
-    borderTopRightRadius: 40,
-    padding: 24,
-  },
-  modalTitleContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 10,
-  },
-  iconContainer: {
-    color: colors.black,
-    marginRight: 12,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const guide = styleGuideFor(mode)
+  const { surface } = guide.sheet
+  return {
+    modalStyle: {
+      margin: 0,
+      flexDirection: "column",
+      justifyContent: "flex-end",
+    },
+    fillerOpacity: {
+      flex: 1,
+    },
+    modalCard: {
+      backgroundColor: surface.fill ?? surface.gradient?.colors[0],
+      maxHeight: "80%",
+      borderColor: surface.borderColor,
+      borderTopWidth: 1,
+      borderTopLeftRadius: surface.radius,
+      borderTopRightRadius: surface.radius,
+      padding: 24,
+    },
+    modalTitleContainer: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginBottom: 10,
+    },
+    title: { flexShrink: 1, fontFamily: guide.font.semibold, color: guide.color.text },
+    iconContainer: {
+      color: guide.color.accentText,
+      marginRight: 12,
+    },
+  }
+})

@@ -1,7 +1,8 @@
 import React, { FunctionComponent, PropsWithChildren } from "react"
-import { Button, ButtonProps, makeStyles, useTheme } from "@rneui/themed"
+import { Button, ButtonProps } from "@rneui/themed"
 import { TouchableHighlight } from "react-native"
 import { GaloyIcon, IconNamesType } from "../galoy-icon"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { testProps } from "@app/utils/testProps"
 
 declare module "@rneui/themed" {
@@ -22,17 +23,29 @@ export const GaloySecondaryButton: FunctionComponent<GaloySecondaryButtonProps> 
   props,
 ) => {
   const { iconName, grey, ...remainingProps } = props
-  const {
-    theme: { colors },
-  } = useTheme()
-  const styles = useStyles(props)
+  const guide = useStyleGuide()
+  const text = grey ? guide.color.textMuted : guide.color.accentText
+  const face = {
+    minHeight: guide.size.headerButton,
+    backgroundColor: "transparent",
+    borderRadius: guide.secondaryButton.surface.radius,
+  }
+  const title = {
+    color: text,
+    fontFamily: guide.font.semibold,
+    fontSize: guide.type.button.size,
+    flexShrink: 1,
+  }
 
   const icon = iconName ? (
     <GaloyIcon
       name={iconName}
       size={18}
-      color={grey ? colors.grey3 : colors.primary}
-      style={styles.iconStyle}
+      color={text}
+      style={{
+        marginRight: props.iconPosition === "right" ? 0 : guide.space.md,
+        marginLeft: props.iconPosition === "right" ? guide.space.md : 0,
+      }}
     />
   ) : null
 
@@ -40,40 +53,15 @@ export const GaloySecondaryButton: FunctionComponent<GaloySecondaryButtonProps> 
     <Button
       {...(typeof props.title === "string" ? testProps(props.title) : {})}
       {...remainingProps}
-      underlayColor={colors.transparent}
+      underlayColor="transparent"
       activeOpacity={0.7}
       {...(icon ? { icon } : {})}
       TouchableComponent={TouchableHighlightComponent}
-      buttonStyle={styles.buttonStyle}
-      disabledStyle={styles.disabledStyle}
-      titleStyle={styles.buttonTitleStyle}
-      disabledTitleStyle={styles.disabledTitleStyle}
-      loadingProps={{
-        color: colors.primary,
-      }}
+      buttonStyle={[face, props.buttonStyle]}
+      disabledStyle={[face, { opacity: guide.disabledOpacity }, props.disabledStyle]}
+      titleStyle={[title, props.titleStyle]}
+      disabledTitleStyle={[title, props.disabledTitleStyle]}
+      loadingProps={{ color: text, ...props.loadingProps }}
     />
   )
 }
-
-const useStyles = makeStyles(({ colors }, props: GaloySecondaryButtonProps) => ({
-  disabledStyle: {
-    opacity: 0.35,
-    backgroundColor: colors.transparent,
-  },
-  buttonStyle: {
-    backgroundColor: colors.transparent,
-  },
-  buttonTitleStyle: {
-    color: props.grey ? colors.grey3 : colors.primary,
-    fontSize: 20,
-    lineHeight: 24,
-    fontWeight: "600",
-  },
-  disabledTitleStyle: {
-    color: props.grey ? colors.grey3 : colors.primary,
-  },
-  iconStyle: {
-    marginRight: props.iconPosition === "right" ? 0 : 10,
-    marginLeft: props.iconPosition === "left" ? 0 : 10,
-  },
-}))

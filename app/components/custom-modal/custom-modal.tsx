@@ -1,15 +1,12 @@
 import React, { ReactNode } from "react"
-import {
-  Platform,
-  View,
-  TouchableOpacity,
-  StyleSheet,
-  DimensionValue,
-} from "react-native"
+import { View, TouchableOpacity, StyleSheet, DimensionValue } from "react-native"
 import { ScrollView } from "react-native-gesture-handler"
 import Modal from "react-native-modal"
 
 import { makeStyles, Text, useTheme } from "@rneui/themed"
+
+import { useI18nContext } from "@app/i18n/i18n-react"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 
 import { GaloyIcon } from "../atomic/galoy-icon"
 import { PrimaryBtn } from "../buttons"
@@ -65,22 +62,29 @@ const CustomModal: React.FC<CustomModalProps> = ({
     // @ts-ignore-next-line no-implicit-any error
   }) as StyleSheet.NamedStyles
   const {
-    theme: { mode, colors },
+    theme: { mode },
   } = useTheme()
+  const guide = styleGuideFor(mode)
+  const { LL } = useI18nContext()
   return (
     <View>
       <Modal
         isVisible={isVisible}
-        backdropOpacity={0.8}
-        backdropColor={colors.white}
+        backdropOpacity={1}
+        backdropColor={guide.sheet.scrim}
         backdropTransitionOutTiming={0}
         avoidKeyboard={true}
         onBackdropPress={toggleModal}
       >
         <View style={styles.container}>
           {showCloseIconButton && (
-            <TouchableOpacity style={styles.closeIcon} onPress={toggleModal}>
-              <GaloyIcon name="close" size={30} color={colors.grey0} />
+            <TouchableOpacity
+              style={styles.closeIcon}
+              onPress={toggleModal}
+              accessibilityRole="button"
+              accessibilityLabel={LL.common.close()}
+            >
+              <GaloyIcon name="close" size={22} color={guide.color.text} />
             </TouchableOpacity>
           )}
           <ScrollView
@@ -136,62 +140,66 @@ type UseStylesProps = {
   titleMaxWidth?: DimensionValue
 }
 
-const useStyles = makeStyles(({ colors }, props: UseStylesProps) => ({
-  container: {
-    backgroundColor: colors.grey5,
-    maxHeight: "95%",
-    minHeight: props.minHeight || "auto",
-    borderRadius: 16,
-    padding: 20,
-  },
-  modalCard: {
-    width: "100%",
-  },
-  imageContainer: {
-    justifyContent: "center",
-    alignItems: "center",
-    paddingBottom: 20,
-    paddingTop: props.showCloseIconButton ? 0 : 20,
-  },
-  modalTitleContainer: {
-    justifyContent: "center",
-    alignItems: "center",
-    paddingBottom: 10,
-  },
-  modalTitleText: {
-    fontSize: 24,
-    fontWeight: Platform.OS === "ios" ? "600" : "700",
-    lineHeight: 32,
-    maxWidth: props.titleMaxWidth || "80%",
-    textAlign: props.titleTextAlignment || "center",
-    color: colors.black,
-  },
-  modalBodyContainer: {
-    flex: 1,
-    flexGrow: 1,
-  },
-  scrollViewContainer: { flexGrow: 1 },
-  modalBodyText: {
-    fontSize: 20,
-    fontWeight: "400",
-    lineHeight: 24,
-    textAlign: "center",
-    maxWidth: "80%",
-  },
-  primaryButtonTextAbove: {
-    textAlign: "center",
-    paddingVertical: 8,
-  },
-  modalActionsContainer: {
-    width: "100%",
-    height: "auto",
-    flexDirection: "column",
-    rowGap: 12,
-    marginTop: props.hasPrimaryButtonTextAbove ? 0 : 20,
-  },
-  closeIcon: {
-    width: "100%",
-    justifyContent: "flex-end",
-    alignItems: "flex-end",
-  },
-}))
+const useStyles = makeStyles(({ mode }, props: UseStylesProps) => {
+  const guide = styleGuideFor(mode)
+  const { surface } = guide.sheet
+  return {
+    container: {
+      backgroundColor: surface.fill ?? surface.gradient?.colors[0],
+      borderWidth: 1,
+      borderColor: surface.borderColor,
+      boxShadow: surface.inset ?? surface.shadow,
+      maxHeight: "95%",
+      minHeight: props.minHeight || "auto",
+      borderRadius: surface.radius,
+      padding: guide.space.page,
+    },
+    modalCard: {
+      width: "100%",
+    },
+    imageContainer: {
+      justifyContent: "center",
+      alignItems: "center",
+      paddingBottom: 20,
+      paddingTop: props.showCloseIconButton ? 0 : 20,
+    },
+    modalTitleContainer: {
+      justifyContent: "center",
+      alignItems: "center",
+      paddingBottom: 10,
+    },
+    modalTitleText: {
+      fontSize: 24,
+      fontFamily: guide.font.semibold,
+      lineHeight: 32,
+      maxWidth: props.titleMaxWidth || "80%",
+      textAlign: props.titleTextAlignment || "center",
+      color: guide.color.text,
+    },
+    modalBodyContainer: {
+      flex: 1,
+      flexGrow: 1,
+    },
+    scrollViewContainer: { flexGrow: 1 },
+    primaryButtonTextAbove: {
+      textAlign: "center",
+      paddingVertical: 8,
+    },
+    modalActionsContainer: {
+      width: "100%",
+      height: "auto",
+      flexDirection: "column",
+      rowGap: 12,
+      marginTop: props.hasPrimaryButtonTextAbove ? 0 : 20,
+    },
+    closeIcon: {
+      width: guide.size.headerButton,
+      height: guide.size.headerButton,
+      alignSelf: "flex-end",
+      justifyContent: "center",
+      alignItems: "center",
+      borderRadius: guide.headerButton.radius,
+      backgroundColor: guide.row.avatarFill,
+    },
+  }
+})
