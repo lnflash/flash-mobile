@@ -842,6 +842,10 @@
     "verifyPin": "Ellenőrizd a PIN kódodat"
   },
   "PriceHistoryScreen": {
+    "up": "Emelkedés",
+    "down": "Csökkenés",
+    "unchanged": "Változatlan",
+    "unavailable": "Az árfolyamelőzmények nem érhetők el",
     "oneDay": "1 nap",
     "oneMonth": "1 hónap",
     "oneWeek": "1 hét",

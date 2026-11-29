@@ -540,6 +540,10 @@
     "verifyPin": "Thibitisha nambari yako ya pini"
   },
   "PriceHistoryScreen": {
+    "up": "Imepanda",
+    "down": "Imeshuka",
+    "unchanged": "Haijabadilika",
+    "unavailable": "Historia ya bei haipatikani",
     "oneDay": "1D",
     "oneMonth": "1M",
     "oneWeek": "1W",

@@ -842,6 +842,10 @@
     "verifyPin": "Потврдите свој ПИН код"
   },
   "PriceHistoryScreen": {
+    "up": "Раст",
+    "down": "Пад",
+    "unchanged": "Без промене",
+    "unavailable": "Историја цена није доступна",
     "oneDay": "1Д",
     "oneMonth": "1М",
     "oneWeek": "1Н",

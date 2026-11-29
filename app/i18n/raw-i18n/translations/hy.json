@@ -842,6 +842,10 @@
     "verifyPin": "Հաստատեք Ձեր PIN ծածկագիրը"
   },
   "PriceHistoryScreen": {
+    "up": "Աճ",
+    "down": "Անկում",
+    "unchanged": "Անփոփոխ",
+    "unavailable": "Գների պատմությունը հասանելի չէ",
     "oneDay": "1D",
     "oneMonth": "1M",
     "oneWeek": "1W",

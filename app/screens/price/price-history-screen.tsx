@@ -6,7 +6,7 @@ import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   screen: {
-    flex: 1,
+    flexGrow: 1,
     paddingHorizontal: sg.space.page,
     paddingTop: sg.space.lg,
     paddingBottom: sg.space.xxl,

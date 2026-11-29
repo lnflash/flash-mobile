@@ -540,6 +540,10 @@
     "verifyPin": "تحقق من رمز PIN الخاص بك"
   },
   "PriceHistoryScreen": {
+    "up": "ارتفاع",
+    "down": "انخفاض",
+    "unchanged": "دون تغيير",
+    "unavailable": "سجل الأسعار غير متاح",
     "oneDay": "1ي",
     "oneMonth": "1ش",
     "oneWeek": "1أ",

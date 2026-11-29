@@ -842,6 +842,10 @@
     "verifyPin": "Bekræft din PIN-kode"
   },
   "PriceHistoryScreen": {
+    "up": "Op",
+    "down": "Ned",
+    "unchanged": "Uændret",
+    "unavailable": "Prishistorik er ikke tilgængelig",
     "oneDay": "1D",
     "oneMonth": "1M",
     "oneWeek": "1U",

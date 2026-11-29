@@ -1,36 +1,14 @@
-import * as React from "react"
-import { ActivityIndicator, StyleProp, TextStyle, View, ViewStyle } from "react-native"
-import { Defs, LinearGradient, Stop } from "react-native-svg"
-import { VictoryArea, VictoryAxis, VictoryChart } from "victory-native"
-
+import React from "react"
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native"
 import { gql } from "@apollo/client"
-import { PricePoint, useBtcPriceListQuery } from "@app/graphql/generated"
+
+import { BitcoinCoin, Surface } from "@app/components/style-guide"
+import { PriceGraphRange, useBtcPriceListQuery } from "@app/graphql/generated"
 import { useI18nContext } from "@app/i18n/i18n-react"
-import { testProps } from "@app/utils/testProps"
-import { Button } from "@rneui/base"
+import { SurfaceLook, useStyleGuide } from "@app/rne-theme/style-guide"
 
-import { Text, makeStyles, useTheme } from "@rneui/themed"
-import { Surface } from "@app/components/style-guide/surface"
-import { useStyleGuide } from "@app/rne-theme/style-guide"
-
-const multiple = (currentUnit: string) => {
-  switch (currentUnit) {
-    case "USDCENT":
-      return 10 ** -5
-    default:
-      return 1
-  }
-}
-
-const GraphRange = {
-  ONE_DAY: "ONE_DAY",
-  ONE_WEEK: "ONE_WEEK",
-  ONE_MONTH: "ONE_MONTH",
-  ONE_YEAR: "ONE_YEAR",
-  FIVE_YEARS: "FIVE_YEARS",
-} as const
-
-type GraphRangeType = (typeof GraphRange)[keyof typeof GraphRange]
+import { bitcoinUsdSeries, satsForTenDollars } from "./price-series"
+import { PriceTrace } from "./price-trace"
 
 gql`
   query btcPriceList($range: PriceGraphRange!) {
@@ -45,303 +23,323 @@ gql`
   }
 `
 
+const ranges = [
+  [PriceGraphRange.OneDay, "oneDay", "last24Hours"],
+  [PriceGraphRange.OneWeek, "oneWeek", "lastWeek"],
+  [PriceGraphRange.OneMonth, "oneMonth", "lastMonth"],
+  [PriceGraphRange.OneYear, "oneYear", "lastYear"],
+  [PriceGraphRange.FiveYears, "fiveYears", "lastFiveYears"],
+] as const
+
+const copper = {
+  ticker: "#FFD2AA",
+  timestamp: "#DFCCC2",
+  price: "#FFF7ED",
+  changeFill: "#49392F",
+  changeEdge: "#77604E",
+  highlight: "#FFD4AC",
+  secondary: "#DDCEC4",
+  retryEdge: "#8F7768",
+} as const
+
+const copperSurface: SurfaceLook = {
+  radius: 28,
+  borderColor: "#725441",
+  gradient: { colors: ["#372B26", "#221F21", "#14181C"], angle: 150 },
+}
+
 export const PriceHistory = () => {
-  const sg = useStyleGuide()
-  const styles = useStyles(sg)
-  const {
-    theme: { colors },
-  } = useTheme()
-
   const { LL } = useI18nContext()
-  const [chartWidth, setChartWidth] = React.useState<number>()
-  const [graphRange, setGraphRange] = React.useState<GraphRangeType>(GraphRange.ONE_DAY)
+  const sg = useStyleGuide()
+  const [range, setRange] = React.useState<PriceGraphRange>(PriceGraphRange.OneDay)
+  const copy = LL.PriceHistoryScreen
+  const period = ranges.find(([key]) => key === range) ?? ranges[0]
+  return (
+    <MarketPanel key={range} range={range} period={copy[period[2]]()}>
+      <Surface look={sg.list.surface} contentStyle={styles.rangeRail}>
+        {ranges.map(([key, short, long]) => {
+          const active = range === key
+          return (
+            <Pressable
+              key={key}
+              testID={`price-range-${key}`}
+              accessibilityRole="button"
+              accessibilityLabel={copy[long]()}
+              accessibilityState={{ selected: active }}
+              onPress={() => setRange(key)}
+              style={[styles.rangeButton, active && { backgroundColor: sg.color.text }]}
+            >
+              <Text
+                style={{
+                  color: active ? sg.color.page : sg.color.textMuted,
+                  fontFamily: sg.font.semibold,
+                }}
+              >
+                {copy[short]()}
+              </Text>
+            </Pressable>
+          )
+        })}
+      </Surface>
+    </MarketPanel>
+  )
+}
 
-  const { error, loading, data } = useBtcPriceListQuery({
-    fetchPolicy: "no-cache",
-    variables: { range: graphRange },
+const MarketPanel = ({
+  range,
+  period,
+  children,
+}: React.PropsWithChildren<{ range: PriceGraphRange; period: string }>) => {
+  const sg = useStyleGuide()
+  const { LL, locale } = useI18nContext()
+  const [selectedTime, setSelectedTime] = React.useState<number | null>(null)
+  const { data, loading, error, refetch } = useBtcPriceListQuery({
+    variables: { range },
+    fetchPolicy: "cache-and-network",
+    notifyOnNetworkStatusChange: true,
   })
-  const priceList = data?.btcPriceList ?? []
-
-  if (error) {
-    return <Text>{`${error}`}</Text>
-  }
-
-  if (loading || data === null || data?.btcPriceList === null) {
+  const points = React.useMemo(() => bitcoinUsdSeries(data?.btcPriceList ?? []), [data])
+  const index = points.findIndex((p) => p.time === selectedTime)
+  const selected = index === -1 ? null : index
+  const select = (i: number | null) =>
+    setSelectedTime(i === null ? null : points[i]?.time ?? null)
+  const format = React.useMemo(
+    () => ({
+      usd: new Intl.NumberFormat(locale, {
+        style: "currency",
+        currency: "USD",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+      whole: new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }),
+      percent: new Intl.NumberFormat(locale, {
+        style: "percent",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+      axis: new Intl.DateTimeFormat(
+        locale,
+        range === PriceGraphRange.OneDay
+          ? { hour: "numeric", minute: "2-digit" }
+          : range === PriceGraphRange.FiveYears
+          ? { month: "short", year: "numeric" }
+          : { month: "short", day: "numeric" },
+      ),
+      time: new Intl.DateTimeFormat(locale, {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      }),
+    }),
+    [locale, range],
+  )
+  const point = points[selected ?? points.length - 1] ?? points[points.length - 1]
+  if (!point) {
     return (
-      <View style={styles.verticalAlignment}>
-        <ActivityIndicator animating size="large" color={sg.color.accent} />
+      <View style={styles.stack}>
+        <Surface look={copperSurface} contentStyle={styles.empty}>
+          {loading && !error ? (
+            <ActivityIndicator
+              accessibilityLabel={LL.common.bitcoinPrice()}
+              color="#FFC596"
+            />
+          ) : (
+            <>
+              <Text style={[styles.metalText, { fontFamily: sg.font.medium }]}>
+                {LL.PriceHistoryScreen.unavailable()}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  refetch().catch(() => {})
+                }}
+                style={styles.retry}
+              >
+                <Text style={styles.metalText}>{LL.common.tryAgain()}</Text>
+              </Pressable>
+            </>
+          )}
+        </Surface>
+        {children}
       </View>
     )
   }
-
-  const ranges = GraphRange[graphRange]
-  const rangeTimestamps = {
-    ONE_DAY: 300,
-    ONE_WEEK: 1800,
-    ONE_MONTH: 86400,
-    ONE_YEAR: 86400,
-    FIVE_YEARS: 86400,
-  }
-
-  const lastPrice = priceList && priceList[priceList.length - 1]
-  if (!loading && lastPrice) {
-    const timeDiff = Date.now() / 1000 - lastPrice.timestamp
-    if (timeDiff > rangeTimestamps[ranges]) {
-      setGraphRange(ranges)
-    }
-  }
-
-  const prices = priceList
-    .filter((price) => price !== null)
-    .map((price) => price as PricePoint)
-  // FIXME: backend should be updated so that PricePoint is non-nullable
-
-  let priceDomain: [number, number] = [NaN, NaN]
-
-  const currentPriceData = prices[prices.length - 1].price
-  const startPriceData = prices[0].price
-  const price =
-    (currentPriceData.base / 10 ** currentPriceData.offset) *
-    multiple(currentPriceData.currencyUnit)
-  const delta = currentPriceData.base / startPriceData.base - 1
-  const color = delta > 0 ? { color: colors.green } : { color: colors.red }
-
-  // get min and max prices for domain
-  prices.forEach((p) => {
-    if (!priceDomain[0] || p.price.base < priceDomain[0]) priceDomain[0] = p.price.base
-    if (!priceDomain[1] || p.price.base > priceDomain[1]) priceDomain[1] = p.price.base
-  })
-  priceDomain = [
-    (priceDomain[0] / 10 ** startPriceData.offset) *
-      multiple(startPriceData.currencyUnit),
-    (priceDomain[1] / 10 ** startPriceData.offset) *
-      multiple(startPriceData.currencyUnit),
-  ]
-
-  const label = () => {
-    switch (graphRange) {
-      case GraphRange.ONE_DAY:
-        return LL.PriceHistoryScreen.last24Hours()
-      case GraphRange.ONE_WEEK:
-        return LL.PriceHistoryScreen.lastWeek()
-      case GraphRange.ONE_MONTH:
-        return LL.PriceHistoryScreen.lastMonth()
-      case GraphRange.ONE_YEAR:
-        return LL.PriceHistoryScreen.lastYear()
-      case GraphRange.FIVE_YEARS:
-        return LL.PriceHistoryScreen.lastFiveYears()
-    }
-  }
-
-  const buttonStyleForRange = (
-    buttonGraphRange: GraphRangeType,
-  ): StyleProp<ViewStyle> => {
-    return graphRange === buttonGraphRange
-      ? styles.buttonStyleTimeActive
-      : styles.buttonStyleTime
-  }
-  const titleStyleForRange = (titleGraphRange: GraphRangeType): StyleProp<TextStyle> => {
-    return graphRange === titleGraphRange
-      ? styles.titleStyleTimeActive
-      : styles.titleStyleTime
-  }
-
+  const price = format.usd.format(point.usd)
+  const time = format.time.format(point.time * 1000)
+  const change = (point.usd - points[0].usd) / points[0].usd
+  const direction =
+    change > 0
+      ? LL.PriceHistoryScreen.up()
+      : change < 0
+      ? LL.PriceHistoryScreen.down()
+      : LL.PriceHistoryScreen.unchanged()
+  const changeText =
+    change === 0 ? direction : `${direction} ${format.percent.format(Math.abs(change))}`
   return (
-    <View style={styles.verticalAlignment}>
-      <View {...testProps(LL.PriceHistoryScreen.satPrice())} style={styles.textView}>
-        <Text type="p1" style={styles.label}>
-          {LL.PriceHistoryScreen.satPrice()}
-        </Text>
-        <Text type="p1" bold style={styles.price}>
-          ${price.toFixed(2)}
-        </Text>
-      </View>
-      <View style={styles.textView}>
-        <Text type="p1" style={[styles.delta, color]}>
-          {(delta * 100).toFixed(2)}%{" "}
-        </Text>
-        <Text type="p1" style={styles.label} {...testProps("range")}>
-          {label()}
-        </Text>
-      </View>
-      <Surface look={sg.list.surface} style={styles.chart}>
-        <View onLayout={({ nativeEvent }) => setChartWidth(nativeEvent.layout.width)}>
-          {chartWidth ? (
-            <VictoryChart
-              width={chartWidth}
-              padding={{ top: 50, bottom: 50, left: 50, right: 25 }}
-              domainPadding={{ y: 10 }}
-            >
-              <Defs>
-                <LinearGradient id="gradient" x1="0.5" y1="0" x2="0.5" y2="1">
-                  <Stop offset="20%" stopColor={colors.primary} />
-                  <Stop offset="100%" stopColor={colors.white} />
-                </LinearGradient>
-              </Defs>
-              <VictoryAxis
-                dependentAxis
-                standalone
-                style={{
-                  axis: { strokeWidth: 0 },
-                  grid: {
-                    stroke: colors.black,
-                    strokeOpacity: 0.1,
-                    strokeWidth: 1,
-                    strokeDasharray: "6, 6",
-                  },
-                  tickLabels: {
-                    fill: colors.grey3,
-                    fontSize: 16,
-                  },
-                }}
-              />
-              <VictoryArea
-                animate={{
-                  duration: 500,
-                  easing: "expInOut",
-                }}
-                data={prices.map((index) => ({
-                  y:
-                    (index.price.base / 10 ** index.price.offset) *
-                    multiple(index.price.currencyUnit),
-                }))}
-                domain={{ y: priceDomain }}
-                interpolation="monotoneX"
-                style={{
-                  data: {
-                    stroke: colors.primary,
-                    strokeWidth: 3,
-                    fillOpacity: 0.3,
-                    fill: "url(#gradient)",
-                  },
-                }}
-              />
-            </VictoryChart>
-          ) : null}
+    <View style={styles.stack}>
+      <Surface look={copperSurface}>
+        <View style={styles.header}>
+          <Text style={[styles.ticker, { fontFamily: sg.font.semibold }]}>BTC / USD</Text>
+          <Text style={[styles.observed, { fontFamily: sg.font.medium }]}>{time}</Text>
         </View>
+        <Text
+          testID="bitcoin-market-price"
+          style={[styles.price, { fontFamily: sg.font.semibold }]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        >
+          {price}
+        </Text>
+        <View style={styles.changeRow}>
+          <View style={styles.changePill}>
+            <Text style={[styles.metalText, { fontFamily: sg.font.semibold }]}>
+              {changeText}
+            </Text>
+          </View>
+          <Text style={styles.period}>
+            {selected === null
+              ? period
+              : format.axis.format(points[0].time * 1000) +
+                " – " +
+                format.axis.format(point.time * 1000)}
+          </Text>
+        </View>
+        <PriceTrace
+          points={points}
+          rangeKey={range}
+          selectedIndex={selected}
+          onSelect={select}
+          label={LL.common.bitcoinPrice()}
+          accessibilityValue={`${time}, ${price}`}
+        />
+        <View
+          style={styles.axis}
+          accessible={false}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <Text style={styles.tick}>{format.axis.format(points[0].time * 1000)}</Text>
+          {points.length > 1 && (
+            <Text style={styles.tick}>
+              {format.axis.format(points[points.length - 1].time * 1000)}
+            </Text>
+          )}
+        </View>
+        {error && (
+          <Pressable
+            accessibilityRole="button"
+            style={styles.cacheRetry}
+            onPress={() => {
+              refetch().catch(() => {})
+            }}
+          >
+            <Text style={styles.metalText}>{LL.common.tryAgain()}</Text>
+          </Pressable>
+        )}
       </Surface>
-      <Surface
-        look={sg.list.surface}
-        style={styles.rangeSurface}
-        contentStyle={styles.pricesContainer}
-      >
-        <Button
-          {...testProps(LL.PriceHistoryScreen.oneDay())}
-          title={LL.PriceHistoryScreen.oneDay()}
-          buttonStyle={buttonStyleForRange(GraphRange.ONE_DAY)}
-          titleStyle={titleStyleForRange(GraphRange.ONE_DAY)}
-          onPress={() => setGraphRange(GraphRange.ONE_DAY)}
-          accessibilityRole="button"
-          accessibilityState={{ selected: graphRange === GraphRange.ONE_DAY }}
-        />
-        <Button
-          {...testProps(LL.PriceHistoryScreen.oneWeek())}
-          title={LL.PriceHistoryScreen.oneWeek()}
-          buttonStyle={buttonStyleForRange(GraphRange.ONE_WEEK)}
-          titleStyle={titleStyleForRange(GraphRange.ONE_WEEK)}
-          onPress={() => setGraphRange(GraphRange.ONE_WEEK)}
-          accessibilityRole="button"
-          accessibilityState={{ selected: graphRange === GraphRange.ONE_WEEK }}
-        />
-        <Button
-          {...testProps(LL.PriceHistoryScreen.oneMonth())}
-          title={LL.PriceHistoryScreen.oneMonth()}
-          buttonStyle={buttonStyleForRange(GraphRange.ONE_MONTH)}
-          titleStyle={titleStyleForRange(GraphRange.ONE_MONTH)}
-          onPress={() => setGraphRange(GraphRange.ONE_MONTH)}
-          accessibilityRole="button"
-          accessibilityState={{ selected: graphRange === GraphRange.ONE_MONTH }}
-        />
-        <Button
-          {...testProps(LL.PriceHistoryScreen.oneYear())}
-          title={LL.PriceHistoryScreen.oneYear()}
-          buttonStyle={buttonStyleForRange(GraphRange.ONE_YEAR)}
-          titleStyle={titleStyleForRange(GraphRange.ONE_YEAR)}
-          onPress={() => setGraphRange(GraphRange.ONE_YEAR)}
-          accessibilityRole="button"
-          accessibilityState={{ selected: graphRange === GraphRange.ONE_YEAR }}
-        />
-        <Button
-          {...testProps(LL.PriceHistoryScreen.fiveYears())}
-          title={LL.PriceHistoryScreen.fiveYears()}
-          buttonStyle={buttonStyleForRange(GraphRange.FIVE_YEARS)}
-          titleStyle={titleStyleForRange(GraphRange.FIVE_YEARS)}
-          onPress={() => setGraphRange(GraphRange.FIVE_YEARS)}
-          accessibilityRole="button"
-          accessibilityState={{ selected: graphRange === GraphRange.FIVE_YEARS }}
-        />
+      {children}
+      <Surface look={sg.list.surface} contentStyle={styles.equivalent}>
+        <View style={styles.amountPair}>
+          <BitcoinCoin size={36} />
+          <Text
+            style={[styles.ten, { color: sg.color.text, fontFamily: sg.font.semibold }]}
+          >
+            {format.whole.format(10)} USD
+          </Text>
+        </View>
+        <Text
+          testID="price-ten-dollars"
+          style={[styles.sats, { color: sg.color.text, fontFamily: sg.font.semibold }]}
+        >
+          ≈ {format.whole.format(satsForTenDollars(point.usd))} {LL.common.sats()}
+        </Text>
+        {selected !== null && (
+          <Text style={[styles.equivalentDate, { color: sg.color.textMuted }]}>
+            {time}
+          </Text>
+        )}
       </Surface>
     </View>
   )
 }
 
-const useStyles = makeStyles(({ colors }, sg: ReturnType<typeof useStyleGuide>) => ({
-  buttonStyleTime: {
-    backgroundColor: colors.transparent,
-    borderRadius: sg.size.headerButton / 2,
-    width: sg.size.headerButton,
-    height: sg.size.headerButton,
+const styles = StyleSheet.create({
+  stack: { gap: 14 },
+  header: {
+    paddingHorizontal: 20,
+    paddingTop: 22,
+    flexDirection: "row",
+    gap: 8,
+    alignItems: "center",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
   },
-
-  buttonStyleTimeActive: {
-    backgroundColor: sg.color.accent,
-    borderRadius: sg.size.headerButton / 2,
-    width: sg.size.headerButton,
-    height: sg.size.headerButton,
-  },
-
-  label: {
-    color: sg.color.textMuted,
-    fontFamily: sg.font.medium,
-    fontSize: sg.type.label.size,
-    marginRight: sg.space.xs,
-  },
-
+  ticker: { color: copper.ticker, fontSize: 13, letterSpacing: 1.4 },
+  observed: { color: copper.timestamp, fontSize: 12, flexShrink: 1 },
   price: {
-    color: sg.color.text,
-    fontFamily: sg.font.bold,
-    fontSize: sg.type.label.size,
+    color: copper.price,
+    marginHorizontal: 20,
+    marginTop: 14,
+    fontSize: 50,
+    letterSpacing: -2.4,
+    fontVariant: ["tabular-nums"],
   },
-
-  rangeSurface: {
-    alignSelf: "stretch",
-    marginHorizontal: sg.space.page,
+  changeRow: {
+    marginHorizontal: 20,
+    marginTop: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 8,
   },
-
-  chart: {
-    alignSelf: "stretch",
-    marginLeft: 0,
+  changePill: {
+    backgroundColor: copper.changeFill,
+    borderColor: copper.changeEdge,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 16,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
   },
-
-  delta: {
-    fontFamily: sg.font.bold,
-    fontSize: sg.type.label.size,
+  metalText: { color: copper.highlight, fontSize: 14 },
+  period: { color: copper.secondary, fontSize: 13 },
+  equivalent: {
+    paddingHorizontal: 16,
+    paddingVertical: 15,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    flexWrap: "wrap",
   },
-
-  pricesContainer: {
+  amountPair: { flexDirection: "row", alignItems: "center", gap: 10 },
+  ten: { fontSize: 17 },
+  sats: { fontSize: 19, fontVariant: ["tabular-nums"] },
+  axis: {
+    marginHorizontal: 21,
+    paddingBottom: 16,
     flexDirection: "row",
     justifyContent: "space-between",
-    padding: sg.space.sm,
   },
-
-  textView: {
-    alignSelf: "center",
-    flexDirection: "row",
-    alignItems: "baseline",
-    marginVertical: sg.space.xs,
+  tick: { color: copper.timestamp, fontSize: 11 },
+  cacheRetry: { alignSelf: "center", minHeight: 48, justifyContent: "center" },
+  equivalentDate: { width: "100%", fontSize: 12 },
+  rangeRail: { flexDirection: "row", padding: 4 },
+  rangeButton: {
+    minHeight: 48,
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 22,
   },
-
-  titleStyleTime: {
-    color: sg.color.textMuted,
-    fontFamily: sg.font.medium,
-    fontSize: sg.type.rowTitle.size,
+  empty: { minHeight: 300, alignItems: "center", justifyContent: "center", gap: 12 },
+  retry: {
+    minHeight: 48,
+    justifyContent: "center",
+    paddingHorizontal: 18,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: copper.retryEdge,
   },
-
-  titleStyleTimeActive: {
-    color: sg.color.accentText,
-    fontFamily: sg.font.semibold,
-    fontSize: sg.type.rowTitle.size,
-  },
-
-  verticalAlignment: { flex: 1, justifyContent: "center", alignItems: "center" },
-}))
+})

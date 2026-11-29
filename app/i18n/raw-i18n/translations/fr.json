@@ -842,6 +842,10 @@
     "verifyPin": "Validez votre code NIP"
   },
   "PriceHistoryScreen": {
+    "up": "Hausse",
+    "down": "Baisse",
+    "unchanged": "Stable",
+    "unavailable": "Historique des prix indisponible",
     "oneDay": "1J",
     "oneMonth": "1M",
     "oneWeek": "1S",

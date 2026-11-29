@@ -3947,6 +3947,22 @@ type RootTranslation = {
 	}
 	PriceHistoryScreen: {
 		/**
+		 * U​p
+		 */
+		up: string
+		/**
+		 * D​o​w​n
+		 */
+		down: string
+		/**
+		 * U​n​c​h​a​n​g​e​d
+		 */
+		unchanged: string
+		/**
+		 * P​r​i​c​e​ ​h​i​s​t​o​r​y​ ​u​n​a​v​a​i​l​a​b​l​e
+		 */
+		unavailable: string
+		/**
 		 * 1​D
 		 */
 		oneDay: string
@@ -13028,6 +13044,22 @@ export type TranslationFunctions = {
 		verifyPin: () => LocalizedString
 	}
 	PriceHistoryScreen: {
+		/**
+		 * Up
+		 */
+		up: () => LocalizedString
+		/**
+		 * Down
+		 */
+		down: () => LocalizedString
+		/**
+		 * Unchanged
+		 */
+		unchanged: () => LocalizedString
+		/**
+		 * Price history unavailable
+		 */
+		unavailable: () => LocalizedString
 		/**
 		 * 1D
 		 */

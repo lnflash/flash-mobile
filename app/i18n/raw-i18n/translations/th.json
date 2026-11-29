@@ -842,6 +842,10 @@
     "verifyPin": "ยืนยันพินโค้ด"
   },
   "PriceHistoryScreen": {
+    "up": "เพิ่มขึ้น",
+    "down": "ลดลง",
+    "unchanged": "ไม่เปลี่ยนแปลง",
+    "unavailable": "ไม่มีประวัติราคา",
     "oneDay": "1 วัน",
     "oneMonth": "1 เดือน",
     "oneWeek": "1 สัปดาห์",

@@ -842,6 +842,10 @@
     "verifyPin": "Xác minh mã PIN của bạn"
   },
   "PriceHistoryScreen": {
+    "up": "Tăng",
+    "down": "Giảm",
+    "unchanged": "Không đổi",
+    "unavailable": "Không có lịch sử giá",
     "oneDay": "1N",
     "oneMonth": "1T",
     "oneWeek": "1T",

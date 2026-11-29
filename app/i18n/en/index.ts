@@ -1232,6 +1232,10 @@ const en: BaseTranslation = {
     verifyPin: "Verify your PIN code",
   },
   PriceHistoryScreen: {
+    up: "Up",
+    down: "Down",
+    unchanged: "Unchanged",
+    unavailable: "Price history unavailable",
     oneDay: "1D",
     oneMonth: "1M",
     oneWeek: "1W",

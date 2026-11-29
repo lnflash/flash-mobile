@@ -842,6 +842,10 @@
     "verifyPin": "Verifica el teu codi PIN"
   },
   "PriceHistoryScreen": {
+    "up": "Puja",
+    "down": "Baixa",
+    "unchanged": "Sense canvis",
+    "unavailable": "Historial de preus no disponible",
     "oneDay": "1D",
     "oneMonth": "1M",
     "oneWeek": "1S",

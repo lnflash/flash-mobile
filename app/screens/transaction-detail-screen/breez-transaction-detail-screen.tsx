@@ -5,6 +5,7 @@ import {
   View,
   TouchableOpacity,
   ScrollView,
+  Text as NativeText,
 } from "react-native"
 import { makeStyles, Text, useTheme } from "@rneui/themed"
 import { StackScreenProps } from "@react-navigation/stack"
@@ -29,7 +30,7 @@ import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import {
   PaymentType,
   PaymentStatus,
-  PaymentDetails_Tags,
+  PaymentDetails_Tags as PaymentDetailsTags,
   PaymentMethod,
 } from "@breeztech/breez-sdk-spark-react-native"
 
@@ -176,18 +177,18 @@ export const BreezTransactionDetailScreen: React.FC<Props> = ({ route }) => {
   let onChainTxId: string | undefined
 
   if (details) {
-    if (details.tag === PaymentDetails_Tags.Lightning) {
+    if (details.tag === PaymentDetailsTags.Lightning) {
       description = details.inner.description ?? undefined
       paymentHash = details.inner.htlcDetails.paymentHash
       preimage = details.inner.htlcDetails.preimage ?? undefined
       invoice = details.inner.invoice
       destinationPubkey = details.inner.destinationPubkey
-    } else if (details.tag === PaymentDetails_Tags.Spark) {
+    } else if (details.tag === PaymentDetailsTags.Spark) {
       description = details.inner.invoiceDetails?.description ?? undefined
       invoice = details.inner.invoiceDetails?.invoice
     } else if (
-      details.tag === PaymentDetails_Tags.Deposit ||
-      details.tag === PaymentDetails_Tags.Withdraw
+      details.tag === PaymentDetailsTags.Deposit ||
+      details.tag === PaymentDetailsTags.Withdraw
     ) {
       onChainTxId = details.inner.txId
     }
@@ -225,9 +226,14 @@ export const BreezTransactionDetailScreen: React.FC<Props> = ({ route }) => {
             <Text type="h2" style={styles.spendReceiveText}>
               {spendOrReceiveText}
             </Text>
-            <Text type="h1" style={styles.displayAmount}>
+            <NativeText
+              testID="receipt-primary-amount"
+              style={styles.displayAmount}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
               {displayAmount}
-            </Text>
+            </NativeText>
             <Text type="p2" style={styles.btcAmount}>
               {btcAmount}
             </Text>
@@ -392,6 +398,7 @@ const useStyles = makeStyles(({ colors }, sg: ReturnType<typeof useStyleGuide>) 
     fontSize: sg.type.label.size,
   },
   displayAmount: {
+    width: "100%",
     marginTop: sg.space.xs,
     fontSize: sg.type.balanceFraction.size,
     fontFamily: sg.font.bold,

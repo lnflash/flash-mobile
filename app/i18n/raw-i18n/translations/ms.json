@@ -842,6 +842,10 @@
     "verifyPin": "Sahkan kod PIN anda"
   },
   "PriceHistoryScreen": {
+    "up": "Naik",
+    "down": "Turun",
+    "unchanged": "Tiada perubahan",
+    "unavailable": "Sejarah harga tidak tersedia",
     "oneDay": "1D Harian",
     "oneMonth": "1M Bulanan",
     "oneWeek": "1W Mingguan",

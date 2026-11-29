@@ -842,6 +842,10 @@
     "verifyPin": "PIN qillqinmi qhipanichu"
   },
   "PriceHistoryScreen": {
+    "up": "Wicharin",
+    "down": "Uraykun",
+    "unchanged": "Mana tikrakunchu",
+    "unavailable": "Ñawpaq chaninkuna mana kanchu",
     "oneDay": "1D",
     "oneMonth": "1M",
     "oneWeek": "1W",

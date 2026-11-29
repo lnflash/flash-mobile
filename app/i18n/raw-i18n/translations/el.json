@@ -842,6 +842,10 @@
     "verifyPin": "Επαλήθευση του κωδικού σας PIN"
   },
   "PriceHistoryScreen": {
+    "up": "Άνοδος",
+    "down": "Πτώση",
+    "unchanged": "Χωρίς αλλαγή",
+    "unavailable": "Το ιστορικό τιμών δεν είναι διαθέσιμο",
     "oneDay": "1 Μέρα",
     "oneMonth": "1 Μήνας",
     "oneWeek": "1 Εβδομάδα ",

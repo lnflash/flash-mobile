@@ -842,6 +842,10 @@
     "verifyPin": "Bestätige deinen PIN Code"
   },
   "PriceHistoryScreen": {
+    "up": "Anstieg",
+    "down": "Rückgang",
+    "unchanged": "Unverändert",
+    "unavailable": "Preisverlauf nicht verfügbar",
     "oneDay": "1T",
     "oneMonth": "1M",
     "oneWeek": "1W",

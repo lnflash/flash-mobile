@@ -842,6 +842,10 @@
     "verifyPin": "Verifieer uw pincode"
   },
   "PriceHistoryScreen": {
+    "up": "Stijging",
+    "down": "Daling",
+    "unchanged": "Ongewijzigd",
+    "unavailable": "Prijsverloop niet beschikbaar",
     "oneDay": "1D",
     "oneMonth": "1M",
     "oneWeek": "1W",

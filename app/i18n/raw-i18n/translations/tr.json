@@ -842,6 +842,10 @@
     "verifyPin": "PIN kodunu onayla"
   },
   "PriceHistoryScreen": {
+    "up": "Artış",
+    "down": "Düşüş",
+    "unchanged": "Değişmedi",
+    "unavailable": "Fiyat geçmişine ulaşılamıyor",
     "oneDay": "1G",
     "oneMonth": "1A",
     "oneWeek": "1H",

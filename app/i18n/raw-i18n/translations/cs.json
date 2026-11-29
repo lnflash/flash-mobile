@@ -842,6 +842,10 @@
     "verifyPin": "Ověřte svůj PIN kód"
   },
   "PriceHistoryScreen": {
+    "up": "Růst",
+    "down": "Pokles",
+    "unchanged": "Beze změny",
+    "unavailable": "Historie ceny není dostupná",
     "oneDay": "1D",
     "oneMonth": "1M",
     "oneWeek": "1T",

@@ -5,6 +5,7 @@ import {
   View,
   TouchableOpacity,
   ScrollView,
+  Text as NativeText,
 } from "react-native"
 import { makeStyles, Text, useTheme } from "@rneui/themed"
 import { Surface } from "@app/components/style-guide/surface"
@@ -247,14 +248,14 @@ export const TransactionDetailScreen: React.FC<Props> = ({ route }) => {
             <Text type="h2" style={styles.spendReceiveText}>
               {spendOrReceiveText}
             </Text>
-            <Text
-              type="h1"
+            <NativeText
+              testID="receipt-primary-amount"
               style={styles.displayAmount}
               numberOfLines={1}
               adjustsFontSizeToFit
             >
               {displayAmount}
-            </Text>
+            </NativeText>
             {/* Show memo for Lightning or confirmations for onchain */}
             {(ibexDetails?.memo ||
               (settlementVia?.__typename === "SettlementViaOnChain" &&
@@ -468,6 +469,8 @@ const useStyles = makeStyles(({ colors }, sg: ReturnType<typeof useStyleGuide>) 
     fontSize: sg.type.label.size,
   },
   displayAmount: {
+    width: "100%",
+    textAlign: "center",
     marginTop: sg.space.xs,
     fontSize: sg.type.balance.size,
     fontFamily: sg.font.bold,

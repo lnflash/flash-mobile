@@ -842,6 +842,10 @@
     "verifyPin": "Verifica il tuo PIN"
   },
   "PriceHistoryScreen": {
+    "up": "Aumento",
+    "down": "Calo",
+    "unchanged": "Invariato",
+    "unavailable": "Storico prezzi non disponibile",
     "oneDay": "1G",
     "oneMonth": "1M",
     "oneWeek": "1S",

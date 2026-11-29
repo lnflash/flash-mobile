@@ -842,6 +842,10 @@
     "verifyPin": "Qinisekisa ikhowudi yakho ye-PIN"
   },
   "PriceHistoryScreen": {
+    "up": "Linyukile",
+    "down": "Lehlile",
+    "unchanged": "Alitshintshanga",
+    "unavailable": "Imbali yamaxabiso ayifumaneki",
     "oneDay": "1D",
     "oneMonth": "1M",
     "oneWeek": "1W",

@@ -548,6 +548,10 @@
     "verifyPin": "Bevestig jou PIN-kode"
   },
   "PriceHistoryScreen": {
+    "up": "Op",
+    "down": "Af",
+    "unchanged": "Onveranderd",
+    "unavailable": "Prysgeskiedenis is onbeskikbaar",
     "oneDay": "1D",
     "oneMonth": "1M",
     "oneWeek": "1W",

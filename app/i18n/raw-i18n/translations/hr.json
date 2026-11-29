@@ -842,6 +842,10 @@
     "verifyPin": "Potvrdite svoj PIN kod"
   },
   "PriceHistoryScreen": {
+    "up": "Rast",
+    "down": "Pad",
+    "unchanged": "Bez promjene",
+    "unavailable": "Povijest cijena nije dostupna",
     "oneDay": "1dan",
     "oneMonth": "1 mjesec",
     "oneWeek": "1 tjedan",
