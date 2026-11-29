@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useState } from "react"
 import {
   Modal,
@@ -90,35 +91,35 @@ export const CreateGroupModal: React.FC<Props> = ({
 
           <Text style={styles.title}>Create a group</Text>
 
-        <Text style={styles.fieldLabel}>Name *</Text>
-        <TextInput
-          style={[styles.input, { color: colors.primary3, borderColor: colors.grey4 }]}
-          placeholder="My group"
-          placeholderTextColor={colors.grey3}
-          value={form.name}
-          onChangeText={(name) => setForm((f) => ({ ...f, name }))}
-        />
-        <Text style={styles.fieldLabel}>About</Text>
-        <TextInput
-          style={[
-            styles.input,
-            { color: colors.primary3, borderColor: colors.grey4, minHeight: 56 },
-          ]}
-          placeholder="Optional description"
-          placeholderTextColor={colors.grey3}
-          value={form.about}
-          multiline
-          onChangeText={(about) => setForm((f) => ({ ...f, about }))}
-        />
-        <Text style={styles.fieldLabel}>Picture URL</Text>
-        <TextInput
-          style={[styles.input, { color: colors.primary3, borderColor: colors.grey4 }]}
-          placeholder="https://..."
-          placeholderTextColor={colors.grey3}
-          autoCapitalize="none"
-          value={form.picture}
-          onChangeText={(picture) => setForm((f) => ({ ...f, picture }))}
-        />
+          <Text style={styles.fieldLabel}>Name *</Text>
+          <TextInput
+            style={[styles.input, { color: colors.primary3, borderColor: colors.grey4 }]}
+            placeholder="My group"
+            placeholderTextColor={colors.grey3}
+            value={form.name}
+            onChangeText={(name) => setForm((f) => ({ ...f, name }))}
+          />
+          <Text style={styles.fieldLabel}>About</Text>
+          <TextInput
+            style={[
+              styles.input,
+              { color: colors.primary3, borderColor: colors.grey4, minHeight: 56 },
+            ]}
+            placeholder="Optional description"
+            placeholderTextColor={colors.grey3}
+            value={form.about}
+            multiline
+            onChangeText={(about) => setForm((f) => ({ ...f, about }))}
+          />
+          <Text style={styles.fieldLabel}>Picture URL</Text>
+          <TextInput
+            style={[styles.input, { color: colors.primary3, borderColor: colors.grey4 }]}
+            placeholder="https://..."
+            placeholderTextColor={colors.grey3}
+            autoCapitalize="none"
+            value={form.picture}
+            onChangeText={(picture) => setForm((f) => ({ ...f, picture }))}
+          />
           <Button
             title={creating ? "Creating..." : "Create group"}
             onPress={onCreate}
@@ -131,49 +132,57 @@ export const CreateGroupModal: React.FC<Props> = ({
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  backdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
-  },
-  sheet: {
-    backgroundColor: colors.grey5,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingTop: 12,
-    paddingHorizontal: 20,
-  },
-  handle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.grey4,
-    alignSelf: "center",
-    marginBottom: 12,
-  },
-  closeBtn: {
-    position: "absolute",
-    top: 16,
-    right: 20,
-    zIndex: 1,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: colors.primary3,
-    marginBottom: 8,
-  },
-  fieldLabel: {
-    fontSize: 12,
-    color: colors.grey2,
-    marginTop: 12,
-    marginBottom: 4,
-  },
-  input: {
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    fontSize: 14,
-  },
-}))
+const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
+  return {
+    backdrop: {
+      flex: 1,
+      backgroundColor: sg.sheet.scrim,
+    },
+    sheet: {
+      backgroundColor: sg.nameCard.field.fill,
+      borderTopLeftRadius: sg.sheet.surface.radius,
+      borderTopRightRadius: sg.sheet.surface.radius,
+      paddingTop: sg.space.lg,
+      paddingHorizontal: sg.space.page,
+    },
+    handle: {
+      width: 40,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: sg.row.avatarFill,
+      alignSelf: "center",
+      marginBottom: sg.space.lg,
+    },
+    closeBtn: {
+      minWidth: sg.size.headerButton,
+      minHeight: sg.size.headerButton,
+      alignItems: "center",
+      justifyContent: "center",
+      position: "absolute",
+      top: 16,
+      right: 20,
+      zIndex: 1,
+    },
+    title: {
+      fontSize: sg.type.button.size,
+      fontFamily: sg.font.bold,
+      color: sg.color.text,
+      marginBottom: sg.space.sm,
+    },
+    fieldLabel: {
+      fontSize: sg.type.caption.size,
+      color: sg.color.textMuted,
+      marginTop: sg.space.lg,
+      marginBottom: sg.space.xs,
+    },
+    input: {
+      minHeight: sg.size.headerButton,
+      borderWidth: 1,
+      borderRadius: 8,
+      paddingHorizontal: sg.space.md,
+      paddingVertical: sg.space.sm,
+      fontSize: sg.type.rowTitle.size,
+    },
+  }
+})

@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useState } from "react"
 import {
   Modal,
@@ -34,7 +35,8 @@ export const GroupMembersModal: React.FC<Props> = ({ visible, onClose, profileMa
     theme: { colors },
   } = useTheme()
   const insets = useSafeAreaInsets()
-  const { knownMembers, roleMap, isAdmin, isKing, addMember, removeMember } = useNostrGroupChat()
+  const { knownMembers, roleMap, isAdmin, isKing, addMember, removeMember } =
+    useNostrGroupChat()
   const { userPublicKey } = useChatContext()
 
   // Results from the shared UserSearchBar — already resolved (npub / NIP-05 alias
@@ -91,183 +93,212 @@ export const GroupMembersModal: React.FC<Props> = ({ visible, onClose, profileMa
         style={styles.sheet}
       >
         <View style={{ paddingBottom: insets.bottom + 16 }}>
-        <View style={styles.handle} />
-        <TouchableOpacity style={styles.closeBtn} onPress={onClose} hitSlop={8}>
-          <Icon name="close" size={22} color={colors.grey2} />
-        </TouchableOpacity>
+          <View style={styles.handle} />
+          <TouchableOpacity style={styles.closeBtn} onPress={onClose} hitSlop={8}>
+            <Icon name="close" size={22} color={colors.grey2} />
+          </TouchableOpacity>
 
-        <Text style={styles.title}>
-          {members.length} {members.length === 1 ? "member" : "members"}
-        </Text>
+          <Text style={styles.title}>
+            {members.length} {members.length === 1 ? "member" : "members"}
+          </Text>
 
-        {/* Search by Flash username / npub to add a member (admins only) */}
-        {isAdmin && <UserSearchBar setSearchedUsers={setSearchedUsers} />}
+          {/* Search by Flash username / npub to add a member (admins only) */}
+          {isAdmin && <UserSearchBar setSearchedUsers={setSearchedUsers} />}
 
-        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-          {/* Search results to add */}
-          {isAdmin &&
-            searchedUsers.map((item) => {
-              const alreadyMember = knownMembers.has(item.id)
-              const name =
-                item.username || item.name || item.lud16 || nip19.npubEncode(item.id).slice(0, 12) + "…"
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            {/* Search results to add */}
+            {isAdmin &&
+              searchedUsers.map((item) => {
+                const alreadyMember = knownMembers.has(item.id)
+                const name =
+                  item.username ||
+                  item.name ||
+                  item.lud16 ||
+                  nip19.npubEncode(item.id).slice(0, 12) + "…"
+                return (
+                  <View key={`search-${item.id}`} style={styles.memberRow}>
+                    <Image
+                      source={{ uri: item.picture || DEFAULT_AVATAR }}
+                      style={styles.memberAvatar}
+                    />
+                    <View style={styles.memberInfo}>
+                      <Text style={styles.memberName}>{name}</Text>
+                    </View>
+                    {alreadyMember ? (
+                      <Text style={styles.alreadyMember}>Member</Text>
+                    ) : addingId === item.id ? (
+                      <ActivityIndicator size="small" color={colors.primary} />
+                    ) : (
+                      <TouchableOpacity
+                        style={styles.addBtn}
+                        onPress={() => onAddUser(item)}
+                        hitSlop={8}
+                      >
+                        <Icon
+                          name="person-add-outline"
+                          size={20}
+                          color={colors.primary}
+                        />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                )
+              })}
+
+            {/* Current members */}
+            {members.map((pubkey) => {
+              const profile = profileMap.get(pubkey)
+              const roles = roleMap.get(pubkey) ?? []
+              const isSelf = pubkey === userPublicKey
               return (
-                <View key={`search-${item.id}`} style={styles.memberRow}>
+                <View key={pubkey} style={styles.memberRow}>
                   <Image
-                    source={{ uri: item.picture || DEFAULT_AVATAR }}
+                    source={{ uri: profile?.picture || DEFAULT_AVATAR }}
                     style={styles.memberAvatar}
                   />
                   <View style={styles.memberInfo}>
-                    <Text style={styles.memberName}>{name}</Text>
+                    <Text style={styles.memberName}>
+                      {getDisplayName(pubkey)}
+                      {isSelf ? " (you)" : ""}
+                    </Text>
+                    {profile?.nip05 && (
+                      <Text style={styles.memberNip05}>{profile.nip05}</Text>
+                    )}
                   </View>
-                  {alreadyMember ? (
-                    <Text style={styles.alreadyMember}>Member</Text>
-                  ) : addingId === item.id ? (
-                    <ActivityIndicator size="small" color={colors.primary} />
-                  ) : (
+                  {roles.length > 0 && (
+                    <View
+                      style={[
+                        styles.adminTag,
+                        { backgroundColor: colors.primary + "22" },
+                      ]}
+                    >
+                      <Icon
+                        name="shield-checkmark-outline"
+                        size={12}
+                        color={colors.primary}
+                      />
+                      <Text
+                        style={[
+                          styles.adminTagText,
+                          { color: colors.primary, textTransform: "capitalize" },
+                        ]}
+                      >
+                        {roles.join(", ")}
+                      </Text>
+                    </View>
+                  )}
+                  {isKing && !isSelf && (
                     <TouchableOpacity
-                      style={styles.addBtn}
-                      onPress={() => onAddUser(item)}
+                      style={styles.removeBtn}
+                      onPress={() => onRemoveMember(pubkey)}
                       hitSlop={8}
                     >
-                      <Icon name="person-add-outline" size={20} color={colors.primary} />
+                      <Icon name="person-remove-outline" size={18} color={colors.error} />
                     </TouchableOpacity>
                   )}
                 </View>
               )
             })}
-
-          {/* Current members */}
-          {members.map((pubkey) => {
-            const profile = profileMap.get(pubkey)
-            const roles = roleMap.get(pubkey) ?? []
-            const isSelf = pubkey === userPublicKey
-            return (
-              <View key={pubkey} style={styles.memberRow}>
-                <Image
-                  source={{ uri: profile?.picture || DEFAULT_AVATAR }}
-                  style={styles.memberAvatar}
-                />
-                <View style={styles.memberInfo}>
-                  <Text style={styles.memberName}>
-                    {getDisplayName(pubkey)}
-                    {isSelf ? " (you)" : ""}
-                  </Text>
-                  {profile?.nip05 && <Text style={styles.memberNip05}>{profile.nip05}</Text>}
-                </View>
-                {roles.length > 0 && (
-                  <View style={[styles.adminTag, { backgroundColor: colors.primary + "22" }]}>
-                    <Icon name="shield-checkmark-outline" size={12} color={colors.primary} />
-                    <Text
-                      style={[
-                        styles.adminTagText,
-                        { color: colors.primary, textTransform: "capitalize" },
-                      ]}
-                    >
-                      {roles.join(", ")}
-                    </Text>
-                  </View>
-                )}
-                {isKing && !isSelf && (
-                  <TouchableOpacity
-                    style={styles.removeBtn}
-                    onPress={() => onRemoveMember(pubkey)}
-                    hitSlop={8}
-                  >
-                    <Icon name="person-remove-outline" size={18} color={colors.error} />
-                  </TouchableOpacity>
-                )}
-              </View>
-            )
-          })}
-        </ScrollView>
+          </ScrollView>
         </View>
       </KeyboardAvoidingView>
     </Modal>
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  backdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
-  },
-  sheet: {
-    backgroundColor: colors.grey5,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingTop: 12,
-    paddingHorizontal: 20,
-    maxHeight: "75%",
-  },
-  handle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.grey4,
-    alignSelf: "center",
-    marginBottom: 12,
-  },
-  closeBtn: {
-    position: "absolute",
-    top: 16,
-    right: 20,
-    zIndex: 1,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: colors.primary3,
-    marginBottom: 8,
-  },
-  memberRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 8,
-    borderBottomWidth: 0.5,
-    borderBottomColor: colors.grey4,
-  },
-  memberAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    marginRight: 12,
-  },
-  memberInfo: {
-    flex: 1,
-  },
-  memberName: {
-    fontSize: 15,
-    fontWeight: "500",
-    color: colors.primary3,
-  },
-  memberNip05: {
-    fontSize: 12,
-    color: colors.grey2,
-    marginTop: 1,
-  },
-  adminTag: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
-  },
-  adminTagText: {
-    fontSize: 11,
-    fontWeight: "600",
-  },
-  addBtn: {
-    padding: 6,
-    marginLeft: 8,
-  },
-  removeBtn: {
-    padding: 6,
-    marginLeft: 8,
-  },
-  alreadyMember: {
-    fontSize: 12,
-    color: colors.grey2,
-    marginLeft: 8,
-  },
-}))
+const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
+  return {
+    backdrop: {
+      flex: 1,
+      backgroundColor: sg.sheet.scrim,
+    },
+    sheet: {
+      backgroundColor: sg.nameCard.field.fill,
+      borderTopLeftRadius: sg.sheet.surface.radius,
+      borderTopRightRadius: sg.sheet.surface.radius,
+      paddingTop: sg.space.lg,
+      paddingHorizontal: sg.space.page,
+      maxHeight: "75%",
+    },
+    handle: {
+      width: 40,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: sg.row.avatarFill,
+      alignSelf: "center",
+      marginBottom: sg.space.lg,
+    },
+    closeBtn: {
+      minWidth: sg.size.headerButton,
+      minHeight: sg.size.headerButton,
+      alignItems: "center",
+      justifyContent: "center",
+      position: "absolute",
+      top: 16,
+      right: 20,
+      zIndex: 1,
+    },
+    title: {
+      fontSize: sg.type.button.size,
+      fontFamily: sg.font.bold,
+      color: sg.color.text,
+      marginBottom: sg.space.sm,
+    },
+    memberRow: {
+      minHeight: sg.size.rowHeight,
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: sg.space.sm,
+      borderBottomWidth: 0.5,
+      borderBottomColor: sg.color.divider,
+    },
+    memberAvatar: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      marginRight: sg.space.lg,
+    },
+    memberInfo: {
+      flex: 1,
+    },
+    memberName: {
+      fontSize: sg.type.label.size,
+      fontFamily: sg.font.medium,
+      color: sg.color.text,
+    },
+    memberNip05: {
+      fontSize: sg.type.caption.size,
+      color: sg.color.textMuted,
+      marginTop: 1,
+    },
+    adminTag: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 3,
+      paddingHorizontal: sg.space.sm,
+      paddingVertical: 3,
+      borderRadius: 10,
+    },
+    adminTagText: {
+      fontSize: sg.type.caption.size,
+      fontFamily: sg.font.semibold,
+    },
+    addBtn: {
+      padding: sg.space.tight,
+      marginLeft: sg.space.sm,
+    },
+    removeBtn: {
+      padding: sg.space.tight,
+      marginLeft: sg.space.sm,
+    },
+    alreadyMember: {
+      fontSize: sg.type.caption.size,
+      color: sg.color.textMuted,
+      marginLeft: sg.space.sm,
+    },
+  }
+})

@@ -1,5 +1,13 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useState } from "react"
-import { Dimensions, Modal, View, TouchableOpacity, Text, TouchableWithoutFeedback } from "react-native"
+import {
+  Dimensions,
+  Modal,
+  View,
+  TouchableOpacity,
+  Text,
+  TouchableWithoutFeedback,
+} from "react-native"
 import { makeStyles } from "@rneui/themed"
 
 const EMOJIS = ["❤️", "👍", "😂", "😮", "😢", "🔥", "➕", "💯"]
@@ -12,7 +20,12 @@ type Props = {
   position: { x: number; y: number }
 }
 
-export const ReactionPicker: React.FC<Props> = ({ visible, onSelect, onClose, position }) => {
+export const ReactionPicker: React.FC<Props> = ({
+  visible,
+  onSelect,
+  onClose,
+  position,
+}) => {
   const styles = useStyles()
   const screenWidth = Dimensions.get("window").width
   const [pickerWidth, setPickerWidth] = useState(0)
@@ -56,28 +69,35 @@ export const ReactionPicker: React.FC<Props> = ({ visible, onSelect, onClose, po
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  overlay: {
-    flex: 1,
-  },
-  picker: {
-    position: "absolute",
-    flexDirection: "row",
-    backgroundColor: colors.grey5,
-    borderRadius: 24,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 8,
-  },
-  emojiButton: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  emoji: {
-    fontSize: 24,
-  },
-}))
+const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
+  return {
+    overlay: {
+      flex: 1,
+    },
+    picker: {
+      flexWrap: "wrap",
+      maxWidth: "92%",
+      position: "absolute",
+      flexDirection: "row",
+      backgroundColor: sg.nameCard.field.fill,
+      borderRadius: 24,
+      paddingHorizontal: sg.space.sm,
+      paddingVertical: sg.space.tight,
+      shadowColor: sg.color.text,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.3,
+      shadowRadius: 6,
+      elevation: 8,
+    },
+    emojiButton: {
+      minHeight: sg.size.headerButton,
+      minWidth: sg.size.headerButton,
+      paddingHorizontal: sg.space.tight,
+      paddingVertical: 2,
+    },
+    emoji: {
+      fontSize: 24,
+    },
+  }
+})

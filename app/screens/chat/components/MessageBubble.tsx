@@ -1,3 +1,4 @@
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import React, { useRef, useState } from "react"
 import {
   View,
@@ -32,7 +33,10 @@ type Props = {
 }
 
 const formatTime = (created_at: number) =>
-  new Date(created_at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+  new Date(created_at * 1000).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  })
 
 const MAX_AVATARS = 3
 
@@ -66,8 +70,11 @@ export const MessageBubble: React.FC<Props> = ({
   onAdminPress,
   deliveryInfo,
 }) => {
-  const { theme: { colors } } = useTheme()
+  const {
+    theme: { colors },
+  } = useTheme()
   const styles = useStyles()
+  const sg = useStyleGuide()
   const [pickerVisible, setPickerVisible] = useState(false)
   const [pickerPosition, setPickerPosition] = useState({ x: 0, y: 0 })
   const [deliveryModalVisible, setDeliveryModalVisible] = useState(false)
@@ -131,11 +138,11 @@ export const MessageBubble: React.FC<Props> = ({
             />
           )}
 
-          <View style={[styles.bubbleWrapper, deliveryInfo?.pending && styles.bubblePending]}>
+          <View
+            style={[styles.bubbleWrapper, deliveryInfo?.pending && styles.bubblePending]}
+          >
             {/* Sender name in group chats */}
-            {!isMe && isGroupChat && (
-              <Text style={styles.senderName}>{senderName}</Text>
-            )}
+            {!isMe && isGroupChat && <Text style={styles.senderName}>{senderName}</Text>}
 
             {/* Quoted reply preview */}
             {replyTag && parentRumor && (
@@ -159,13 +166,18 @@ export const MessageBubble: React.FC<Props> = ({
                 style={[
                   styles.bubble,
                   isMe
-                    ? { backgroundColor: colors.primary }
-                    : { backgroundColor: colors.grey5 },
+                    ? { backgroundColor: sg.tabBar.activeFill }
+                    : { backgroundColor: sg.nameCard.field.fill },
                 ]}
               >
                 <View style={styles.bubbleRow}>
                   {(rumor as any).metadata?.errors && (
-                    <GaloyIcon name="warning" size={16} color="yellow" style={styles.errorIcon} />
+                    <GaloyIcon
+                      name="warning"
+                      size={16}
+                      color="yellow"
+                      style={styles.errorIcon}
+                    />
                   )}
                   <Text style={[styles.messageText, isMe && styles.messageTextSent]}>
                     {rumor.content}
@@ -182,11 +194,23 @@ export const MessageBubble: React.FC<Props> = ({
                       style={styles.deliveryIcon}
                     >
                       {deliveryInfo.pending ? (
-                        <Icon name="time-outline" size={11} color="rgba(255,255,255,0.6)" />
+                        <Icon
+                          name="time-outline"
+                          size={11}
+                          color="rgba(255,255,255,0.6)"
+                        />
                       ) : deliveryInfo.results.some((r) => r.status === "accepted") ? (
-                        <Icon name="checkmark-done-outline" size={11} color="rgba(255,255,255,0.7)" />
+                        <Icon
+                          name="checkmark-done-outline"
+                          size={11}
+                          color="rgba(255,255,255,0.7)"
+                        />
                       ) : (
-                        <Icon name="alert-circle-outline" size={11} color="rgba(255,200,0,0.9)" />
+                        <Icon
+                          name="alert-circle-outline"
+                          size={11}
+                          color="rgba(255,200,0,0.9)"
+                        />
                       )}
                     </TouchableOpacity>
                   )}
@@ -196,9 +220,17 @@ export const MessageBubble: React.FC<Props> = ({
 
             {/* Reaction pills */}
             {groupedReactions.length > 0 && (
-              <View style={[styles.reactionsRow, isMe ? styles.reactionsRight : styles.reactionsLeft]}>
+              <View
+                style={[
+                  styles.reactionsRow,
+                  isMe ? styles.reactionsRight : styles.reactionsLeft,
+                ]}
+              >
                 {groupedReactions.map(({ emoji, count, reactors, pending }) => (
-                  <View key={emoji} style={[styles.reactionPill, pending && styles.reactionPillPending]}>
+                  <View
+                    key={emoji}
+                    style={[styles.reactionPill, pending && styles.reactionPillPending]}
+                  >
                     <Text style={styles.reactionEmoji}>{emoji}</Text>
                     {/* Reactor avatars (up to MAX_AVATARS) */}
                     <View style={styles.reactorAvatars}>
@@ -263,7 +295,13 @@ export const MessageBubble: React.FC<Props> = ({
                             : "close-circle-outline"
                         }
                         size={16}
-                        color={r.status === "accepted" ? "#4caf50" : r.status === "timeout" ? "#ff9800" : "#f44336"}
+                        color={
+                          r.status === "accepted"
+                            ? "#4caf50"
+                            : r.status === "timeout"
+                            ? "#ff9800"
+                            : "#f44336"
+                        }
                         style={{ marginRight: 8 }}
                       />
                       <View style={{ flex: 1 }}>
@@ -288,184 +326,188 @@ export const MessageBubble: React.FC<Props> = ({
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  row: {
-    flexDirection: "row",
-    marginVertical: 2,
-    paddingHorizontal: 12,
-  },
-  rowSent: {
-    justifyContent: "flex-end",
-  },
-  rowReceived: {
-    justifyContent: "flex-start",
-  },
-  avatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    marginRight: 8,
-    alignSelf: "flex-end",
-    marginBottom: 4,
-  },
-  bubbleWrapper: {
-    maxWidth: "75%",
-  },
-  bubblePending: {
-    opacity: 0.5,
-  },
-  senderName: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: colors.grey2,
-    marginBottom: 2,
-    marginLeft: 4,
-  },
-  replyPreview: {
-    backgroundColor: colors.grey4,
-    borderLeftWidth: 3,
-    borderLeftColor: colors.grey2,
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    marginBottom: 4,
-  },
-  replyPreviewAuthor: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: colors.primary3,
-  },
-  replyPreviewText: {
-    fontSize: 12,
-    color: colors.grey1,
-  },
-  bubble: {
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  bubbleRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-  },
-  messageText: {
-    fontSize: 15,
-    color: colors.primary3,
-    flexShrink: 1,
-  },
-  messageTextSent: {
-    color: "#FFFFFF",
-  },
-  timestamp: {
-    fontSize: 10,
-    color: colors.grey2,
-    alignSelf: "flex-end",
-  },
-  timestampSent: {
-    color: "rgba(255,255,255,0.7)",
-  },
-  errorIcon: {
-    marginRight: 6,
-    marginTop: 2,
-  },
-  reactionsRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    marginTop: 3,
-    gap: 4,
-  },
-  reactionsRight: {
-    justifyContent: "flex-end",
-  },
-  reactionsLeft: {
-    justifyContent: "flex-start",
-  },
-  reactionPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: colors.grey4,
-    borderRadius: 12,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  reactionPillPending: {
-    opacity: 0.45,
-  },
-  reactionEmoji: {
-    fontSize: 14,
-  },
-  reactorAvatars: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  reactorAvatar: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.grey5,
-  },
-  reactionCount: {
-    fontSize: 11,
-    color: colors.grey1,
-    marginLeft: 4,
-  },
-  swipeAction: {
-    justifyContent: "center",
-    alignItems: "center",
-    width: 60,
-    paddingHorizontal: 12,
-  },
-  timestampRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "flex-end",
-    marginTop: 2,
-  },
-  deliveryIcon: {
-    marginLeft: 3,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.45)",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 24,
-  },
-  modalCard: {
-    backgroundColor: colors.white,
-    borderRadius: 14,
-    padding: 16,
-    width: "100%",
-    maxHeight: 320,
-  },
-  modalTitle: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: colors.black,
-    marginBottom: 12,
-  },
-  modalPending: {
-    fontSize: 13,
-    color: colors.grey2,
-    textAlign: "center",
-    paddingVertical: 8,
-  },
-  relayRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    paddingVertical: 6,
-    borderBottomWidth: 0.5,
-    borderBottomColor: colors.grey4,
-  },
-  relayUrl: {
-    fontSize: 13,
-    color: colors.black,
-    fontWeight: "500",
-  },
-  relayError: {
-    fontSize: 11,
-    color: colors.grey2,
-    marginTop: 2,
-  },
-}))
+const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
+  return {
+    row: {
+      flexDirection: "row",
+      marginVertical: 2,
+      paddingHorizontal: sg.space.lg,
+    },
+    rowSent: {
+      justifyContent: "flex-end",
+    },
+    rowReceived: {
+      justifyContent: "flex-start",
+    },
+    avatar: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      marginRight: sg.space.sm,
+      alignSelf: "flex-end",
+      marginBottom: sg.space.xs,
+    },
+    bubbleWrapper: {
+      maxWidth: "75%",
+    },
+    bubblePending: {
+      opacity: 0.5,
+    },
+    senderName: {
+      fontSize: sg.type.caption.size,
+      fontFamily: sg.font.semibold,
+      color: sg.color.textMuted,
+      marginBottom: 2,
+      marginLeft: sg.space.xs,
+    },
+    replyPreview: {
+      backgroundColor: sg.row.avatarFill,
+      borderLeftWidth: 3,
+      borderLeftColor: sg.color.textMuted,
+      borderRadius: 6,
+      paddingHorizontal: sg.space.sm,
+      paddingVertical: sg.space.xs,
+      marginBottom: sg.space.xs,
+    },
+    replyPreviewAuthor: {
+      fontSize: sg.type.caption.size,
+      fontFamily: sg.font.semibold,
+      color: sg.color.text,
+    },
+    replyPreviewText: {
+      fontSize: sg.type.caption.size,
+      color: sg.color.textMuted,
+    },
+    bubble: {
+      borderRadius: sg.space.xl,
+      paddingHorizontal: sg.space.lg,
+      paddingVertical: sg.space.sm,
+    },
+    bubbleRow: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+    },
+    messageText: {
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.label.size,
+      color: sg.color.text,
+      flexShrink: 1,
+    },
+    messageTextSent: {
+      color: sg.color.text,
+    },
+    timestamp: {
+      fontSize: sg.type.caption.size,
+      color: sg.color.textMuted,
+      alignSelf: "flex-end",
+    },
+    timestampSent: {
+      color: sg.color.textMuted,
+    },
+    errorIcon: {
+      marginRight: sg.space.tight,
+      marginTop: 2,
+    },
+    reactionsRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      marginTop: 3,
+      gap: sg.space.xs,
+    },
+    reactionsRight: {
+      justifyContent: "flex-end",
+    },
+    reactionsLeft: {
+      justifyContent: "flex-start",
+    },
+    reactionPill: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: sg.row.avatarFill,
+      borderRadius: 12,
+      paddingHorizontal: sg.space.tight,
+      paddingVertical: 2,
+    },
+    reactionPillPending: {
+      opacity: 0.45,
+    },
+    reactionEmoji: {
+      fontSize: sg.type.rowTitle.size,
+    },
+    reactorAvatars: {
+      flexDirection: "row",
+      alignItems: "center",
+    },
+    reactorAvatar: {
+      width: 16,
+      height: 16,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: sg.nameCard.field.fill,
+    },
+    reactionCount: {
+      fontSize: sg.type.caption.size,
+      color: sg.color.textMuted,
+      marginLeft: sg.space.xs,
+    },
+    swipeAction: {
+      justifyContent: "center",
+      alignItems: "center",
+      width: 60,
+      paddingHorizontal: sg.space.lg,
+    },
+    timestampRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "flex-end",
+      marginTop: 2,
+    },
+    deliveryIcon: {
+      marginLeft: 3,
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: sg.sheet.scrim,
+      justifyContent: "center",
+      alignItems: "center",
+      padding: 24,
+    },
+    modalCard: {
+      backgroundColor: sg.color.page,
+      borderRadius: 14,
+      padding: sg.space.xl,
+      width: "100%",
+      maxHeight: 320,
+    },
+    modalTitle: {
+      fontSize: sg.type.label.size,
+      fontFamily: sg.font.bold,
+      color: sg.color.text,
+      marginBottom: sg.space.lg,
+    },
+    modalPending: {
+      fontSize: sg.type.rowTitle.size,
+      color: sg.color.textMuted,
+      textAlign: "center",
+      paddingVertical: sg.space.sm,
+    },
+    relayRow: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      paddingVertical: sg.space.tight,
+      borderBottomWidth: 0.5,
+      borderBottomColor: sg.color.divider,
+    },
+    relayUrl: {
+      fontSize: sg.type.rowTitle.size,
+      color: sg.color.text,
+      fontFamily: sg.font.medium,
+    },
+    relayError: {
+      fontSize: sg.type.caption.size,
+      color: sg.color.textMuted,
+      marginTop: 2,
+    },
+  }
+})
