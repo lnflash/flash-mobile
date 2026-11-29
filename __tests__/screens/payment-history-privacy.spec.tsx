@@ -1,4 +1,5 @@
 import React from "react"
+import { describe, it } from "@jest/globals"
 import { createTheme, ThemeProvider } from "@rneui/themed"
 import { fireEvent, render } from "@testing-library/react-native"
 import { PaymentStatus, PaymentType } from "@breeztech/breez-sdk-spark-react-native"
@@ -42,8 +43,8 @@ const breez = {
   source: "breez",
   payment: {
     id: "local-breez",
-    amount: 86n,
-    timestamp: 1n,
+    amount: BigInt(86),
+    timestamp: BigInt(1),
     status: PaymentStatus.Pending,
     paymentType: PaymentType.Send,
   },
