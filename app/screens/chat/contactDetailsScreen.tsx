@@ -9,7 +9,12 @@ import {
   Linking,
 } from "react-native"
 import { makeStyles } from "@rneui/themed"
-import { RouteProp, useFocusEffect, useNavigation, useRoute } from "@react-navigation/native"
+import {
+  RouteProp,
+  useFocusEffect,
+  useNavigation,
+  useRoute,
+} from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
 import { ChatStackParamList } from "@app/navigation/stack-param-lists"
 import Icon from "react-native-vector-icons/Ionicons"
@@ -227,7 +232,11 @@ const ContactDetailsScreen: React.FC = () => {
                   style={styles.businessBadge}
                   contentStyle={styles.businessBadgeContent}
                 >
-                  <Icon name="storefront" size={sg.type.caption.size} color={sg.color.text} />
+                  <Icon
+                    name="storefront"
+                    size={sg.type.caption.size}
+                    color={sg.color.text}
+                  />
                   <Text style={styles.businessBadgeText}>Business</Text>
                 </Surface>
               )}
@@ -434,7 +443,10 @@ const ContactDetailsScreen: React.FC = () => {
               onPress={handleUnfollow}
               accessibilityRole="button"
             >
-              <Surface look={sg.nameCard.pill.error} contentStyle={styles.unfollowContent}>
+              <Surface
+                look={sg.nameCard.pill.error}
+                contentStyle={styles.unfollowContent}
+              >
                 <Icon
                   name="remove-circle"
                   size={sg.size.icon.more}
@@ -654,7 +666,11 @@ const useStyles = makeStyles((theme) => {
       fontSize: sg.type.label.size,
       color: sg.color.text,
     },
-    primalSubtitle: { ...caption, fontFamily: sg.font.regular, color: sg.color.textMuted },
+    primalSubtitle: {
+      ...caption,
+      fontFamily: sg.font.regular,
+      color: sg.color.textMuted,
+    },
     primalArrowContainer: {
       width: sg.size.coinSelected,
       height: sg.size.coinSelected,

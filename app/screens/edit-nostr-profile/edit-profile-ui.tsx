@@ -202,7 +202,11 @@ const ProfileForm: React.FC<ProfileFormProps> = ({
 
   return (
     <View style={styles.formContainer}>
-      <Surface look={sg.list.surface} style={styles.panel} contentStyle={styles.fieldsContent}>
+      <Surface
+        look={sg.list.surface}
+        style={styles.panel}
+        contentStyle={styles.fieldsContent}
+      >
         <View style={styles.inputGroup}>
           <Text style={styles.label}>Username</Text>
           <Input
@@ -237,7 +241,11 @@ const ProfileForm: React.FC<ProfileFormProps> = ({
         </View>
       </Surface>
 
-      <Surface look={sg.list.surface} style={styles.panel} contentStyle={styles.fieldsContent}>
+      <Surface
+        look={sg.list.surface}
+        style={styles.panel}
+        contentStyle={styles.fieldsContent}
+      >
         <View style={styles.inputGroup}>
           <Text style={styles.label}>Picture URL</Text>
           <Input
@@ -287,7 +295,11 @@ const ProfileForm: React.FC<ProfileFormProps> = ({
         </View>
       </Surface>
 
-      <Surface look={sg.list.surface} style={styles.panel} contentStyle={styles.fieldsContent}>
+      <Surface
+        look={sg.list.surface}
+        style={styles.panel}
+        contentStyle={styles.fieldsContent}
+      >
         <View style={styles.inputGroup}>
           <Text style={styles.label}>LUD-16</Text>
           <Input

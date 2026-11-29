@@ -248,7 +248,9 @@ export const FeedItem: React.FC<FeedItemProps> = ({
                     ? displayName.charAt(0).toUpperCase()
                     : undefined
                 }
-                containerStyle={!displayProfile?.picture ? styles.avatarFallback : undefined}
+                containerStyle={
+                  !displayProfile?.picture ? styles.avatarFallback : undefined
+                }
                 titleStyle={styles.avatarTitle}
               />
             </View>
@@ -395,7 +397,10 @@ export const FeedItem: React.FC<FeedItemProps> = ({
               accessibilityRole="button"
               accessibilityLabel="Close"
             >
-              <Surface look={obsidian.headerButton} contentStyle={styles.modalCloseContent}>
+              <Surface
+                look={obsidian.headerButton}
+                contentStyle={styles.modalCloseContent}
+              >
                 <Icon
                   name="close"
                   size={obsidian.size.icon.header}
@@ -433,7 +438,10 @@ export const FeedItem: React.FC<FeedItemProps> = ({
               accessibilityRole="button"
               accessibilityLabel="Close"
             >
-              <Surface look={obsidian.headerButton} contentStyle={styles.modalCloseContent}>
+              <Surface
+                look={obsidian.headerButton}
+                contentStyle={styles.modalCloseContent}
+              >
                 <Icon
                   name="close"
                   size={obsidian.size.icon.header}

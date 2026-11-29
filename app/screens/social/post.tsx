@@ -276,7 +276,7 @@ const MakeNostrPost = () => {
             "Starting media upload. Images:",
             selectedImages.length,
             "Video:",
-            !!selectedVideo,
+            Boolean(selectedVideo),
           )
 
           // Upload images
@@ -457,7 +457,11 @@ const MakeNostrPost = () => {
           <View style={styles.videoPreviewContainer}>
             <View style={styles.videoPreviewWrapper}>
               <View style={styles.videoPlaceholder}>
-                <Icon name="videocam" size={sg.size.headerButton} color={sg.color.textMuted} />
+                <Icon
+                  name="videocam"
+                  size={sg.size.headerButton}
+                  color={sg.color.textMuted}
+                />
                 <Text style={styles.videoText}>Video selected</Text>
               </View>
               <TouchableOpacity
@@ -468,7 +472,11 @@ const MakeNostrPost = () => {
                 accessibilityLabel="Remove video"
               >
                 <Surface look={sg.headerButton} contentStyle={styles.removeContent}>
-                  <Icon name="close" size={sg.size.icon.row} color={sg.headerIcon.color} />
+                  <Icon
+                    name="close"
+                    size={sg.size.icon.row}
+                    color={sg.headerIcon.color}
+                  />
                 </Surface>
               </TouchableOpacity>
             </View>
@@ -481,11 +489,16 @@ const MakeNostrPost = () => {
         <TouchableOpacity
           style={[styles.mediaButton, selectedVideo ? styles.mediaButtonDisabled : null]}
           onPress={handleAddImage}
-          disabled={loading || uploadingImages || !!selectedVideo}
+          disabled={loading || uploadingImages || Boolean(selectedVideo)}
           accessibilityRole="button"
-          accessibilityState={{ disabled: loading || uploadingImages || !!selectedVideo }}
+          accessibilityState={{
+            disabled: loading || uploadingImages || Boolean(selectedVideo),
+          }}
         >
-          <Surface look={sg.secondaryButton.surface} contentStyle={styles.mediaButtonContent}>
+          <Surface
+            look={sg.secondaryButton.surface}
+            contentStyle={styles.mediaButtonContent}
+          >
             <Icon
               name="image-outline"
               size={sg.size.icon.row}
@@ -498,11 +511,16 @@ const MakeNostrPost = () => {
         <TouchableOpacity
           style={[styles.mediaButton, selectedVideo ? styles.mediaButtonDisabled : null]}
           onPress={handleTakePicture}
-          disabled={loading || uploadingImages || !!selectedVideo}
+          disabled={loading || uploadingImages || Boolean(selectedVideo)}
           accessibilityRole="button"
-          accessibilityState={{ disabled: loading || uploadingImages || !!selectedVideo }}
+          accessibilityState={{
+            disabled: loading || uploadingImages || Boolean(selectedVideo),
+          }}
         >
-          <Surface look={sg.secondaryButton.surface} contentStyle={styles.mediaButtonContent}>
+          <Surface
+            look={sg.secondaryButton.surface}
+            contentStyle={styles.mediaButtonContent}
+          >
             <Icon
               name="camera-outline"
               size={sg.size.icon.row}
@@ -524,7 +542,10 @@ const MakeNostrPost = () => {
             disabled: loading || uploadingImages || selectedImages.length > 0,
           }}
         >
-          <Surface look={sg.secondaryButton.surface} contentStyle={styles.mediaButtonContent}>
+          <Surface
+            look={sg.secondaryButton.surface}
+            contentStyle={styles.mediaButtonContent}
+          >
             <Icon
               name="videocam-outline"
               size={sg.size.icon.row}
@@ -605,187 +626,187 @@ const useStyles = makeStyles((theme) => {
     lineHeight: sg.type.rowTitle.lineHeight + sg.space.xs / 2,
   }
   return {
-  container: {
-    flex: 1,
-    padding: sg.space.page,
-    backgroundColor: sg.color.page,
-  },
-  textInputContainer: {
-    width: "100%",
-    marginBottom: sg.space.xl,
-  },
-  composerContent: {
-    padding: sg.space.xl,
-    gap: sg.space.lg,
-  },
-  textInput: {
-    fontFamily: sg.font.regular,
-    fontSize: sg.type.button.size,
-    lineHeight: sg.type.button.size + sg.space.tight,
-    color: sg.color.text,
-    padding: 0,
-    width: "100%",
-  },
-  imagePreviewContainer: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: sg.space.sm,
-    paddingTop: sg.space.sm,
-  },
-  imagePreviewWrapper: {
-    position: "relative",
-    width: 100,
-    height: 100,
-  },
-  imagePreview: {
-    width: 100,
-    height: 100,
-    borderRadius: sg.space.lg,
-    backgroundColor: sg.row.avatarFill,
-  },
-  removeImageButton: {
-    position: "absolute",
-    top: -sg.space.sm,
-    right: -sg.space.sm,
-    borderRadius: sg.headerButton.radius,
-  },
-  // 36 points drawn, widened to 48 by the button's hitSlop.
-  removeContent: {
-    width: sg.size.coinSelected,
-    height: sg.size.coinSelected,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  videoPreviewContainer: {
-    paddingTop: sg.space.sm,
-  },
-  videoPreviewWrapper: {
-    position: "relative",
-    width: "100%",
-    height: sg.size.heroHeight / 2,
-  },
-  videoPlaceholder: {
-    width: "100%",
-    height: sg.size.heroHeight / 2,
-    borderRadius: sg.space.lg,
-    backgroundColor: sg.row.avatarFill,
-    justifyContent: "center",
-    alignItems: "center",
-    gap: sg.space.sm,
-  },
-  videoText: {
-    fontFamily: sg.font.medium,
-    fontSize: sg.type.rowTitle.size,
-    color: sg.color.textMuted,
-  },
-  mediaButtonsContainer: {
-    flexDirection: "row",
-    gap: sg.space.lg,
-    marginBottom: sg.space.xl,
-  },
-  mediaButton: {
-    flex: 1,
-    borderRadius: sg.secondaryButton.surface.radius,
-  },
-  mediaButtonContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: sg.size.cardPillHeight,
-    paddingHorizontal: sg.space.sm,
-    gap: sg.space.tight,
-  },
-  mediaButtonDisabled: {
-    opacity: sg.disabledOpacity,
-  },
-  mediaButtonText: {
-    fontFamily: sg.font[sg.secondaryButton.weight],
-    fontSize: sg.type.rowTitle.size,
-    color: sg.secondaryButton.text,
-  },
-  uploadingContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: sg.space.lg,
-    gap: sg.space.sm,
-  },
-  uploadingText: {
-    fontFamily: sg.font.medium,
-    fontSize: sg.type.rowTitle.size,
-    color: sg.color.textMuted,
-  },
-  explainerVideo: {
-    marginBottom: sg.space.xl,
-  },
-  fixedTextContainer: {
-    marginBottom: sg.space.page,
-  },
-  fixedTextContent: {
-    paddingHorizontal: sg.space.xl,
-    paddingTop: sg.space.xl,
-    paddingBottom: sg.space.xs,
-  },
-  fixedText: {
-    ...body,
-    color: sg.color.textMuted,
-  },
-  fixedTextBold: {
-    ...body,
-    fontFamily: sg.font.semibold,
-    color: sg.color.text,
-  },
-  checkboxContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    minHeight: sg.size.headerButton,
-    marginTop: sg.space.sm,
-    gap: sg.space.lg,
-  },
-  checkbox: {
-    width: sg.size.icon.more,
-    height: sg.size.icon.more,
-  },
-  checkboxContent: {
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  checkboxText: {
-    ...body,
-    flex: 1,
-    paddingVertical: sg.space.sm,
-    color: sg.color.textMuted,
-  },
-  buttonContainer: {
-    marginTop: sg.space.md,
-  },
-  centerContent: {
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  ageRestrictionTitle: {
-    fontSize: 24,
-    fontWeight: "bold",
-    marginBottom: 12,
-  },
-  ageRestrictionMessage: {
-    fontSize: 16,
-    textAlign: "center",
-    marginBottom: 24,
-    paddingHorizontal: 32,
-    lineHeight: 22,
-  },
-  countdownContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 12,
-    borderRadius: 8,
-    gap: 8,
-  },
-  countdownText: {
-    fontSize: 16,
-    fontWeight: "600",
-  },
+    container: {
+      flex: 1,
+      padding: sg.space.page,
+      backgroundColor: sg.color.page,
+    },
+    textInputContainer: {
+      width: "100%",
+      marginBottom: sg.space.xl,
+    },
+    composerContent: {
+      padding: sg.space.xl,
+      gap: sg.space.lg,
+    },
+    textInput: {
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.button.size,
+      lineHeight: sg.type.button.size + sg.space.tight,
+      color: sg.color.text,
+      padding: 0,
+      width: "100%",
+    },
+    imagePreviewContainer: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: sg.space.sm,
+      paddingTop: sg.space.sm,
+    },
+    imagePreviewWrapper: {
+      position: "relative",
+      width: 100,
+      height: 100,
+    },
+    imagePreview: {
+      width: 100,
+      height: 100,
+      borderRadius: sg.space.lg,
+      backgroundColor: sg.row.avatarFill,
+    },
+    removeImageButton: {
+      position: "absolute",
+      top: -sg.space.sm,
+      right: -sg.space.sm,
+      borderRadius: sg.headerButton.radius,
+    },
+    // 36 points drawn, widened to 48 by the button's hitSlop.
+    removeContent: {
+      width: sg.size.coinSelected,
+      height: sg.size.coinSelected,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    videoPreviewContainer: {
+      paddingTop: sg.space.sm,
+    },
+    videoPreviewWrapper: {
+      position: "relative",
+      width: "100%",
+      height: sg.size.heroHeight / 2,
+    },
+    videoPlaceholder: {
+      width: "100%",
+      height: sg.size.heroHeight / 2,
+      borderRadius: sg.space.lg,
+      backgroundColor: sg.row.avatarFill,
+      justifyContent: "center",
+      alignItems: "center",
+      gap: sg.space.sm,
+    },
+    videoText: {
+      fontFamily: sg.font.medium,
+      fontSize: sg.type.rowTitle.size,
+      color: sg.color.textMuted,
+    },
+    mediaButtonsContainer: {
+      flexDirection: "row",
+      gap: sg.space.lg,
+      marginBottom: sg.space.xl,
+    },
+    mediaButton: {
+      flex: 1,
+      borderRadius: sg.secondaryButton.surface.radius,
+    },
+    mediaButtonContent: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      minHeight: sg.size.cardPillHeight,
+      paddingHorizontal: sg.space.sm,
+      gap: sg.space.tight,
+    },
+    mediaButtonDisabled: {
+      opacity: sg.disabledOpacity,
+    },
+    mediaButtonText: {
+      fontFamily: sg.font[sg.secondaryButton.weight],
+      fontSize: sg.type.rowTitle.size,
+      color: sg.secondaryButton.text,
+    },
+    uploadingContainer: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: sg.space.lg,
+      gap: sg.space.sm,
+    },
+    uploadingText: {
+      fontFamily: sg.font.medium,
+      fontSize: sg.type.rowTitle.size,
+      color: sg.color.textMuted,
+    },
+    explainerVideo: {
+      marginBottom: sg.space.xl,
+    },
+    fixedTextContainer: {
+      marginBottom: sg.space.page,
+    },
+    fixedTextContent: {
+      paddingHorizontal: sg.space.xl,
+      paddingTop: sg.space.xl,
+      paddingBottom: sg.space.xs,
+    },
+    fixedText: {
+      ...body,
+      color: sg.color.textMuted,
+    },
+    fixedTextBold: {
+      ...body,
+      fontFamily: sg.font.semibold,
+      color: sg.color.text,
+    },
+    checkboxContainer: {
+      flexDirection: "row",
+      alignItems: "center",
+      minHeight: sg.size.headerButton,
+      marginTop: sg.space.sm,
+      gap: sg.space.lg,
+    },
+    checkbox: {
+      width: sg.size.icon.more,
+      height: sg.size.icon.more,
+    },
+    checkboxContent: {
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    checkboxText: {
+      ...body,
+      flex: 1,
+      paddingVertical: sg.space.sm,
+      color: sg.color.textMuted,
+    },
+    buttonContainer: {
+      marginTop: sg.space.md,
+    },
+    centerContent: {
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    ageRestrictionTitle: {
+      fontSize: 24,
+      fontWeight: "bold",
+      marginBottom: 12,
+    },
+    ageRestrictionMessage: {
+      fontSize: 16,
+      textAlign: "center",
+      marginBottom: 24,
+      paddingHorizontal: 32,
+      lineHeight: 22,
+    },
+    countdownContainer: {
+      flexDirection: "row",
+      alignItems: "center",
+      padding: 12,
+      borderRadius: 8,
+      gap: 8,
+    },
+    countdownText: {
+      fontSize: 16,
+      fontWeight: "600",
+    },
   }
 })
 
