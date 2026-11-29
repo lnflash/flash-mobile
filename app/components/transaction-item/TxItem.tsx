@@ -132,6 +132,7 @@ const TxItemComponent: React.FC<Props> = ({ tx }) => {
 
   return (
     <Wrapper
+      accessibilityRole="button"
       onPress={onPress}
       activeOpacity={0.5}
       style={{ minHeight: sg.size.rowHeight, paddingVertical: sg.space.md }}

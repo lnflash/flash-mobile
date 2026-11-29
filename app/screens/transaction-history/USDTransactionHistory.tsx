@@ -1,4 +1,4 @@
-import React, { useMemo } from "react"
+import React, { useEffect, useMemo } from "react"
 import { getCrashlytics } from "@react-native-firebase/crashlytics"
 import { SectionList, View } from "react-native"
 import { useI18nContext } from "@app/i18n/i18n-react"
@@ -18,7 +18,8 @@ import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { getTransactionId, getTransactionTimestamp } from "@app/types/transactions"
 
 // utils
-import { toastShow } from "../../utils/toast"
+import { GaloySecondaryButton } from "@app/components/atomic/galoy-secondary-button"
+import { SgIcon } from "@app/components/style-guide/sg-icon"
 import { groupByDate } from "@app/utils/transactions"
 
 export const USDTransactionHistory: React.FC = () => {
@@ -49,13 +50,27 @@ export const USDTransactionHistory: React.FC = () => {
     [transactions, LL, locale],
   )
 
-  if (error) {
-    console.error(error)
-    getCrashlytics().recordError(error)
-    toastShow({
-      message: (translations) => translations.common.transactionsError(),
-    })
-    return <></>
+  useEffect(() => {
+    if (error) getCrashlytics().recordError(error)
+  }, [error])
+
+  if (error && !transactions) {
+    return (
+      <Screen backgroundColor={sg.color.page}>
+        <View style={styles.noTransactionView}>
+          <Text accessibilityRole="alert" style={styles.noTransactionText}>
+            {LL.common.transactionsError()}
+          </Text>
+          <GaloySecondaryButton
+            title={LL.common.tryAgain()}
+            loading={loading}
+            onPress={() => {
+              refetch().catch(() => undefined)
+            }}
+          />
+        </View>
+      </Screen>
+    )
   }
 
   if (!transactions) {
@@ -89,6 +104,7 @@ export const USDTransactionHistory: React.FC = () => {
         )}
         ListEmptyComponent={
           <View style={styles.noTransactionView}>
+            <SgIcon name="clock" look={sg.row.glyph} size={sg.size.icon.header} />
             <Text style={styles.noTransactionText}>
               {LL.TransactionScreen.noTransaction()}
             </Text>
@@ -117,6 +133,8 @@ const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => (
     alignItems: "center",
     justifyContent: "center",
     marginVertical: sg.size.headerButton,
+    paddingHorizontal: sg.space.page,
+    gap: sg.space.md,
   },
   noTransactionText: {
     color: sg.color.textMuted,
