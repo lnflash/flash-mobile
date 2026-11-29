@@ -9010,6 +9010,84 @@ type RootTranslation = {
 		 */
 		limits: string
 	}
+	LiveStatus: {
+		/**
+		 * S​e​n​t
+		 */
+		sendSent: string
+		/**
+		 * S​e​e​n​ ​b​y​ ​t​h​e​ ​n​e​t​w​o​r​k
+		 */
+		sendSeen: string
+		/**
+		 * I​n​ ​a​ ​b​l​o​c​k
+		 */
+		sendInBlock: string
+		/**
+		 * C​o​n​f​i​r​m​e​d
+		 */
+		sendConfirmed: string
+		/**
+		 * P​a​y​m​e​n​t​ ​f​a​i​l​e​d
+		 */
+		sendFailed: string
+		/**
+		 * N​o​t​ ​c​o​n​f​i​r​m​e​d​ ​y​e​t
+		 */
+		sendTimedOut: string
+		/**
+		 * W​a​i​t​i​n​g​ ​f​o​r​ ​p​a​y​m​e​n​t
+		 */
+		receiveWaiting: string
+		/**
+		 * P​a​y​m​e​n​t​ ​d​e​t​e​c​t​e​d
+		 */
+		receiveSeen: string
+		/**
+		 * I​n​ ​a​ ​b​l​o​c​k
+		 */
+		receiveInBlock: string
+		/**
+		 * R​e​c​e​i​v​e​d
+		 */
+		receiveDone: string
+		/**
+		 * O​p​e​n​ ​F​l​a​s​h​ ​t​o​ ​c​l​a​i​m​ ​i​t
+		 */
+		receiveNeedsAction: string
+		/**
+		 * N​o​t​ ​r​e​c​e​i​v​e​d​ ​y​e​t
+		 */
+		receiveTimedOut: string
+		/**
+		 * O​p​e​n​ ​F​l​a​s​h​ ​f​o​r​ ​t​h​e​ ​l​a​t​e​s​t
+		 */
+		stale: string
+		/**
+		 * B​i​t​c​o​i​n​ ​o​n​-​c​h​a​i​n​ ​·​ ​C​a​s​h​ ​A​c​c​o​u​n​t
+		 */
+		captionCash: string
+		/**
+		 * B​i​t​c​o​i​n​ ​o​n​-​c​h​a​i​n​ ​·​ ​B​i​t​c​o​i​n​ ​A​c​c​o​u​n​t
+		 */
+		captionBitcoin: string
+		/**
+		 * F​o​l​l​o​w​ ​o​n​ ​l​o​c​k​ ​s​c​r​e​e​n
+		 */
+		follow: string
+		/**
+		 * F​o​l​l​o​w​i​n​g​ ​t​h​i​s​ ​p​a​y​m​e​n​t​ ​o​n​ ​y​o​u​r​ ​l​o​c​k​ ​s​c​r​e​e​n​.
+		 */
+		following: string
+		/**
+		 * L​i​v​e​ ​s​t​a​t​u​s​ ​i​s​ ​o​f​f​ ​o​n​ ​t​h​i​s​ ​p​h​o​n​e​.​ ​T​h​e​ ​p​a​y​m​e​n​t​ ​w​i​l​l​ ​s​h​o​w​ ​i​n​ ​y​o​u​r​ ​h​i​s​t​o​r​y​.
+		 */
+		off: string
+		/**
+		 * L​i​v​e​ ​s​t​a​t​u​s​ ​i​s​ ​n​o​t​ ​a​v​a​i​l​a​b​l​e​ ​o​n​ ​t​h​i​s​ ​p​h​o​n​e​.
+		 */
+		unavailable: string
+	}
 }
 
 export type TranslationFunctions = {
@@ -17788,6 +17866,84 @@ export type TranslationFunctions = {
 		 * Your account limits are shown below. These alone do not identify why a payment failed.
 		 */
 		limits: () => LocalizedString
+	}
+	LiveStatus: {
+		/**
+		 * Sent
+		 */
+		sendSent: () => LocalizedString
+		/**
+		 * Seen by the network
+		 */
+		sendSeen: () => LocalizedString
+		/**
+		 * In a block
+		 */
+		sendInBlock: () => LocalizedString
+		/**
+		 * Confirmed
+		 */
+		sendConfirmed: () => LocalizedString
+		/**
+		 * Payment failed
+		 */
+		sendFailed: () => LocalizedString
+		/**
+		 * Not confirmed yet
+		 */
+		sendTimedOut: () => LocalizedString
+		/**
+		 * Waiting for payment
+		 */
+		receiveWaiting: () => LocalizedString
+		/**
+		 * Payment detected
+		 */
+		receiveSeen: () => LocalizedString
+		/**
+		 * In a block
+		 */
+		receiveInBlock: () => LocalizedString
+		/**
+		 * Received
+		 */
+		receiveDone: () => LocalizedString
+		/**
+		 * Open Flash to claim it
+		 */
+		receiveNeedsAction: () => LocalizedString
+		/**
+		 * Not received yet
+		 */
+		receiveTimedOut: () => LocalizedString
+		/**
+		 * Open Flash for the latest
+		 */
+		stale: () => LocalizedString
+		/**
+		 * Bitcoin on-chain · Cash Account
+		 */
+		captionCash: () => LocalizedString
+		/**
+		 * Bitcoin on-chain · Bitcoin Account
+		 */
+		captionBitcoin: () => LocalizedString
+		/**
+		 * Follow on lock screen
+		 */
+		follow: () => LocalizedString
+		/**
+		 * Following this payment on your lock screen.
+		 */
+		following: () => LocalizedString
+		/**
+		 * Live status is off on this phone. The payment will show in your history.
+		 */
+		off: () => LocalizedString
+		/**
+		 * Live status is not available on this phone.
+		 */
+		unavailable: () => LocalizedString
 	}
 }
 
