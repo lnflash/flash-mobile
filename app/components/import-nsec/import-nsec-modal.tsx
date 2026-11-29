@@ -1,7 +1,8 @@
 import React from "react"
-import { useTheme, Text, makeStyles } from "@rneui/themed"
-import { View } from "react-native"
+import { Text, makeStyles } from "@rneui/themed"
 import ReactNativeModal from "react-native-modal"
+import { Surface } from "@app/components/style-guide/surface"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import { NsecInputForm } from "./import-nsec-form"
 import { useI18nContext } from "@app/i18n/i18n-react" // <- add this
 
@@ -18,8 +19,8 @@ export const ImportNsecModal: React.FC<ImportNsecModalProps> = ({
   onSubmit,
   descriptionText,
 }) => {
-  const { mode } = useTheme().theme
   const styles = useStyles()
+  const sg = useStyleGuide()
   const { LL } = useI18nContext() // <- access translations
 
   const defaultText = LL.Nostr.importNsecDefaultDescription()
@@ -27,13 +28,17 @@ export const ImportNsecModal: React.FC<ImportNsecModalProps> = ({
   return (
     <ReactNativeModal
       isVisible={isActive}
-      backdropColor={mode === "dark" ? "#1d1d1d" : "#000"}
+      backdropColor={sg.sheet.scrim}
       backdropOpacity={0.7}
       onBackButtonPress={onCancel}
       onBackdropPress={onCancel}
       style={styles.modalStyle}
     >
-      <View style={styles.modalBody}>
+      <Surface
+        look={sg.list.surface}
+        style={styles.modalBody}
+        contentStyle={styles.modalContent}
+      >
         <Text style={styles.title}>{LL.Nostr.importNsecTitle()}</Text>
         <Text style={styles.description}>
           {descriptionText ? descriptionText : defaultText}
@@ -47,49 +52,39 @@ export const ImportNsecModal: React.FC<ImportNsecModalProps> = ({
             }
           }}
         />
-      </View>
+      </Surface>
     </ReactNativeModal>
   )
 }
 
-const useStyles = makeStyles(({ colors, mode }) => {
+const useStyles = makeStyles(({ mode }) => {
+  const sg = styleGuideFor(mode)
+
   return {
     modalStyle: {
       justifyContent: "center",
+      paddingHorizontal: sg.space.page,
     },
     modalBody: {
-      padding: 20,
-      borderRadius: 15,
-      maxWidth: 350,
       alignSelf: "center",
-      backgroundColor: mode === "dark" ? "black" : "white",
+      maxWidth: 350,
+    },
+    modalContent: {
+      padding: sg.space.page,
+      gap: sg.space.xl,
     },
     title: {
-      fontSize: 18,
-      fontWeight: "bold",
-      marginBottom: 15,
+      fontFamily: sg.font.bold,
+      fontSize: sg.type.button.size,
+      color: sg.color.text,
       textAlign: "center",
     },
     description: {
-      fontSize: 14,
-      color: colors.grey0,
-      marginBottom: 20,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.label.size,
+      lineHeight: sg.type.rowTitle.lineHeight,
+      color: sg.color.textMuted,
       textAlign: "center",
-    },
-    inputContainer: {
-      marginBottom: 20,
-      width: 250,
-    },
-    inputLabel: {
-      fontSize: 14,
-    },
-    input: {
-      fontSize: 14,
-      paddingVertical: 12,
-      paddingHorizontal: 15,
-      borderWidth: 1,
-      borderRadius: 10,
-      height: 10,
     },
   }
 })

@@ -3,6 +3,7 @@ import { Input, makeStyles } from "@rneui/themed"
 import { View, Alert } from "react-native"
 import { useHomeAuthedQuery, useUserUpdateNpubMutation } from "@app/graphql/generated"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import { importNsec } from "./utils"
 import { getPublicKey, nip19 } from "nostr-tools"
 import { PrimaryBtn } from "../buttons"
@@ -22,6 +23,7 @@ export const NsecInputForm: React.FC<NsecInputFormProps> = ({ onSubmit }) => {
     errorPolicy: "all",
   })
   const styles = useStyles()
+  const sg = useStyleGuide()
 
   const handleInputChange = (text: string) => {
     setNsec(text)
@@ -50,13 +52,15 @@ export const NsecInputForm: React.FC<NsecInputFormProps> = ({ onSubmit }) => {
     onSubmit(nsec, success)
   }
   return (
-    <View>
+    <View style={styles.form}>
       <Input
         value={nsec}
         onChangeText={handleInputChange}
         placeholder="nsec1..."
+        placeholderTextColor={sg.color.textMuted}
         errorMessage={error || ""}
         containerStyle={styles.inputContainer}
+        inputContainerStyle={styles.inputContainerStyle}
         inputStyle={styles.input}
         labelStyle={styles.inputLabel}
         errorStyle={styles.errorText}
@@ -66,28 +70,49 @@ export const NsecInputForm: React.FC<NsecInputFormProps> = ({ onSubmit }) => {
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  inputContainer: {
-    width: "100%",
-    maxWidth: "100%",
-  },
-  inputLabel: {
-    fontSize: 14,
-    marginBottom: 5,
-    marginTop: 5,
-  },
-  input: {
-    fontSize: 14,
-    paddingVertical: 12,
-    paddingHorizontal: 15,
-    borderWidth: 1,
-    borderRadius: 8,
-    height: 40,
-    borderColor: colors.grey3,
-    backgroundColor: colors.white,
-  },
-  errorText: {
-    fontSize: 12,
-    color: colors.red,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const sg = styleGuideFor(mode)
+
+  return {
+    form: {
+      gap: sg.space.xl,
+    },
+    inputContainer: {
+      width: "100%",
+      maxWidth: "100%",
+      paddingHorizontal: 0,
+      margin: 0,
+    },
+    inputContainerStyle: {
+      minHeight: sg.size.rowHeight,
+      borderRadius: sg.size.rowHeight / 2,
+      borderWidth: sg.nameCard.field.border,
+      borderBottomWidth: sg.nameCard.field.border,
+      borderColor: sg.nameCard.field.idleBorder,
+      backgroundColor: sg.nameCard.field.fill,
+      boxShadow: sg.nameCard.field.shadow,
+      paddingHorizontal: sg.space.xl,
+    },
+    inputLabel: {
+      fontFamily: sg.font.medium,
+      fontSize: sg.type.label.size,
+      color: sg.color.textMuted,
+      marginBottom: sg.space.xs,
+      marginTop: sg.space.xs,
+    },
+    input: {
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.button.size,
+      color: sg.color.text,
+      minHeight: sg.size.rowHeight,
+      paddingVertical: 0,
+      paddingHorizontal: 0,
+    },
+    errorText: {
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.caption.size,
+      color: sg.nameCard.danger,
+      marginTop: sg.space.xs,
+    },
+  }
+})

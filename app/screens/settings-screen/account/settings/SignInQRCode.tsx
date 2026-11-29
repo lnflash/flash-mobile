@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react"
 import { StackNavigationProp } from "@react-navigation/stack"
 import { Alert, useWindowDimensions, View } from "react-native"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
-import { useTheme, Text, makeStyles } from "@rneui/themed"
+import { Text, makeStyles } from "@rneui/themed"
 import * as Keychain from "react-native-keychain"
 import QRCode from "react-native-qrcode-svg"
 import { base64encode } from "byte-base64"
@@ -11,6 +11,8 @@ import Modal from "react-native-modal"
 // components
 import { SettingsButton } from "../../button"
 import { GaloyIconButton } from "@app/components/atomic/galoy-icon-button"
+import { Surface } from "@app/components/style-guide/surface"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
 // hooks
 import { useI18nContext } from "@app/i18n/i18n-react"
@@ -29,8 +31,8 @@ import Logo from "@app/assets/logo/blink-logo-icon.png"
 export const SignInQRCode = () => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
   const styles = useStyles()
+  const sg = useStyleGuide()
   const { LL } = useI18nContext()
-  const { colors } = useTheme().theme
   const { width } = useWindowDimensions()
 
   const [modalVisible, setModalVisible] = useState(false)
@@ -111,73 +113,90 @@ export const SignInQRCode = () => {
       isVisible={modalVisible}
       onBackdropPress={() => setModalVisible(false)}
       backdropOpacity={0.8}
-      backdropColor={colors.white}
+      backdropColor={sg.sheet.scrim}
       avoidKeyboard={true}
     >
-      <View style={styles.view}>
+      <Surface look={sg.list.surface} style={styles.view} contentStyle={styles.content}>
         <View style={styles.actionButtons}>
-          <Text type="h1" bold>
-            Scan the QR code
-          </Text>
+          <Text style={styles.title}>Scan the QR code</Text>
           <GaloyIconButton
             name="close"
             onPress={() => setModalVisible(false)}
             size={"medium"}
           />
         </View>
-        <QRCode
-          size={width / 1.5}
-          value={QRCodeValue}
-          logoBackgroundColor="white"
-          logo={Logo}
-          logoSize={60}
-          logoBorderRadius={10}
-        />
-        <View style={{ rowGap: 4 }}>
-          <Text type="bm" bold>
-            1. Open the Flash app
-          </Text>
-          <Text type="bm" bold>
-            2. Go to Login
-          </Text>
-          <Text type="bm" bold>
-            3. Press Sign In with QR code
-          </Text>
-          <Text type="bm" bold>
+        <View style={styles.qrField}>
+          <QRCode
+            size={width / 1.5}
+            value={QRCodeValue}
+            logoBackgroundColor="white"
+            logo={Logo}
+            logoSize={60}
+            logoBorderRadius={10}
+          />
+        </View>
+        <View style={styles.instructions}>
+          <Text style={styles.instruction}>1. Open the Flash app</Text>
+          <Text style={styles.instruction}>2. Go to Login</Text>
+          <Text style={styles.instruction}>3. Press Sign In with QR code</Text>
+          <Text style={styles.instruction}>
             4. Make sure you sign in to the account from your device
           </Text>
         </View>
-      </View>
+      </Surface>
     </Modal>
   )
 
   return (
     <>
-      <SettingsButton
-        loading={loading}
-        title={"Show QR for Login"}
-        variant="warning"
-        onPress={onOpenModal}
-      />
+      <Surface look={sg.list.surface}>
+        <SettingsButton
+          loading={loading}
+          title={"Show QR for Login"}
+          variant="warning"
+          onPress={onOpenModal}
+        />
+      </Surface>
       {AccountDeletionModal}
     </>
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  view: {
-    marginHorizontal: 20,
-    backgroundColor: colors.grey5,
-    padding: 20,
-    borderRadius: 20,
-    display: "flex",
-    flexDirection: "column",
-    rowGap: 20,
-  },
-  actionButtons: {
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const sg = styleGuideFor(mode)
+
+  return {
+    view: {
+      marginHorizontal: sg.space.page,
+    },
+    content: {
+      padding: sg.space.page,
+      gap: sg.space.xl,
+    },
+    title: {
+      color: sg.color.text,
+      fontFamily: sg.font.bold,
+      fontSize: sg.type.button.size,
+    },
+    qrField: {
+      alignSelf: "center",
+      // The QR itself is drawn black on an invariant white field in both modes.
+      backgroundColor: "#FFFFFF",
+      padding: sg.space.xl,
+      borderRadius: sg.space.lg,
+    },
+    instructions: {
+      gap: sg.space.xs,
+    },
+    instruction: {
+      color: sg.color.text,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.label.size,
+    },
+    actionButtons: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+  }
+})
