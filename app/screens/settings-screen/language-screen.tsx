@@ -5,8 +5,10 @@ import { useI18nContext } from "@app/i18n/i18n-react"
 import { LocaleToTranslateLanguageSelector } from "@app/i18n/mapping"
 import { getLanguageFromString, Languages } from "@app/utils/locale-detector"
 import * as React from "react"
+import { makeStyles } from "@rneui/themed"
 import { Screen } from "../../components/screen"
 import { MenuSelect, MenuSelectItem } from "@app/components/menu-select"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
 gql`
   query language {
@@ -41,6 +43,8 @@ export const LanguageScreen: React.FC = () => {
 
   const [updateLanguage, { loading }] = useUserUpdateLanguageMutation()
   const { LL } = useI18nContext()
+  const sg = useStyleGuide()
+  const styles = useStyles()
 
   const [newLanguage, setNewLanguage] = React.useState("")
 
@@ -51,7 +55,11 @@ export const LanguageScreen: React.FC = () => {
   }
 
   return (
-    <Screen preset="scroll">
+    <Screen
+      preset="scroll"
+      backgroundColor={sg.color.page}
+      style={styles.container}
+    >
       <MenuSelect
         value={newLanguage || languageFromServer}
         onChange={handleUpdateLanguage}
@@ -78,3 +86,14 @@ export const LanguageScreen: React.FC = () => {
     </Screen>
   )
 }
+
+const useStyles = makeStyles(({ mode }) => {
+  const sg = styleGuideFor(mode)
+
+  return {
+    container: {
+      paddingHorizontal: sg.space.page,
+      paddingBottom: sg.space.page,
+    },
+  }
+})

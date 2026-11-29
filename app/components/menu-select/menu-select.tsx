@@ -1,5 +1,8 @@
 import React from "react"
-import { View } from "react-native"
+import { Divider, makeStyles } from "@rneui/themed"
+
+import { Surface } from "@app/components/style-guide/surface"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
 import { MenuSelectItemProps } from "./menu-select-item"
 import { Item } from "./item"
@@ -13,6 +16,8 @@ export type MenuSelectProps = {
 }
 
 export const MenuSelect: React.FC<MenuSelectProps> = ({ value, onChange, children }) => {
+  const sg = useStyleGuide()
+  const styles = useStyles()
   const [loading, setLoading] = React.useState(false)
 
   const childrenArray: React.ReactElement<MenuSelectItemProps>[] = React.Children.toArray(
@@ -20,17 +25,37 @@ export const MenuSelect: React.FC<MenuSelectProps> = ({ value, onChange, childre
   ) as React.ReactElement<MenuSelectItemProps>[]
 
   return (
-    <View>
-      {childrenArray.map((child) => (
-        <Item
-          key={child.key}
-          {...child.props}
-          selected={child.props.value === value}
-          onChange={onChange}
-          loading={loading}
-          setLoading={setLoading}
-        />
+    <Surface look={sg.list.surface} style={styles.surface} contentStyle={styles.content}>
+      {childrenArray.map((child, index) => (
+        <React.Fragment key={child.key}>
+          <Item
+            {...child.props}
+            selected={child.props.value === value}
+            onChange={onChange}
+            loading={loading}
+            setLoading={setLoading}
+          />
+          {index < childrenArray.length - 1 && (
+            <Divider color={sg.color.divider} style={styles.divider} />
+          )}
+        </React.Fragment>
       ))}
-    </View>
+    </Surface>
   )
 }
+
+const useStyles = makeStyles(({ mode }) => {
+  const sg = styleGuideFor(mode)
+
+  return {
+    surface: {
+      marginVertical: sg.space.sm,
+    },
+    content: {
+      paddingVertical: sg.space.xs,
+    },
+    divider: {
+      marginHorizontal: sg.space.xl,
+    },
+  }
+})

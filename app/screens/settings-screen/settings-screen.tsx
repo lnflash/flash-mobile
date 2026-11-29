@@ -3,6 +3,7 @@ import { gql } from "@apollo/client"
 import { makeStyles } from "@rneui/themed"
 import { AccountLevel, useLevel } from "@app/graphql/level-context"
 import { useI18nContext } from "@app/i18n/i18n-react"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
 import { Screen } from "../../components/screen"
 import { VersionComponent } from "../../components/version"
@@ -95,12 +96,18 @@ const items = {
 
 export const SettingsScreen: React.FC = () => {
   const styles = useStyles()
+  const sg = useStyleGuide()
   const { LL } = useI18nContext()
   const { isAtLeastLevelOne } = useLevel()
   const { currentLevel } = useLevel()
 
   return (
-    <Screen preset="scroll" keyboardShouldPersistTaps="handled" style={styles.outer}>
+    <Screen
+      preset="scroll"
+      keyboardShouldPersistTaps="handled"
+      style={styles.outer}
+      backgroundColor={sg.color.page}
+    >
       <NeedHelpSetting />
       <SettingsGroup name={LL.common.account()} items={items.account} />
       {isAtLeastLevelOne && (
@@ -130,30 +137,16 @@ export const SettingsScreen: React.FC = () => {
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  outer: {
-    marginTop: 12,
-    paddingHorizontal: 20,
-    paddingBottom: 20,
-    display: "flex",
-    flexDirection: "column",
-    rowGap: 18,
-    flexGrow: 1,
-  },
-  headerRight: {
-    marginRight: 12,
-  },
-  notificationCount: {
-    position: "absolute",
-    right: 9,
-    top: -3,
-    color: colors._darkGrey,
-    backgroundColor: colors.primary,
-    textAlign: "center",
-    verticalAlign: "middle",
-    height: 18,
-    width: 18,
-    borderRadius: 9,
-    overflow: "hidden",
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const sg = styleGuideFor(mode)
+
+  return {
+    outer: {
+      marginTop: sg.space.xl,
+      paddingHorizontal: sg.space.page,
+      paddingBottom: sg.space.page,
+      rowGap: sg.space.page,
+      flexGrow: 1,
+    },
+  }
+})

@@ -10,6 +10,7 @@ import { Screen } from "../../components/screen"
 import { PrimaryBtn } from "@app/components/buttons"
 import { Loading } from "@app/contexts/ActivityIndicatorContext"
 import { MenuSelect, MenuSelectItem } from "@app/components/menu-select"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
 // hooks
 import { usePersistentStateContext } from "@app/store/persistent-state"
@@ -45,6 +46,7 @@ gql`
 export const DisplayCurrencyScreen: React.FC = () => {
   const { LL } = useI18nContext()
   const styles = useStyles()
+  const sg = useStyleGuide()
   const isAuthed = useIsAuthed()
   const navigation = useNavigation()
 
@@ -136,13 +138,15 @@ export const DisplayCurrencyScreen: React.FC = () => {
   if (!data?.currencyList) {
     return (
       <View style={styles.errorContainer}>
-        <Text type="h1">{LL.DisplayCurrencyScreen.errorLoading()}</Text>
+        <Text type="h1" style={styles.errorText}>
+          {LL.DisplayCurrencyScreen.errorLoading()}
+        </Text>
       </View>
     )
   }
 
   return (
-    <Screen>
+    <Screen backgroundColor={sg.color.page}>
       <SearchBar
         {...testProps(LL.common.search())}
         placeholder={LL.common.search()}
@@ -155,8 +159,17 @@ export const DisplayCurrencyScreen: React.FC = () => {
         inputContainerStyle={styles.searchBarInputContainerStyle}
         inputStyle={styles.searchBarText}
         rightIconContainerStyle={styles.searchBarRightIconStyle}
-        searchIcon={<Icon name="search" size={24} />}
-        clearIcon={<Icon name="close" size={24} onPress={reset} />}
+        searchIcon={
+          <Icon name="search" size={sg.size.icon.header} color={sg.color.textMuted} />
+        }
+        clearIcon={
+          <Icon
+            name="close"
+            size={sg.size.icon.header}
+            color={sg.color.textMuted}
+            onPress={reset}
+          />
+        }
       />
       <ScrollView>
         <MenuSelect
@@ -194,31 +207,40 @@ export const getMatchingCurrencies = (searchText: string, currencies: Currency[]
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  errorContainer: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  searchBarContainer: {
-    backgroundColor: colors.white,
-    borderBottomWidth: 0,
-    borderTopWidth: 0,
-    marginHorizontal: 26,
-    marginVertical: 8,
-    paddingTop: 8,
-  },
-  searchBarInputContainerStyle: {
-    backgroundColor: colors.grey5,
-  },
-  searchBarRightIconStyle: {
-    padding: 8,
-  },
-  searchBarText: {
-    color: colors.black,
-    textDecorationLine: "none",
-  },
-  buttonContainer: {
-    margin: 20,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const sg = styleGuideFor(mode)
+
+  return {
+    errorContainer: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: sg.color.page,
+    },
+    errorText: {
+      color: sg.color.text,
+    },
+    searchBarContainer: {
+      backgroundColor: sg.color.page,
+      borderBottomWidth: 0,
+      borderTopWidth: 0,
+      marginHorizontal: sg.space.page,
+      marginVertical: sg.space.sm,
+      paddingTop: sg.space.sm,
+    },
+    searchBarInputContainerStyle: {
+      backgroundColor: sg.row.avatarFill,
+    },
+    searchBarRightIconStyle: {
+      padding: sg.space.sm,
+    },
+    searchBarText: {
+      fontFamily: sg.font.regular,
+      color: sg.color.text,
+      textDecorationLine: "none",
+    },
+    buttonContainer: {
+      margin: sg.space.page,
+    },
+  }
+})

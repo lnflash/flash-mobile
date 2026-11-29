@@ -12,6 +12,7 @@ import { Screen } from "../../components/screen"
 import { testProps } from "../../utils/testProps"
 import { GaloyInfo } from "@app/components/atomic/galoy-info"
 import { MenuSelect, MenuSelectItem } from "@app/components/menu-select"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import { getCashWallet } from "@app/graphql/wallets-utils"
 import { useBreez } from "@app/hooks"
 import { usePersistentStateContext } from "@app/store/persistent-state"
@@ -49,6 +50,7 @@ gql`
 export const DefaultWalletScreen: React.FC = () => {
   const { LL } = useI18nContext()
   const styles = useStyles()
+  const sg = useStyleGuide()
   const isAuthed = useIsAuthed()
   const {
     btcWallet,
@@ -74,20 +76,24 @@ export const DefaultWalletScreen: React.FC = () => {
   const defaultWalletId = persistentState.defaultWallet?.id || usdWalletId
 
   if (!usdWalletId) {
-    return <Text>{"Loading default account..."}</Text>
+    return <Text style={styles.loadingText}>{"Loading default account..."}</Text>
   }
 
   if (!btcWalletId) {
     if (externalWalletError) {
-      return <Text onPress={retryExternalWalletRegistration}>{externalWalletError}</Text>
+      return (
+        <Text style={styles.errorText} onPress={retryExternalWalletRegistration}>
+          {externalWalletError}
+        </Text>
+      )
     }
 
     if (breezLoading || externalWalletLoading) {
-      return <Text>{"Loading BTC account..."}</Text>
+      return <Text style={styles.loadingText}>{"Loading BTC account..."}</Text>
     }
 
     return (
-      <Text onPress={retryExternalWalletRegistration}>
+      <Text style={styles.loadingText} onPress={retryExternalWalletRegistration}>
         {"Tap to retry BTC account setup"}
       </Text>
     )
@@ -129,7 +135,11 @@ export const DefaultWalletScreen: React.FC = () => {
   ] as const
 
   return (
-    <Screen preset="scroll">
+    <Screen
+      preset="scroll"
+      backgroundColor={sg.color.page}
+      style={styles.container}
+    >
       <MenuSelect value={defaultWalletId || ""} onChange={handleSetDefaultWallet}>
         {Wallets.map(({ name, id }) => (
           <MenuSelectItem key={id} value={id} {...testProps(name)}>
@@ -144,8 +154,28 @@ export const DefaultWalletScreen: React.FC = () => {
   )
 }
 
-const useStyles = makeStyles(() => ({
-  containerInfo: {
-    margin: 20,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const sg = styleGuideFor(mode)
+
+  return {
+    container: {
+      paddingHorizontal: sg.space.page,
+      paddingBottom: sg.space.page,
+    },
+    containerInfo: {
+      marginTop: sg.space.page,
+    },
+    loadingText: {
+      padding: sg.space.page,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.label.size,
+      color: sg.color.text,
+    },
+    errorText: {
+      padding: sg.space.page,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.label.size,
+      color: sg.nameCard.danger,
+    },
+  }
+})
