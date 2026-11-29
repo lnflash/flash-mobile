@@ -36,7 +36,8 @@ const useStyles = makeStyles((theme) => {
     },
 
     keepDigging: {
-      flexGrow: 0,
+      flex: 0,
+      minHeight: sg.size.actionHeight,
       width: "100%",
       marginTop: sg.space.xl,
     },
@@ -71,6 +72,7 @@ export const SectionCompleted: React.FC<Props> = ({ route }) => {
     theme: { colors },
   } = useTheme()
   const styles = useStyles()
+  const sg = useStyleGuide()
 
   const navigation =
     useNavigation<StackNavigationProp<RootStackParamList, "sectionCompleted">>()
@@ -88,16 +90,20 @@ export const SectionCompleted: React.FC<Props> = ({ route }) => {
       <MountainHeader amount={amount.toString()} color={colors._orange} />
       <View style={styles.container}>
         <View style={styles.divider} />
-        <BadgerShovelBitcoin />
-        <Text style={styles.headerSection}>{LL.EarnScreen.sectionsCompleted()}</Text>
-        <Text style={styles.titleSection}>{sectionTitle}</Text>
-        <Button
-          title={LL.EarnScreen.keepDigging()}
-          type="solid"
-          buttonStyle={styles.buttonStyle}
-          titleStyle={styles.titleStyle}
-          onPress={() => navigation.navigate("Earn")}
-        />
+        <Surface look={sg.list.surface} contentStyle={styles.card}>
+          <BadgerShovelBitcoin />
+          <Text style={styles.headerSection}>{LL.EarnScreen.sectionsCompleted()}</Text>
+          <Text accessibilityRole="header" style={styles.titleSection}>
+            {sectionTitle}
+          </Text>
+          <PillButton
+            label={LL.EarnScreen.keepDigging()}
+            icon="arrowRight"
+            variant="primary"
+            style={styles.keepDigging}
+            onPress={() => navigation.navigate("Earn")}
+          />
+        </Surface>
       </View>
       <View style={styles.bottomView} />
       <CloseCross color={colors._white} onPress={() => navigation.navigate("Earn")} />
