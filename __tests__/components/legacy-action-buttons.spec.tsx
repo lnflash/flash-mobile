@@ -1,4 +1,5 @@
 import React from "react"
+import { StyleSheet } from "react-native"
 import { createTheme, ThemeProvider } from "@rneui/themed"
 import { render, fireEvent } from "@testing-library/react-native"
 
@@ -23,7 +24,7 @@ for (const mode of ["light", "dark"] as const) {
       </ThemeProvider>
     )
     const view = render(viewOf(false))
-    expect(view.getByTestId("request")).toHaveStyle({
+    expect(StyleSheet.flatten(view.getByTestId("request").props.style)).toMatchObject({
       marginTop: 12,
       backgroundColor: "maroon",
     })
