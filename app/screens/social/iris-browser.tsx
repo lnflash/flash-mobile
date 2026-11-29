@@ -2,7 +2,10 @@ import React, { useRef, useState } from "react"
 import { View, ActivityIndicator } from "react-native"
 import { SafeAreaView } from "react-native-safe-area-context"
 import { WebView, WebViewNavigation } from "react-native-webview"
-import { makeStyles, useTheme } from "@rneui/themed"
+import { makeStyles } from "@rneui/themed"
+
+import { Surface } from "@app/components/style-guide/surface"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
 type IrisBrowserProps = {
   initialUrl?: string
@@ -10,7 +13,7 @@ type IrisBrowserProps = {
 
 const IrisBrowser = ({ initialUrl }: IrisBrowserProps) => {
   const styles = useStyles()
-  const { theme } = useTheme()
+  const sg = useStyleGuide()
   const webViewRef = useRef<WebView>(null)
   const [currentUrl, setCurrentUrl] = useState(initialUrl || "https://iris.to")
   const [isLoading, setIsLoading] = useState(true)
@@ -119,86 +122,88 @@ const IrisBrowser = ({ initialUrl }: IrisBrowserProps) => {
   `
 
   return (
-    <SafeAreaView
-      style={[styles.container, { backgroundColor: theme.colors.background }]}
-    >
-      {/* WebView */}
-      <WebView
-        ref={webViewRef}
-        source={{ uri: currentUrl }}
-        style={styles.webview}
-        onNavigationStateChange={handleNavigationStateChange}
-        onLoadStart={() => setIsLoading(true)}
-        onLoadEnd={() => setIsLoading(false)}
-        injectedJavaScriptBeforeContentLoaded={injectedJavaScriptBeforeContentLoaded}
-        injectedJavaScript={customCSS}
-        javaScriptEnabled={true}
-        domStorageEnabled={true}
-        startInLoadingState={true}
-        renderLoading={() => (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color={theme.colors.primary} />
-          </View>
-        )}
-      />
+    <SafeAreaView style={styles.container}>
+      {/* The provider's page, framed by the app's own surface */}
+      <Surface
+        look={sg.list.surface}
+        style={styles.frame}
+        contentStyle={styles.frameContent}
+      >
+        <WebView
+          ref={webViewRef}
+          source={{ uri: currentUrl }}
+          style={styles.webview}
+          onNavigationStateChange={handleNavigationStateChange}
+          onLoadStart={() => setIsLoading(true)}
+          onLoadEnd={() => setIsLoading(false)}
+          injectedJavaScriptBeforeContentLoaded={injectedJavaScriptBeforeContentLoaded}
+          injectedJavaScript={customCSS}
+          javaScriptEnabled={true}
+          domStorageEnabled={true}
+          startInLoadingState={true}
+          renderLoading={() => (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color={sg.color.textMuted} />
+            </View>
+          )}
+        />
+      </Surface>
 
-      {/* Loading Indicator */}
+      {/* Loading Indicator: a quiet badge over the page, not a veil */}
       {isLoading && (
-        <View style={styles.loadingOverlay}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
+        <View style={styles.loadingOverlay} pointerEvents="none">
+          <Surface look={sg.headerButton} contentStyle={styles.loadingBadge}>
+            <ActivityIndicator size="small" color={sg.headerIcon.color} />
+          </Surface>
         </View>
       )}
     </SafeAreaView>
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  container: {
-    flex: 1,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.grey4,
-  },
-  headerButton: {
-    padding: 5,
-  },
-  navigationButtons: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  navButton: {
-    padding: 8,
-    marginHorizontal: 5,
-  },
-  webview: {
-    flex: 1,
-  },
-  loadingContainer: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: colors.white,
-  },
-  loadingOverlay: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "rgba(255, 255, 255, 0.8)",
-  },
-}))
+const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
+  return {
+    container: {
+      flex: 1,
+      backgroundColor: sg.color.page,
+    },
+    frame: {
+      flex: 1,
+      marginHorizontal: sg.space.sm,
+      marginBottom: sg.space.sm,
+    },
+    frameContent: {
+      flex: 1,
+    },
+    webview: {
+      flex: 1,
+      backgroundColor: sg.color.page,
+    },
+    loadingContainer: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      justifyContent: "center",
+      alignItems: "center",
+      backgroundColor: sg.color.page,
+    },
+    loadingOverlay: {
+      position: "absolute",
+      top: sg.space.page,
+      left: 0,
+      right: 0,
+      alignItems: "center",
+    },
+    loadingBadge: {
+      width: sg.size.headerButton,
+      height: sg.size.headerButton,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+  }
+})
 
 export default IrisBrowser

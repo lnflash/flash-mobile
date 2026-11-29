@@ -8,7 +8,7 @@ import {
   ActivityIndicator,
   Linking,
 } from "react-native"
-import { useTheme, makeStyles } from "@rneui/themed"
+import { makeStyles } from "@rneui/themed"
 import { RouteProp, useFocusEffect, useNavigation, useRoute } from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
 import { ChatStackParamList } from "@app/navigation/stack-param-lists"
@@ -24,8 +24,8 @@ import { FeedItem } from "@app/components/nostr-feed/FeedItem"
 import { ExplainerVideo } from "@app/components/explainer-video"
 import ChatIcon from "@app/assets/icons/chat.svg"
 import ArrowUp from "@app/assets/icons/arrow-up.svg"
-
-import LinearGradient from "react-native-linear-gradient"
+import { Surface } from "@app/components/style-guide/surface"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
 import { useChatContext } from "./chatContext"
 import { useBusinessMapMarkersQuery } from "@app/graphql/generated"
@@ -46,8 +46,7 @@ const ContactDetailsScreen: React.FC = () => {
   const route = useRoute<ContactDetailsRouteProp>()
   const navigation =
     useNavigation<StackNavigationProp<ChatStackParamList, "contactDetails">>()
-  const { theme } = useTheme()
-  const colors = theme.colors
+  const sg = useStyleGuide()
   const styles = useStyles()
   const { LL } = useI18nContext()
 
@@ -174,7 +173,7 @@ const ContactDetailsScreen: React.FC = () => {
 
   return (
     <Screen preset="fixed">
-      <ScrollView style={[styles.scrollView, { backgroundColor: colors.background }]}>
+      <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
         {/* Banner */}
         {profile?.banner && (
           <Image
@@ -184,116 +183,182 @@ const ContactDetailsScreen: React.FC = () => {
           />
         )}
 
-        {/* Profile info */}
-        <View style={[styles.profileContainer, !profile?.banner && { marginTop: 40 }]}>
-          <View style={styles.profileImageWrapper}>
-            <Image
-              source={{
-                uri:
-                  profile?.picture ||
-                  "https://external-content.duckduckgo.com/iu/?u=https%3A%2F%2Fwinaero.com%2Fblog%2Fwp-content%2Fuploads%2F2017%2F12%2FUser-icon-256-blue.png",
-              }}
-              style={styles.profileImage}
-            />
-          </View>
+        {/* Profile identity and actions */}
+        <Surface
+          look={sg.list.surface}
+          style={[styles.panel, !profile?.banner && styles.panelWithoutBanner]}
+          contentStyle={styles.identityContent}
+        >
+          <View style={styles.identityRow}>
+            <Surface look={sg.nameCard.avatar.surface} style={styles.profileImageWrapper}>
+              <Image
+                source={{
+                  uri:
+                    profile?.picture ||
+                    "https://external-content.duckduckgo.com/iu/?u=https%3A%2F%2Fwinaero.com%2Fblog%2Fwp-content%2Fuploads%2F2017%2F12%2FUser-icon-256-blue.png",
+                }}
+                style={styles.profileImage}
+              />
+            </Surface>
 
-          <View style={styles.profileInfoSection}>
-            <View style={styles.nameRow}>
-              <Text style={styles.profileName}>
-                {profile?.name || profile?.username || "Nostr User"}
-              </Text>
-              {isOwnProfile && (
-                <TouchableOpacity
-                  onPress={() => navigation.navigate("EditNostrProfile" as any)}
-                >
-                  <Icon name="create-outline" size={16} color={colors.primary} />
-                </TouchableOpacity>
-              )}
+            <View style={styles.identityText}>
+              <View style={styles.nameRow}>
+                <Text style={styles.profileName} accessibilityRole="header">
+                  {profile?.name || profile?.username || "Nostr User"}
+                </Text>
+                {isOwnProfile && (
+                  <TouchableOpacity
+                    onPress={() => navigation.navigate("EditNostrProfile" as any)}
+                    style={styles.iconButton}
+                    accessibilityRole="button"
+                    accessibilityLabel="Edit profile"
+                  >
+                    <Icon
+                      name="create-outline"
+                      size={sg.size.icon.more}
+                      color={sg.headerIcon.color}
+                    />
+                  </TouchableOpacity>
+                )}
+              </View>
               {isBusiness && (
-                <View style={styles.businessBadge}>
-                  <Icon name="storefront" size={12} color="#FFFFFF" />
+                <Surface
+                  look={sg.cardPill.surface}
+                  style={styles.businessBadge}
+                  contentStyle={styles.businessBadgeContent}
+                >
+                  <Icon name="storefront" size={sg.type.caption.size} color={sg.color.text} />
                   <Text style={styles.businessBadgeText}>Business</Text>
-                </View>
+                </Surface>
               )}
+
+              <TouchableOpacity
+                onPress={handleCopy}
+                style={styles.profileNpub}
+                accessibilityRole="button"
+              >
+                <Icon
+                  name="key-outline"
+                  size={sg.type.caption.size}
+                  color={sg.color.textMuted}
+                />
+                <Text style={styles.npubText}>
+                  {npub?.slice(0, 8)}...{npub?.slice(-6)}
+                </Text>
+              </TouchableOpacity>
             </View>
-
-            <TouchableOpacity onPress={handleCopy} style={styles.profileNpub}>
-              <Icon name="key-outline" size={12} color={colors.grey3} />
-              <Text style={styles.npubText}>
-                {npub?.slice(0, 8)}...{npub?.slice(-6)}
-              </Text>
-            </TouchableOpacity>
-
-            {profile?.lud16 && <Text style={styles.lud16Text}>{profile.lud16}</Text>}
-            {profile?.website && (
-              <Text style={styles.websiteText}>{profile.website}</Text>
-            )}
-            {profile?.about && <Text style={styles.aboutText}>{profile.about}</Text>}
           </View>
-        </View>
 
-        {/* Actions */}
-        {!isOwnProfile && (
-          <View style={styles.actionsContainer}>
-            <TouchableOpacity onPress={handleStartChat} style={styles.messageButton}>
-              <ChatIcon width={30} height={30} color="#FFF" />
-            </TouchableOpacity>
-            <TouchableOpacity onPress={handleSendPayment} style={styles.sendButton}>
-              <ArrowUp width={30} height={30} color="#FFF" />
-            </TouchableOpacity>
-          </View>
-        )}
+          {Boolean(profile?.lud16 || profile?.website || profile?.about) && (
+            <View style={styles.profileInfoSection}>
+              {profile?.lud16 && <Text style={styles.lud16Text}>{profile.lud16}</Text>}
+              {profile?.website && (
+                <Text style={styles.websiteText}>{profile.website}</Text>
+              )}
+              {profile?.about && <Text style={styles.aboutText}>{profile.about}</Text>}
+            </View>
+          )}
+
+          {/* Actions */}
+          {!isOwnProfile && (
+            <View style={styles.actionsContainer}>
+              <TouchableOpacity
+                onPress={handleStartChat}
+                style={styles.messageButton}
+                accessibilityRole="button"
+                accessibilityLabel="Message"
+              >
+                <Surface
+                  look={sg.secondaryButton.surface}
+                  style={styles.actionSurface}
+                  contentStyle={styles.actionContent}
+                >
+                  <ChatIcon
+                    width={sg.size.icon.action}
+                    height={sg.size.icon.action}
+                    color={sg.secondaryButton.icon.color}
+                  />
+                </Surface>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={handleSendPayment}
+                style={styles.sendButton}
+                accessibilityRole="button"
+                accessibilityLabel="Send payment"
+              >
+                <Surface
+                  look={sg.primaryButton.surface}
+                  style={styles.actionSurface}
+                  contentStyle={styles.actionContent}
+                >
+                  <ArrowUp
+                    width={sg.size.icon.action}
+                    height={sg.size.icon.action}
+                    color={sg.primaryButton.icon.color}
+                  />
+                </Surface>
+              </TouchableOpacity>
+            </View>
+          )}
+        </Surface>
 
         {/* Posts */}
-        <View style={styles.postsSection}>
+        <Surface
+          look={sg.list.surface}
+          style={styles.panel}
+          contentStyle={styles.postsSection}
+        >
           <View style={styles.postsSectionHeader}>
-            <Text style={[styles.sectionTitle, { color: colors.black }]}>
+            <Text style={styles.sectionTitle} accessibilityRole="header">
               {isBusiness ? "Business Updates" : "Recent Posts"}
             </Text>
             {posts.length > 0 && (
-              <Text style={[styles.postsCount, { color: colors.grey3 }]}>
+              <Text style={styles.postsCount}>
                 {posts.length} {posts.length === 1 ? "post" : "posts"}
               </Text>
             )}
           </View>
           {loadingPosts ? (
             <View style={styles.loadingContainer}>
-              <ActivityIndicator size="small" color={colors.primary} />
-              <Text style={[styles.loadingText, { color: colors.grey3 }]}>
-                Loading...
-              </Text>
+              <ActivityIndicator size="small" color={sg.color.textMuted} />
+              <Text style={styles.loadingText}>Loading...</Text>
             </View>
           ) : posts.length === 0 ? (
             <View style={styles.emptyPostsContainer}>
               <Icon
                 name={isBusiness ? "storefront-outline" : "chatbubble-outline"}
-                size={48}
-                color={colors.grey3}
-                style={{ marginBottom: 8 }}
+                size={sg.size.headerButton}
+                color={sg.color.textMuted}
               />
-              <Text style={[styles.emptyPostsText, { color: colors.grey3 }]}>
+              <Text style={styles.emptyPostsText}>
                 {isBusiness ? "No business updates yet" : "No posts yet"}
               </Text>
               <TouchableOpacity
-                style={[styles.makePostCTA, { backgroundColor: colors.grey5 }]}
+                style={styles.makePostCTA}
                 onPress={() => navigation.navigate("makeNostrPost")}
                 activeOpacity={0.7}
+                accessibilityRole="button"
               >
-                <Icon
-                  name="create-outline"
-                  size={24}
-                  color={colors.primary}
-                  style={{ marginRight: 12 }}
-                />
-                <View style={styles.makePostTextContainer}>
-                  <Text style={[styles.makePostTitle, { color: colors.black }]}>
-                    {LL.NostrQuickStart.postHeading()}
-                  </Text>
-                  <Text style={[styles.makePostDesc, { color: colors.grey3 }]}>
-                    {LL.NostrQuickStart.postDesc()}
-                  </Text>
-                </View>
-                <Icon name="chevron-forward" size={20} color={colors.grey3} />
+                <Surface look={sg.prompt.surface} contentStyle={styles.makePostContent}>
+                  <Icon
+                    name="create-outline"
+                    size={sg.size.icon.more}
+                    color={sg.prompt.icon.color}
+                  />
+                  <View style={styles.makePostTextContainer}>
+                    <Text style={styles.makePostTitle}>
+                      {LL.NostrQuickStart.postHeading()}
+                    </Text>
+                    <Text style={styles.makePostDesc}>
+                      {LL.NostrQuickStart.postDesc()}
+                    </Text>
+                  </View>
+                  <Icon
+                    name="chevron-forward"
+                    size={sg.size.icon.seeAll}
+                    color={sg.prompt.trailing.color}
+                  />
+                </Surface>
               </TouchableOpacity>
             </View>
           ) : (
@@ -314,227 +379,314 @@ const ContactDetailsScreen: React.FC = () => {
               />
             ))
           )}
+        </Surface>
 
-          {/* Explainer video */}
-          <ExplainerVideo
-            videoUrl="https://blossom.primal.net/f0d613b379e9855f32822a7286605b0fad32d79ea5b81ed23cf9cdda1da461ef.mp4"
-            title="What is nostr?"
-            style={styles.explainerVideo}
-          />
+        {/* Explainer video */}
+        <ExplainerVideo
+          videoUrl="https://blossom.primal.net/f0d613b379e9855f32822a7286605b0fad32d79ea5b81ed23cf9cdda1da461ef.mp4"
+          title="What is nostr?"
+          style={styles.explainerVideo}
+        />
 
-          {/* CTA button to explore full Nostr experience on Primal */}
-          <TouchableOpacity
-            style={styles.primalButton}
-            onPress={() => Linking.openURL(`https://primal.net/p/${userPubkey}`)}
-            activeOpacity={0.8}
-          >
-            <LinearGradient
-              colors={["#FF6154", "#FE9F41"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.primalButtonGradient}
-            >
-              <View style={styles.primalButtonContent}>
-                <View style={styles.primalLogoContainer}>
-                  <Image
-                    source={require("@app/assets/images/primal-logo-large.png")}
-                    style={styles.primalLogo}
-                    resizeMode="contain"
-                  />
-                </View>
-                <View style={styles.primalTextContainer}>
-                  <Text style={styles.primalTitle}>Explore more on Primal</Text>
-                  <Text style={styles.primalSubtitle}>
-                    Full Nostr experience with feeds, notifications & more
-                  </Text>
-                </View>
-                <View style={styles.primalArrowContainer}>
-                  <Icon name="arrow-forward" size={22} color="#FFFFFF" />
-                </View>
-              </View>
-            </LinearGradient>
-          </TouchableOpacity>
-        </View>
+        {/* CTA button to explore full Nostr experience on Primal */}
+        <TouchableOpacity
+          style={styles.primalButton}
+          onPress={() => Linking.openURL(`https://primal.net/p/${userPubkey}`)}
+          activeOpacity={0.8}
+          accessibilityRole="link"
+        >
+          <Surface look={sg.cardPill.surface} contentStyle={styles.primalButtonContent}>
+            <View style={styles.primalLogoContainer}>
+              <Image
+                source={require("@app/assets/images/primal-logo-large.png")}
+                style={styles.primalLogo}
+                resizeMode="contain"
+              />
+            </View>
+            <View style={styles.primalTextContainer}>
+              <Text style={styles.primalTitle}>Explore more on Primal</Text>
+              <Text style={styles.primalSubtitle}>
+                Full Nostr experience with feeds, notifications & more
+              </Text>
+            </View>
+            <View style={styles.primalArrowContainer}>
+              <Icon
+                name="arrow-forward"
+                size={sg.size.icon.seeAll}
+                color={sg.color.textMuted}
+              />
+            </View>
+          </Surface>
+        </TouchableOpacity>
 
         {/* Unfollow */}
         {!isOwnProfile && (
-          <View style={[styles.dangerZoneContainer, { borderTopColor: colors.grey5 }]}>
-            <Text style={[styles.dangerZoneTitle, { color: colors.black }]}>
+          <Surface
+            look={sg.list.surface}
+            style={styles.panel}
+            contentStyle={styles.dangerZoneContainer}
+          >
+            <Text style={styles.dangerZoneTitle} accessibilityRole="header">
               {LL.Nostr.Contacts.contactManagement()}
             </Text>
             <TouchableOpacity
-              style={[styles.unfollowButton, { backgroundColor: colors.error }]}
+              style={styles.unfollowButton}
               onPress={handleUnfollow}
+              accessibilityRole="button"
             >
-              <Icon name="remove-circle" style={[styles.icon, { color: "white" }]} />
-              <Text style={{ color: "#FFF" }}>
-                {LL.Nostr.Contacts.unfollowContact()}
-              </Text>
+              <Surface look={sg.nameCard.pill.error} contentStyle={styles.unfollowContent}>
+                <Icon
+                  name="remove-circle"
+                  size={sg.size.icon.more}
+                  color={sg.nameCard.address.errorName}
+                />
+                <Text style={styles.unfollowText}>
+                  {LL.Nostr.Contacts.unfollowContact()}
+                </Text>
+              </Surface>
             </TouchableOpacity>
-          </View>
+          </Surface>
         )}
       </ScrollView>
 
       {/* Floating Action Button to create new post */}
       {posts.length > 0 && (
         <TouchableOpacity
-          style={[styles.fab, { backgroundColor: colors.primary }]}
+          style={styles.fab}
           onPress={() => navigation.navigate("makeNostrPost")}
           activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel={LL.NostrQuickStart.postHeading()}
         >
-          <Icon name="create" size={24} color="#FFFFFF" />
+          <Surface
+            look={sg.secondaryButton.surface}
+            style={styles.actionSurface}
+            contentStyle={styles.actionContent}
+          >
+            <Icon
+              name="create"
+              size={sg.size.icon.header}
+              color={sg.secondaryButton.icon.color}
+            />
+          </Surface>
         </TouchableOpacity>
       )}
     </Screen>
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  scrollView: { flex: 1 },
-  bannerImage: { width: "100%", height: 150, backgroundColor: colors.grey5 },
-  profileContainer: { paddingHorizontal: 16 },
-  profileImageWrapper: { marginTop: -40, marginBottom: 12 },
-  profileImage: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    borderWidth: 4,
-    borderColor: colors.background,
-  },
-  profileInfoSection: { paddingBottom: 12 },
-  nameRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 },
-  businessBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#60aa55",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
-    gap: 3,
-  },
-  businessBadgeText: { color: "#FFF", fontSize: 11, fontWeight: "600" },
-  profileName: { fontSize: 20, fontWeight: "bold", color: colors.black },
-  profileNpub: { flexDirection: "row", alignItems: "center", gap: 4, marginBottom: 3 },
-  npubText: { fontSize: 12, color: "#888" },
-  lud16Text: { fontSize: 12, color: colors.grey1 },
-  websiteText: { fontSize: 12, color: colors.grey3 },
-  aboutText: { fontSize: 14, lineHeight: 20, paddingTop: 8, color: colors.grey1 },
-  actionsContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 12,
-  },
-  messageButton: {
-    marginHorizontal: 8,
-    backgroundColor: "#60aa55",
-    padding: 16,
-    borderRadius: 32,
-  },
-  sendButton: {
-    marginHorizontal: 8,
-    backgroundColor: "#FF8C42",
-    padding: 16,
-    borderRadius: 32,
-  },
-  postsSection: { padding: 12, marginTop: 8 },
-  postsSectionHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  sectionTitle: { fontSize: 16, fontWeight: "bold", marginBottom: 12 },
-  postsCount: { fontSize: 14, fontWeight: "500" },
-  loadingContainer: { alignItems: "center", paddingVertical: 16 },
-  loadingText: { marginTop: 8, fontSize: 14 },
-  emptyPostsContainer: { alignItems: "center", paddingVertical: 20 },
-  emptyPostsText: { fontSize: 16, textAlign: "center", marginBottom: 16 },
-  makePostCTA: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: 12,
-    padding: 16,
-    marginTop: 8,
-    marginHorizontal: 16,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  makePostTextContainer: { flex: 1 },
-  makePostTitle: { fontSize: 16, fontWeight: "700", marginBottom: 4 },
-  makePostDesc: { fontSize: 13, lineHeight: 18 },
-  explainerVideo: { marginTop: 16, marginHorizontal: 8, marginBottom: 8 },
-  primalButton: {
-    marginTop: 8,
-    marginHorizontal: 8,
-    borderRadius: 16,
-    overflow: "hidden",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  primalButtonGradient: { borderRadius: 16 },
-  primalButtonContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 18,
-    gap: 14,
-  },
-  primalLogoContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "rgba(255, 255, 255, 0.2)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  primalLogo: { width: 32, height: 32, borderRadius: 16 },
-  primalTextContainer: { flex: 1 },
-  primalTitle: { fontSize: 17, fontWeight: "700", marginBottom: 4, color: "#FFFFFF" },
-  primalSubtitle: { fontSize: 13, lineHeight: 18, color: "rgba(255, 255, 255, 0.85)" },
-  primalArrowContainer: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "rgba(255, 255, 255, 0.2)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  fab: {
-    position: "absolute",
-    right: 20,
-    bottom: 20,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    justifyContent: "center",
-    alignItems: "center",
-    elevation: 6,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-  },
-  dangerZoneContainer: {
-    padding: 16,
-    marginTop: 16,
-    borderTopWidth: 1,
-    marginBottom: 24,
-  },
-  dangerZoneTitle: { fontSize: 18, fontWeight: "bold", marginBottom: 16 },
-  unfollowButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 16,
-    borderRadius: 8,
-    marginTop: 8,
-  },
-  icon: { fontSize: 24, marginRight: 12 },
-}))
+const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
+  const caption = {
+    fontSize: sg.type.caption.size,
+    lineHeight: sg.type.caption.lineHeight,
+  }
+  return {
+    scrollView: { flex: 1, backgroundColor: sg.color.page },
+    // Room under the last panel for the floating post button.
+    scrollContent: { paddingBottom: sg.size.actionHeight + sg.space.page * 2 },
+    bannerImage: {
+      width: "100%",
+      height: sg.size.heroHeight / 2,
+      backgroundColor: sg.row.avatarFill,
+    },
+    panel: { marginHorizontal: sg.space.page, marginTop: sg.space.xl },
+    panelWithoutBanner: { marginTop: sg.space.page },
+    identityContent: { padding: sg.space.page, gap: sg.space.lg },
+    identityRow: { flexDirection: "row", alignItems: "center", gap: sg.space.xl },
+    profileImageWrapper: {
+      width: sg.nameCard.avatar.size,
+      height: sg.nameCard.avatar.size,
+    },
+    profileImage: {
+      width: sg.nameCard.avatar.size,
+      height: sg.nameCard.avatar.size,
+      borderRadius: sg.nameCard.avatar.surface.radius,
+    },
+    identityText: { flex: 1, alignItems: "flex-start" },
+    nameRow: { flexDirection: "row", alignItems: "center", gap: sg.space.xs },
+    profileName: {
+      flexShrink: 1,
+      fontFamily: sg.font.bold,
+      fontSize: sg.nameCard.label.size,
+      letterSpacing: sg.nameCard.label.tracking,
+      color: sg.color.text,
+    },
+    iconButton: {
+      minWidth: sg.size.headerButton,
+      minHeight: sg.size.headerButton,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    businessBadge: { alignSelf: "flex-start" },
+    businessBadgeContent: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: sg.space.sm,
+      paddingVertical: sg.space.xs,
+      gap: sg.space.xs,
+    },
+    businessBadgeText: {
+      ...caption,
+      fontFamily: sg.font.semibold,
+      color: sg.color.text,
+    },
+    profileNpub: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: sg.space.xs,
+      minHeight: sg.size.headerButton,
+    },
+    npubText: {
+      ...caption,
+      fontFamily: sg.font.medium,
+      color: sg.color.textMuted,
+      fontVariant: ["tabular-nums" as const],
+    },
+    profileInfoSection: { gap: sg.space.xs },
+    lud16Text: { ...caption, fontFamily: sg.font.medium, color: sg.color.text },
+    websiteText: { ...caption, fontFamily: sg.font.regular, color: sg.color.textMuted },
+    aboutText: {
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.rowTitle.size,
+      lineHeight: sg.type.rowTitle.lineHeight + sg.space.xs / 2,
+      paddingTop: sg.space.xs,
+      color: sg.color.text,
+    },
+    actionsContainer: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: sg.space.xl,
+      paddingTop: sg.space.xs,
+    },
+    messageButton: { borderRadius: sg.secondaryButton.surface.radius },
+    sendButton: { borderRadius: sg.primaryButton.surface.radius },
+    actionSurface: { width: sg.size.actionHeight, height: sg.size.actionHeight },
+    actionContent: { alignItems: "center", justifyContent: "center" },
+    postsSection: { paddingHorizontal: sg.space.lg, paddingBottom: sg.space.lg },
+    postsSectionHeader: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      minHeight: sg.size.listHeaderHeight,
+      paddingHorizontal: sg.space.sm,
+    },
+    sectionTitle: {
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.button.size,
+      color: sg.color.text,
+    },
+    postsCount: {
+      ...caption,
+      fontFamily: sg.font.medium,
+      color: sg.color.textMuted,
+      fontVariant: ["tabular-nums" as const],
+    },
+    loadingContainer: {
+      alignItems: "center",
+      paddingVertical: sg.space.xl,
+      gap: sg.space.sm,
+    },
+    loadingText: {
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.rowTitle.size,
+      color: sg.color.textMuted,
+    },
+    emptyPostsContainer: {
+      alignItems: "center",
+      paddingVertical: sg.space.page,
+      gap: sg.space.sm,
+    },
+    emptyPostsText: {
+      fontFamily: sg.font.medium,
+      fontSize: sg.type.button.size,
+      color: sg.color.textMuted,
+      textAlign: "center",
+      marginBottom: sg.space.sm,
+    },
+    makePostCTA: { alignSelf: "stretch", borderRadius: sg.prompt.surface.radius },
+    makePostContent: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: sg.space.lg,
+      minHeight: sg.size.promptHeight,
+      paddingHorizontal: sg.space.xl,
+      paddingVertical: sg.space.lg,
+    },
+    makePostTextContainer: { flex: 1, gap: sg.space.xs / 2 },
+    makePostTitle: {
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.label.size,
+      color: sg.color.text,
+    },
+    makePostDesc: { ...caption, fontFamily: sg.font.regular, color: sg.color.textMuted },
+    explainerVideo: { marginTop: sg.space.xl, marginHorizontal: sg.space.page },
+    primalButton: {
+      marginTop: sg.space.lg,
+      marginHorizontal: sg.space.page,
+      borderRadius: sg.cardPill.surface.radius,
+    },
+    primalButtonContent: {
+      flexDirection: "row",
+      alignItems: "center",
+      minHeight: sg.size.actionHeight,
+      paddingHorizontal: sg.space.xl,
+      paddingVertical: sg.space.lg,
+      gap: sg.space.lg,
+    },
+    primalLogoContainer: {
+      width: sg.size.headerButton,
+      height: sg.size.headerButton,
+      borderRadius: sg.size.headerButton / 2,
+      backgroundColor: sg.row.avatarFill,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    primalLogo: {
+      width: sg.size.coinSelected,
+      height: sg.size.coinSelected,
+      borderRadius: sg.size.coinSelected / 2,
+    },
+    primalTextContainer: { flex: 1, gap: sg.space.xs / 2 },
+    primalTitle: {
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.label.size,
+      color: sg.color.text,
+    },
+    primalSubtitle: { ...caption, fontFamily: sg.font.regular, color: sg.color.textMuted },
+    primalArrowContainer: {
+      width: sg.size.coinSelected,
+      height: sg.size.coinSelected,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    fab: {
+      position: "absolute",
+      right: sg.space.page,
+      bottom: sg.space.page,
+      borderRadius: sg.secondaryButton.surface.radius,
+    },
+    dangerZoneContainer: { padding: sg.space.page, gap: sg.space.lg },
+    dangerZoneTitle: {
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.button.size,
+      color: sg.color.text,
+    },
+    unfollowButton: { borderRadius: sg.nameCard.pill.error.radius },
+    unfollowContent: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: sg.space.lg,
+      minHeight: sg.nameCard.pill.height,
+      paddingHorizontal: sg.space.xl,
+    },
+    unfollowText: {
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.label.size,
+      color: sg.nameCard.address.errorName,
+    },
+  }
+})
 
 export default ContactDetailsScreen

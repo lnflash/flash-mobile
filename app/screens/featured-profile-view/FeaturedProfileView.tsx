@@ -14,7 +14,6 @@ import {
   StyleSheet,
   Animated,
   TouchableOpacity,
-  Platform,
   ActivityIndicator,
 } from "react-native"
 import { SafeAreaView } from "react-native-safe-area-context"
@@ -31,6 +30,8 @@ import { logFeaturedViewOpened } from "@app/utils/analytics"
 import { usePersistentStateContext } from "@app/store/persistent-state"
 import { FocusedStatusBar } from "@app/components/themed-status-bar"
 import { statusBarTintFor } from "@app/utils/status-bar-tint"
+import { Surface } from "@app/components/style-guide/surface"
+import { obsidian } from "@app/rne-theme/style-guide"
 
 type FeaturedProfileViewRouteProp = RouteProp<RootStackParamList, "FeaturedProfileView">
 type FeaturedProfileViewNavigationProp = StackNavigationProp<
@@ -38,15 +39,10 @@ type FeaturedProfileViewNavigationProp = StackNavigationProp<
   "FeaturedProfileView"
 >
 
-// View theme colors
-const VIEW_COLORS = {
-  background: "#0a0a0a",
-  text: "#00ff00",
-  textSecondary: "#33ff33",
-  textDim: "#006600",
-  headerBackground: "rgba(10, 10, 10, 0.95)",
-  overlayBackground: "#000000",
-}
+// This view always paints a dark field (the destination page is dark, and the
+// status-bar tint is taken from the field), so it uses Obsidian's values in
+// both theme modes.
+const sg = obsidian
 
 const FeaturedProfileView: React.FC = () => {
   const navigation = useNavigation<FeaturedProfileViewNavigationProp>()
@@ -158,8 +154,8 @@ const FeaturedProfileView: React.FC = () => {
           here to hang the `statusBar` prop on: the WebView is full-bleed and the
           header is an absolutely positioned SafeAreaView over it. */}
       <FocusedStatusBar
-        barStyle={statusBarTintFor(VIEW_COLORS.background)}
-        backgroundColor={VIEW_COLORS.background}
+        barStyle={statusBarTintFor(sg.color.page)}
+        backgroundColor={sg.color.page}
       />
 
       {/* WebView - rendered behind overlay */}
@@ -181,7 +177,7 @@ const FeaturedProfileView: React.FC = () => {
       {/* Loading indicator */}
       {isLoading && showWebView && !isOffline && !hasError && (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={VIEW_COLORS.text} />
+          <ActivityIndicator size="large" color={sg.color.textMuted} />
           <Text style={styles.loadingText}>{FEATURED_PROFILE.UI_TEXT.LOADING}</Text>
         </View>
       )}
@@ -189,33 +185,74 @@ const FeaturedProfileView: React.FC = () => {
       {/* Offline / Error View */}
       {(isOffline || hasError) && showWebView && (
         <View style={styles.offlineContainer}>
-          <Icon name="cloud-offline-outline" size={64} color={VIEW_COLORS.textDim} />
-          <Text style={styles.offlineTitle}>
-            {isOffline
-              ? FEATURED_PROFILE.UI_TEXT.OFFLINE_TITLE
-              : FEATURED_PROFILE.UI_TEXT.ERROR_TITLE}
-          </Text>
-          <Text style={styles.offlineText}>
-            {isOffline
-              ? FEATURED_PROFILE.UI_TEXT.OFFLINE_MSG
-              : FEATURED_PROFILE.UI_TEXT.ERROR_MSG}
-          </Text>
-          <TouchableOpacity style={styles.retryButton} onPress={handleRetry}>
-            <Icon name="refresh" size={20} color={VIEW_COLORS.background} />
-            <Text style={styles.retryButtonText}>{FEATURED_PROFILE.UI_TEXT.RETRY}</Text>
-          </TouchableOpacity>
+          <Surface
+            look={sg.list.surface}
+            style={styles.offlinePanel}
+            contentStyle={styles.offlineContent}
+          >
+            <Icon
+              name="cloud-offline-outline"
+              size={sg.size.headerButton}
+              color={sg.color.textMuted}
+            />
+            <Text style={styles.offlineTitle} accessibilityRole="header">
+              {isOffline
+                ? FEATURED_PROFILE.UI_TEXT.OFFLINE_TITLE
+                : FEATURED_PROFILE.UI_TEXT.ERROR_TITLE}
+            </Text>
+            <Text style={styles.offlineText}>
+              {isOffline
+                ? FEATURED_PROFILE.UI_TEXT.OFFLINE_MSG
+                : FEATURED_PROFILE.UI_TEXT.ERROR_MSG}
+            </Text>
+            <TouchableOpacity
+              style={styles.retryButton}
+              onPress={handleRetry}
+              accessibilityRole="button"
+            >
+              <Surface
+                look={sg.primaryButton.surface}
+                contentStyle={styles.retryButtonContent}
+              >
+                <Icon
+                  name="refresh"
+                  size={sg.size.icon.seeAll}
+                  color={sg.primaryButton.icon.color}
+                />
+                <Text style={styles.retryButtonText}>
+                  {FEATURED_PROFILE.UI_TEXT.RETRY}
+                </Text>
+              </Surface>
+            </TouchableOpacity>
+          </Surface>
         </View>
       )}
 
       {/* Custom Header */}
       <SafeAreaView style={styles.headerContainer}>
         <View style={styles.header}>
-          <TouchableOpacity style={styles.backButton} onPress={handleGoBack}>
-            <Icon name="arrow-back" size={24} color={VIEW_COLORS.text} />
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={handleGoBack}
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+          >
+            <Surface look={sg.headerButton} contentStyle={styles.backButtonContent}>
+              <Icon
+                name="arrow-back"
+                size={sg.size.icon.header}
+                color={sg.headerIcon.color}
+              />
+            </Surface>
           </TouchableOpacity>
           <View style={styles.headerTitleContainer}>
-            <Icon name="key" size={18} color={VIEW_COLORS.text} style={styles.keyIcon} />
-            <Text style={styles.headerTitle}>
+            <Icon
+              name="key"
+              size={sg.size.icon.row}
+              color={sg.headerIcon.color}
+              style={styles.keyIcon}
+            />
+            <Text style={styles.headerTitle} accessibilityRole="header">
               {FEATURED_PROFILE.UI_TEXT.HEADER_TITLE}
             </Text>
           </View>
@@ -227,7 +264,7 @@ const FeaturedProfileView: React.FC = () => {
       {showOverlay && (
         <Animated.View style={[styles.overlay, { opacity: overlayOpacity }]}>
           <Animated.View style={[styles.overlayContent, { opacity: textOpacity }]}>
-            <Icon name="key" size={48} color={VIEW_COLORS.text} />
+            <Icon name="key" size={sg.size.headerButton} color={sg.color.text} />
             <Text style={styles.overlayText}>
               {FEATURED_PROFILE.UI_TEXT.OVERLAY_TEXT}
             </Text>
@@ -244,54 +281,58 @@ const FeaturedProfileView: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: VIEW_COLORS.background,
+    backgroundColor: sg.color.page,
   },
   webView: {
     flex: 1,
-    backgroundColor: VIEW_COLORS.background,
+    backgroundColor: sg.color.page,
   },
   headerContainer: {
     position: "absolute",
     top: 0,
     left: 0,
     right: 0,
-    backgroundColor: VIEW_COLORS.headerBackground,
+    backgroundColor: sg.color.page,
     zIndex: 10,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    minHeight: sg.size.headerHeight,
+    paddingHorizontal: sg.space.page,
     // The status-bar offset comes from the SafeAreaView above (context
     // SafeAreaView pads on Android too); adding StatusBar.currentHeight here
     // as well double-padded under edge-to-edge.
-    paddingTop: 12,
+    paddingVertical: sg.space.sm,
   },
   backButton: {
-    padding: 8,
-    marginLeft: -8,
+    borderRadius: sg.headerButton.radius,
+  },
+  backButtonContent: {
+    width: sg.size.headerButton,
+    height: sg.size.headerButton,
+    alignItems: "center",
+    justifyContent: "center",
   },
   headerTitleContainer: {
     flexDirection: "row",
     alignItems: "center",
   },
   keyIcon: {
-    marginRight: 8,
+    marginRight: sg.space.sm,
   },
   headerTitle: {
-    fontSize: 18,
-    fontWeight: "600",
-    color: VIEW_COLORS.text,
-    fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
+    fontFamily: sg.font.semibold,
+    fontSize: sg.type.button.size,
+    color: sg.color.text,
   },
   headerSpacer: {
-    width: 40,
+    width: sg.size.headerButton,
   },
   overlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: VIEW_COLORS.overlayBackground,
+    backgroundColor: sg.color.page,
     justifyContent: "center",
     alignItems: "center",
     zIndex: 100,
@@ -300,68 +341,76 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   overlayText: {
-    fontSize: 18,
-    color: VIEW_COLORS.text,
-    fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
-    marginTop: 24,
-    letterSpacing: 2,
+    fontFamily: sg.font.medium,
+    fontSize: sg.nameCard.label.size,
+    color: sg.color.text,
+    marginTop: sg.space.page + sg.space.xs,
+    letterSpacing: sg.space.xs / 2,
   },
   cursorContainer: {
-    marginTop: 8,
+    marginTop: sg.space.sm,
   },
   cursor: {
-    fontSize: 18,
-    color: VIEW_COLORS.text,
-    fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
+    fontFamily: sg.font.medium,
+    fontSize: sg.nameCard.label.size,
+    color: sg.color.textMuted,
   },
   loadingContainer: {
     ...StyleSheet.absoluteFillObject,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: VIEW_COLORS.background,
-    paddingTop: 100,
+    backgroundColor: sg.color.page,
+    paddingTop: sg.size.headerHeight,
   },
   loadingText: {
-    marginTop: 16,
-    fontSize: 14,
-    color: VIEW_COLORS.textDim,
-    fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
+    marginTop: sg.space.xl,
+    fontFamily: sg.font.regular,
+    fontSize: sg.type.rowTitle.size,
+    color: sg.color.textMuted,
   },
   offlineContainer: {
     ...StyleSheet.absoluteFillObject,
     justifyContent: "center",
+    backgroundColor: sg.color.page,
+    paddingHorizontal: sg.space.page,
+  },
+  offlinePanel: {
+    alignSelf: "stretch",
+  },
+  offlineContent: {
     alignItems: "center",
-    backgroundColor: VIEW_COLORS.background,
-    paddingHorizontal: 40,
+    padding: sg.space.page + sg.space.xs,
+    gap: sg.space.lg,
   },
   offlineTitle: {
-    fontSize: 20,
-    fontWeight: "600",
-    color: VIEW_COLORS.text,
-    marginTop: 24,
-    fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
+    fontFamily: sg.font.semibold,
+    fontSize: sg.nameCard.label.size,
+    color: sg.color.text,
+    textAlign: "center",
   },
   offlineText: {
-    fontSize: 14,
-    color: VIEW_COLORS.textDim,
+    fontFamily: sg.font.regular,
+    fontSize: sg.type.rowTitle.size,
+    lineHeight: sg.type.rowTitle.lineHeight + sg.space.xs / 2,
+    color: sg.color.textMuted,
     textAlign: "center",
-    marginTop: 12,
-    lineHeight: 20,
   },
   retryButton: {
+    alignSelf: "stretch",
+    marginTop: sg.space.sm,
+    borderRadius: sg.primaryButton.surface.radius,
+  },
+  retryButtonContent: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: VIEW_COLORS.text,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 8,
-    marginTop: 32,
+    justifyContent: "center",
+    minHeight: sg.size.actionHeight,
+    gap: sg.space.sm,
   },
   retryButtonText: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: VIEW_COLORS.background,
-    marginLeft: 8,
+    fontFamily: sg.font[sg.primaryButton.weight],
+    fontSize: sg.type.button.size,
+    color: sg.primaryButton.text,
   },
 })
 
