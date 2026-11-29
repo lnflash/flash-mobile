@@ -51,9 +51,9 @@ export const CardPicture: React.FC<{ kind: HomeCard["kind"] }> = ({ kind }) => {
 }
 
 /**
- * The balance card: the Cash and Bitcoin coin switch, the big balance, and
- * the picture of the attached card with its amount. Bitcoin is offered in
- * advanced mode only, as before.
+ * The balance card: the big balance, and the picture of the attached card with
+ * its amount. The Cash and Bitcoin coin switch is shown in advanced mode only,
+ * as before; outside it the card is the Cash balance alone, with no switch.
  */
 export const HomeBalance: React.FC = () => {
   const sg = useStyleGuide()
@@ -75,18 +75,14 @@ export const HomeBalance: React.FC = () => {
         <CashCoin size={selected ? sg.size.coinSelected : sg.size.coinIdle} />
       ),
     },
-    ...(wallets.showBitcoin
-      ? [
-          {
-            key: "bitcoin" as const,
-            label: LL.HomeScreen.bitcoin(),
-            testID: "home-wallet-bitcoin",
-            renderIcon: (selected: boolean) => (
-              <BitcoinCoin size={selected ? sg.size.coinSelected : sg.size.coinIdle} />
-            ),
-          },
-        ]
-      : []),
+    {
+      key: "bitcoin" as const,
+      label: LL.HomeScreen.bitcoin(),
+      testID: "home-wallet-bitcoin",
+      renderIcon: (selected: boolean) => (
+        <BitcoinCoin size={selected ? sg.size.coinSelected : sg.size.coinIdle} />
+      ),
+    },
   ]
 
   return (
@@ -94,14 +90,16 @@ export const HomeBalance: React.FC = () => {
       contentStyle={[styles.column, { gap: sg.space.xxl }]}
       testID="home-balance"
     >
-      <View style={{ marginTop: sg.hero.switchLift }}>
-        <TwoWaySwitch
-          options={options}
-          value={wallet}
-          onChange={setChosen}
-          accessibilityLabel={LL.HomeScreen.wallet()}
-        />
-      </View>
+      {wallets.showBitcoin && (
+        <View style={{ marginTop: sg.hero.switchLift }}>
+          <TwoWaySwitch
+            options={options}
+            value={wallet}
+            onChange={setChosen}
+            accessibilityLabel={LL.HomeScreen.wallet()}
+          />
+        </View>
+      )}
       <Pressable
         onPress={openWallet}
         accessibilityRole="button"
