@@ -2,16 +2,19 @@ import React, { useEffect, useState } from "react"
 import {
   AccessibilityInfo,
   Platform,
+  TextStyle,
   TouchableOpacity,
   useWindowDimensions,
   View,
 } from "react-native"
-import { makeStyles, Text, useTheme } from "@rneui/themed"
+import { makeStyles, Text } from "@rneui/themed"
 import { useNavigation } from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
 
 import { Screen } from "@app/components/screen"
 import { IconBtn } from "@app/components/buttons"
+import { Surface } from "@app/components/style-guide"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import { FlashcardV2Art, flashcardV2ArtWidth } from "@app/components/flashcard-v2-art"
 import HideableArea from "@app/components/hideable-area/hideable-area"
 import {
@@ -68,7 +71,7 @@ export const FlashcardV2Screen = () => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
   const isAuthed = useIsAuthed()
   const styles = useStyles()
-  const { colors } = useTheme().theme
+  const guide = useStyleGuide()
   const { LL } = useI18nContext()
   const { width: windowWidth } = useWindowDimensions()
   const { cashuCard, cashuCardPreview, forgetCashuCard } = useFlashcard()
@@ -163,7 +166,7 @@ export const FlashcardV2Screen = () => {
       (cashuCard.pinState === "blocked" && ownedHere))
 
   return (
-    <Screen preset="scroll" backgroundColor={colors.background}>
+    <Screen preset="scroll" backgroundColor={guide.color.page}>
       {/* The card as printed (the Cashu Card face), the art flash-pos
           draws. Its id is in the details below, so only a screen reader
           hears it here, masked as flash-pos masks it, one character at a
@@ -180,141 +183,153 @@ export const FlashcardV2Screen = () => {
         testID="flashcard-v2-card-art"
       />
 
-      <View style={styles.balanceWrapper}>
-        <HideableArea isContentVisible={hideBalance}>
-          <View>
-            {/* A plain testID: `testProps` would make a screen reader read
-                the id instead of the amount. */}
-            {balanceLines(cashuCard, LL).map(({ testID, text }) => (
-              <Text key={testID} type="h03" testID={testID}>
-                {text}
-              </Text>
-            ))}
-          </View>
-          <TouchableOpacity
-            style={styles.sync}
-            onPress={tapFlashcard}
-            testID="flashcard-v2-refresh"
-            accessibilityRole="button"
-            accessibilityLabel={LL.CardScreen.readNfcCard()}
-          >
-            <Sync color={colors.icon02} width={32} height={32} />
-          </TouchableOpacity>
-        </HideableArea>
-      </View>
-      {/* A recorded card names its mint on the caption it already has
-          (ENG-787): no new row. */}
-      <Text type="caption" style={styles.balanceCaption} testID="flashcard-v2-caption">
-        {captionMint
-          ? LL.FlashcardV2.mintLine({ mint: isolatedMintName(captionMint) })
-          : LL.FlashcardV2.onCardBalance()}
-      </Text>
-      {holderSetup === "verified" && (
-        <Text
-          type="caption"
-          style={styles.balanceCaption}
-          accessibilityLabel={LL.FlashcardV2.setUpVerifiedLabel()}
-          testID="flashcard-v2-setup-verified"
-        >
-          {LL.FlashcardV2.setUpVerifiedLine()}
-        </Text>
-      )}
-      {holderSetup === "unverified" && (
-        <Text
-          type="caption"
-          style={styles.balanceCaption}
-          testID="flashcard-v2-setup-unconfirmed"
-        >
-          {LL.FlashcardV2.setUpUnconfirmed({
-            what: unconfirmedWhat(setUpRecord?.unconfirmed ?? [], LL),
-          })}
-        </Text>
-      )}
-
-      {/* Limits from elsewhere, never overwritten (ENG-827): no tap
-          finishes setup, so no Finish button; the holder checks Limits. */}
-      {holderSetup === "limits-differ" && (
-        <Text
-          type="caption"
-          style={styles.balanceCaption}
-          testID="flashcard-v2-setup-limits-differ"
-        >
-          {LL.FlashcardV2.setUpLimitsDiffer()}
-        </Text>
-      )}
-
-      {isAuthed && (
-        <View style={styles.btns} testID="flashcard-v2-actions">
-          {/* A card with no owner takes no load (6A90): it is set up first. */}
-          {!cashuCard.hasOwner && (
-            <IconBtn
-              type="clear"
-              icon="lockOpen"
-              label={LL.FlashcardV2.setUp()}
-              onPress={() => navigation.navigate("FlashcardV2Setup")}
-              testID="flashcard-v2-action-setup"
-            />
-          )}
-          {/* A setup of this phone's the card has not confirmed (ENG-827). */}
-          {holderSetup === "unverified" && (
-            <IconBtn
-              type="clear"
-              icon="lockOpen"
-              label={LL.FlashcardV2.setUpFinish()}
-              onPress={() => navigation.navigate("FlashcardV2Setup")}
-              testID="flashcard-v2-action-finish"
-            />
-          )}
-          {canTopUp && (
-            <IconBtn
-              type="clear"
-              icon="down"
-              label={LL.FlashcardV2.topUp()}
-              onPress={() => navigation.navigate("FlashcardV2TopUp")}
-              testID="flashcard-v2-action-topup"
-            />
-          )}
-          {/* The PIN is the owner's to set or change, blocked or not: no old
-              PIN needed. An unknown PIN state is a card this app does not
-              understand (see the notice below). */}
-          {ownedHere && cashuCard.pinState !== "unknown" && (
-            <IconBtn
-              type="clear"
-              icon="setting"
-              label={
-                cashuCard.pinState === "unset"
-                  ? LL.FlashcardV2.setPin()
-                  : LL.FlashcardV2.changePin()
-              }
-              onPress={() =>
-                navigation.navigate("FlashcardV2Pin", {
-                  mode: cashuCard.pinState === "unset" ? "set" : "change",
-                })
-              }
-              testID={
-                cashuCard.pinState === "unset"
-                  ? "flashcard-v2-action-set-pin"
-                  : "flashcard-v2-action-change-pin"
-              }
-            />
-          )}
-          {ownedHere && (
-            <IconBtn
-              type="clear"
-              icon="upDown"
-              label={LL.FlashcardV2.limits()}
-              onPress={() => navigation.navigate("FlashcardV2Limits")}
-              testID="flashcard-v2-action-limits"
-            />
-          )}
-          <IconBtn
-            type="clear"
-            icon="cardRemove"
-            label={LL.CardScreen.removeCard()}
-            onPress={forgetCashuCard}
-          />
+      {/* The card's balance, what it says of itself, and what can be done
+          with it, on one surface under the card. */}
+      <Surface
+        look={guide.list.surface}
+        style={styles.panel}
+        contentStyle={styles.panelContent}
+      >
+        <View style={styles.balanceWrapper}>
+          <HideableArea isContentVisible={hideBalance}>
+            <View>
+              {/* A plain testID: `testProps` would make a screen reader read
+                  the id instead of the amount. */}
+              {balanceLines(cashuCard, LL).map(({ testID, text }) => (
+                <Text key={testID} type="h03" style={styles.amount} testID={testID}>
+                  {text}
+                </Text>
+              ))}
+            </View>
+            <TouchableOpacity
+              style={styles.sync}
+              onPress={tapFlashcard}
+              testID="flashcard-v2-refresh"
+              accessibilityRole="button"
+              accessibilityLabel={LL.CardScreen.readNfcCard()}
+            >
+              <Sync
+                color={guide.headerIcon.color}
+                width={guide.size.icon.header}
+                height={guide.size.icon.header}
+              />
+            </TouchableOpacity>
+          </HideableArea>
         </View>
-      )}
+        {/* A recorded card names its mint on the caption it already has
+            (ENG-787): no new row. */}
+        <Text type="caption" style={styles.balanceCaption} testID="flashcard-v2-caption">
+          {captionMint
+            ? LL.FlashcardV2.mintLine({ mint: isolatedMintName(captionMint) })
+            : LL.FlashcardV2.onCardBalance()}
+        </Text>
+        {holderSetup === "verified" && (
+          <Text
+            type="caption"
+            style={styles.balanceCaption}
+            accessibilityLabel={LL.FlashcardV2.setUpVerifiedLabel()}
+            testID="flashcard-v2-setup-verified"
+          >
+            {LL.FlashcardV2.setUpVerifiedLine()}
+          </Text>
+        )}
+        {holderSetup === "unverified" && (
+          <Text
+            type="caption"
+            style={styles.balanceCaption}
+            testID="flashcard-v2-setup-unconfirmed"
+          >
+            {LL.FlashcardV2.setUpUnconfirmed({
+              what: unconfirmedWhat(setUpRecord?.unconfirmed ?? [], LL),
+            })}
+          </Text>
+        )}
+
+        {/* Limits from elsewhere, never overwritten (ENG-827): no tap
+            finishes setup, so no Finish button; the holder checks Limits. */}
+        {holderSetup === "limits-differ" && (
+          <Text
+            type="caption"
+            style={styles.balanceCaption}
+            testID="flashcard-v2-setup-limits-differ"
+          >
+            {LL.FlashcardV2.setUpLimitsDiffer()}
+          </Text>
+        )}
+
+        {isAuthed && (
+          <View style={styles.btns} testID="flashcard-v2-actions">
+            {/* A card with no owner takes no load (6A90): it is set up first. */}
+            {!cashuCard.hasOwner && (
+              <IconBtn
+                type="clear"
+                icon="lockOpen"
+                label={LL.FlashcardV2.setUp()}
+                onPress={() => navigation.navigate("FlashcardV2Setup")}
+                testID="flashcard-v2-action-setup"
+              />
+            )}
+            {/* A setup of this phone's the card has not confirmed (ENG-827). */}
+            {holderSetup === "unverified" && (
+              <IconBtn
+                type="clear"
+                icon="lockOpen"
+                label={LL.FlashcardV2.setUpFinish()}
+                onPress={() => navigation.navigate("FlashcardV2Setup")}
+                testID="flashcard-v2-action-finish"
+              />
+            )}
+            {canTopUp && (
+              <IconBtn
+                type="clear"
+                icon="down"
+                label={LL.FlashcardV2.topUp()}
+                onPress={() => navigation.navigate("FlashcardV2TopUp")}
+                testID="flashcard-v2-action-topup"
+              />
+            )}
+            {/* The PIN is the owner's to set or change, blocked or not: no old
+                PIN needed. An unknown PIN state is a card this app does not
+                understand (see the notice below). */}
+            {ownedHere && cashuCard.pinState !== "unknown" && (
+              <IconBtn
+                type="clear"
+                icon="setting"
+                label={
+                  cashuCard.pinState === "unset"
+                    ? LL.FlashcardV2.setPin()
+                    : LL.FlashcardV2.changePin()
+                }
+                onPress={() =>
+                  navigation.navigate("FlashcardV2Pin", {
+                    mode: cashuCard.pinState === "unset" ? "set" : "change",
+                  })
+                }
+                testID={
+                  cashuCard.pinState === "unset"
+                    ? "flashcard-v2-action-set-pin"
+                    : "flashcard-v2-action-change-pin"
+                }
+              />
+            )}
+            {ownedHere && (
+              <IconBtn
+                type="clear"
+                icon="upDown"
+                label={LL.FlashcardV2.limits()}
+                onPress={() => navigation.navigate("FlashcardV2Limits")}
+                testID="flashcard-v2-action-limits"
+              />
+            )}
+            <IconBtn
+              type="clear"
+              icon="cardRemove"
+              label={LL.CardScreen.removeCard()}
+              onPress={forgetCashuCard}
+            />
+          </View>
+        )}
+      </Surface>
 
       <CardNotices card={cashuCard} ownership={ownership} isAuthed={isAuthed} />
 
@@ -344,48 +359,52 @@ export const FlashcardV2Screen = () => {
         // to finish or dismiss here.
         const oldFormat = !isCurrentFormat(record)
         return (
-          <View
+          <Surface
             key={record.id}
-            style={styles.unfinished}
-            testID="flashcard-v2-unfinished-topup"
+            look={guide.list.surface}
+            style={styles.unfinishedPanel}
           >
-            <Text type="p2" style={styles.unfinishedText}>
-              {oldFormat
-                ? LL.FlashcardV2.topUpUnfinishedNeedsUpdate({
-                    amount: formatUnitAmount(record.amount, record.unit, LL),
-                  })
-                : unfinishedText(record, expired, LL)}
-            </Text>
-            {oldFormat ? null : expired ? (
-              <TouchableOpacity
-                accessibilityRole="button"
-                testID="flashcard-v2-dismiss-topup"
-                onPress={() => {
-                  setTopUpNotice(undefined)
-                  // Refused, the list is read again (useUnfinishedTopUps).
-                  dismissTopUp(record.id).catch(() =>
-                    setTopUpNotice(LL.FlashcardV2.topUpDismissRefused()),
-                  )
-                }}
-              >
-                <Text type="p2" bold>
-                  {LL.FlashcardV2.topUpDismiss()}
-                </Text>
-              </TouchableOpacity>
-            ) : (
-              <TouchableOpacity
-                accessibilityRole="button"
-                testID="flashcard-v2-finish-topup"
-                onPress={() =>
-                  navigation.navigate("FlashcardV2TopUp", { topUpId: record.id })
-                }
-              >
-                <Text type="p2" bold>
-                  {LL.FlashcardV2.topUpFinish()}
-                </Text>
-              </TouchableOpacity>
-            )}
-          </View>
+            <View style={styles.unfinished} testID="flashcard-v2-unfinished-topup">
+              <Text type="p2" style={styles.unfinishedText}>
+                {oldFormat
+                  ? LL.FlashcardV2.topUpUnfinishedNeedsUpdate({
+                      amount: formatUnitAmount(record.amount, record.unit, LL),
+                    })
+                  : unfinishedText(record, expired, LL)}
+              </Text>
+              {oldFormat ? null : expired ? (
+                <TouchableOpacity
+                  style={styles.unfinishedAction}
+                  accessibilityRole="button"
+                  testID="flashcard-v2-dismiss-topup"
+                  onPress={() => {
+                    setTopUpNotice(undefined)
+                    // Refused, the list is read again (useUnfinishedTopUps).
+                    dismissTopUp(record.id).catch(() =>
+                      setTopUpNotice(LL.FlashcardV2.topUpDismissRefused()),
+                    )
+                  }}
+                >
+                  <Text type="p2" bold style={styles.unfinishedActionText}>
+                    {LL.FlashcardV2.topUpDismiss()}
+                  </Text>
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity
+                  style={styles.unfinishedAction}
+                  accessibilityRole="button"
+                  testID="flashcard-v2-finish-topup"
+                  onPress={() =>
+                    navigation.navigate("FlashcardV2TopUp", { topUpId: record.id })
+                  }
+                >
+                  <Text type="p2" bold style={styles.unfinishedActionText}>
+                    {LL.FlashcardV2.topUpFinish()}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          </Surface>
         )
       })}
       <View accessibilityLiveRegion="polite">
@@ -400,10 +419,18 @@ export const FlashcardV2Screen = () => {
         )}
       </View>
 
-      <View style={styles.details}>
+      <Surface
+        look={guide.list.surface}
+        style={styles.detailsPanel}
+        contentStyle={styles.details}
+      >
         <DetailRow label={LL.FlashcardV2.slots()} value={slotSummary(cashuCard, LL)} />
         {cashuCard.spent > 0 && (
-          <Text type="caption" testID="flashcard-v2-slots-spent-note">
+          <Text
+            type="caption"
+            style={styles.detailNote}
+            testID="flashcard-v2-slots-spent-note"
+          >
             {LL.FlashcardV2.slotsSpentNote()}
           </Text>
         )}
@@ -421,14 +448,20 @@ export const FlashcardV2Screen = () => {
           value={shortPubkey(cashuCard.pubkey)}
           testID="flashcard-v2-card-id"
         />
-      </View>
+      </Surface>
 
-      <View style={styles.caption}>
-        <Text type="bl" bold>
+      <Surface
+        look={guide.list.surface}
+        style={styles.captionPanel}
+        contentStyle={styles.caption}
+      >
+        <Text type="bl" bold style={styles.captionTitle}>
           {LL.CardScreen.keepYourCard()}
         </Text>
-        <Text type="caption">{LL.FlashcardV2.bearerWarning()}</Text>
-      </View>
+        <Text type="caption" style={styles.detailNote}>
+          {LL.FlashcardV2.bearerWarning()}
+        </Text>
+      </Surface>
     </Screen>
   )
 }
@@ -445,12 +478,12 @@ const FlashcardV2Verifying: React.FC<{
   hideBalance: boolean
 }> = ({ preview, hideBalance }) => {
   const styles = useStyles()
-  const { colors } = useTheme().theme
+  const guide = useStyleGuide()
   const { LL } = useI18nContext()
   const { width: windowWidth } = useWindowDimensions()
   const last4 = cardLast4(preview.pubkey)
   return (
-    <Screen preset="scroll" backgroundColor={colors.background}>
+    <Screen preset="scroll" backgroundColor={guide.color.page}>
       <FlashcardV2Art
         width={flashcardV2ArtWidth(windowWidth)}
         style={styles.flashcard}
@@ -462,37 +495,48 @@ const FlashcardV2Verifying: React.FC<{
         testID="flashcard-v2-card-art"
       />
 
-      <View style={styles.balanceWrapper}>
-        <HideableArea isContentVisible={hideBalance}>
-          <View>
-            {/* Ids of their own: the e2e flows wait on flashcard-v2-balance-*
-                for the verified figure, never this one. */}
-            {balanceLines(preview, LL).map(({ testID, text }) => (
-              <Text
-                key={testID}
-                type="h03"
-                testID={testID.replace(
-                  "flashcard-v2-balance",
-                  "flashcard-v2-preview-balance",
-                )}
-              >
-                {text}
-              </Text>
-            ))}
-          </View>
-        </HideableArea>
-      </View>
-      <View accessibilityLiveRegion="polite">
-        <Text
-          type="caption"
-          style={styles.balanceCaption}
-          testID="flashcard-v2-preview-verifying"
-        >
-          {LL.FlashcardV2.verifying()}
-        </Text>
-      </View>
+      <Surface
+        look={guide.list.surface}
+        style={styles.panel}
+        contentStyle={styles.panelContent}
+      >
+        <View style={styles.balanceWrapper}>
+          <HideableArea isContentVisible={hideBalance}>
+            <View>
+              {/* Ids of their own: the e2e flows wait on flashcard-v2-balance-*
+                  for the verified figure, never this one. */}
+              {balanceLines(preview, LL).map(({ testID, text }) => (
+                <Text
+                  key={testID}
+                  type="h03"
+                  style={styles.amount}
+                  testID={testID.replace(
+                    "flashcard-v2-balance",
+                    "flashcard-v2-preview-balance",
+                  )}
+                >
+                  {text}
+                </Text>
+              ))}
+            </View>
+          </HideableArea>
+        </View>
+        <View accessibilityLiveRegion="polite">
+          <Text
+            type="caption"
+            style={styles.balanceCaption}
+            testID="flashcard-v2-preview-verifying"
+          >
+            {LL.FlashcardV2.verifying()}
+          </Text>
+        </View>
+      </Surface>
 
-      <View style={styles.details}>
+      <Surface
+        look={guide.list.surface}
+        style={styles.detailsPanel}
+        contentStyle={styles.details}
+      >
         <DetailRow label={LL.FlashcardV2.slots()} value={slotSummary(preview, LL)} />
         <DetailRow label={LL.FlashcardV2.appletVersion()} value={`v${preview.version}`} />
         <DetailRow
@@ -500,7 +544,7 @@ const FlashcardV2Verifying: React.FC<{
           value={shortPubkey(preview.pubkey)}
           testID="flashcard-v2-preview-card-id"
         />
-      </View>
+      </Surface>
     </Screen>
   )
 }
@@ -697,8 +741,10 @@ const DetailRow: React.FC<{ label: string; value: string; testID?: string }> = (
   const styles = useStyles()
   return (
     <View style={styles.row}>
-      <Text type="p2">{label}</Text>
-      <Text type="p2" bold testID={testID}>
+      <Text type="p2" style={styles.rowLabel}>
+        {label}
+      </Text>
+      <Text type="p2" bold style={styles.rowValue} testID={testID}>
         {value}
       </Text>
     </View>
@@ -739,92 +785,161 @@ export const cardLast4 = (pubkey: string): string | undefined => {
   return hex.length >= 4 ? hex.slice(-4).toUpperCase() : undefined
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  // In flow, 10 dp down, with the balance 16 dp under it: this margin is the
-  // only room kept between the two.
-  flashcard: {
-    alignSelf: "center",
-    marginTop: 10,
-    marginBottom: 16,
-  },
-  balanceWrapper: {
-    minHeight: 56,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  balanceCaption: {
-    textAlign: "center",
-    color: colors.grey2,
-  },
-  sync: {
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-  },
-  notice: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 16,
-    marginHorizontal: 20,
-    marginTop: 20,
-  },
-  noticeWarning: {
-    borderColor: colors.warning,
-    backgroundColor: colors.layer,
-  },
-  noticeSevere: {
-    borderColor: colors.error,
-    backgroundColor: colors.layer,
-  },
-  details: {
-    marginHorizontal: 20,
-    marginTop: 20,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.border01,
-    backgroundColor: colors.layer,
-    paddingHorizontal: 16,
-  },
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingVertical: 12,
-  },
-  unfinished: {
-    marginHorizontal: 20,
-    marginTop: 12,
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: colors.grey5,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  unfinishedText: {
-    flex: 1,
-  },
-  unfinishedNotice: {
-    marginHorizontal: 20,
-    marginTop: 8,
-    textAlign: "center",
-  },
-  btns: {
-    flexDirection: "row",
-    // Four actions (Top up, Change PIN, Limits, Remove card) are 384pt
-    // at IconBtn's 96pt each: wider than a 360dp phone, so a fourth wraps.
-    flexWrap: "wrap",
-    rowGap: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 16,
-  },
-  caption: {
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.border01,
-    padding: 16,
-    marginHorizontal: 20,
-    marginVertical: 15,
-    backgroundColor: colors.layer,
-  },
-}))
+/** Equal-width digits, so a figure does not jump as it changes (style guide rule 8). */
+const TABULAR_NUMS: TextStyle["fontVariant"] = ["tabular-nums"]
+
+const useStyles = makeStyles(({ colors, mode }) => {
+  const guide = styleGuideFor(mode)
+  return {
+    // In flow, 10 dp down, with the balance 16 dp under it: this margin is the
+    // only room kept between the two.
+    flashcard: {
+      alignSelf: "center",
+      marginTop: guide.space.md,
+      marginBottom: guide.space.xl,
+    },
+    // The balance surface sits straight under the card: no top margin of its
+    // own, so the card's margin stays the only room between the two.
+    panel: {
+      marginHorizontal: guide.space.page,
+    },
+    panelContent: {
+      paddingHorizontal: guide.space.xl,
+      paddingVertical: guide.space.lg,
+    },
+    detailsPanel: {
+      marginHorizontal: guide.space.page,
+      marginTop: guide.space.page,
+    },
+    balanceWrapper: {
+      minHeight: guide.size.rowHeight,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: guide.space.xs,
+    },
+    amount: {
+      color: guide.color.balance,
+      fontFamily: guide.font.semibold,
+      fontVariant: TABULAR_NUMS,
+    },
+    balanceCaption: {
+      textAlign: "center",
+      color: guide.color.textMuted,
+      fontFamily: guide.font.regular,
+      fontSize: guide.type.caption.size,
+      lineHeight: guide.type.caption.lineHeight,
+    },
+    sync: {
+      minWidth: guide.size.headerButton,
+      minHeight: guide.size.headerButton,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    notice: {
+      borderRadius: 20,
+      borderWidth: 1,
+      padding: 16,
+      marginHorizontal: 20,
+      marginTop: 20,
+    },
+    noticeWarning: {
+      borderColor: colors.warning,
+      backgroundColor: colors.layer,
+    },
+    noticeSevere: {
+      borderColor: colors.error,
+      backgroundColor: colors.layer,
+    },
+    details: {
+      paddingHorizontal: guide.space.xl,
+      paddingVertical: guide.space.xs,
+    },
+    detailNote: {
+      color: guide.color.textMuted,
+      fontFamily: guide.font.regular,
+      fontSize: guide.type.caption.size,
+      lineHeight: guide.type.caption.lineHeight,
+    },
+    row: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      gap: guide.space.lg,
+      minHeight: guide.size.listHeaderHeight,
+      paddingVertical: guide.space.sm,
+    },
+    rowLabel: {
+      color: guide.color.textMuted,
+      fontFamily: guide.font.medium,
+      fontSize: guide.type.rowTitle.size,
+      lineHeight: guide.type.rowTitle.lineHeight,
+    },
+    rowValue: {
+      flexShrink: 1,
+      textAlign: "right",
+      color: guide.color.text,
+      fontFamily: guide.font.semibold,
+      fontSize: guide.type.rowTitle.size,
+      lineHeight: guide.type.rowTitle.lineHeight,
+      fontVariant: TABULAR_NUMS,
+    },
+    unfinishedPanel: {
+      marginHorizontal: guide.space.page,
+      marginTop: guide.space.lg,
+    },
+    unfinished: {
+      paddingVertical: guide.space.sm,
+      paddingLeft: guide.space.xl,
+      paddingRight: guide.space.sm,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: guide.space.lg,
+    },
+    unfinishedText: {
+      flex: 1,
+      color: guide.color.text,
+      fontVariant: TABULAR_NUMS,
+    },
+    unfinishedAction: {
+      minHeight: guide.size.headerButton,
+      paddingHorizontal: guide.space.sm,
+      justifyContent: "center",
+    },
+    unfinishedActionText: {
+      color: guide.color.text,
+      fontFamily: guide.font.semibold,
+    },
+    unfinishedNotice: {
+      marginHorizontal: guide.space.page,
+      marginTop: guide.space.sm,
+      textAlign: "center",
+      color: guide.color.textMuted,
+    },
+    btns: {
+      flexDirection: "row",
+      // Four actions (Top up, Change PIN, Limits, Remove card) are 384pt
+      // at IconBtn's 96pt each: wider than a 360dp phone, so a fourth wraps.
+      flexWrap: "wrap",
+      rowGap: guide.space.sm,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingTop: guide.space.lg,
+      marginTop: guide.space.lg,
+      borderTopWidth: 1,
+      borderTopColor: guide.color.divider,
+    },
+    captionPanel: {
+      marginHorizontal: guide.space.page,
+      marginVertical: guide.space.xl,
+    },
+    caption: {
+      padding: guide.space.xl,
+      gap: guide.space.xs,
+    },
+    captionTitle: {
+      color: guide.color.text,
+      fontFamily: guide.font.semibold,
+    },
+  }
+})

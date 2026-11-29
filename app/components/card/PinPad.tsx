@@ -1,8 +1,10 @@
 import React from "react"
-import { TouchableOpacity, View } from "react-native"
+import { TextStyle, TouchableOpacity, View } from "react-native"
 import { makeStyles, Text } from "@rneui/themed"
 
+import { Surface } from "@app/components/style-guide"
 import { useI18nContext } from "@app/i18n/i18n-react"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
 type Props = {
   onDigit: (digit: string) => void
@@ -14,9 +16,14 @@ type Props = {
  * A numeric pad for the card PIN, ported from flash-pos's `PinPad` so the two
  * apps ask for the PIN the same way. Self-contained: the caller renders the
  * masked entry and owns the confirm.
+ *
+ * Each key keeps its whole cell as its touch target; the round face drawn in
+ * it is the style guide's secondary button surface, so the keys read the same
+ * on Porcelain and Obsidian.
  */
 export const PinPad: React.FC<Props> = ({ onDigit, onBackspace, onClear }) => {
   const styles = useStyles()
+  const guide = useStyleGuide()
   const { LL } = useI18nContext()
 
   // A plain testID: `testProps` would label each key with its id, and a
@@ -30,7 +37,15 @@ export const PinPad: React.FC<Props> = ({ onDigit, onBackspace, onClear }) => {
       accessibilityRole="button"
       accessibilityLabel={spoken}
     >
-      <Text type="h02">{label}</Text>
+      <Surface
+        look={guide.secondaryButton.surface}
+        style={styles.face}
+        contentStyle={styles.faceContent}
+      >
+        <Text type="h02" style={styles.label}>
+          {label}
+        </Text>
+      </Surface>
     </TouchableOpacity>
   )
   const digit = (d: string) =>
@@ -70,18 +85,39 @@ type KeySpec = {
   onPress: () => void
 }
 
-const useStyles = makeStyles(() => ({
-  pad: {
-    marginHorizontal: 20,
-  },
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  key: {
-    flex: 1,
-    height: 72,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-}))
+/** Equal-width digits (style guide rule 8). */
+const TABULAR_NUMS: TextStyle["fontVariant"] = ["tabular-nums"]
+
+const useStyles = makeStyles(({ mode }) => {
+  const guide = styleGuideFor(mode)
+  return {
+    pad: {
+      marginHorizontal: guide.space.page,
+    },
+    row: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+    },
+    key: {
+      flex: 1,
+      height: 72,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    // A round face inside the key's cell: the cell, not the face, takes the
+    // touch, so the pad's hit areas are as they were.
+    face: {
+      width: guide.size.actionHeight,
+      height: guide.size.actionHeight,
+    },
+    faceContent: {
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    label: {
+      color: guide.secondaryButton.text,
+      fontFamily: guide.font[guide.secondaryButton.weight],
+      fontVariant: TABULAR_NUMS,
+    },
+  }
+})
