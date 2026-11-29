@@ -103,6 +103,15 @@ const BackupVerify: React.FC<Props> = ({ navigation }) => {
     item: ShuffledPhraseType
     index: number
   }) => {
+    const marker =
+      item.selectedInOrder === undefined
+        ? { backgroundColor: guide.row.avatarFill, color: guide.color.textMuted }
+        : item.selectedInOrder
+        ? { backgroundColor: guide.color.accent, color: guide.color.accentOnFill }
+        : {
+            backgroundColor: guide.nameCard.field.errorSoft,
+            color: guide.nameCard.pill.errorName,
+          }
     return (
       <SeedPhrase
         onPress={() => onSelect(item, index)}
@@ -111,13 +120,15 @@ const BackupVerify: React.FC<Props> = ({ navigation }) => {
         marginRight={index % 2 === 0}
       >
         <SeedPhraseNum
-          style={{ borderRightColor: guide.nameCard.field.idleBorder }}
-          selectedInOrder={item.selectedInOrder}
+          style={{
+            borderRightColor: guide.nameCard.field.idleBorder,
+            backgroundColor: marker.backgroundColor,
+          }}
         >
           <Text
             type="p1"
             bold
-            style={{ color: guide.color.textMuted, fontVariant: ["tabular-nums"] }}
+            style={{ color: marker.color, fontVariant: ["tabular-nums"] }}
           >
             {item.displayOrder ?? ""}
           </Text>
@@ -195,7 +206,7 @@ const SeedPhrase = styled.TouchableOpacity<{ marginRight: boolean }>`
   margin-right: ${({ marginRight }) => (marginRight ? 15 : 0)}px;
   overflow: hidden;
 `
-const SeedPhraseNum = styled.View<{ selectedInOrder?: boolean }>`
+const SeedPhraseNum = styled.View`
   width: 50px;
   height: 100%;
   flex-direction: row;
@@ -203,12 +214,6 @@ const SeedPhraseNum = styled.View<{ selectedInOrder?: boolean }>`
   justify-content: center;
   border-right-width: 2px;
   padding-left: 5px;
-  background-color: ${({ selectedInOrder }) =>
-    selectedInOrder === undefined
-      ? "transparent"
-      : selectedInOrder
-      ? "#34C571"
-      : "#EB5757"};
 `
 
 const SeedPhraseText = styled.View`

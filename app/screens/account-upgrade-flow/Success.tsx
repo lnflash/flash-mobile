@@ -1,5 +1,4 @@
-import { useStyleGuide } from "@app/rne-theme/style-guide"
-import { styleGuideFor } from "@app/rne-theme/style-guide"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import React from "react"
 import { View } from "react-native"
 import { makeStyles, Text } from "@rneui/themed"

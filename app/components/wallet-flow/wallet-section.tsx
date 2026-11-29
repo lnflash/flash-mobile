@@ -10,28 +10,57 @@ type Props = {
   sheet?: boolean
 }
 
-/** A section in a wallet form or account sheet. Keep its original placement
- * outside the guide's surface and its field/row layout inside the edge. */
+const outerLayout = new Set([
+  "flex",
+  "flexGrow",
+  "flexShrink",
+  "flexBasis",
+  "alignSelf",
+  "position",
+  "top",
+  "right",
+  "bottom",
+  "left",
+  "start",
+  "end",
+  "zIndex",
+  "transform",
+  "width",
+  "height",
+  "minWidth",
+  "minHeight",
+  "maxWidth",
+  "maxHeight",
+])
+const replacedDecoration = new Set([
+  "backgroundColor",
+  "borderWidth",
+  "borderColor",
+  "borderRadius",
+  "shadowColor",
+  "shadowRadius",
+  "shadowOffset",
+  "shadowOpacity",
+  "elevation",
+  "overflow",
+])
+
+/** The Home surface supplies the edge and shadow. Keep external placement on
+ * its outer frame and the form's padding, row direction and gaps on its contents. */
 export function WalletSection({ children, style, testID, sheet }: Props) {
   const guide = useStyleGuide()
-  const {
-    margin, marginTop, marginRight, marginBottom, marginLeft,
-    marginHorizontal, marginVertical, marginStart, marginEnd,
-    flex, flexGrow, flexShrink, flexBasis, alignSelf, width, maxWidth, minWidth, height, minHeight, maxHeight,
-    backgroundColor, borderWidth, borderColor, borderRadius, shadowColor, shadowRadius,
-    shadowOffset, shadowOpacity, elevation, overflow, ...layout
-  } = StyleSheet.flatten(style) || {}
-
+  const entries = Object.entries(StyleSheet.flatten(style) ?? {})
+  const isPlacement = (key: string) => key.startsWith("margin") || outerLayout.has(key)
+  const placement = Object.fromEntries(entries.filter(([key]) => isPlacement(key)))
+  const content = Object.fromEntries(
+    entries.filter(([key]) => !isPlacement(key) && !replacedDecoration.has(key)),
+  )
   return (
     <Surface
       look={sheet ? guide.sheet.surface : guide.list.surface}
       testID={testID}
-      style={{
-        margin, marginTop, marginRight, marginBottom, marginLeft,
-        marginHorizontal, marginVertical, marginStart, marginEnd,
-        flex, flexGrow, flexShrink, flexBasis, alignSelf, width, maxWidth, minWidth, height, minHeight, maxHeight,
-      }}
-      contentStyle={[{ padding: guide.space.xl }, layout]}
+      style={placement}
+      contentStyle={[{ padding: guide.space.xl }, content]}
     >
       {children}
     </Surface>
