@@ -1,6 +1,6 @@
 import React, { useState } from "react"
 import { Alert, TextInput, View } from "react-native"
-import { useTheme, Text, makeStyles } from "@rneui/themed"
+import { Text, makeStyles } from "@rneui/themed"
 import { StackNavigationProp } from "@react-navigation/stack"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import Modal from "react-native-modal"
@@ -10,6 +10,8 @@ import { SettingsButton } from "../../button"
 import { GaloyIconButton } from "@app/components/atomic/galoy-icon-button"
 import { GaloyPrimaryButton } from "@app/components/atomic/galoy-primary-button"
 import { GaloySecondaryButton } from "@app/components/atomic/galoy-secondary-button"
+import { Surface } from "@app/components/style-guide/surface"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
 // hooks
 import { useBreez } from "@app/hooks"
@@ -35,7 +37,7 @@ export const Delete = () => {
   const styles = useStyles()
   const { LL } = useI18nContext()
   const { btcWallet } = useBreez()
-  const { colors } = useTheme().theme
+  const sg = useStyleGuide()
   const { cleanUp } = useLogout()
   const { deleteNostrData } = useNostrProfile()
   const { formatMoneyAmount } = useDisplayCurrency()
@@ -148,24 +150,24 @@ export const Delete = () => {
       isVisible={modalVisible}
       onBackdropPress={closeModal}
       backdropOpacity={0.8}
-      backdropColor={colors.white}
+      backdropColor={sg.sheet.scrim}
       avoidKeyboard={true}
     >
-      <View style={styles.view}>
+      <Surface look={sg.list.surface} style={styles.view} contentStyle={styles.content}>
         <View style={styles.actionButtons}>
-          <Text type="h1" bold>
-            {LL.support.deleteAccount()}
-          </Text>
+          <Text style={styles.title}>{LL.support.deleteAccount()}</Text>
           <GaloyIconButton name="close" onPress={closeModal} size={"medium"} />
         </View>
-        <Text type="p1">{LL.support.typeDelete({ delete: LL.support.delete() })}</Text>
+        <Text style={styles.instruction}>
+          {LL.support.typeDelete({ delete: LL.support.delete() })}
+        </Text>
         <TextInput
           autoCapitalize="none"
           style={styles.textInput}
           onChangeText={setText}
           value={text}
           placeholder={LL.support.delete()}
-          placeholderTextColor={colors.grey3}
+          placeholderTextColor={sg.color.textMuted}
         />
         <View style={styles.actionButtons}>
           <GaloyPrimaryButton
@@ -185,44 +187,62 @@ export const Delete = () => {
           />
           <GaloySecondaryButton title="Cancel" onPress={closeModal} />
         </View>
-      </View>
+      </Surface>
     </Modal>
   )
 
   return (
     <>
-      <SettingsButton
-        loading={loading}
-        title={LL.support.deleteAccount()}
-        variant="danger"
-        onPress={deleteAccountAction}
-      />
+      <Surface look={sg.list.surface}>
+        <SettingsButton
+          loading={loading}
+          title={LL.support.deleteAccount()}
+          variant="danger"
+          onPress={deleteAccountAction}
+        />
+      </Surface>
       {AccountDeletionModal}
     </>
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  view: {
-    marginHorizontal: 20,
-    backgroundColor: colors.grey5,
-    padding: 20,
-    borderRadius: 20,
-    display: "flex",
-    flexDirection: "column",
-    rowGap: 20,
-  },
-  textInput: {
-    fontSize: 16,
-    backgroundColor: colors.grey4,
-    padding: 12,
-    color: colors.black,
-    borderRadius: 8,
-  },
-  actionButtons: {
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const sg = styleGuideFor(mode)
+
+  return {
+    view: {
+      marginHorizontal: sg.space.page,
+    },
+    content: {
+      padding: sg.space.page,
+      gap: sg.space.xl,
+    },
+    title: {
+      color: sg.color.text,
+      fontFamily: sg.font.bold,
+      fontSize: sg.type.button.size,
+    },
+    instruction: {
+      color: sg.color.text,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.label.size,
+    },
+    textInput: {
+      minHeight: sg.size.rowHeight,
+      borderRadius: sg.size.rowHeight / 2,
+      borderWidth: sg.nameCard.field.border,
+      borderColor: sg.nameCard.field.idleBorder,
+      backgroundColor: sg.nameCard.field.fill,
+      boxShadow: sg.nameCard.field.shadow,
+      paddingHorizontal: sg.space.xl,
+      color: sg.color.text,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.button.size,
+    },
+    actionButtons: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+  }
+})
