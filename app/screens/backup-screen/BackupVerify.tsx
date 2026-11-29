@@ -110,7 +110,7 @@ const BackupVerify: React.FC<Props> = ({ navigation }) => {
         ? { backgroundColor: guide.color.accent, color: guide.color.accentOnFill }
         : {
             backgroundColor: guide.nameCard.field.errorSoft,
-            color: guide.nameCard.pill.errorName,
+            color: guide.nameCard.address.errorName,
           }
     return (
       <SeedPhrase
