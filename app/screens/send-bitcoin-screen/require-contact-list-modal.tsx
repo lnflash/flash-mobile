@@ -5,11 +5,14 @@ import { useNavigation } from "@react-navigation/native"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { StackNavigationProp } from "@react-navigation/stack"
 import { useI18nContext } from "@app/i18n/i18n-react"
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 export const useRequireContactList = () => {
   const [visible, setVisible] = useState(false)
   const resolver = useRef<(v: boolean) => void>()
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
   const { LL } = useI18nContext()
 
@@ -32,7 +35,11 @@ export const useRequireContactList = () => {
     return () => (
       <Modal visible={visible} transparent animationType="fade">
         <View style={styles.overlay}>
-          <View style={styles.modal}>
+          <Surface
+            look={sg.list.surface}
+            style={styles.modal}
+            contentStyle={styles.modalContent}
+          >
             <Text style={styles.title}>{LL.Nostr.Contacts.noCantacts()}</Text>
             <Text style={styles.message}>
               {LL.Nostr.Contacts.noListDeepLinkMessage()}
@@ -45,16 +52,16 @@ export const useRequireContactList = () => {
                 <Text style={styles.confirmText}>{LL.Nostr.common.goToSettings()}</Text>
               </TouchableOpacity>
             </View>
-          </View>
+          </Surface>
         </View>
       </Modal>
     )
-  }, [visible])
+  }, [visible, sg, styles])
 
   return { promptForContactList, ModalComponent }
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors }, sg: ReturnType<typeof useStyleGuide>) => ({
   overlay: {
     flex: 1,
     justifyContent: "center",
@@ -62,30 +69,33 @@ const useStyles = makeStyles(({ colors }) => ({
     backgroundColor: "rgba(0,0,0,0.5)",
   },
   modal: {
-    backgroundColor: colors.white,
-    borderRadius: 16,
-    padding: 20,
     width: "85%",
   },
+  modalContent: {
+    padding: sg.space.page,
+    gap: sg.space.md,
+  },
   title: {
-    fontSize: 18,
-    fontWeight: "700",
-    marginBottom: 10,
-    color: colors.black,
+    fontSize: sg.type.label.size + 3,
+    fontFamily: sg.font.bold,
+    color: sg.color.text,
   },
   message: {
-    fontSize: 15,
-    color: colors.grey3,
-    marginBottom: 20,
+    fontSize: sg.type.label.size,
+    fontFamily: sg.font.regular,
+    color: sg.color.textMuted,
     lineHeight: 22,
+    marginBottom: sg.space.sm,
   },
   buttonsRow: {
     flexDirection: "row",
     justifyContent: "flex-end",
   },
   button: {
-    paddingVertical: 10,
-    paddingHorizontal: 16,
+    minHeight: sg.size.headerButton,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: sg.space.xl,
     borderRadius: 12,
   },
   cancelButton: {
@@ -93,14 +103,15 @@ const useStyles = makeStyles(({ colors }) => ({
     marginRight: 10,
   },
   confirmButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: sg.color.accent,
   },
   cancelText: {
     color: colors.black,
     fontWeight: "600",
   },
   confirmText: {
-    color: colors.white,
-    fontWeight: "600",
+    color: sg.color.accentText,
+    fontFamily: sg.font.semibold,
+    fontSize: sg.type.button.size,
   },
 }))

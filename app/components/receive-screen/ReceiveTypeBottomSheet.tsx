@@ -5,6 +5,9 @@ import { Icon, Text, useTheme } from "@rneui/themed"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { InvoiceType } from "@app/screens/receive-bitcoin-screen/payment/index.types"
 import { useI18nContext } from "@app/i18n/i18n-react"
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
+import { SgIcon } from "@app/components/style-guide/sg-icon"
 
 type Props = {
   currency: CurrencyType
@@ -21,6 +24,7 @@ const ReceiveTypeBottomSheet: React.FC<Props> = ({
 }) => {
   const { LL } = useI18nContext()
   const { colors, mode } = useTheme().theme
+  const sg = useStyleGuide()
 
   const [modalVisible, setModalVisible] = useState(false)
   const bottom = useSafeAreaInsets().bottom
@@ -54,22 +58,41 @@ const ReceiveTypeBottomSheet: React.FC<Props> = ({
     <>
       <Btn
         onPress={() => setModalVisible(true)}
-        style={{ flex: 1, borderColor: colors.border01 }}
+        style={{
+          flex: 1,
+          minHeight: sg.size.rowHeight,
+          borderColor: sg.color.divider,
+          backgroundColor: sg.switchTrack.fill,
+          paddingHorizontal: sg.space.lg,
+          opacity: disabled ? 0.5 : 1,
+        }}
         disabled={disabled}
       >
-        <Row>
+        <Row style={{ flex: 1, gap: sg.space.sm }}>
           <Icon
             name={receivingTypes.find((el) => el.key === type)?.icon as string}
             color={receivingTypes.find((el) => el.key === type)?.color as string}
-            size={25}
-            style={{ marginRight: 5 }}
+            size={sg.size.icon.header}
             type="ionicon"
           />
-          <Text type="bl">{receivingTypes.find((el) => el.key === type)?.title}</Text>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+            style={{
+              flexShrink: 1,
+              color: sg.color.text,
+              fontFamily: sg.font.medium,
+              fontSize: sg.type.label.size,
+            }}
+          >
+            {receivingTypes.find((el) => el.key === type)?.title}
+          </Text>
         </Row>
         <Icon
           name={modalVisible ? "chevron-up" : "chevron-down"}
-          color={colors.icon01}
+          color={sg.color.textMuted}
+          size={sg.size.icon.header}
           type="ionicon"
         />
       </Btn>
@@ -80,33 +103,74 @@ const ReceiveTypeBottomSheet: React.FC<Props> = ({
         onRequestClose={() => setModalVisible(false)}
       >
         <Backdrop onPress={() => setModalVisible(false)} activeOpacity={1} mode={mode}>
-          <Container pb={bottom} style={{ backgroundColor: colors.white }}>
-            <TitleWrapper>
-              <Text type="h01">{LL.ReceiveScreen.selectPaymentMethod()}</Text>
-              <Close onPress={() => setModalVisible(false)}>
-                <Icon name={"close"} size={30} color={colors.black} type="ionicon" />
-              </Close>
-            </TitleWrapper>
-            {receivingTypes.map((el) => (
-              <Btn
-                key={el.key}
-                onPress={() => onChangeType(el.key)}
+          <Container pb={bottom} style={{ backgroundColor: sg.color.page }}>
+            <TitleWrapper style={{ gap: sg.space.md, marginBottom: sg.space.xl }}>
+              <Text
+                numberOfLines={2}
                 style={{
-                  justifyContent: "flex-start",
-                  borderColor: colors.border01,
-                  marginBottom: 10,
+                  flex: 1,
+                  color: sg.color.text,
+                  fontFamily: sg.font.bold,
+                  fontSize: sg.type.button.size + sg.space.xs,
                 }}
               >
-                <Icon
-                  name={el.icon}
-                  size={30}
-                  style={{ marginRight: 10 }}
-                  color={el.color}
-                  type="ionicon"
-                />
-                <Text type="bl">{el.title}</Text>
-              </Btn>
-            ))}
+                {LL.ReceiveScreen.selectPaymentMethod()}
+              </Text>
+              <Close
+                accessibilityLabel={LL.common.close()}
+                onPress={() => setModalVisible(false)}
+                accessibilityRole="button"
+                style={[
+                  {
+                    width: sg.size.headerButton,
+                    height: sg.size.headerButton,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  },
+                ]}
+              >
+                <SgIcon look={sg.row.glyph} name="close" size={sg.size.icon.header} />
+              </Close>
+            </TitleWrapper>
+            <Surface look={sg.list.surface} contentStyle={{ gap: sg.space.xs }}>
+              {receivingTypes.map((el) => (
+                <Btn
+                  key={el.key}
+                  onPress={() => onChangeType(el.key)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: el.key === type }}
+                  style={{
+                    justifyContent: "flex-start",
+                    borderWidth: 0,
+                    minHeight: sg.size.rowHeight,
+                    gap: sg.space.md,
+                    paddingHorizontal: sg.space.lg,
+                    backgroundColor:
+                      el.key === type ? sg.switchThumb.fill : "transparent",
+                  }}
+                >
+                  <Icon
+                    name={el.icon}
+                    size={sg.size.icon.header}
+                    color={el.color}
+                    type="ionicon"
+                  />
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}
+                    style={{
+                      flexShrink: 1,
+                      color: el.key === type ? sg.color.accent : sg.color.text,
+                      fontFamily: el.key === type ? sg.font.semibold : sg.font.medium,
+                      fontSize: sg.type.label.size,
+                    }}
+                  >
+                    {el.title}
+                  </Text>
+                </Btn>
+              ))}
+            </Surface>
           </Container>
         </Backdrop>
       </Modal>

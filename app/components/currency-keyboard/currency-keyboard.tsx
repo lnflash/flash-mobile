@@ -1,6 +1,7 @@
 import React from "react"
 import { Dimensions, Pressable, StyleProp, View, ViewStyle } from "react-native"
 import { useTheme, Text } from "@rneui/themed"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // utils
 import { Key as KeyType } from "../amount-input-screen/number-pad-reducer"
@@ -13,8 +14,9 @@ type CurrencyKeyboardProps = {
 }
 
 export const CurrencyKeyboard: React.FC<CurrencyKeyboardProps> = ({ onPress }) => {
+  const sg = useStyleGuide()
   return (
-    <View>
+    <View style={{ gap: sg.space.xs, paddingHorizontal: sg.space.sm }}>
       <View style={{ flexDirection: "row" }}>
         <Key numberPadKey={KeyType[1]} handleKeyPress={onPress} />
         <Key numberPadKey={KeyType[2]} handleKeyPress={onPress} />
@@ -47,12 +49,17 @@ const Key = ({
   handleKeyPress: (key: KeyType) => void
 }) => {
   const { mode } = useTheme().theme
+  const sg = useStyleGuide()
   const pressableStyle = ({ pressed }: { pressed: boolean }): StyleProp<ViewStyle> => {
     const baseStyle: StyleProp<ViewStyle> = {
       flex: 1,
-      height: height / 9.5,
+      height: Math.max(
+        sg.size.headerButton,
+        Math.min(height / 9.5, sg.size.rowHeight + sg.space.lg),
+      ),
       alignItems: "center",
       justifyContent: "center",
+      borderRadius: sg.space.md,
     }
 
     if (pressed) {
@@ -70,7 +77,12 @@ const Key = ({
       onPress={() => handleKeyPress(numberPadKey)}
       {...testProps(`Key ${numberPadKey}`)}
     >
-      <Text type="h02" bold>
+      <Text
+        type="h02"
+        bold
+        maxFontSizeMultiplier={1.4}
+        style={{ color: sg.color.text, fontFamily: sg.font.semibold }}
+      >
         {numberPadKey}
       </Text>
     </Pressable>

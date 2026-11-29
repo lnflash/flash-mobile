@@ -6,6 +6,9 @@ import { useHideBalanceQuery, WalletCurrency } from "@app/graphql/generated"
 import { StackNavigationProp } from "@react-navigation/stack"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { PaymentType, PaymentStatus } from "@breeztech/breez-sdk-spark-react-native"
+import { View } from "react-native"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
+import { SgIcon } from "@app/components/style-guide/sg-icon"
 
 // components
 import HideableArea from "../hideable-area/hideable-area"
@@ -15,8 +18,6 @@ import { useNavigation } from "@react-navigation/native"
 import { useDisplayCurrency, usePriceConversion } from "@app/hooks"
 
 // assets
-import ArrowUp from "@app/assets/icons/arrow-up.svg"
-import ArrowDown from "@app/assets/icons/arrow-down.svg"
 import Icon from "react-native-vector-icons/Ionicons"
 
 // utils
@@ -44,9 +45,19 @@ const label = {
 const TxItemComponent: React.FC<Props> = ({ tx }) => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
   const { colors } = useTheme().theme
+  const sg = useStyleGuide()
+  const titleStyle = {
+    fontFamily: sg.font.semibold,
+    fontSize: sg.type.rowTitle.size,
+    color: sg.color.text,
+  }
+  const captionStyle = {
+    fontFamily: sg.font.regular,
+    fontSize: sg.type.caption.size,
+    color: sg.color.textMuted,
+  }
 
-  const { formatMoneyAmount, moneyAmountToDisplayCurrencyString } =
-    useDisplayCurrency()
+  const { formatMoneyAmount, moneyAmountToDisplayCurrencyString } = useDisplayCurrency()
   const { convertMoneyAmount } = usePriceConversion()
 
   const { data: { hideBalance = false } = {} } = useHideBalanceQuery()
@@ -120,48 +131,53 @@ const TxItemComponent: React.FC<Props> = ({ tx }) => {
   }
 
   return (
-    <Wrapper onPress={onPress} activeOpacity={0.5}>
-      <IconWrapper borderColor={colors.border01}>
-        {isReceive ? (
-          <ArrowDown color={colors.accent02} />
-        ) : (
-          <ArrowUp color={colors.black} />
-        )}
-      </IconWrapper>
+    <Wrapper
+      onPress={onPress}
+      activeOpacity={0.5}
+      style={{ minHeight: sg.size.rowHeight, paddingVertical: sg.space.md }}
+    >
+      <View style={{ width: sg.size.rowAvatar, height: sg.size.rowAvatar, borderRadius: sg.size.rowAvatar / 2, backgroundColor: sg.row.avatarFill, marginRight: sg.space.md, alignItems: "center", justifyContent: "center" }}>
+        <SgIcon look={sg.row.glyph} name={isReceive ? "receive" : "send"} size={sg.size.icon.header} />
+      </View>
       <ColumnWrapper>
         <RowWrapper>
-          <Text type="bl">{`${label[direction]} ${currencyLabel}`}</Text>
+          <Text style={titleStyle}>{`${label[direction]} ${currencyLabel}`}</Text>
           {isPending && (
-            <Text type="caption" color={colors._orange}>
-              {`  (Pending)`}
-            </Text>
+            <Text style={[captionStyle, { color: colors._orange }]}>{`  (Pending)`}</Text>
           )}
         </RowWrapper>
         {memo && (
           <MetadataRowWrapper>
-            <Icon name="document-text" size={14} color={colors.primary} />
-            <Text type="caption" color={colors.primary} numberOfLines={1}>
+            <Icon name="document-text" size={14} color={sg.color.textMuted} />
+            <Text
+              style={[captionStyle, { flexShrink: 1, marginLeft: sg.space.xs }]}
+              numberOfLines={1}
+            >
               {memo}
             </Text>
           </MetadataRowWrapper>
         )}
         {feeAmount && (
           <MetadataRowWrapper>
-            <Text type="caption" color={colors.text02}>
-              {`Fee ${feeAmount}`}
-            </Text>
+            <Text style={captionStyle}>{`Fee ${feeAmount}`}</Text>
           </MetadataRowWrapper>
         )}
-        <Text type="caption" color={colors.text02}>
-          {moment(moment.unix(timestamp)).fromNow()}
-        </Text>
+        <Text style={captionStyle}>{moment(moment.unix(timestamp)).fromNow()}</Text>
       </ColumnWrapper>
       <HideableArea isContentVisible={hideBalance}>
         <AmountColumnWrapper>
-          <Text type="bl" color={isReceive ? colors.accent02 : colors.black}>
+          <Text
+            style={[
+              titleStyle,
+              {
+                fontSize: sg.type.label.size,
+                color: isReceive ? sg.color.accent : sg.color.text,
+              },
+            ]}
+          >
             {primaryAmount}
           </Text>
-          <Text type="caption" color={colors.text02}>
+          <Text style={[captionStyle, { marginTop: sg.space.xs }]}>
             {secondaryAmount}
           </Text>
         </AmountColumnWrapper>
@@ -175,17 +191,6 @@ export const TxItem = React.memo(TxItemComponent)
 const Wrapper = styled.TouchableOpacity`
   flex-direction: row;
   align-items: center;
-  padding-vertical: 12px;
-`
-
-const IconWrapper = styled.View<{ borderColor: string }>`
-  width: 48px;
-  height: 48px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 100px;
-  border: 2px solid ${({ borderColor }) => borderColor};
-  margin-right: 8px;
 `
 
 const ColumnWrapper = styled.View`

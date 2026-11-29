@@ -1,9 +1,12 @@
 import React, { useMemo } from "react"
 import { TouchableOpacity, View } from "react-native"
-import { Text, Icon, makeStyles, useTheme } from "@rneui/themed"
+import { Text, makeStyles } from "@rneui/themed"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useWalletOverviewScreenQuery, WalletCurrency } from "@app/graphql/generated"
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
+import { SgIcon } from "@app/components/style-guide/sg-icon"
 
 // components
 import { GaloyErrorBox } from "../atomic/galoy-error-box"
@@ -13,9 +16,6 @@ import { PrimaryBtn } from "../buttons"
 
 // hooks
 import { useBreez, useDisplayCurrency } from "@app/hooks"
-
-// assets
-import Sync from "@app/assets/icons/sync.svg"
 
 // utils
 import {
@@ -69,10 +69,10 @@ export const AmountInputScreenUI: React.FC<AmountInputScreenUIProps> = ({
   onMaxPress,
   goBack,
 }) => {
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { bottom } = useSafeAreaInsets()
   const { LL } = useI18nContext()
-  const { colors } = useTheme().theme
   const { btcWallet } = useBreez()
   const { moneyAmountToDisplayCurrencyString } = useDisplayCurrency()
 
@@ -99,18 +99,21 @@ export const AmountInputScreenUI: React.FC<AmountInputScreenUIProps> = ({
 
   return (
     <View
-      style={[styles.amountInputScreenContainer, { marginBottom: !bottom ? 20 : 10 }]}
+      style={[
+        styles.amountInputScreenContainer,
+        { marginBottom: !bottom ? sg.space.page : sg.space.md },
+      ]}
     >
       <View style={styles.topContainer}>
         <View style={styles.header}>
-          <View style={styles.balance}>
-            <Text type="p1" bold>
-              Balance
-            </Text>
+          <Surface
+            look={sg.list.surface}
+            style={styles.balance}
+            contentStyle={styles.balanceContent}
+          >
+            <Text style={styles.balanceLabel}>Balance</Text>
             <View style={styles.balanceValueRow}>
-              <Text type="p1" bold>
-                {balanceText}
-              </Text>
+              <Text style={styles.balanceText}>{balanceText}</Text>
               {maxChipState && (
                 <TouchableOpacity
                   {...testProps("Max Amount Chip")}
@@ -141,29 +144,38 @@ export const AmountInputScreenUI: React.FC<AmountInputScreenUIProps> = ({
                 </TouchableOpacity>
               )}
             </View>
-          </View>
+          </Surface>
           <TouchableOpacity
             style={styles.close}
             onPress={goBack}
             accessibilityRole="button"
             accessibilityLabel={LL.common.close()}
           >
-            <Icon type="ionicon" name={"close"} size={40} />
+            <SgIcon look={sg.row.glyph} name="close" size={sg.size.icon.header} />
           </TouchableOpacity>
         </View>
         <Text
           type={primaryCurrencyCode === "SAT" ? "h03" : "h04"}
           style={styles.primaryAmount}
+          numberOfLines={1}
+          adjustsFontSizeToFit
         >
           {`${primaryCurrencySymbol}${primaryCurrencyFormattedAmount || 0}`}
           {!primaryCurrencySymbol && <Text>{` ${primaryCurrencyCode}`}</Text>}
         </Text>
         {!!secondaryCurrencyCode && (
-          <TouchableOpacity style={styles.secondaryAmount} onPress={onToggleCurrency}>
-            <Text>{`${secondaryCurrencySymbol}${secondaryCurrencyFormattedAmount} ${
+          <TouchableOpacity
+            style={styles.secondaryAmount}
+            onPress={onToggleCurrency}
+            accessibilityRole="button"
+          >
+            <Text
+              style={styles.secondaryAmountText}
+              numberOfLines={1}
+            >{`${secondaryCurrencySymbol}${secondaryCurrencyFormattedAmount} ${
               secondaryCurrencySymbol ? "" : secondaryCurrencyCode
             }`}</Text>
-            <Sync color={colors.icon01} />
+            <SgIcon look={sg.row.glyph} name="swap" size={sg.type.label.size} />
           </TouchableOpacity>
         )}
       </View>
@@ -190,24 +202,41 @@ export const AmountInputScreenUI: React.FC<AmountInputScreenUIProps> = ({
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors }, sg: ReturnType<typeof useStyleGuide>) => ({
   amountInputScreenContainer: {
     flex: 1,
+    backgroundColor: sg.color.page,
+  },
+  balanceContent: {
+    alignItems: "center",
+    gap: sg.space.xs,
+    paddingVertical: sg.space.sm,
+    paddingHorizontal: sg.space.lg,
+  },
+  balanceLabel: {
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.caption.size,
+    color: sg.color.textMuted,
+  },
+  balanceText: {
+    fontFamily: sg.font.semibold,
+    fontSize: sg.type.label.size,
+    color: sg.color.text,
   },
   balanceValueRow: {
     flexDirection: "row",
     alignItems: "center",
   },
   maxChip: {
-    marginLeft: 8,
+    marginLeft: sg.space.sm,
     borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 2,
+    borderColor: sg.color.accent,
+    borderRadius: sg.space.lg,
+    paddingHorizontal: sg.space.md,
+    paddingVertical: sg.space.xs,
   },
   maxChipActive: {
-    backgroundColor: colors.primary,
+    backgroundColor: sg.color.accent,
   },
   // Subtle in-flight feedback while the fee estimate runs, so the tap
   // doesn't look like it did nothing.
@@ -218,60 +247,78 @@ const useStyles = makeStyles(({ colors }) => ({
     borderColor: colors.grey3,
   },
   maxChipText: {
-    color: colors.primary,
-    fontSize: 12,
-    fontWeight: "bold",
+    color: sg.color.accent,
+    fontSize: sg.type.caption.size,
+    fontFamily: sg.font.bold,
   },
   maxChipTextActive: {
-    color: colors._white,
+    color: sg.color.accentText,
   },
   maxChipTextDisabled: {
     color: colors.grey3,
   },
   infoText: {
     textAlign: "center",
-    color: colors.grey2,
+    fontFamily: sg.font.regular,
+    fontSize: sg.type.rowTitle.size,
+    color: sg.color.textMuted,
   },
   topContainer: {
     alignItems: "center",
+    paddingHorizontal: sg.space.page,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 10,
+    alignSelf: "stretch",
+    marginTop: sg.space.md,
+    gap: sg.space.sm,
   },
   balance: {
     flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    marginLeft: 80,
+    marginLeft: sg.size.headerButton + sg.space.sm,
   },
   close: {
-    paddingHorizontal: 20,
+    width: sg.size.headerButton,
+    height: sg.size.headerButton,
+    alignItems: "center",
+    justifyContent: "center",
   },
   primaryAmount: {
-    marginTop: 50,
+    marginTop: sg.space.xxl * 2,
+    color: sg.color.text,
+    fontFamily: sg.font.bold,
+    textAlign: "center",
+    alignSelf: "stretch",
   },
   secondaryAmount: {
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: 20,
+    gap: sg.space.sm,
+    minHeight: sg.size.headerButton,
+    maxWidth: "100%",
+    borderRadius: sg.size.headerButton / 2,
     borderWidth: 1,
-    borderColor: "#DDE3E1",
-    marginTop: 30,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
+    borderColor: sg.color.divider,
+    marginTop: sg.space.xl,
+    paddingHorizontal: sg.space.xl,
+  },
+  secondaryAmountText: {
+    flexShrink: 1,
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.label.size,
+    color: sg.color.textMuted,
   },
   infoContainer: {
-    paddingHorizontal: 20,
-    marginBottom: 10,
+    paddingHorizontal: sg.space.page,
+    marginBottom: sg.space.md,
   },
   bottomContainer: {
     flex: 1,
     justifyContent: "flex-end",
   },
   btnStyle: {
-    marginHorizontal: 20,
-    marginTop: 10,
+    marginHorizontal: sg.space.page,
+    marginTop: sg.space.md,
   },
 }))

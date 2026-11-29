@@ -1,7 +1,7 @@
 import React from "react"
 import { TextInput, TouchableWithoutFeedback, View } from "react-native"
 import { getCrashlytics } from "@react-native-firebase/crashlytics"
-import { makeStyles, useTheme, Text } from "@rneui/themed"
+import { makeStyles, Text } from "@rneui/themed"
 import Clipboard from "@react-native-clipboard/clipboard"
 import { useNavigation } from "@react-navigation/native"
 import Icon from "react-native-vector-icons/Ionicons"
@@ -9,8 +9,9 @@ import { useI18nContext } from "@app/i18n/i18n-react"
 import { StackNavigationProp } from "@react-navigation/stack"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 
-// assets
-import ScanIcon from "@app/assets/icons/scan.svg"
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
+import { SgIcon } from "@app/components/style-guide/sg-icon"
 
 // utils
 import { toastShow } from "@app/utils/toast"
@@ -29,8 +30,8 @@ const DestinationField: React.FC<Props> = ({
   destinationState,
   dispatchDestinationStateAction,
 }) => {
-  const styles = usestyles()
-  const { colors } = useTheme().theme
+  const sg = useStyleGuide()
+  const styles = usestyles(sg)
   const { LL } = useI18nContext()
   const navigation =
     useNavigation<StackNavigationProp<RootStackParamList, "sendBitcoinDestination">>()
@@ -64,74 +65,88 @@ const DestinationField: React.FC<Props> = ({
         {LL.SendBitcoinScreen.destination()}
       </Text>
 
-      <View style={[styles.fieldBackground, inputContainerStyle]}>
-        <TextInput
-          {...testProps(LL.SendBitcoinScreen.placeholder())}
-          style={styles.input}
-          placeholder={LL.SendBitcoinScreen.placeholder()}
-          placeholderTextColor={colors.grey2}
-          onChangeText={handleChangeText}
-          value={destinationState.unparsedDestination}
-          onSubmitEditing={() =>
-            validateDestination &&
-            validateDestination(destinationState.unparsedDestination)
-          }
-          selectTextOnFocus
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-        <TouchableWithoutFeedback onPress={() => navigation.navigate("scanningQRCode")}>
-          <View style={styles.iconContainer}>
-            <ScanIcon fill={colors.primary} />
-          </View>
-        </TouchableWithoutFeedback>
-        <TouchableWithoutFeedback
-          onPress={async () => {
-            try {
-              const clipboard = await Clipboard.getString()
-              dispatchDestinationStateAction({
-                type: "set-unparsed-destination",
-                payload: {
-                  unparsedDestination: clipboard,
-                },
-              })
-              validateDestination && (await validateDestination(clipboard))
-            } catch (err) {
-              if (err instanceof Error) {
-                getCrashlytics().recordError(err)
-              }
-              toastShow({
-                type: "error",
-                message: (translations) =>
-                  translations.SendBitcoinDestinationScreen.clipboardError(),
-                currentTranslation: LL,
-              })
+      <Surface look={sg.list.surface} style={styles.surface}>
+        <View style={[styles.fieldBackground, inputContainerStyle]}>
+          <TextInput
+            {...testProps(LL.SendBitcoinScreen.placeholder())}
+            style={styles.input}
+            placeholder={LL.SendBitcoinScreen.placeholder()}
+            placeholderTextColor={sg.color.textMuted}
+            onChangeText={handleChangeText}
+            value={destinationState.unparsedDestination}
+            onSubmitEditing={() =>
+              validateDestination &&
+              validateDestination(destinationState.unparsedDestination)
             }
-          }}
-        >
-          <View style={styles.iconContainer}>
-            {/* we could Paste from "FontAwesome" but as svg*/}
-            <Icon name="clipboard-outline" color={colors.primary} size={22} />
-          </View>
-        </TouchableWithoutFeedback>
-      </View>
+            selectTextOnFocus
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          <TouchableWithoutFeedback
+            accessibilityRole="button"
+            accessibilityLabel={LL.HomeScreen.scan()}
+            onPress={() => navigation.navigate("scanningQRCode")}
+          >
+            <View style={styles.iconContainer}>
+              <SgIcon name="scan" size={sg.size.icon.header} look={sg.headerIcon} />
+            </View>
+          </TouchableWithoutFeedback>
+          <TouchableWithoutFeedback
+            accessibilityRole="button"
+            accessibilityLabel={LL.ScanningQRCodeScreen.pasteFromClipboard()}
+            onPress={async () => {
+              try {
+                const clipboard = await Clipboard.getString()
+                dispatchDestinationStateAction({
+                  type: "set-unparsed-destination",
+                  payload: {
+                    unparsedDestination: clipboard,
+                  },
+                })
+                validateDestination && (await validateDestination(clipboard))
+              } catch (err) {
+                if (err instanceof Error) {
+                  getCrashlytics().recordError(err)
+                }
+                toastShow({
+                  type: "error",
+                  message: (translations) =>
+                    translations.SendBitcoinDestinationScreen.clipboardError(),
+                  currentTranslation: LL,
+                })
+              }
+            }}
+          >
+            <View style={styles.iconContainer}>
+              <Icon
+                name="clipboard-outline"
+                color={sg.color.accent}
+                size={sg.size.icon.header}
+              />
+            </View>
+          </TouchableWithoutFeedback>
+        </View>
+      </Surface>
     </View>
   )
 }
 
 export default DestinationField
 
-const usestyles = makeStyles(({ colors }) => ({
+const usestyles = makeStyles(({ colors }, sg: ReturnType<typeof useStyleGuide>) => ({
+  surface: {
+    width: "100%",
+  },
   fieldBackground: {
     flexDirection: "row",
     borderStyle: "solid",
+    borderWidth: 1,
+    borderColor: "transparent",
     overflow: "hidden",
-    backgroundColor: colors.grey5,
-    borderRadius: 10,
+    borderRadius: sg.space.md,
     justifyContent: "center",
     alignItems: "center",
-    height: 60,
-    marginBottom: 10,
+    minHeight: sg.size.rowHeight,
   },
   enteringInputContainer: {},
   errorInputContainer: {
@@ -148,15 +163,20 @@ const usestyles = makeStyles(({ colors }) => ({
   },
   input: {
     flex: 1,
-    paddingHorizontal: 12,
-    color: colors.black,
+    paddingHorizontal: sg.space.lg,
+    color: sg.color.text,
+    fontFamily: sg.font.regular,
+    fontSize: sg.type.label.size,
   },
   fieldTitleText: {
-    fontWeight: "bold",
-    marginBottom: 5,
+    fontFamily: sg.font.semibold,
+    fontSize: sg.type.rowTitle.size,
+    color: sg.color.text,
+    marginBottom: sg.space.sm,
   },
   iconContainer: {
-    width: 50,
+    width: sg.size.headerButton,
+    height: sg.size.headerButton,
     justifyContent: "center",
     alignItems: "center",
   },

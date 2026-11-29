@@ -1,6 +1,7 @@
 import React, { useMemo } from "react"
 import { makeStyles, Text, useTheme } from "@rneui/themed"
 import { useI18nContext } from "@app/i18n/i18n-react"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import {
   ActivityIndicator,
   useWindowDimensions,
@@ -53,9 +54,12 @@ export const QRView: React.FC<Props> = ({
   toggleIsSetLightningAddressModalVisible,
 }) => {
   const { LL } = useI18nContext()
-  const { width } = useWindowDimensions()
+  const { width, height } = useWindowDimensions()
   const { colors } = useTheme().theme
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
+
+  const fieldSize = Math.max(1, Math.min(width, height) - 2 * sg.space.page)
 
   const scaleAnim = React.useRef(new Animated.Value(1)).current
   const isPayCodeAndCanUsePayCode = isPayCode && canUsePayCode
@@ -91,7 +95,7 @@ export const QRView: React.FC<Props> = ({
       )
     }
     return null
-  }, [completed])
+  }, [completed, width])
 
   const renderQRCode = useMemo(() => {
     if (displayingQR && getFullUri) {
@@ -103,7 +107,10 @@ export const QRView: React.FC<Props> = ({
       }
       return (
         <QRCode
-          size={width - 72}
+          size={fieldSize}
+          quietZone={Math.ceil(fieldSize * 0.12)}
+          backgroundColor="white"
+          color="black"
           value={uri}
           logoBackgroundColor="white"
           logo={Logo}
@@ -113,7 +120,7 @@ export const QRView: React.FC<Props> = ({
       )
     }
     return null
-  }, [displayingQR, getFullUri])
+  }, [displayingQR, getFullUri, fieldSize])
 
   const renderStatusView = useMemo(() => {
     if (!completed && !isReady) {
@@ -122,7 +129,7 @@ export const QRView: React.FC<Props> = ({
           {err}
         </Text>
       ) : (
-        <ActivityIndicator size="large" color={colors.primary} />
+        <ActivityIndicator size="large" color={sg.color.accent} />
       )
     } else if (expired) {
       return (
@@ -156,6 +163,7 @@ export const QRView: React.FC<Props> = ({
     completed,
     styles,
     colors,
+    sg,
     expired,
     isPayCode,
     canUsePayCode,
@@ -170,7 +178,13 @@ export const QRView: React.FC<Props> = ({
       onPressOut={displayingQR ? breatheOut : () => {}}
     >
       <Animated.View
-        style={[styles.container, style, { transform: [{ scale: scaleAnim }] }]}
+        style={[
+          styles.container,
+          { maxWidth: fieldSize, alignSelf: "center" },
+          displayingQR && styles.qrField,
+          style,
+          { transform: [{ scale: scaleAnim }] },
+        ]}
       >
         {renderSuccessView}
         {renderQRCode}
@@ -180,7 +194,7 @@ export const QRView: React.FC<Props> = ({
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors }, sg: ReturnType<typeof useStyleGuide>) => ({
   container: {
     width: "100%",
     justifyContent: "center",
@@ -188,8 +202,13 @@ const useStyles = makeStyles(({ colors }) => ({
     aspectRatio: 1,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: colors.border01,
-    marginBottom: 20,
+    borderColor: sg.color.divider,
+    marginBottom: sg.space.page,
+    overflow: "hidden",
+  },
+  qrField: {
+    backgroundColor: "white",
+    borderWidth: 0,
   },
   error: {
     textAlign: "center",
@@ -197,9 +216,12 @@ const useStyles = makeStyles(({ colors }) => ({
     paddingHorizontal: 40,
   },
   marginBottom: {
-    marginBottom: 10,
+    marginBottom: sg.space.md,
     textAlign: "center",
-    paddingHorizontal: 20,
+    paddingHorizontal: sg.space.page,
+    color: sg.color.textMuted,
+    fontFamily: sg.font.regular,
+    fontSize: sg.type.label.size,
   },
 }))
 

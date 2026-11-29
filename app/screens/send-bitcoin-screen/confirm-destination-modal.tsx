@@ -10,6 +10,8 @@ import {
 } from "./send-bitcoin-reducer"
 import CustomModal from "@app/components/custom-modal/custom-modal"
 import { GaloyIcon } from "@app/components/atomic/galoy-icon"
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 export type ConfirmDestinationModalProps = {
   destinationState: SendBitcoinDestinationState
@@ -20,7 +22,8 @@ export const ConfirmDestinationModal: React.FC<ConfirmDestinationModalProps> = (
   destinationState,
   dispatchDestinationStateAction,
 }) => {
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { colors } = useTheme().theme
   const { LL } = useI18nContext()
   const { appConfig } = useAppConfig()
@@ -78,9 +81,11 @@ export const ConfirmDestinationModal: React.FC<ConfirmDestinationModalProps> = (
       nonScrollingContent={
         <TouchableOpacity
           style={styles.checkBoxTouchable}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: confirmationEnabled }}
           onPress={() => setConfirmationEnabled(!confirmationEnabled)}
         >
-          <View style={styles.checkBoxContainer}>
+          <Surface look={sg.list.surface} style={styles.checkBoxSurface} contentStyle={styles.checkBoxContainer}>
             <CheckBox
               {...testProps(checkBoxLabel)}
               containerStyle={styles.checkBox}
@@ -95,7 +100,7 @@ export const ConfirmDestinationModal: React.FC<ConfirmDestinationModalProps> = (
                 {checkBoxLabel}
               </Text>
             </Text>
-          </View>
+          </Surface>
         </TouchableOpacity>
       }
       primaryButtonOnPress={confirmDestination}
@@ -107,7 +112,7 @@ export const ConfirmDestinationModal: React.FC<ConfirmDestinationModalProps> = (
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors }, sg: ReturnType<typeof useStyleGuide>) => ({
   modalCard: {
     backgroundColor: colors.white,
     borderRadius: 16,
@@ -115,9 +120,10 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   warningText: {
     textAlign: "center",
+    fontFamily: sg.font.regular,
   },
   body: {
-    rowGap: 12,
+    rowGap: sg.space.lg,
   },
   buttonContainer: {
     rowGap: 12,
@@ -130,16 +136,21 @@ const useStyles = makeStyles(({ colors }) => ({
     backgroundColor: "transparent",
   },
   checkBoxTouchable: {
-    marginTop: 12,
+    marginTop: sg.space.lg,
+  },
+  checkBoxSurface: {
+    width: "100%",
   },
   checkBoxContainer: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: colors.grey5,
-    borderRadius: 8,
+    columnGap: sg.space.sm,
+    minHeight: sg.size.rowHeight,
+    paddingRight: sg.space.md,
   },
   checkBoxText: {
     flex: 1,
+    color: sg.color.text,
+    fontFamily: sg.font.medium,
   },
 }))

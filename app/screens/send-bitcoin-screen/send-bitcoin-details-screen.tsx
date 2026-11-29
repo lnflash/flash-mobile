@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from "react"
 import { View, Alert } from "react-native"
 import { makeStyles } from "@rneui/themed"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { StackScreenProps } from "@react-navigation/stack"
 import { getCrashlytics } from "@react-native-firebase/crashlytics"
 
@@ -91,7 +92,8 @@ type Props = StackScreenProps<RootStackParamList, "sendBitcoinDetails">
 const network = "mainnet" // data?.globals?.network
 
 const SendBitcoinDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { LL } = useI18nContext()
   const { currentLevel } = useLevel()
   const { btcWallet } = useBreez()
@@ -742,19 +744,10 @@ const SendBitcoinDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
       <Screen
         preset="scroll"
         style={styles.screenStyle}
+        backgroundColor={sg.color.page}
         keyboardOffset="navigationHeader"
         keyboardShouldPersistTaps="handled"
       >
-        <ChooseWallet
-          usdWallet={usdWallet}
-          wallets={usdWallet ? [usdWallet] : []}
-          paymentDetail={paymentDetail}
-          setPaymentDetail={setPaymentDetail}
-        />
-        <DetailDestination
-          flashUserAddress={flashUserAddress}
-          paymentDetail={paymentDetail}
-        />
         <DetailAmountNote
           selectedFeeType={selectedFeeType}
           usdWallet={usdWallet}
@@ -764,6 +757,16 @@ const SendBitcoinDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
           invoiceAmount={invoiceAmount}
           receiverLimits={receiverLimits}
           maxAmountButton={maxAmountButton}
+        />
+        <DetailDestination
+          flashUserAddress={flashUserAddress}
+          paymentDetail={paymentDetail}
+        />
+        <ChooseWallet
+          usdWallet={usdWallet}
+          wallets={usdWallet ? [usdWallet] : []}
+          paymentDetail={paymentDetail}
+          setPaymentDetail={setPaymentDetail}
         />
         {paymentDetail.sendingWalletDescriptor.currency === "BTC" &&
           paymentDetail.paymentType === "onchain" && (
@@ -810,14 +813,15 @@ const SendBitcoinDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
 }
 export default SendBitcoinDetailsScreen
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   screenStyle: {
-    padding: 20,
+    padding: sg.space.page,
     flexGrow: 1,
     flex: 1,
   },
   buttonContainer: {
     flex: 1,
     justifyContent: "flex-end",
+    paddingTop: sg.space.xl,
   },
 }))

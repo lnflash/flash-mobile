@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react"
 import { View } from "react-native"
 import { makeStyles } from "@rneui/themed"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { getCrashlytics } from "@react-native-firebase/crashlytics"
 import { StackScreenProps } from "@react-navigation/stack"
@@ -76,7 +77,8 @@ const SendBitcoinConfirmationScreen: React.FC<Props> = ({ route, navigation }) =
     convertMoneyAmount,
   } = paymentDetail
 
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { LL } = useI18nContext()
   const { btcWallet } = useBreez()
 
@@ -362,21 +364,28 @@ const SendBitcoinConfirmationScreen: React.FC<Props> = ({ route, navigation }) =
   ])
 
   return (
-    <Screen preset="scroll" style={styles.screenStyle} keyboardOffset="navigationHeader">
-      <ConfirmationDestinationAmountNote
-        paymentDetail={paymentDetail}
-        invoiceAmount={invoiceAmount}
-      />
-      <ConfirmationWalletFee
-        flashUserAddress={flashUserAddress}
-        paymentDetail={paymentDetail}
-        btcWalletText={btcWalletText}
-        usdWalletText={usdWalletText}
-        selectedFeeType={selectedFeeType}
-        fee={fee}
-        setFee={setFee}
-        setPaymentError={setPaymentError}
-      />
+    <Screen
+      preset="scroll"
+      backgroundColor={sg.color.page}
+      style={styles.screenStyle}
+      keyboardOffset="navigationHeader"
+    >
+      <View style={styles.reviewGroup}>
+        <ConfirmationDestinationAmountNote
+          paymentDetail={paymentDetail}
+          invoiceAmount={invoiceAmount}
+        />
+        <ConfirmationWalletFee
+          flashUserAddress={flashUserAddress}
+          paymentDetail={paymentDetail}
+          btcWalletText={btcWalletText}
+          usdWalletText={usdWalletText}
+          selectedFeeType={selectedFeeType}
+          fee={fee}
+          setFee={setFee}
+          setPaymentError={setPaymentError}
+        />
+      </View>
       <ConfirmationError
         paymentError={paymentError}
         invalidAmountErrorMessage={invalidAmountErr}
@@ -396,13 +405,17 @@ const SendBitcoinConfirmationScreen: React.FC<Props> = ({ route, navigation }) =
 
 export default SendBitcoinConfirmationScreen
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
+  reviewGroup: {
+    gap: sg.space.lg,
+  },
   buttonContainer: {
     flex: 1,
     justifyContent: "flex-end",
+    paddingTop: sg.space.xl,
   },
   screenStyle: {
-    padding: 20,
+    padding: sg.space.page,
     flexGrow: 1,
   },
 }))

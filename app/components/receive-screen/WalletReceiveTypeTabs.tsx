@@ -1,6 +1,7 @@
 import React from "react"
 import { TouchableOpacity, View } from "react-native"
 import { Icon, makeStyles, Text, useTheme } from "@rneui/themed"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // components
 import WalletBottomSheet from "./WalletBottomSheet"
@@ -22,7 +23,8 @@ type Props = {
 }
 
 const WalletReceiveTypeTabs: React.FC<Props> = ({ request }) => {
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { colors } = useTheme().theme
   const { LL } = useI18nContext()
   const { persistentState } = usePersistentStateContext()
@@ -46,7 +48,7 @@ const WalletReceiveTypeTabs: React.FC<Props> = ({ request }) => {
           disabled={request.state === PaymentRequestState.Loading}
           onChange={onChangeWallet}
         />
-        <View style={{ width: 10 }} />
+        <View style={{ width: sg.space.md }} />
         <ReceiveTypeBottomSheet
           currency={request.receivingWalletDescriptor.currency}
           type={request.type}
@@ -59,32 +61,34 @@ const WalletReceiveTypeTabs: React.FC<Props> = ({ request }) => {
     return (
       <View style={styles.wrapper}>
         <TouchableOpacity
-          style={[
-            styles.btn,
-            request.type === "Lightning" ? { borderColor: colors.accent02 } : {},
-          ]}
+          style={[styles.btn, request.type === "Lightning" ? styles.btnActive : {}]}
           onPress={() => onChangeReceiveType("Lightning")}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: request.type === "Lightning" }}
         >
           <Icon name={"flash"} color={"#F0C243"} size={25} type="ionicon" />
           <Text
             type="bl"
-            style={request.type === "Lightning" ? { color: colors.accent02 } : {}}
+            style={[styles.label, request.type === "Lightning" ? styles.labelActive : {}]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
           >
             {LL.ReceiveScreen.lightning()}
           </Text>
         </TouchableOpacity>
-        <View style={{ width: 10 }} />
+        <View style={{ width: sg.space.sm }} />
         <TouchableOpacity
-          style={[
-            styles.btn,
-            request.type === "OnChain" ? { borderColor: colors.accent02 } : {},
-          ]}
+          style={[styles.btn, request.type === "OnChain" ? styles.btnActive : {}]}
           onPress={() => onChangeReceiveType("OnChain")}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: request.type === "OnChain" }}
         >
           <Icon name={"logo-bitcoin"} color={"#41AC48"} size={25} type="ionicon" />
           <Text
             type="bl"
-            style={request.type === "OnChain" ? { color: colors.accent02 } : {}}
+            style={[styles.label, request.type === "OnChain" ? styles.labelActive : {}]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
           >
             {LL.ReceiveScreen.onchain()}
           </Text>
@@ -96,19 +100,38 @@ const WalletReceiveTypeTabs: React.FC<Props> = ({ request }) => {
 
 export default WalletReceiveTypeTabs
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   wrapper: {
     flexDirection: "row",
-    marginBottom: 10,
+    marginBottom: sg.space.lg,
   },
   btn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 15,
+    gap: sg.space.tight,
+    minHeight: sg.size.headerButton,
+    borderRadius: sg.size.headerButton / 2,
     borderWidth: 1,
-    padding: 10,
+    paddingHorizontal: sg.space.md,
+    paddingVertical: sg.space.sm,
     flex: 1,
-    borderColor: colors.border01,
+    minWidth: 0,
+    backgroundColor: sg.switchTrack.fill,
+    borderColor: sg.color.divider,
+  },
+  btnActive: {
+    backgroundColor: sg.switchThumb.fill,
+    borderColor: sg.color.accent,
+  },
+  label: {
+    flexShrink: 1,
+    color: sg.color.textMuted,
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.label.size,
+  },
+  labelActive: {
+    color: sg.color.text,
+    fontFamily: sg.font.semibold,
   },
 }))
