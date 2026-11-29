@@ -199,6 +199,6 @@ const Input = styled.TextInput`
   height: 46px;
   font-size: 18px;
   font-weight: 600;
-  font-family: "Sora-Bold";
+  font-family: "Inter-Bold";
   padding-horizontal: 5px;
 `

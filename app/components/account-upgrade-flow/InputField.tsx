@@ -72,7 +72,7 @@ const useStyles = makeStyles(({ colors }) => ({
     borderColor: colors.grey4,
     backgroundColor: colors.grey5,
     fontSize: 16,
-    fontFamily: "Sora-Regular",
+    fontFamily: "Inter-Regular",
     color: colors.black,
   },
 }))

@@ -221,7 +221,7 @@ const useStyles = makeStyles(({ colors }) => ({
     paddingHorizontal: 10,
     backgroundColor: colors.white,
     fontSize: 18,
-    fontFamily: "Sora-Regular",
+    fontFamily: "Inter-Regular",
     borderRadius: 20,
     borderWidth: 1,
     borderColor: colors.button01,
