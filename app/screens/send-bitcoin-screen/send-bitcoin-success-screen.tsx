@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react"
 import Rate from "react-native-rate"
-import { View, Alert, InteractionManager } from "react-native"
+import { StyleSheet, View, Alert, InteractionManager } from "react-native"
 import { makeStyles, Text } from "@rneui/themed"
 import { StackScreenProps } from "@react-navigation/stack"
 import { getCrashlytics } from "@react-native-firebase/crashlytics"
@@ -165,14 +165,14 @@ const SendBitcoinSuccessScreen: React.FC<Props> = ({ navigation, route }) => {
     <Screen
       preset="scroll"
       backgroundColor={sg.color.page}
-      style={{ flexGrow: 1, padding: sg.space.page }}
+      style={{ ...paymentLayout.grow1, padding: sg.space.page }}
     >
       <View style={styles.container}>
         <Surface
           look={sg.list.surface}
-          style={{ width: "100%" }}
+          style={paymentLayout.width100}
           contentStyle={{
-            alignItems: "center",
+            ...paymentLayout.alignCenter,
             padding: sg.space.page,
             gap: sg.space.lg,
           }}
@@ -252,3 +252,9 @@ const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => (
 }))
 
 export default SendBitcoinSuccessScreen
+
+const paymentLayout = StyleSheet.create({
+  grow1: { flexGrow: 1 },
+  width100: { width: "100%" },
+  alignCenter: { alignItems: "center" },
+})

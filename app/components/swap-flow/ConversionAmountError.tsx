@@ -2,6 +2,7 @@ import React, { useEffect } from "react"
 import { View } from "react-native"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { makeStyles, Text, useTheme } from "@rneui/themed"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // components
 import { AmountInput } from "../amount-input"
@@ -44,7 +45,8 @@ const ConversionAmountError: React.FC<Props> = ({
   setMoneyAmount,
   setErrorMsg,
 }) => {
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { colors } = useTheme().theme
   const { LL } = useI18nContext()
   const { convertMoneyAmount } = usePriceConversion()
@@ -96,11 +98,12 @@ const ConversionAmountError: React.FC<Props> = ({
 
 export default ConversionAmountError
 
-const useStyles = makeStyles(({ colors }) => ({
-  fieldContainer: {
-    marginBottom: 20,
-  },
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
+  fieldContainer: {},
   errMsg: {
-    marginTop: 10,
+    marginTop: sg.space.md,
+    paddingHorizontal: sg.space.xs,
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.caption.size,
   },
 }))

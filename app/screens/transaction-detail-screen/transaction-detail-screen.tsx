@@ -226,11 +226,15 @@ export const TransactionDetailScreen: React.FC<Props> = ({ route }) => {
           onPress={() => navigation.goBack()}
           activeOpacity={0.7}
         >
-          <SgIcon look={sg.row.glyph} name="close" size={sg.size.icon.header} />
+          <SgIcon look={sg.headerIcon} name="close" size={sg.size.icon.header} />
         </TouchableOpacity>
       </View>
       <ScrollView style={styles.scrollContent}>
-        <View style={styles.headerBlock}>
+        <Surface
+          look={sg.list.surface}
+          style={styles.headerBlock}
+          contentStyle={styles.headerContent}
+        >
           <View style={styles.amountView}>
             <IconTransaction
               isReceive={isReceive}
@@ -299,9 +303,13 @@ export const TransactionDetailScreen: React.FC<Props> = ({ route }) => {
               </View>
             )}
           </View>
-        </View>
+        </Surface>
 
-        <Surface look={sg.list.surface} style={styles.detailsCard} contentStyle={styles.detailsContent}>
+        <Surface
+          look={sg.list.surface}
+          style={styles.detailsCard}
+          contentStyle={styles.detailsContent}
+        >
           {onChainTxNotBroadcasted && (
             <View style={styles.txNotBroadcast}>
               <GaloyInfo>{LL.TransactionDetailScreen.txNotBroadcast()}</GaloyInfo>
@@ -432,10 +440,11 @@ const useStyles = makeStyles(({ colors }, sg: ReturnType<typeof useStyleGuide>) 
   scrollContent: {
     flex: 1,
   },
+  headerContent: { padding: sg.space.xl },
   headerBlock: {
-    marginTop: 82, // Account for back button
+    marginTop: sg.size.headerButton + sg.space.page * 2,
     marginBottom: sg.space.lg,
-    paddingHorizontal: sg.space.page,
+    marginHorizontal: sg.space.page,
   },
   detailsCard: {
     marginHorizontal: sg.space.page,

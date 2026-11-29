@@ -208,7 +208,11 @@ export const BreezTransactionDetailScreen: React.FC<Props> = ({ route }) => {
         </TouchableOpacity>
       </View>
       <ScrollView style={styles.scrollContent}>
-        <Surface look={sg.list.surface} style={styles.headerCard}>
+        <Surface
+          look={sg.list.surface}
+          style={styles.headerCard}
+          contentStyle={styles.headerContent}
+        >
           <View style={styles.amountView}>
             <IconTransaction
               isReceive={isReceive}
@@ -361,6 +365,7 @@ const useStyles = makeStyles(({ colors }, sg: ReturnType<typeof useStyleGuide>) 
   scrollContent: {
     flex: 1,
   },
+  headerContent: { padding: sg.space.xl },
   headerCard: {
     marginHorizontal: sg.space.page,
     marginTop: sg.size.headerButton + sg.space.page * 2,

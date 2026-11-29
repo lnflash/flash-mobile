@@ -6,7 +6,7 @@ import { useHideBalanceQuery, WalletCurrency } from "@app/graphql/generated"
 import { StackNavigationProp } from "@react-navigation/stack"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { PaymentType, PaymentStatus } from "@breeztech/breez-sdk-spark-react-native"
-import { View } from "react-native"
+import { StyleSheet, View } from "react-native"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { SgIcon } from "@app/components/style-guide/sg-icon"
 
@@ -136,8 +136,21 @@ const TxItemComponent: React.FC<Props> = ({ tx }) => {
       activeOpacity={0.5}
       style={{ minHeight: sg.size.rowHeight, paddingVertical: sg.space.md }}
     >
-      <View style={{ width: sg.size.rowAvatar, height: sg.size.rowAvatar, borderRadius: sg.size.rowAvatar / 2, backgroundColor: sg.row.avatarFill, marginRight: sg.space.md, alignItems: "center", justifyContent: "center" }}>
-        <SgIcon look={sg.row.glyph} name={isReceive ? "receive" : "send"} size={sg.size.icon.header} />
+      <View
+        style={{
+          ...paymentLayout.alignCenterJustifyCenter,
+          width: sg.size.rowAvatar,
+          height: sg.size.rowAvatar,
+          borderRadius: sg.size.rowAvatar / 2,
+          backgroundColor: sg.row.avatarFill,
+          marginRight: sg.space.md,
+        }}
+      >
+        <SgIcon
+          look={sg.row.glyph}
+          name={isReceive ? "receive" : "send"}
+          size={sg.size.icon.header}
+        />
       </View>
       <ColumnWrapper>
         <RowWrapper>
@@ -150,7 +163,10 @@ const TxItemComponent: React.FC<Props> = ({ tx }) => {
           <MetadataRowWrapper>
             <Icon name="document-text" size={14} color={sg.color.textMuted} />
             <Text
-              style={[captionStyle, { flexShrink: 1, marginLeft: sg.space.xs }]}
+              style={[
+                captionStyle,
+                { ...paymentLayout.shrink1, marginLeft: sg.space.xs },
+              ]}
               numberOfLines={1}
             >
               {memo}
@@ -209,3 +225,8 @@ const MetadataRowWrapper = styled(RowWrapper)`
 const AmountColumnWrapper = styled(ColumnWrapper)`
   align-items: flex-end;
 `
+
+const paymentLayout = StyleSheet.create({
+  alignCenterJustifyCenter: { alignItems: "center", justifyContent: "center" },
+  shrink1: { flexShrink: 1 },
+})

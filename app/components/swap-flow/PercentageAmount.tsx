@@ -2,6 +2,7 @@ import React from "react"
 import { TouchableOpacity, View } from "react-native"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { makeStyles, Text } from "@rneui/themed"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // types
 import { WalletCurrency } from "@app/graphql/generated"
@@ -16,7 +17,8 @@ const PercentageAmount: React.FC<Props> = ({
   setAmountToBalancePercentage,
 }) => {
   const { LL } = useI18nContext()
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
 
   return (
     <View style={styles.fieldContainer}>
@@ -31,19 +33,19 @@ const PercentageAmount: React.FC<Props> = ({
             style={styles.percentageField}
             onPress={() => setAmountToBalancePercentage(25)}
           >
-            <Text>25%</Text>
+            <Text style={styles.percentageText}>25%</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.percentageField}
             onPress={() => setAmountToBalancePercentage(50)}
           >
-            <Text>50%</Text>
+            <Text style={styles.percentageText}>50%</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.percentageField}
             onPress={() => setAmountToBalancePercentage(75)}
           >
-            <Text>75%</Text>
+            <Text style={styles.percentageText}>75%</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.percentageField}
@@ -51,7 +53,9 @@ const PercentageAmount: React.FC<Props> = ({
               setAmountToBalancePercentage(fromWalletCurrency === "BTC" ? 90 : 99)
             }
           >
-            <Text>{fromWalletCurrency === "BTC" ? "90%" : "100%"}</Text>
+            <Text style={styles.percentageText}>
+              {fromWalletCurrency === "BTC" ? "90%" : "100%"}
+            </Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -61,29 +65,34 @@ const PercentageAmount: React.FC<Props> = ({
 
 export default PercentageAmount
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   fieldContainer: {
-    marginBottom: 20,
+    gap: sg.space.sm,
   },
   percentageFieldLabel: {
-    fontSize: 12,
-    fontWeight: "bold",
-    padding: 10,
+    fontFamily: sg.font.semibold,
+    fontSize: sg.type.caption.size,
+    color: sg.color.textMuted,
+    paddingHorizontal: sg.space.xs,
+  },
+  percentageText: {
+    fontFamily: sg.font.semibold,
+    fontSize: sg.type.label.size,
+    color: sg.color.text,
   },
   percentageFieldContainer: {
     flexDirection: "row",
-    justifyContent: "space-between",
     flex: 1,
-    flexWrap: "wrap",
+    gap: sg.space.sm,
   },
   percentageField: {
-    backgroundColor: colors.grey5,
-    padding: 10,
-    borderRadius: 10,
+    backgroundColor: sg.switchTrack.fill,
+    borderRadius: sg.switchTrack.radius,
+    flex: 1,
+    minHeight: sg.size.headerButton,
+    paddingHorizontal: sg.space.sm,
     justifyContent: "center",
     alignItems: "center",
-    marginVertical: 5,
-    minWidth: 80,
   },
   percentageLabelContainer: {
     flex: 1,

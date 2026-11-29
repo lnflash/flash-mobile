@@ -85,7 +85,11 @@ export const ConfirmDestinationModal: React.FC<ConfirmDestinationModalProps> = (
           accessibilityState={{ checked: confirmationEnabled }}
           onPress={() => setConfirmationEnabled(!confirmationEnabled)}
         >
-          <Surface look={sg.list.surface} style={styles.checkBoxSurface} contentStyle={styles.checkBoxContainer}>
+          <Surface
+            look={sg.list.surface}
+            style={styles.checkBoxSurface}
+            contentStyle={styles.checkBoxContainer}
+          >
             <CheckBox
               {...testProps(checkBoxLabel)}
               containerStyle={styles.checkBox}

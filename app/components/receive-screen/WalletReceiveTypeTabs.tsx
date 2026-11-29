@@ -1,6 +1,6 @@
 import React from "react"
 import { TouchableOpacity, View } from "react-native"
-import { Icon, makeStyles, Text, useTheme } from "@rneui/themed"
+import { Icon, makeStyles, Text } from "@rneui/themed"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // components
@@ -25,7 +25,6 @@ type Props = {
 const WalletReceiveTypeTabs: React.FC<Props> = ({ request }) => {
   const sg = useStyleGuide()
   const styles = useStyles(sg)
-  const { colors } = useTheme().theme
   const { LL } = useI18nContext()
   const { persistentState } = usePersistentStateContext()
 

@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react"
-import { View } from "react-native"
 import { StackScreenProps } from "@react-navigation/stack"
 import { makeStyles } from "@rneui/themed"
 import { parsePaymentDestination, Network as NetworkGaloyClient } from "@flash/client"
@@ -10,6 +9,8 @@ import { DetailDescription, InforError } from "@app/components/redeem-flow"
 import { AmountInput } from "@app/components/amount-input"
 import { GaloyPrimaryButton } from "@app/components/atomic/galoy-primary-button"
 import { Screen } from "@app/components/screen"
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // hooks
 import { usePriceConversion } from "@app/hooks"
@@ -38,7 +39,8 @@ const RedeemBitcoinDetailScreen: React.FC<Prop> = ({ route, navigation }) => {
     maxWithdrawable,
     lnurl,
   } = route.params.receiveDestination.validDestination
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { LL } = useI18nContext()
   const { persistentState } = usePersistentStateContext()
   const { convertMoneyAmount } = usePriceConversion()
@@ -130,9 +132,17 @@ const RedeemBitcoinDetailScreen: React.FC<Prop> = ({ route, navigation }) => {
   }
 
   return (
-    <Screen preset="scroll" style={styles.contentContainer}>
+    <Screen
+      preset="scroll"
+      backgroundColor={sg.color.page}
+      style={styles.contentContainer}
+    >
       <DetailDescription defaultDescription={defaultDescription} domain={domain} />
-      <View style={styles.currencyInputContainer}>
+      <Surface
+        look={sg.list.surface}
+        style={styles.currencyInputContainer}
+        contentStyle={styles.currencyInputContent}
+      >
         <AmountInput
           walletCurrency={persistentState.defaultWallet?.walletCurrency || "BTC"}
           unitOfAccountAmount={unitOfAccountAmount}
@@ -149,7 +159,7 @@ const RedeemBitcoinDetailScreen: React.FC<Prop> = ({ route, navigation }) => {
           amountIsFlexible={amountIsFlexible}
           setHasError={setHasError}
         />
-      </View>
+      </Surface>
 
       <GaloyPrimaryButton
         title={LL.RedeemBitcoinScreen.redeemBitcoin()}
@@ -162,13 +172,16 @@ const RedeemBitcoinDetailScreen: React.FC<Prop> = ({ route, navigation }) => {
 
 export default RedeemBitcoinDetailScreen
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   currencyInputContainer: {
-    paddingVertical: 20,
-    borderRadius: 10,
+    marginVertical: sg.space.xl,
+  },
+  currencyInputContent: {
+    padding: sg.space.lg,
+    gap: sg.space.md,
   },
   contentContainer: {
-    padding: 20,
+    padding: sg.space.page,
     flexGrow: 1,
   },
 }))

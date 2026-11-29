@@ -4,6 +4,7 @@ import { getCrashlytics } from "@react-native-firebase/crashlytics"
 import { StackScreenProps } from "@react-navigation/stack"
 import { CommonActions } from "@react-navigation/native"
 import { makeStyles } from "@rneui/themed"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // components
 import { Screen } from "@app/components/screen"
@@ -29,7 +30,8 @@ export const ConversionConfirmationScreen: React.FC<Props> = ({ navigation, rout
   const { moneyAmount, sendingFee, receivingFee, lnInvoice, fromWalletCurrency } =
     route.params
 
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { LL } = useI18nContext()
   const { btcWallet } = useBreez()
 
@@ -98,8 +100,8 @@ export const ConversionConfirmationScreen: React.FC<Props> = ({ navigation, rout
   }
 
   return (
-    <Screen>
-      <ScrollView>
+    <Screen backgroundColor={sg.color.page}>
+      <ScrollView contentContainerStyle={styles.scrollContent}>
         <ConfirmationDetails
           fromWallet={fromWalletCurrency === "BTC" ? btcWallet : usdWallet}
           toWallet={fromWalletCurrency === "BTC" ? usdWallet : btcWallet}
@@ -118,13 +120,26 @@ export const ConversionConfirmationScreen: React.FC<Props> = ({ navigation, rout
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors }, sg: ReturnType<typeof useStyleGuide>) => ({
+  scrollContent: {
+    paddingHorizontal: sg.space.page,
+    paddingTop: sg.space.lg,
+    paddingBottom: sg.space.xl,
+    gap: sg.space.lg,
+  },
+  reviewContent: {
+    padding: sg.space.lg,
+    gap: sg.space.md,
+  },
   btnStyls: {
-    marginHorizontal: 20,
-    marginBottom: 20,
+    marginHorizontal: sg.space.page,
+    marginBottom: sg.space.page,
   },
   errorText: {
     color: colors.error,
     textAlign: "center",
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.label.size,
+    paddingHorizontal: sg.space.sm,
   },
 }))

@@ -23,13 +23,16 @@ export const useRequireContactList = () => {
     })
   }, [])
 
-  const handleChoice = (goToSettings: boolean) => {
-    setVisible(false)
-    // We resolve false regardless because the original action (adding a contact)
-    // cannot proceed until the list is created in settings.
-    resolver.current?.(false)
-    navigation.navigate("NostrSettingsScreen")
-  }
+  const handleChoice = useCallback(
+    (goToSettings: boolean) => {
+      setVisible(false)
+      // We resolve false regardless because the original action (adding a contact)
+      // cannot proceed until the list is created in settings.
+      resolver.current?.(false)
+      navigation.navigate("NostrSettingsScreen")
+    },
+    [navigation],
+  )
 
   const ModalComponent = useMemo(() => {
     return () => (
@@ -56,7 +59,7 @@ export const useRequireContactList = () => {
         </View>
       </Modal>
     )
-  }, [visible, sg, styles])
+  }, [visible, sg, styles, LL.Nostr.Contacts, LL.Nostr.common, handleChoice])
 
   return { promptForContactList, ModalComponent }
 }

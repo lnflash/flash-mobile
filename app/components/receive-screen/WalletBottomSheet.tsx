@@ -1,5 +1,5 @@
 import React, { useState } from "react"
-import { Modal } from "react-native"
+import { StyleSheet, Modal } from "react-native"
 import styled from "styled-components/native"
 import { useTheme, Text, Icon } from "@rneui/themed"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -97,7 +97,11 @@ const WalletBottomSheet: React.FC<Props> = ({ currency, disabled, onChange }) =>
                 type="h01"
                 numberOfLines={1}
                 adjustsFontSizeToFit
-                style={{ flex: 1, color: sg.color.text, fontFamily: sg.font.bold }}
+                style={{
+                  ...paymentLayout.flex1,
+                  color: sg.color.text,
+                  fontFamily: sg.font.bold,
+                }}
               >
                 {LL.ReceiveScreen.selectWallet()}
               </Text>
@@ -121,7 +125,7 @@ const WalletBottomSheet: React.FC<Props> = ({ currency, disabled, onChange }) =>
                   key={el.key}
                   onPress={() => onChangeCurrency(el.key)}
                   style={{
-                    justifyContent: "flex-start",
+                    ...paymentLayout.justifyFlexStart,
                     borderColor: sg.color.divider,
                     minHeight: sg.size.rowHeight,
                     marginBottom: sg.space.md,
@@ -196,3 +200,8 @@ const TitleWrapper = styled.View`
 const Close = styled.TouchableOpacity`
   padding: 5px;
 `
+
+const paymentLayout = StyleSheet.create({
+  flex1: { flex: 1 },
+  justifyFlexStart: { justifyContent: "flex-start" },
+})
