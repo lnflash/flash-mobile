@@ -3,6 +3,10 @@
 >
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Live status of on-chain payments (app/live-status): the ongoing
+         notification, and its promotion to a Live Update on Android 16. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <queries>
       <intent>
