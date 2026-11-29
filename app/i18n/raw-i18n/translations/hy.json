@@ -1086,8 +1086,8 @@
     "beginnerMode": "Անջատեք Bitcoin հաշիվը",
     "advanceMode": "Աջակցեք Bitcoin հաշիվը (Ադվանսացված ռեժիմ) ",
     "keysManagement": "Հարցաթղթադրամների կրկնօրինակում",
-    "showBtcAccount": "Ցույց տուր Bitcoin հաշիվ",
-    "hideBtcAccount": "Թաքցնել Bitcoin հաշիվ",
+    "showBtcAccount": "Ցույց տալ Bitcoin-ը",
+    "hideBtcAccount": "Թաքցնել Bitcoin-ը",
     "flashcard": "Flashcard",
     "inviteFriend": "Invite a friend",
     "enableChat": "Enable Chat"

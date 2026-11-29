@@ -1086,8 +1086,8 @@
     "beginnerMode": "Απενεργοποιήστε το λογαριασμό Bitcoin",
     "advanceMode": "Επιτρέψτε το λογαριασμό Bitcoin (Advanced Mode)",
     "keysManagement": "Υποστήριξη του πορτοφόλι",
-    "showBtcAccount": "Δείξτε λογαριασμό Bitcoin",
-    "hideBtcAccount": "Κρύψτε το λογαριασμό Bitcoin",
+    "showBtcAccount": "Εμφάνιση Bitcoin",
+    "hideBtcAccount": "Απόκρυψη Bitcoin",
     "flashcard": "Flashcard",
     "inviteFriend": "Invite a friend",
     "enableChat": "Enable Chat"
