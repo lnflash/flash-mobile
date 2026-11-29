@@ -12,6 +12,7 @@ import { unitsForKeysets } from "@app/utils/cashu-mint"
 import { store } from "@app/store/redux"
 import {
   cardSeen,
+  cardSetupSaved,
   cardUnitResolved,
   keysetUnitsLearned,
   resetFlashcardV2,
@@ -280,6 +281,46 @@ describe("FlashcardProvider Cashu card orchestration", () => {
     expect(axios.get).not.toHaveBeenCalled()
     expect(latest?.balanceInSats).toBeUndefined()
   })
+
+  for (const [design, legacy, expected] of [
+    ["FX1", false, "FX1"],
+    ["QZ9", false, "QZ9"],
+    [undefined, false, null],
+    [undefined, true, "EL1"],
+  ] as const) {
+    it(`resolves ${design}, missing field ${legacy}, to ${expected} on the verified card and its saved entry`, async () => {
+      tapCashuCard({ design })
+      store.dispatch(
+        cardSetupSaved({
+          v: 1,
+          status: "set-up",
+          updatedAt: 1,
+          intent: {
+            cardPubkey: PUBKEY_HEX,
+            mint: CARD_MINT,
+            unit: 0,
+            refundKey: null,
+            design: "EL1",
+            pinChosen: false,
+          },
+          progress: { pinSent: false, recordSent: true, ownerSent: true },
+        }),
+      )
+      if (legacy) {
+        transceive.mockImplementation(async (apdu: number[]) => {
+          const response = await currentCard.transceive(apdu)
+          return apdu[1] === 0x16
+            ? [...response.slice(0, -5), ...response.slice(-2)]
+            : response
+        })
+      }
+      const result = await tapOnce()
+      expect(result.cashuCard?.design).toBe(expected)
+      expect(latest?.cashuCard?.design).toBe(expected)
+      expect(knownCards()[PUBKEY_HEX].design).toBe(expected)
+      expect(transceive.mock.calls.some(([apdu]) => apdu[1] === 0x32)).toBe(false)
+    })
+  }
 
   // ENG-681: a J3R180 with cashu-javacard installed as documented has the
   // opener on first, so the 10-byte package AID reaches the opener (9000, no
@@ -605,6 +646,37 @@ describe("FlashcardProvider Cashu card orchestration", () => {
     expect(latest?.lnurl).toBeUndefined()
   })
 
+  it("switches from a cached Cashu card to the read-only Fedimint family, then back to a BoltCard", async () => {
+    tapCashuCard()
+    const { tap } = await mount()
+    await tap()
+    const remembered = knownCards()[PUBKEY_HEX]
+
+    const fedimintSelect = [
+      0x00, 0xa4, 0x04, 0x00, 0x08, 0xf0, 0x46, 0x4d, 0x43, 0x41, 0x52, 0x44, 0x01, 0,
+    ]
+    transceive.mockClear()
+    transceive.mockImplementation(async (apdu: number[]) =>
+      apdu.join() === fedimintSelect.join() ? ok([4, 1]) : SW_FILE_NOT_FOUND,
+    )
+
+    const fedimint = await tap()
+    expect(fedimint).toEqual({ fedimintCard: { version: "4.1" } })
+    expect(latest?.fedimintCard).toEqual(fedimint.fedimintCard)
+    expect(latest?.cashuCard).toBeUndefined()
+    expect(knownCards()[PUBKEY_HEX]).toEqual(remembered)
+    expect(transceive).toHaveBeenLastCalledWith(fedimintSelect)
+    expect(transceive.mock.calls.every(([command]) => command[1] === INS_SELECT)).toBe(
+      true,
+    )
+    expect(getTag).not.toHaveBeenCalled()
+    expect(axios.get).not.toHaveBeenCalled()
+
+    tapBoltCard()
+    await expect(tap()).resolves.toEqual({ boltCard: true })
+    expect(latest?.fedimintCard).toBeUndefined()
+  })
+
   it("falls through to the NDEF flow on the same tap when the applet SELECT is refused", async () => {
     // An NTAG 424 BoltCard is a Type-4 tag: it connects as IsoDep too, and
     // answers every Cashu SELECT with 6A82 because it knows none of the AIDs.
@@ -619,12 +691,12 @@ describe("FlashcardProvider Cashu card orchestration", () => {
     expect(requestTechnology).toHaveBeenCalledTimes(1)
     expect(getTag).toHaveBeenCalledTimes(1)
     expect(cancelTechnologyRequest).toHaveBeenCalledTimes(1)
-    // Both 2.0 SELECT forms and the two withdrawn AIDs were tried, nothing more.
-    expect(transceive).toHaveBeenCalledTimes(4)
+    // The four Cashu candidates and the exact Fedimint AID were tried.
+    expect(transceive).toHaveBeenCalledTimes(5)
     expect(transceive.mock.calls.every((call) => call[0][1] === INS_SELECT)).toBe(true)
     // ...and the NDEF read came after them, not before.
     expect(getTag.mock.invocationCallOrder[0]).toBeGreaterThan(
-      transceive.mock.invocationCallOrder[3],
+      transceive.mock.invocationCallOrder[4],
     )
     // A plain 6A82/6A82 refusal is the expected BoltCard answer: nothing to log.
     expect(warn).not.toHaveBeenCalled()
@@ -1110,6 +1182,7 @@ describe("FlashcardProvider shows the balance before AUTH, verified only after i
   it("labels the preview with the unit this phone recorded, while the card still says the recorded balance", async () => {
     store.dispatch(
       cardSeen({
+        design: "FX1",
         pubkey: PUBKEY_HEX,
         version: "2.0",
         pinState: "set",
@@ -1126,6 +1199,7 @@ describe("FlashcardProvider shows the balance before AUTH, verified only after i
 
     const done = startTap()
     await waitFor(() => expect(latest?.cashuCardPreview).toBeDefined())
+    expect(latest?.cashuCardPreview?.design).toBe("FX1")
     expect(latest?.cashuCardPreview?.unitTotals).toEqual({
       byUnit: [{ unit: "sat", amount: 500 }],
       unknown: 0,

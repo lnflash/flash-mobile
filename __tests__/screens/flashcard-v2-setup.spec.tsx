@@ -221,6 +221,10 @@ describe("FlashcardV2SetupScreen", () => {
     })
     mockCard = cashuCardState({
       pubkey: card.pubkey,
+      major: 2,
+      minor: 2,
+      version: "2.2",
+      record: cardRecord({ recordSet: false, mint: "", design: null }),
       hasOwner: false,
       recordSet: false,
       pinState: "unset",
@@ -276,15 +280,12 @@ describe("FlashcardV2SetupScreen", () => {
     expect(card.owner()).toBe(hex(ownerPublicKey(FAKE_OWNER_KEY)))
     expect(card.pin()).toBe("2468")
     expect(card.record()).toEqual({ set: true, mint: "https://mint.test" })
+    expect(disk?.setups?.[card.pubkey]?.intent.design).toBe("FL2")
+    expect(disk?.setups?.[card.pubkey]?.verification?.held.design).toBe("FL2")
     expect(card.now()).toBe(HEADER_VECTORS[2].time)
     expect(capturedOptions).toEqual({
       changesSlots: true,
-      assume: {
-        hasOwner: true,
-        recordSet: true,
-        pinState: "set",
-        record: { recordSet: true },
-      },
+      assume: expect.any(Function),
       learned: expect.any(Function),
     })
     const learned = capturedOptions?.learned as (outcome: string) => unknown
@@ -309,7 +310,8 @@ describe("FlashcardV2SetupScreen", () => {
     expect(card.pin()).toBeUndefined()
     // No limits assumed: a verified tap re-reads them, an already-mine one
     // wrote none.
-    expect(capturedOptions?.assume).toEqual({
+    const assume = capturedOptions?.assume
+    expect(typeof assume === "function" && assume("already-mine")).toEqual({
       hasOwner: true,
       recordSet: true,
       record: { recordSet: true },
@@ -403,7 +405,7 @@ describe("FlashcardV2SetupScreen", () => {
     )
     expect(disk?.setups?.[card.pubkey]).toMatchObject({
       status: "set-up",
-      heldByCard: { mint: "https://mint.test", unit: 0, refundKey: null, design: null },
+      heldByCard: { mint: "https://mint.test", unit: 0, refundKey: null, design: "FL2" },
       verification: { held: { owner: true, day: 0, rollBudget: 7 } },
     })
   })
@@ -617,6 +619,7 @@ describe("FlashcardV2SetupScreen", () => {
         fireEvent.press(screen.getByTestId("setup-tap"))
       })
       await waitFor(() => expect(mockGoBack).toHaveBeenCalledTimes(1))
+      expect(intent.design).toBe("FL2")
       // The retry froze nothing new: it wrote the first tap's intent, the same object.
       expect(mockFreezeSetupIntent).toHaveBeenCalledTimes(1)
       expect(mockSetUpCard).toHaveBeenCalledTimes(2)
@@ -650,6 +653,34 @@ describe("FlashcardV2SetupScreen", () => {
 
   // ENG-826: the wallet's record of the setup, kept across a restart.
   describe("the setup record (ENG-826)", () => {
+    it("resumes a persisted no-design intent from before FL2 without adding a design", async () => {
+      const oldSetup: CardSetupRecord = {
+        v: 1,
+        status: "started",
+        updatedAt: 1,
+        intent: {
+          cardPubkey: card.pubkey,
+          mint: "https://mint.test",
+          unit: 0,
+          refundKey: null,
+          design: null,
+          pinChosen: false,
+        },
+        progress: { pinSent: false, recordSent: true, ownerSent: false },
+      }
+      testStore = newStore({ cards: {}, setups: { [card.pubkey]: oldSetup } })
+      renderPlain()
+      await waitFor(() => expect(screen.getByTestId("setup-tap")).toBeTruthy())
+      await act(async () => {
+        fireEvent.press(screen.getByTestId("setup-tap"))
+      })
+      await waitFor(() => expect(mockGoBack).toHaveBeenCalledTimes(1))
+      expect(mockFreezeSetupIntent).not.toHaveBeenCalled()
+      expect(disk?.setups?.[card.pubkey]?.heldByCard?.design).toBeNull()
+      const write = card.transceive.mock.calls.find(([bytes]) => bytes[1] === 0x32)
+      expect(write?.[0][4]).toBe(100 + oldSetup.intent.mint.length)
+    })
+
     /** The card's answers, with `ins` answered and then its reply lost. */
     const losingAfter = (ins: number) => {
       const answer = card.transceive.getMockImplementation()!

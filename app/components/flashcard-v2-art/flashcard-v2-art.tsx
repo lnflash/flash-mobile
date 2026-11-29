@@ -9,6 +9,8 @@ import flashBolt from "./faces/fl1.png"
 import foxy from "./faces/fx1.png"
 import beaker from "./faces/el1.png"
 import borderless from "./faces/obp.png"
+import ocean from "./faces/ocean.png"
+import retro from "./faces/retro.png"
 
 // The registry and Foxy's iOS app use two spellings for these first two Foxy designs.
 const faces = new Map([
@@ -19,6 +21,9 @@ const faces = new Map([
   ["EL1", beaker],
   ["002", beaker],
   ["OBP", borderless],
+  ["011", borderless],
+  ["008", ocean],
+  ["009", retro],
 ])
 
 /** Kept either side of the card on a phone too narrow for the full 320 dp. */

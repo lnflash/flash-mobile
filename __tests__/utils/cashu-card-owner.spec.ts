@@ -746,6 +746,7 @@ const baseInfo = (): CardInfo => ({
 /** That card's GET_CARD: no record. */
 const baseRecord = (): CardRecord => ({
   format: 4,
+  design: null,
   recordSet: false,
   unit: 0,
   dailyLimit: 0,
@@ -960,6 +961,48 @@ describe("setUpCard: personalisation, owner last", () => {
         expect(card.record().set).toBe(false)
       })
     }
+
+    for (const design of ["FX1", "EL1", "QZ9"]) {
+      it(`preserves the existing ${design} design during an eligible setup`, async () => {
+        const { card, info } = await fresh({ design })
+        const args = argsFor(card, info)
+        await setUpCard(card.transceive, { ...args, intent: { ...args.intent, design } })
+        expect((await getCardRecord(card.transceive)).design).toBe(design)
+      })
+    }
+
+    for (const design of ["FX1", null]) {
+      it(`refuses a changed nonblank record (${design}) before the first write`, async () => {
+        const { card, info } = await fresh({ design: design ?? undefined, record: true })
+        const args = argsFor(card, info, { pin: "1234" })
+        await expect(
+          setUpCard(card.transceive, {
+            ...args,
+            intent: { ...args.intent, design: "FL2" },
+          }),
+        ).rejects.toMatchObject({ reason: "unreadable" })
+        onlyReads(card)
+      })
+    }
+
+    it("sends no writes when a 2.2 card omits the design field", async () => {
+      const { card, info } = await fresh()
+      const answer = card.transceive.getMockImplementation()!
+      card.transceive.mockImplementation(async (apdu) => {
+        const response = await answer(apdu)
+        return apdu[1] === 0x16
+          ? [...response.slice(0, -5), ...response.slice(-2)]
+          : response
+      })
+      const args = argsFor(card, info, { pin: "1234" })
+      await expect(
+        setUpCard(card.transceive, {
+          ...args,
+          intent: { ...args.intent, design: "FL2" },
+        }),
+      ).rejects.toMatchObject({ reason: "unreadable" })
+      onlyReads(card)
+    })
 
     it("SETUP_APPLET_VERSIONS is 2.2 alone", () => {
       expect(SETUP_APPLET_VERSIONS).toEqual([[2, 2]])

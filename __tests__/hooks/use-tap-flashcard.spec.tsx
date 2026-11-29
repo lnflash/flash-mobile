@@ -17,7 +17,11 @@ const mockReadFlashcard = jest.fn<
   Promise<FlashcardReadResult>,
   [isPayment?: boolean, onUnverified?: () => void]
 >()
-let mockFlashcard: { lnurl?: string; cashuCard?: { pubkey: string } } = {}
+let mockFlashcard: {
+  lnurl?: string
+  cashuCard?: { pubkey: string }
+  fedimintCard?: { version: string }
+} = {}
 
 jest.mock("@react-navigation/native", () => ({
   useNavigation: () => ({ navigate: mockNavigate, goBack: mockGoBack }),
@@ -52,6 +56,12 @@ describe("useTapFlashcard", () => {
     expect(mockNavigate).toHaveBeenCalledWith("FlashcardV2")
     expect(mockNavigate).toHaveBeenCalledTimes(1)
     expect(read.cashuCard).toBe(CASHU_CARD)
+  })
+
+  it("opens the blue face from a recognized Fedimint tap, even from Home refresh", async () => {
+    mockReadFlashcard.mockResolvedValue({ fedimintCard: { version: "4.0" } })
+    await tap({ openBoltCard: false })
+    expect(mockNavigate.mock.calls).toEqual([["FedimintCard"]])
   })
 
   it("opens the BoltCard screen when the tap read a BoltCard", async () => {
@@ -155,6 +165,13 @@ describe("useOpenFlashcard: one rule for the Home tile and the Settings row", ()
       await result.current()
     })
   }
+
+  it("reopens the last recognized Fedimint card over a saved BoltCard", async () => {
+    mockFlashcard = { fedimintCard: { version: "4.0" }, lnurl: "lnurl1CARD" }
+    await open()
+    expect(mockNavigate.mock.calls).toEqual([["FedimintCard"]])
+    expect(mockReadFlashcard).not.toHaveBeenCalled()
+  })
 
   it("opens a linked BoltCard without a tap", async () => {
     mockFlashcard = { lnurl: "lnurl1CARD" }

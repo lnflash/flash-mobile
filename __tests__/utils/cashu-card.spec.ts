@@ -1612,7 +1612,9 @@ describe("GET_CARD", () => {
     expect(parseCardRecord(body)).toMatchObject({ mint: "abc", design: "FL1" })
     expect(parseCardRecord(cardBody("abc")).design).toBeNull()
     expect(parseCardRecord(cardBody("abc").slice(0, 109)).design).toBeUndefined()
-    expect(parseCardRecord(cardBody("abc").slice(0, 110)).design).toBeUndefined()
+    expect(() => parseCardRecord(cardBody("abc").slice(0, 110))).toThrow(
+      CardProtocolError,
+    )
   })
 
   it("refuses an answer too short for the record, or a mint past it", () => {
@@ -1632,6 +1634,14 @@ describe("GET_CARD", () => {
     expect(value).toHaveLength(100 + 14)
     expect(value.slice(0, 99).every((b) => b === 0)).toBe(true)
     expect(value[99]).toBe(14)
+    expect(cardRecordValue({ mint: "https://m.test", design: "FL2" })).toEqual([
+      ...value,
+      0x46,
+      0x4c,
+      0x32,
+    ])
+    expect(cardRecordValue({ mint: "https://m.test", design: null })).toEqual(value)
+    expect(() => cardRecordValue({ mint: "m", design: "Fl2" })).toThrow(CardProtocolError)
     expect(String.fromCharCode(...value.slice(100))).toBe("https://m.test")
     expect(() => cardRecordValue({ mint: "x".repeat(78) })).toThrow(CardProtocolError)
     expect(() => cardRecordValue({ mint: "" })).toThrow(CardProtocolError)

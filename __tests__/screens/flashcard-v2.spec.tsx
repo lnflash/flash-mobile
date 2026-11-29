@@ -301,7 +301,7 @@ describe("FlashcardV2Screen", () => {
     // Every action, not just the first: Remove card is the only one some
     // cards get, so it has to sit up here too.
     ;[
-      LL.FlashcardV2.topUp(),
+      "flashcard-v2-action-topup",
       LL.FlashcardV2.setPin(),
       LL.FlashcardV2.limits(),
       LL.CardScreen.removeCard(),
@@ -343,7 +343,7 @@ describe("FlashcardV2Screen", () => {
     fireEvent.press(screen.getByTestId("flashcard-v2-action-setup"))
     expect(mockNavigate).toHaveBeenCalledWith("FlashcardV2Setup")
     // An ownerless card takes no load (6A90), and nothing is the owner's yet.
-    expect(screen.queryByText(LL.FlashcardV2.topUp())).toBeNull()
+    expect(screen.queryByTestId("flashcard-v2-action-topup")).toBeNull()
     expect(screen.queryByText(LL.FlashcardV2.setPin())).toBeNull()
     expect(screen.queryByText(LL.FlashcardV2.limits())).toBeNull()
   })
@@ -369,7 +369,7 @@ describe("FlashcardV2Screen", () => {
     fireEvent.press(screen.getByText(LL.FlashcardV2.changePin()))
     expect(mockNavigate).toHaveBeenCalledWith("FlashcardV2Pin", { mode: "change" })
     // The owner's grant loads without the PIN: Top up stays.
-    expect(screen.getByText(LL.FlashcardV2.topUp())).toBeTruthy()
+    expect(screen.getByTestId("flashcard-v2-action-topup")).toBeTruthy()
   })
 
   it("tells the holder of a blocked card another phone owns that only that phone can unblock it, and offers no load", () => {
@@ -379,7 +379,7 @@ describe("FlashcardV2Screen", () => {
 
     expect(screen.getByText(LL.FlashcardV2.blockedOtherBody())).toBeTruthy()
     expect(screen.queryByText(LL.FlashcardV2.changePin())).toBeNull()
-    expect(screen.queryByText(LL.FlashcardV2.topUp())).toBeNull()
+    expect(screen.queryByTestId("flashcard-v2-action-topup")).toBeNull()
   })
 
   it("says it cannot read a PIN state byte it does not know, instead of calling the card PIN-less", () => {
@@ -420,7 +420,7 @@ describe("FlashcardV2Screen", () => {
       mockNavigate.mockClear()
       mockCashuCard = shown
       const { unmount } = renderScreen()
-      fireEvent.press(screen.getByText(LL.FlashcardV2.topUp()))
+      fireEvent.press(screen.getByTestId("flashcard-v2-action-topup"))
       expect(mockNavigate).toHaveBeenCalledWith("FlashcardV2TopUp")
       unmount()
     })
@@ -433,13 +433,13 @@ describe("FlashcardV2Screen", () => {
     ].forEach((shown) => {
       mockCashuCard = shown
       const { unmount } = renderScreen()
-      expect(screen.queryByText(LL.FlashcardV2.topUp())).toBeNull()
+      expect(screen.queryByTestId("flashcard-v2-action-topup")).toBeNull()
       unmount()
     })
     mockCashuCard = card({ pinState: "set" })
     mockIsAuthed = false
     renderScreen()
-    expect(screen.queryByText(LL.FlashcardV2.topUp())).toBeNull()
+    expect(screen.queryByTestId("flashcard-v2-action-topup")).toBeNull()
   })
 
   it("lists a paid top-up that is not on the card yet, and Finish resumes it", () => {
@@ -952,7 +952,7 @@ describe("FlashcardV2Screen, a card still verifying (ENG-707)", () => {
     }
     expect(screen.queryByText(LL.CardScreen.removeCard())).toBeNull()
     expect(screen.queryByText(LL.FlashcardV2.setUp())).toBeNull()
-    expect(screen.queryByText(LL.FlashcardV2.topUp())).toBeNull()
+    expect(screen.queryByTestId("flashcard-v2-action-topup")).toBeNull()
     expect(screen.queryByText(LL.FlashcardV2.topUpFinish())).toBeNull()
     expect(screen.queryByText(LL.FlashcardV2.topUpDismiss())).toBeNull()
   }
@@ -1092,7 +1092,8 @@ describe("FlashcardV2Screen, the owner's actions (card protocol 2.0)", () => {
     renderScreen()
 
     const row = screen.getByTestId("flashcard-v2-actions")
-    expect(row.props.children.filter(Boolean)).toHaveLength(4)
+    expect(screen.getByRole("button", { name: "Top up" })).toBeTruthy()
+    expect(row.props.children.filter(Boolean)).toHaveLength(3)
     const style = StyleSheet.flatten(row.props.style)
     expect(style.flexDirection).toBe("row")
     expect(style.flexWrap).toBe("wrap")

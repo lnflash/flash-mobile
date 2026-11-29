@@ -464,7 +464,10 @@ export type FlashcardReadResult = {
  * nothing reads it to act, and nothing stores it. `unitTotals` is the unit
  * this phone recorded for the card when the balance is the one it recorded.
  */
-export type CashuCardPreview = ReadPreview & { unitTotals?: CardUnitTotals; design?: string | null }
+export type CashuCardPreview = ReadPreview & {
+  unitTotals?: CardUnitTotals
+  design?: string | null
+}
 
 /** A Cashu card as the app holds it: what the card said, plus what the mint said. */
 export type CashuCardState = CashuCardInfo & {
@@ -715,7 +718,8 @@ export const previewWithKnownUnit = (
   setup?: CardSetup,
 ): CashuCardPreview => {
   const known = cards?.[preview.pubkey]
-  const design = known?.design === undefined ? savedSetupDesign(preview.pubkey, setup) : known.design
+  const design =
+    known?.design === undefined ? savedSetupDesign(preview.pubkey, setup) : known.design
   const result = design === undefined ? preview : { ...preview, design }
   if (preview.balance === 0) return { ...result, unitTotals: { byUnit: [], unknown: 0 } }
   if (!known?.unit) return result
@@ -902,7 +906,11 @@ export const FlashcardProvider = ({ children }: Props) => {
               // Only Cashu needs a clock header and this phone's cached owner key.
               refreshTipHeader().catch(() => undefined)
               loadSeed().catch(() => undefined)
-              const preview = previewWithKnownUnit(read, knownCardsRef.current, setupsRef.current?.[read.pubkey])
+              const preview = previewWithKnownUnit(
+                read,
+                knownCardsRef.current,
+                setupsRef.current?.[read.pubkey],
+              )
               setCashuCardPreview(preview)
               // iOS's own NFC sheet says it (iOS only, never awaited: the
               // helper ENG-706 added); Android's in-app sheet is below.
@@ -951,7 +959,14 @@ export const FlashcardProvider = ({ children }: Props) => {
           setFedimintCard(undefined)
           // The card screen renders this; the caller navigates on the result.
           cashuGeneration.current += 1
-          info = { ...info, design: readCardDesign(info.record, info.pubkey, setupsRef.current?.[info.pubkey]) }
+          info = {
+            ...info,
+            design: readCardDesign(
+              info.record,
+              info.pubkey,
+              setupsRef.current?.[info.pubkey],
+            ),
+          }
           const known = knownUnitTotals(info.keysets, info.record)
           // Under the grant the read's GET_INFO said the card's payment limit.
           const ownerPaymentLimit = ownership.granted ? info.paymentLimit : undefined

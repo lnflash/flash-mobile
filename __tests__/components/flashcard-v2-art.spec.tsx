@@ -8,6 +8,7 @@
  * file across and bump the other's. These specs also pin how this app frames
  * the art.
  */
+import { it } from "@jest/globals"
 import { createHash } from "crypto"
 import { readFileSync } from "fs"
 import { join } from "path"
@@ -481,5 +482,40 @@ describe("FlashcardV2Art", () => {
     expect(StyleSheet.flatten(clip.props.style).overflow).toBe("hidden")
     expect(style.borderWidth).toBeUndefined()
     expect(StyleSheet.flatten(clip.props.style).borderWidth).toBeUndefined()
+  })
+})
+
+describe("Cashu design codes", () => {
+  it.each([
+    ["FL1", require("../../app/components/flashcard-v2-art/faces/fl1.png")],
+    ["FL2", require("../../app/components/flashcard-v2-art/faces/doctor-bird.png")],
+    ["FX1", require("../../app/components/flashcard-v2-art/faces/fx1.png")],
+    ["001", require("../../app/components/flashcard-v2-art/faces/fx1.png")],
+    ["EL1", require("../../app/components/flashcard-v2-art/faces/el1.png")],
+    ["002", require("../../app/components/flashcard-v2-art/faces/el1.png")],
+    ["OBP", require("../../app/components/flashcard-v2-art/faces/obp.png")],
+    ["011", require("../../app/components/flashcard-v2-art/faces/obp.png")],
+    ["008", require("../../app/components/flashcard-v2-art/faces/ocean.png")],
+    ["009", require("../../app/components/flashcard-v2-art/faces/retro.png")],
+  ])("shows the matching printed face for %s", (design, expected) => {
+    const ui = render(
+      <ThemeProvider theme={createTheme({ mode: "dark" })}>
+        <FlashcardV2Art width={120} design={design} accessibilityLabel="Card" />
+      </ThemeProvider>,
+    )
+    const image = ui.UNSAFE_getByProps({ testID: `flashcard-face-${design}` })
+    expect(image.props.source).toEqual(expected)
+    expect(nodes(ui.toJSON() as Node).some((n) => n.type === "RNSVGSvg")).toBe(false)
+  })
+
+  it.each([undefined, null, "ZZ9"])("keeps the neutral Cashu face for %s", (design) => {
+    const ui = render(
+      <ThemeProvider theme={createTheme({ mode: "dark" })}>
+        <FlashcardV2Art width={120} design={design} accessibilityLabel="Card" />
+      </ThemeProvider>,
+    )
+    expect(nodes(ui.toJSON() as Node).filter((n) => n.type === "RNSVGSvg")).toHaveLength(
+      1,
+    )
   })
 })
