@@ -88,6 +88,8 @@ class PaymentFlightModule(private val app: ReactApplicationContext) :
     // Ended keys are kept this long so a late update cannot restart them.
     private const val KEEP_MS = 24L * 60 * 60 * 1000
     private val KEY = Regex("[a-f0-9]{64}")
+    // The platform constant for this key is not in the android-36 kit the app compiles against.
+    private const val EXTRA_REQUEST_PROMOTED = "android.requestPromotedOngoing"
 
     fun enabled(ctx: Context): Boolean {
       if (Build.VERSION.SDK_INT >= 33 &&
@@ -151,7 +153,7 @@ class PaymentFlightModule(private val app: ReactApplicationContext) :
           )
         }
         if (live && Build.VERSION.SDK_INT >= 36) {
-          b.extras.putBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING, true)
+          b.extras.putBoolean(EXTRA_REQUEST_PROMOTED, true)
         }
         return b
       }
