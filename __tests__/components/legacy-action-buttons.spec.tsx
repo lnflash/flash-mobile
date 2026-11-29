@@ -1,0 +1,42 @@
+import React from "react"
+import { createTheme, ThemeProvider } from "@rneui/themed"
+import { render, fireEvent } from "@testing-library/react-native"
+
+import { PrimaryBtn, IconBtn } from "@app/components/buttons"
+
+for (const mode of ["light", "dark"] as const) {
+  it(`keeps ${mode} button labels and caller layout, including while loading`, () => {
+    const theme = createTheme({ mode })
+    const onPress = jest.fn()
+    const viewOf = (loading: boolean, disabled = false) => (
+      <ThemeProvider theme={theme}>
+        <PrimaryBtn
+          label="Continue"
+          testID="request"
+          onPress={onPress}
+          loading={loading}
+          disabled={disabled}
+          btnStyle={{ marginTop: 12, backgroundColor: "maroon" }}
+          txtStyle={{ color: "white" }}
+        />
+        <IconBtn icon="qr" label="Scan" onPress={onPress} />
+      </ThemeProvider>
+    )
+    const view = render(viewOf(false))
+    expect(view.getByTestId("request")).toHaveStyle({
+      marginTop: 12,
+      backgroundColor: "maroon",
+    })
+    expect(view.getByText("Continue")).toHaveStyle({ color: "white" })
+    fireEvent.press(view.getByRole("button", { name: "Scan" }))
+    fireEvent.press(view.getByRole("button", { name: "Continue" }))
+    expect(onPress).toHaveBeenCalledTimes(2)
+    view.rerender(viewOf(true))
+    fireEvent.press(
+      view.getByRole("button", { name: "Continue", busy: true, disabled: true }),
+    )
+    view.rerender(viewOf(false, true))
+    fireEvent.press(view.getByRole("button", { name: "Continue", disabled: true }))
+    expect(onPress).toHaveBeenCalledTimes(2)
+  })
+}

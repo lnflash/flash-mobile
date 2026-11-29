@@ -5,10 +5,11 @@
 // the wrapper is the context library's native SafeAreaView, not the core
 // (iOS-only, deprecated) one.
 import * as React from "react"
-import { KeyboardAvoidingView, Text } from "react-native"
+import { KeyboardAvoidingView, StyleSheet, Text } from "react-native"
 import { render } from "@testing-library/react-native"
 import { createTheme, ThemeProvider } from "@rneui/themed"
 
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import { Screen } from "@app/components/screen"
 
 jest.mock("@app/utils/helper", () => ({
@@ -16,9 +17,12 @@ jest.mock("@app/utils/helper", () => ({
   isIos: false,
 }))
 
-const renderScreen = (props: React.ComponentProps<typeof Screen> = {}) =>
+const renderScreen = (
+  props: React.ComponentProps<typeof Screen> = {},
+  mode: "light" | "dark" = "light",
+) =>
   render(
-    <ThemeProvider theme={createTheme({})}>
+    <ThemeProvider theme={createTheme({ mode })}>
       <Screen {...props}>
         <Text>child</Text>
       </Screen>
@@ -45,3 +49,20 @@ describe("Screen on Android", () => {
     expect(JSON.stringify(toJSON())).not.toContain("RNCSafeAreaView")
   })
 })
+
+for (const mode of ["light", "dark"] as const) {
+  for (const preset of ["fixed", "scroll"] as const) {
+    it(`uses the ${mode} page behind a ${preset} screen and honors an explicit override`, () => {
+      const view = renderScreen({ preset }, mode)
+      const outer = () =>
+        StyleSheet.flatten(view.UNSAFE_getByType(KeyboardAvoidingView).props.style)
+      expect(outer().backgroundColor).toBe(styleGuideFor(mode).color.page)
+      view.unmount()
+      const custom = renderScreen({ preset, backgroundColor: "maroon" }, mode)
+      expect(
+        StyleSheet.flatten(custom.UNSAFE_getByType(KeyboardAvoidingView).props.style)
+          .backgroundColor,
+      ).toBe("maroon")
+    })
+  }
+}

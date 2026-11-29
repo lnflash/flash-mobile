@@ -73,6 +73,7 @@ import {
   TotpRegistrationValidateScreen,
 } from "@app/screens/totp-screen"
 import { makeStyles, useTheme } from "@rneui/themed"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { ScanningQRCodeScreen } from "../screens/send-bitcoin-screen"
 import { SettingsScreen } from "../screens/settings-screen"
 import { BankAccountsScreen } from "@app/screens/settings-screen/bank-accounts/bank-accounts-screen"
@@ -158,13 +159,24 @@ const useStyles = makeStyles(({ colors }) => ({
     backgroundColor: colors.white,
     borderTopColor: colors.grey4,
   },
-  headerStyle: {
-    backgroundColor: colors.white,
-  },
-  title: {
-    color: colors.black,
-  },
 }))
+
+const useStackAppearance = () => {
+  const guide = useStyleGuide()
+  const page = { backgroundColor: guide.color.page }
+  return {
+    cardStyle: page,
+    headerStyle: page,
+    headerTintColor: guide.color.text,
+    headerTitleStyle: {
+      color: guide.color.text,
+      fontFamily: guide.font.semibold,
+      fontWeight: "normal" as const,
+    },
+    headerBackTitleStyle: { color: guide.color.text, fontFamily: guide.font.medium },
+    headerShadowVisible: false,
+  }
+}
 
 const RootNavigator = createStackNavigator<RootStackParamList>()
 
@@ -172,7 +184,7 @@ export const RootStack = () => {
   const { persistentState } = usePersistentStateContext()
   const { LL } = useI18nContext()
   const { colors } = useTheme().theme
-  const styles = useStyles()
+  const stackAppearance = useStackAppearance()
   const isAuthed = useIsAuthed()
 
   // Check if intro screen is displayed twice.
@@ -184,11 +196,7 @@ export const RootStack = () => {
       screenOptions={{
         gestureEnabled: true,
         headerBackTitle: LL.common.back(),
-        headerStyle: styles.headerStyle,
-        headerTitleStyle: styles.title,
-        headerBackTitleStyle: styles.title,
-        headerTintColor: colors.black,
-        headerShadowVisible: false,
+        ...stackAppearance,
       }}
     >
       {/* Intro Screen route */}
@@ -826,8 +834,9 @@ const StackChats = createStackNavigator<ChatStackParamList>()
 
 export const ChatNavigator = () => {
   const { LL } = useI18nContext()
+  const appearance = useStackAppearance()
   return (
-    <StackChats.Navigator>
+    <StackChats.Navigator screenOptions={appearance}>
       <StackChats.Screen
         name="chatList"
         component={ChatList}
@@ -858,8 +867,9 @@ const StackContacts = createStackNavigator<ContactStackParamList>()
 
 export const ContactNavigator = () => {
   const { LL } = useI18nContext()
+  const appearance = useStackAppearance()
   return (
-    <StackContacts.Navigator>
+    <StackContacts.Navigator screenOptions={appearance}>
       <StackContacts.Screen
         name="contactList"
         component={ContactsScreen}
