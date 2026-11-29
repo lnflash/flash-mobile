@@ -79,17 +79,20 @@ export const followOnChainSend = ({
   address,
   settlementAmount,
   amountText,
-}: FollowSendInput): Promise<FollowResult> => {
-  const account = flightAccountOf(currency)
-  const kind: FlightKind = account === "bitcoin" ? "btc-send" : "cash-send"
-  return startFlight({
-    kind,
-    address,
-    sats: account === "bitcoin" ? settlementAmount : undefined,
-    attributes: flightAttributes({ LL, direction: "send", account, amountText }),
-    ask: false,
-  }).catch((): FollowResult => "unavailable")
-}
+}: FollowSendInput): Promise<FollowResult> =>
+  Promise.resolve()
+    .then(() => {
+      const account = flightAccountOf(currency)
+      const kind: FlightKind = account === "bitcoin" ? "btc-send" : "cash-send"
+      return startFlight({
+        kind,
+        address,
+        sats: account === "bitcoin" ? settlementAmount : undefined,
+        attributes: flightAttributes({ LL, direction: "send", account, amountText }),
+        ask: false,
+      })
+    })
+    .catch((): FollowResult => "unavailable")
 
 export type FollowReceiveInput = {
   LL: TranslationFunctions
@@ -107,13 +110,16 @@ export const followOnChainReceive = ({
   address,
   amountText,
   baseline,
-}: FollowReceiveInput): Promise<FollowResult> => {
-  const account = flightAccountOf(currency)
-  return startFlight({
-    kind: account === "bitcoin" ? "btc-receive" : "cash-receive",
-    address,
-    baseline: account === "bitcoin" ? baseline ?? [] : undefined,
-    attributes: flightAttributes({ LL, direction: "receive", account, amountText }),
-    ask: true,
-  }).catch((): FollowResult => "unavailable")
-}
+}: FollowReceiveInput): Promise<FollowResult> =>
+  Promise.resolve()
+    .then(() => {
+      const account = flightAccountOf(currency)
+      return startFlight({
+        kind: account === "bitcoin" ? "btc-receive" : "cash-receive",
+        address,
+        baseline: account === "bitcoin" ? baseline ?? [] : undefined,
+        attributes: flightAttributes({ LL, direction: "receive", account, amountText }),
+        ask: true,
+      })
+    })
+    .catch((): FollowResult => "unavailable")

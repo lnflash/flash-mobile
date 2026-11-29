@@ -158,6 +158,7 @@ const ReceiveScreen = () => {
           <AmountNote request={request} />
           <OnChainCharge request={request} />
           <FollowOnChainReceive
+            key={onChainReceiveAddress(request.info?.data) ?? "none"}
             address={onChainReceiveAddress(request.info?.data)}
             currency={request.receivingWalletDescriptor.currency}
             settlementAmount={request.settlementAmount}

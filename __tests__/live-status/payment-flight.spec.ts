@@ -84,7 +84,7 @@ describe("startFlight", () => {
   })
 
   it("keeps at most MAX_FLIGHTS, dropping the oldest", async () => {
-    for (let i = 0; i < MAX_FLIGHTS + 2; i++) await start(i)
+    for (let i = 0; i < MAX_FLIGHTS + 2; i += 1) await start(i)
     const flights = await readFlights()
     expect(flights).toHaveLength(MAX_FLIGHTS)
     expect(flights[0].startedAt).toBe(2)
