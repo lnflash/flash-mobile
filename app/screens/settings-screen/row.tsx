@@ -63,7 +63,6 @@ export const SettingsRow: React.FC<Props> = ({
       onPressOut={action ? () => setHovering(false) : () => {}}
       onPress={action ? action : undefined}
       accessibilityRole={action ? "button" : undefined}
-      accessibilityState={{ disabled: !action }}
       {...testProps(title)}
     >
       <View style={[styles.container, styles.spacing]}>
