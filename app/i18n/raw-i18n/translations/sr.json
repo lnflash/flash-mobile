@@ -1086,8 +1086,8 @@
     "beginnerMode": "Деактивишете Bitcoin рачун",
     "advanceMode": "Активише Bitcoin рачуна (Авансрен режим)",
     "keysManagement": "Резерван новчаника ",
-    "showBtcAccount": "Показати Bitcoin рачун",
-    "hideBtcAccount": "Скријте рачун Bitcoin",
+    "showBtcAccount": "Прикажи Bitcoin",
+    "hideBtcAccount": "Сакриј Bitcoin",
     "flashcard": "Flashcard",
     "inviteFriend": "Invite a friend",
     "enableChat": "Enable Chat"

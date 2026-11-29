@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { Alert, Platform } from "react-native"
 import { useNavigation } from "@react-navigation/native"
 import type { StackNavigationProp } from "@react-navigation/stack"
@@ -34,12 +34,6 @@ export const useBitcoinWalletMode = () => {
     skip: !isAtLeastLevelZero,
   })
   const cashWallet = getCashWallet(data?.me?.defaultAccount?.wallets)
-
-  useEffect(() => {
-    Keychain.getInternetCredentials(KEYCHAIN_MNEMONIC_KEY)
-      .then((credentials) => setHasRecoveryPhrase(Boolean(credentials)))
-      .catch(() => setHasRecoveryPhrase(false))
-  }, [])
 
   const apply = (next: boolean) => {
     updateState((state) =>

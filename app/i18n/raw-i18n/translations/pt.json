@@ -1086,8 +1086,8 @@
     "beginnerMode": "Desabilitar o Bitcoin Account",
     "advanceMode": "Enable Bitcoin Account (Modo Avançado)",
     "keysManagement": "Backup de carteira",
-    "showBtcAccount": "Mostre a conta Bitcoin",
-    "hideBtcAccount": "Esconda a conta Bitcoin",
+    "showBtcAccount": "Mostrar Bitcoin",
+    "hideBtcAccount": "Ocultar Bitcoin",
     "flashcard": "Flashcard",
     "inviteFriend": "Invite a friend",
     "enableChat": "Enable Chat"

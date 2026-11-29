@@ -1086,8 +1086,8 @@
     "beginnerMode": "Bitcoin cuenta mana atiyta atinchu.",
     "advanceMode": "Bitcoin Account (Advanced Mode) sutiyuq katiguriyapi llamk'apuy",
     "keysManagement": "Qhapaq qollqeta kutichinapaq (wallet backup)",
-    "showBtcAccount": "Show Bitcoin cuenta",
-    "hideBtcAccount": "Hide Bitcoin cuenta",
+    "showBtcAccount": "Bitcoin rikuchiy",
+    "hideBtcAccount": "Bitcoin pakay",
     "flashcard": "Flashcard",
     "inviteFriend": "Invite a friend",
     "enableChat": "Enable Chat"

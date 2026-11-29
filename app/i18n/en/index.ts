@@ -1511,8 +1511,8 @@ const en: BaseTranslation = {
     beginnerMode: "Disable Bitcoin Account",
     advanceMode: "Enable Bitcoin Account (Advanced Mode)",
     keysManagement: "Wallet backup",
-		showBtcAccount: "Show Bitcoin account",
-		hideBtcAccount: "Hide Bitcoin account",
+		showBtcAccount: "Show Bitcoin",
+		hideBtcAccount: "Hide Bitcoin",
     inviteFriend: "Invite a friend",
     enableChat: "Enable Chat"
   },

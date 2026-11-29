@@ -1086,8 +1086,8 @@
     "beginnerMode": "Disable Bitcoin Account",
     "advanceMode": "Membolehkan Akaun Bitcoin (Mod Lanjutan)",
     "keysManagement": "Cadangan simpanan dompet",
-    "showBtcAccount": "Tunjukkan akaun Bitcoin",
-    "hideBtcAccount": "Sembunyikan akaun Bitcoin",
+    "showBtcAccount": "Tunjukkan Bitcoin",
+    "hideBtcAccount": "Sembunyikan Bitcoin",
     "flashcard": "Flashcard",
     "inviteFriend": "Invite a friend",
     "enableChat": "Enable Chat"
