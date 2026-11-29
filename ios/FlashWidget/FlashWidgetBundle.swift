@@ -13,5 +13,8 @@ import SwiftUI
 struct FlashWidgetBundle: WidgetBundle {
   var body: some Widget {
     FlashWidget()
+    if #available(iOS 16.2, *) {
+      PaymentFlightWidget()
+    }
   }
 }
