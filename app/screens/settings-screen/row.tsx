@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, View } from "react-native"
 
 import { testProps } from "@app/utils/testProps"
 import { makeStyles, Icon, Text, Skeleton } from "@rneui/themed"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
 type Props = {
   title: string
@@ -33,19 +34,25 @@ export const SettingsRow: React.FC<Props> = ({
 }) => {
   const [hovering, setHovering] = useState(false)
   const styles = useStyles({ hovering, shorter })
+  const sg = useStyleGuide()
 
   if (loading) return <Skeleton style={styles.container} animation="pulse" />
   if (spinner)
     return (
       <View style={[styles.container, styles.center]}>
-        <ActivityIndicator />
+        <ActivityIndicator color={sg.color.accent} />
       </View>
     )
 
   const RightIcon =
     rightIcon !== null &&
     (typeof rightIcon === "string" ? (
-      <Icon name={rightIcon ? rightIcon : "chevron-forward"} type="ionicon" />
+      <Icon
+        name={rightIcon ? rightIcon : "chevron-forward"}
+        type="ionicon"
+        size={sg.size.icon.row}
+        color={sg.color.textMuted}
+      />
     ) : (
       rightIcon
     ))
@@ -55,19 +62,26 @@ export const SettingsRow: React.FC<Props> = ({
       onPressIn={action ? () => setHovering(true) : () => {}}
       onPressOut={action ? () => setHovering(false) : () => {}}
       onPress={action ? action : undefined}
+      accessibilityRole={action ? "button" : undefined}
+      accessibilityState={{ disabled: !action }}
       {...testProps(title)}
     >
       <View style={[styles.container, styles.spacing]}>
-        <View style={[styles.container, styles.spacing, styles.internalContainer]}>
-          <Icon name={leftIcon} type="ionicon" />
-          <View>
+        <View style={styles.internalContainer}>
+          <Icon
+            name={leftIcon}
+            type="ionicon"
+            size={sg.size.icon.row}
+            color={sg.row.glyph.color}
+          />
+          <View style={styles.labels}>
             <View style={styles.sidetoside}>
-              <Text type="p2">{title}</Text>
-              <Text>{extraComponentBesideTitle}</Text>
+              <Text style={styles.title}>{title}</Text>
+              <Text style={styles.title}>{extraComponentBesideTitle}</Text>
             </View>
             {subtitle && (
               <Text
-                type={subtitleShorter ? "p4" : "p3"}
+                style={subtitleShorter ? styles.subtitleShorter : styles.subtitle}
                 ellipsizeMode="tail"
                 numberOfLines={1}
               >
@@ -88,38 +102,64 @@ export const SettingsRow: React.FC<Props> = ({
 }
 
 const useStyles = makeStyles(
-  ({ colors }, { hovering, shorter }: { hovering: boolean; shorter?: boolean }) => ({
-    container: {
-      display: "flex",
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      columnGap: 16,
-      backgroundColor: hovering ? colors.grey4 : undefined,
-      minHeight: shorter ? 56 : 64,
-    },
-    spacing: {
-      paddingHorizontal: 8,
-      paddingRight: 12,
-    },
-    center: {
-      justifyContent: "space-around",
-    },
-    rightActionTouchArea: {
-      padding: 12,
-      marginRight: -12,
-      position: "relative",
-    },
-    sidetoside: {
-      display: "flex",
-      flexDirection: "row",
-      alignItems: "center",
-      columnGap: 5,
-    },
-    internalContainer: {
-      flex: 2,
-      justifyContent: "flex-start",
-      paddingRight: 16,
-    },
-  }),
+  ({ mode }, { hovering, shorter }: { hovering: boolean; shorter?: boolean }) => {
+    const sg = styleGuideFor(mode)
+
+    return {
+      container: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        columnGap: sg.space.xl,
+        backgroundColor: hovering ? sg.row.avatarFill : undefined,
+        minHeight: shorter ? sg.size.listHeaderHeight : sg.size.rowHeight,
+      },
+      spacing: {
+        paddingLeft: sg.space.lg,
+        paddingRight: sg.space.sm,
+      },
+      center: {
+        justifyContent: "space-around",
+      },
+      rightActionTouchArea: {
+        width: sg.size.headerButton,
+        height: sg.size.headerButton,
+        alignItems: "center",
+        justifyContent: "center",
+      },
+      sidetoside: {
+        flexDirection: "row",
+        alignItems: "center",
+        columnGap: sg.space.xs,
+      },
+      internalContainer: {
+        flex: 2,
+        flexDirection: "row",
+        alignItems: "center",
+        columnGap: sg.space.md,
+        paddingRight: sg.space.xl,
+      },
+      labels: {
+        flex: 1,
+      },
+      title: {
+        fontFamily: sg.font.medium,
+        fontSize: sg.type.rowTitle.size,
+        lineHeight: sg.type.rowTitle.lineHeight,
+        color: sg.color.text,
+      },
+      subtitle: {
+        fontFamily: sg.font.regular,
+        fontSize: sg.type.rowTitle.size,
+        lineHeight: sg.type.rowTitle.lineHeight,
+        color: sg.color.textMuted,
+      },
+      subtitleShorter: {
+        fontFamily: sg.font.regular,
+        fontSize: sg.type.caption.size,
+        lineHeight: sg.type.caption.lineHeight,
+        color: sg.color.textMuted,
+      },
+    }
+  },
 )
