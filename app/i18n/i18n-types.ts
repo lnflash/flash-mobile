@@ -3391,6 +3391,102 @@ type RootTranslation = {
 		 * B​a​c​k​u​p​ ​a​n​d​ ​s​e​c​u​r​e​ ​y​o​u​r​ ​B​i​t​c​o​i​n​ ​w​a​l​l​e​t​ ​u​s​i​n​g​ ​r​e​c​o​v​e​r​y​ ​p​h​r​a​s​e​.
 		 */
 		backupDesc: string
+		/**
+		 * P​r​o​f​i​l​e​ ​a​n​d​ ​s​e​t​t​i​n​g​s
+		 */
+		profile: string
+		/**
+		 * H​i​d​e​ ​b​a​l​a​n​c​e
+		 */
+		hideBalance: string
+		/**
+		 * S​h​o​w​ ​b​a​l​a​n​c​e
+		 */
+		showBalance: string
+		/**
+		 * W​a​l​l​e​t
+		 */
+		wallet: string
+		/**
+		 * M​o​r​e
+		 */
+		more: string
+		/**
+		 * P​r​i​c​e
+		 */
+		price: string
+		/**
+		 * T​o​p​ ​u​p​ ​a​n​d​ ​c​a​s​h​ ​o​u​t
+		 */
+		topUpCashOut: string
+		/**
+		 * R​e​c​e​n​t​ ​a​c​t​i​v​i​t​y
+		 */
+		recentActivity: string
+		/**
+		 * S​e​e​ ​a​l​l​ ​a​c​t​i​v​i​t​y
+		 */
+		seeAllActivity: string
+		/**
+		 * R​e​c​e​i​v​e​d
+		 */
+		received: string
+		/**
+		 * S​e​n​t
+		 */
+		sent: string
+		/**
+		 * P​e​n​d​i​n​g
+		 */
+		pending: string
+		/**
+		 * B​a​c​k​ ​u​p
+		 */
+		promptBackUp: string
+		/**
+		 * U​p​g​r​a​d​e
+		 */
+		promptUpgrade: string
+		/**
+		 * U​p​g​r​a​d​e​ ​p​e​n​d​i​n​g
+		 */
+		promptUpgradePending: string
+		/**
+		 * M​o​r​e​ ​i​n​f​o​ ​n​e​e​d​e​d
+		 */
+		promptMoreInfo: string
+		/**
+		 * L​o​g​ ​i​n
+		 */
+		promptLogIn: string
+		/**
+		 * S​e​t​ ​u​s​e​r​n​a​m​e
+		 */
+		promptUsername: string
+		/**
+		 * A​d​d​ ​e​m​a​i​l
+		 */
+		promptEmail: string
+		/**
+		 * Y​o​u​r​ ​c​u​r​r​e​n​c​y
+		 */
+		promptCurrency: string
+		/**
+		 * B​i​t​c​o​i​n​ ​w​a​l​l​e​t
+		 */
+		promptBitcoinWallet: string
+		/**
+		 * P​o​s​t
+		 */
+		promptPost: string
+		/**
+		 * I​n​v​i​t​e​ ​f​r​i​e​n​d​s
+		 */
+		promptInvite: string
+		/**
+		 * H​i​d​e​ ​t​h​i​s
+		 */
+		hidePrompt: string
 	}
 	TopUpScreen: {
 		/**
@@ -12302,6 +12398,102 @@ export type TranslationFunctions = {
 		 * Backup and secure your Bitcoin wallet using recovery phrase.
 		 */
 		backupDesc: () => LocalizedString
+		/**
+		 * Profile and settings
+		 */
+		profile: () => LocalizedString
+		/**
+		 * Hide balance
+		 */
+		hideBalance: () => LocalizedString
+		/**
+		 * Show balance
+		 */
+		showBalance: () => LocalizedString
+		/**
+		 * Wallet
+		 */
+		wallet: () => LocalizedString
+		/**
+		 * More
+		 */
+		more: () => LocalizedString
+		/**
+		 * Price
+		 */
+		price: () => LocalizedString
+		/**
+		 * Top up and cash out
+		 */
+		topUpCashOut: () => LocalizedString
+		/**
+		 * Recent activity
+		 */
+		recentActivity: () => LocalizedString
+		/**
+		 * See all activity
+		 */
+		seeAllActivity: () => LocalizedString
+		/**
+		 * Received
+		 */
+		received: () => LocalizedString
+		/**
+		 * Sent
+		 */
+		sent: () => LocalizedString
+		/**
+		 * Pending
+		 */
+		pending: () => LocalizedString
+		/**
+		 * Back up
+		 */
+		promptBackUp: () => LocalizedString
+		/**
+		 * Upgrade
+		 */
+		promptUpgrade: () => LocalizedString
+		/**
+		 * Upgrade pending
+		 */
+		promptUpgradePending: () => LocalizedString
+		/**
+		 * More info needed
+		 */
+		promptMoreInfo: () => LocalizedString
+		/**
+		 * Log in
+		 */
+		promptLogIn: () => LocalizedString
+		/**
+		 * Set username
+		 */
+		promptUsername: () => LocalizedString
+		/**
+		 * Add email
+		 */
+		promptEmail: () => LocalizedString
+		/**
+		 * Your currency
+		 */
+		promptCurrency: () => LocalizedString
+		/**
+		 * Bitcoin wallet
+		 */
+		promptBitcoinWallet: () => LocalizedString
+		/**
+		 * Post
+		 */
+		promptPost: () => LocalizedString
+		/**
+		 * Invite friends
+		 */
+		promptInvite: () => LocalizedString
+		/**
+		 * Hide this
+		 */
+		hidePrompt: () => LocalizedString
 	}
 	TopUpScreen: {
 		/**
