@@ -1,13 +1,15 @@
 import React, { useCallback, useMemo, useState } from "react"
 import { Alert, RefreshControl, ScrollView, TouchableOpacity, View } from "react-native"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
-import { Icon, Text, makeStyles, useTheme } from "@rneui/themed"
+import { Icon, Text, makeStyles } from "@rneui/themed"
 import { StackScreenProps } from "@react-navigation/stack"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useFocusEffect } from "@react-navigation/native"
 
 // components
 import { Screen } from "@app/components/screen"
+import { Surface } from "@app/components/style-guide"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import {
   BridgeKycModal,
   type TransferOption,
@@ -35,7 +37,7 @@ const TopupCashout: React.FC<Props> = ({ navigation }) => {
   const styles = useStyles()
   const { LL } = useI18nContext()
   const { currentLevel } = useLevel()
-  const { colors } = useTheme().theme
+  const guide = useStyleGuide()
   const { toggleActivityIndicator } = useActivityIndicator()
   const {
     topupEnabled,
@@ -285,14 +287,25 @@ const TopupCashout: React.FC<Props> = ({ navigation }) => {
         </Text>
         {topupOptions.length > 0 && (
           <TouchableOpacity style={styles.btn} onPress={() => setTopupModalVisible(true)}>
-            <ArrowDown color={colors.black} width={40} height={40} />
-            <View style={styles.btnTextWrapper}>
-              <Text type="p1">{LL.TransferScreen.topUp()}</Text>
-              <Text type="p3" color={colors.grey2}>
-                {LL.TransferScreen.topUpDesc()}
-              </Text>
-            </View>
-            <Icon type="ionicon" name={"chevron-forward"} size={20} />
+            <Surface look={guide.list.surface} contentStyle={styles.btnContent}>
+              <View style={styles.btnBadge}>
+                <ArrowDown color={guide.row.glyph.color} width={28} height={28} />
+              </View>
+              <View style={styles.btnTextWrapper}>
+                <Text type="p1" style={styles.btnTitle}>
+                  {LL.TransferScreen.topUp()}
+                </Text>
+                <Text type="p3" style={styles.btnDesc}>
+                  {LL.TransferScreen.topUpDesc()}
+                </Text>
+              </View>
+              <Icon
+                type="ionicon"
+                name={"chevron-forward"}
+                size={guide.size.icon.seeAll}
+                color={guide.color.textMuted}
+              />
+            </Surface>
           </TouchableOpacity>
         )}
         {settleOptions.length > 0 && (
@@ -300,14 +313,26 @@ const TopupCashout: React.FC<Props> = ({ navigation }) => {
             style={styles.btn}
             onPress={() => setSettleModalVisible(true)}
           >
-            <ArrowUp color={colors.black} width={40} height={40} />
-            <View style={styles.btnTextWrapper}>
-              <Text type="p1"> {LL.TransferScreen.settle()}</Text>
-              <Text type="p3" color={colors.grey2}>
-                {LL.TransferScreen.settleDesc()}
-              </Text>
-            </View>
-            <Icon type="ionicon" name={"chevron-forward"} size={20} />
+            <Surface look={guide.list.surface} contentStyle={styles.btnContent}>
+              <View style={styles.btnBadge}>
+                <ArrowUp color={guide.row.glyph.color} width={28} height={28} />
+              </View>
+              <View style={styles.btnTextWrapper}>
+                <Text type="p1" style={styles.btnTitle}>
+                  {" "}
+                  {LL.TransferScreen.settle()}
+                </Text>
+                <Text type="p3" style={styles.btnDesc}>
+                  {LL.TransferScreen.settleDesc()}
+                </Text>
+              </View>
+              <Icon
+                type="ionicon"
+                name={"chevron-forward"}
+                size={guide.size.icon.seeAll}
+                color={guide.color.textMuted}
+              />
+            </Surface>
           </TouchableOpacity>
         )}
       </ScrollView>
@@ -336,30 +361,53 @@ const TopupCashout: React.FC<Props> = ({ navigation }) => {
   )
 }
 
-const useStyles = makeStyles(() => ({
-  container: {
-    flexGrow: 1,
-    paddingHorizontal: 20,
-  },
-  title: {
-    textAlign: "center",
-    marginBottom: 30,
-  },
-  btn: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "#dedede",
-    marginBottom: 20,
-    minHeight: 100,
-    paddingHorizontal: 20,
-  },
-  btnTextWrapper: {
-    flex: 1,
-    rowGap: 5,
-    marginHorizontal: 15,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const sg = styleGuideFor(mode)
+  return {
+    container: {
+      flexGrow: 1,
+      paddingHorizontal: sg.space.page,
+    },
+    title: {
+      textAlign: "center",
+      marginBottom: sg.space.page + sg.space.md,
+      color: sg.color.text,
+      fontFamily: sg.font.bold,
+    },
+    btn: {
+      marginBottom: sg.space.xl,
+    },
+    btnContent: {
+      flexDirection: "row",
+      alignItems: "center",
+      minHeight: 100,
+      paddingHorizontal: sg.space.page,
+      paddingVertical: sg.space.xl,
+    },
+    btnBadge: {
+      width: sg.size.headerButton,
+      height: sg.size.headerButton,
+      borderRadius: sg.size.headerButton / 2,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: sg.row.avatarFill,
+    },
+    btnTextWrapper: {
+      flex: 1,
+      rowGap: sg.space.xs,
+      marginHorizontal: sg.space.lg,
+    },
+    btnTitle: {
+      color: sg.color.text,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.label.size,
+    },
+    btnDesc: {
+      color: sg.color.textMuted,
+      fontSize: sg.type.caption.size,
+      lineHeight: sg.type.caption.lineHeight,
+    },
+  }
+})
 
 export default TopupCashout

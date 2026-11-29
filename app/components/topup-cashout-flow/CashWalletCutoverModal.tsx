@@ -4,6 +4,8 @@ import Modal from "react-native-modal"
 import { makeStyles, Text, useTheme } from "@rneui/themed"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { PrimaryBtn } from "@app/components/buttons"
+import { Surface } from "@app/components/style-guide"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import DollarIllustration from "@app/assets/illustrations/dollar.svg"
 import { usePersistentStateContext } from "@app/store/persistent-state"
 import {
@@ -15,6 +17,7 @@ import {
 const CashWalletCutoverModal = () => {
   const { LL } = useI18nContext()
   const styles = useStyles()
+  const guide = useStyleGuide()
   const { width } = useWindowDimensions()
   const { colors } = useTheme().theme
   const { persistentState, updateState } = usePersistentStateContext()
@@ -69,7 +72,7 @@ const CashWalletCutoverModal = () => {
           bottom-tab screen, so its inline absoluteFill ends at the tab bar,
           and BottomTabView already pads `insets.bottom` under the tab bar.
           Adding `useModalInsetStyle` would stack a second inset band. */}
-      <View style={styles.sheet}>
+      <Surface look={guide.sheet.surface} contentStyle={styles.sheet}>
         <View style={styles.handle} />
 
         <View style={styles.illustrationContainer}>
@@ -88,56 +91,59 @@ const CashWalletCutoverModal = () => {
         <View style={styles.buttonContainer}>
           <PrimaryBtn label={LL.CashWalletCutover.dismissButton()} onPress={dismiss} />
         </View>
-      </View>
+      </Surface>
     </Modal>
   )
 }
 
 export default CashWalletCutoverModal
 
-const useStyles = makeStyles(({ colors }) => ({
-  modal: {
-    justifyContent: "flex-end",
-    margin: 0,
-  },
-  sheet: {
-    backgroundColor: colors.white,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: 24,
-    paddingBottom: 40,
-    paddingTop: 12,
-    alignItems: "center",
-  },
-  handle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.grey4,
-    marginBottom: 20,
-  },
-  illustrationContainer: {
-    alignItems: "center",
-    marginBottom: 20,
-  },
-  illustrationCircle: {
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    backgroundColor: colors.grey5,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  title: {
-    textAlign: "center",
-    marginBottom: 12,
-  },
-  body: {
-    textAlign: "center",
-    paddingHorizontal: 8,
-    marginBottom: 28,
-  },
-  buttonContainer: {
-    width: "100%",
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const sg = styleGuideFor(mode)
+  return {
+    modal: {
+      justifyContent: "flex-end",
+      margin: 0,
+    },
+    sheet: {
+      paddingHorizontal: sg.space.page + sg.space.xs,
+      paddingBottom: 40,
+      paddingTop: sg.firstOpen.handle.top,
+      alignItems: "center",
+    },
+    handle: {
+      width: sg.firstOpen.handle.width,
+      height: sg.firstOpen.handle.height,
+      borderRadius: sg.firstOpen.handle.radius,
+      backgroundColor: sg.firstOpen.handle.color,
+      marginBottom: sg.space.page,
+    },
+    illustrationContainer: {
+      alignItems: "center",
+      marginBottom: sg.space.page,
+    },
+    illustrationCircle: {
+      width: 140,
+      height: 140,
+      borderRadius: 70,
+      backgroundColor: sg.row.avatarFill,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    title: {
+      textAlign: "center",
+      marginBottom: sg.space.lg,
+      color: sg.color.text,
+      fontFamily: sg.font.bold,
+    },
+    body: {
+      textAlign: "center",
+      paddingHorizontal: sg.space.sm,
+      marginBottom: 28,
+      color: sg.color.textMuted,
+    },
+    buttonContainer: {
+      width: "100%",
+    },
+  }
+})

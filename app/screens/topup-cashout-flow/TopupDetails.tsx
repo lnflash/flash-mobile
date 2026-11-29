@@ -23,7 +23,7 @@ import {
   TouchableOpacity,
   Platform,
 } from "react-native"
-import { Text, makeStyles, useTheme } from "@rneui/themed"
+import { Text, makeStyles } from "@rneui/themed"
 import { StackScreenProps } from "@react-navigation/stack"
 import { useFocusEffect } from "@react-navigation/native"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
@@ -32,6 +32,8 @@ import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { Screen } from "@app/components/screen"
 import { PrimaryBtn } from "@app/components/buttons"
 import { ButtonGroup } from "@app/components/button-group"
+import { Surface } from "@app/components/style-guide"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
 // hooks
 import { useI18nContext } from "@app/i18n/i18n-react"
@@ -79,7 +81,7 @@ const ALLOWANCE_DEADLINE_MS = 5_000
 type Props = StackScreenProps<RootStackParamList, "TopupDetails">
 
 const TopupDetails: React.FC<Props> = ({ navigation, route }) => {
-  const { colors } = useTheme().theme
+  const guide = useStyleGuide()
   const { LL } = useI18nContext()
   const { bottom } = useSafeAreaInsets()
   const styles = useStyles()({ bottom })
@@ -504,7 +506,7 @@ const TopupDetails: React.FC<Props> = ({ navigation, route }) => {
         </Text>
 
         <View style={styles.fieldContainer}>
-          <Text type="p1" bold>
+          <Text type="p1" bold style={styles.fieldLabel}>
             {LL.TopupDetails.wallet()}
           </Text>
           <ButtonGroup
@@ -521,18 +523,20 @@ const TopupDetails: React.FC<Props> = ({ navigation, route }) => {
         </View>
 
         <View style={styles.fieldContainer}>
-          <Text type="p1" bold>
+          <Text type="p1" bold style={styles.fieldLabel}>
             {LL.TopupDetails.amount()}
           </Text>
-          <TextInput
-            style={styles.input}
-            placeholder={LL.TopupDetails.amountPlaceholder()}
-            placeholderTextColor={colors.grey1}
-            value={amount}
-            onChangeText={setAmount}
-            keyboardType="numeric"
-            inputAccessoryViewID="topupAmountAccessory"
-          />
+          <Surface look={guide.nameCard.pill.normal} style={styles.inputSurface}>
+            <TextInput
+              style={styles.input}
+              placeholder={LL.TopupDetails.amountPlaceholder()}
+              placeholderTextColor={guide.nameCard.field.placeholder}
+              value={amount}
+              onChangeText={setAmount}
+              keyboardType="numeric"
+              inputAccessoryViewID="topupAmountAccessory"
+            />
+          </Surface>
           {Platform.OS === "ios" && (
             <InputAccessoryView nativeID="topupAmountAccessory">
               <View style={styles.keyboardAccessory}>
@@ -580,14 +584,18 @@ const TopupDetails: React.FC<Props> = ({ navigation, route }) => {
             </Text>
           )}
           {netAmount !== null && (
-            <View style={styles.receiveInfo}>
-              <Text type="p1" bold>
+            <Surface
+              look={guide.list.surface}
+              style={styles.receiveInfo}
+              contentStyle={styles.receiveContent}
+            >
+              <Text type="p1" bold style={styles.receiveAmount}>
                 {LL.TopupDetails.youllReceive({ amount: `$${netAmount.toFixed(2)}` })}
               </Text>
               <Text type="p3" style={styles.receiveNote}>
                 {LL.TopupDetails.feeNote()}
               </Text>
-            </View>
+            </Surface>
           )}
         </View>
       </View>
@@ -601,67 +609,91 @@ const TopupDetails: React.FC<Props> = ({ navigation, route }) => {
   )
 }
 
-const useStyles = makeStyles(({ colors }) => (props: { bottom: number }) => ({
-  keyboardAccessory: {
-    flexDirection: "row" as const,
-    justifyContent: "flex-end" as const,
-    alignItems: "center" as const,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    backgroundColor: colors.white,
-    borderTopWidth: 1,
-    borderTopColor: colors.grey3,
-  },
-  doneButton: {
-    fontSize: 16,
-    fontWeight: "600" as const,
-    color: colors.primary,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  container: {
-    flex: 1,
-    paddingHorizontal: 20,
-  },
-  title: {
-    textAlign: "center" as const,
-    marginBottom: 30,
-  },
-  fieldContainer: {
-    marginBottom: 24,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.grey3,
-    borderRadius: 12,
-    padding: 16,
-    fontSize: 16,
-    backgroundColor: colors.white,
-    color: colors.black,
-    marginTop: 8,
-  },
-  buttonGroup: {
-    marginTop: 8,
-  },
-  usdOnlyNote: {
-    marginTop: 8,
-    color: colors.grey2,
-  },
-  limitNote: {
-    marginTop: 8,
-    color: colors.grey2,
-  },
-  receiveInfo: {
-    marginTop: 12,
-    rowGap: 2,
-  },
-  receiveNote: {
-    color: colors.grey2,
-  },
-  primaryButton: {
-    marginHorizontal: 20,
-    marginBottom: Math.max(20, props.bottom),
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const sg = styleGuideFor(mode)
+  return (props: { bottom: number }) => ({
+    keyboardAccessory: {
+      flexDirection: "row" as const,
+      justifyContent: "flex-end" as const,
+      alignItems: "center" as const,
+      paddingHorizontal: sg.space.xl,
+      paddingVertical: sg.space.sm,
+      backgroundColor: sg.color.page,
+      borderTopWidth: 1,
+      borderTopColor: sg.color.divider,
+    },
+    doneButton: {
+      fontSize: sg.type.button.size,
+      fontFamily: sg.font.semibold,
+      color: sg.color.text,
+      paddingHorizontal: sg.space.sm,
+      paddingVertical: sg.space.xs,
+    },
+    container: {
+      flex: 1,
+      paddingHorizontal: sg.space.page,
+    },
+    title: {
+      textAlign: "center" as const,
+      marginBottom: sg.space.page + sg.space.md,
+      color: sg.color.text,
+      fontFamily: sg.font.bold,
+    },
+    fieldContainer: {
+      marginBottom: sg.space.page + sg.space.xs,
+    },
+    fieldLabel: {
+      color: sg.color.text,
+      fontFamily: sg.font.semibold,
+    },
+    inputSurface: {
+      marginTop: sg.space.sm,
+    },
+    // The amount is what this screen is for: large, and in equal-width digits
+    // so it does not jump as it is typed.
+    input: {
+      minHeight: sg.nameCard.pill.height,
+      paddingHorizontal: sg.space.xxl,
+      paddingVertical: sg.space.lg,
+      fontSize: sg.nameCard.field.text,
+      fontFamily: sg.font.semibold,
+      fontVariant: ["tabular-nums" as const],
+      color: sg.color.text,
+    },
+    buttonGroup: {
+      marginTop: sg.space.sm,
+    },
+    usdOnlyNote: {
+      marginTop: sg.space.sm,
+      color: sg.color.textMuted,
+    },
+    limitNote: {
+      marginTop: sg.space.sm,
+      color: sg.color.textMuted,
+      fontVariant: ["tabular-nums" as const],
+    },
+    receiveInfo: {
+      marginTop: sg.space.lg,
+    },
+    receiveContent: {
+      rowGap: sg.space.xs,
+      paddingHorizontal: sg.space.xl,
+      paddingVertical: sg.space.lg,
+    },
+    receiveAmount: {
+      color: sg.color.text,
+      fontFamily: sg.font.bold,
+      fontSize: sg.type.label.size,
+      fontVariant: ["tabular-nums" as const],
+    },
+    receiveNote: {
+      color: sg.color.textMuted,
+    },
+    primaryButton: {
+      marginHorizontal: sg.space.page,
+      marginBottom: Math.max(20, props.bottom),
+    },
+  })
+})
 
 export default TopupDetails
