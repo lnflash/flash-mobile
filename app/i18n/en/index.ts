@@ -1325,6 +1325,8 @@ const en: BaseTranslation = {
     redeemAmountFrom: "Redeem {amountToRedeem: string} from {domain: string}",
   },
   ScanningQRCodeScreen: {
+    pasteFromClipboard: "Paste from clipboard",
+    chooseQrImage: "Choose QR image",
     invalidContent:
       "We found:\n\n{found: string}\n\nThis is not a valid Bitcoin address or Lightning invoice",
     expiredContent: "We found:\n\n{found: string}\n\nThis invoice has expired",
