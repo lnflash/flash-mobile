@@ -1,5 +1,12 @@
 import React from "react"
-import { Pressable, StyleProp, StyleSheet, Text, ViewStyle } from "react-native"
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleProp,
+  StyleSheet,
+  Text,
+  ViewStyle,
+} from "react-native"
 
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
@@ -12,6 +19,10 @@ type Props = {
   label: string
   icon: SgIconName
   onPress: () => void
+  /** Off: dimmed and not pressable. */
+  disabled?: boolean
+  /** Busy: a spinner in place of the symbol, and not pressable. */
+  loading?: boolean
   /** A glint on the button's top edge; the primary action may carry one. */
   glint?: boolean
   style?: StyleProp<ViewStyle>
@@ -28,6 +39,8 @@ export const PillButton: React.FC<Props> = ({
   icon,
   onPress,
   glint,
+  disabled = false,
+  loading = false,
   style,
   testID,
 }) => {
@@ -36,17 +49,28 @@ export const PillButton: React.FC<Props> = ({
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled || loading}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
       testID={testID}
-      style={({ pressed }) => [styles.press, pressed && styles.pressed, style]}
+      style={({ pressed }) => [
+        styles.press,
+        pressed && styles.pressed,
+        disabled && { opacity: sg.disabledOpacity },
+        style,
+      ]}
     >
       <Surface
         look={look.surface}
         style={{ height: sg.size.actionHeight }}
         contentStyle={[styles.content, { gap: sg.space.md }]}
       >
-        <SgIcon name={icon} size={sg.size.icon.action} look={look.icon} />
+        {loading ? (
+          <ActivityIndicator color={look.text} testID="pill-button-loading" />
+        ) : (
+          <SgIcon name={icon} size={sg.size.icon.action} look={look.icon} />
+        )}
         <Text
           numberOfLines={1}
           style={{
