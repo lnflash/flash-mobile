@@ -12,6 +12,9 @@ import CountryPicker, {
   CountryCode,
 } from "react-native-country-picker-modal"
 import { PhoneCodeChannelType, useSupportedCountriesQuery } from "@app/graphql/generated"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
+
+import { Surface } from "../style-guide/surface"
 
 const DEFAULT_COUNTRY_CODE = "JM"
 const PLACEHOLDER_PHONE_NUMBER = "876-555-7890"
@@ -32,6 +35,7 @@ const PhoneNumberInput: React.FC<Props> = ({
   setPhoneNumber,
 }) => {
   const styles = useStyles()
+  const sg = useStyleGuide()
   const { mode } = useTheme().theme
 
   const { data } = useSupportedCountriesQuery()
@@ -59,10 +63,16 @@ const PhoneNumberInput: React.FC<Props> = ({
 
   return (
     <View style={styles.wrapper}>
-      <Text type={"p1"} style={styles.header}>
-        {title}
-      </Text>
-      <View style={styles.inputContainer}>
+      {title ? (
+        <Text type={"p1"} style={styles.header}>
+          {title}
+        </Text>
+      ) : null}
+      <Surface
+        look={sg.list.surface}
+        style={styles.inputSurface}
+        contentStyle={styles.inputContainer}
+      >
         <CountryPicker
           theme={mode === "dark" ? DARK_THEME : DEFAULT_THEME}
           countryCode={countryCode || DEFAULT_COUNTRY_CODE}
@@ -72,7 +82,7 @@ const PhoneNumberInput: React.FC<Props> = ({
             countryCode && (
               <TouchableOpacity style={styles.countryPickerButtonStyle} onPress={onOpen}>
                 <Flag countryCode={countryCode} flagSize={24} />
-                <Text type="p1">
+                <Text type="p1" style={styles.callingCode}>
                   +{getCountryCallingCode(countryCode as PhoneNumberCountryCode)}
                 </Text>
               </TouchableOpacity>
@@ -87,8 +97,10 @@ const PhoneNumberInput: React.FC<Props> = ({
         />
         <Input
           placeholder={PLACEHOLDER_PHONE_NUMBER}
+          placeholderTextColor={sg.color.textMuted}
           containerStyle={styles.inputComponentContainerStyle}
           inputContainerStyle={styles.inputContainerStyle}
+          inputStyle={styles.inputStyle}
           renderErrorMessage={false}
           textContentType="telephoneNumber"
           keyboardType="phone-pad"
@@ -96,43 +108,74 @@ const PhoneNumberInput: React.FC<Props> = ({
           onChangeText={setPhoneNumber}
           autoFocus={true}
         />
-      </View>
+      </Surface>
     </View>
   )
 }
 
 export default PhoneNumberInput
 
-const useStyles = makeStyles(({ colors }) => ({
-  wrapper: {
-    marginBottom: 10,
-  },
-  header: {
-    marginBottom: 5,
-  },
-  inputContainer: {
-    flexDirection: "row",
-    marginBottom: 10,
-  },
-  countryPickerButtonStyle: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderRadius: 10,
-    borderColor: colors.border02,
-    paddingHorizontal: 10,
-  },
-  inputComponentContainerStyle: {
-    flex: 1,
-    marginLeft: 10,
-    paddingLeft: 0,
-    paddingRight: 0,
-  },
-  inputContainerStyle: {
-    borderWidth: 1,
-    borderRadius: 10,
-    borderColor: colors.border02,
-    paddingHorizontal: 10,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const sg = styleGuideFor(mode)
+
+  return {
+    wrapper: {
+      marginBottom: sg.space.md,
+    },
+    header: {
+      marginBottom: sg.space.tight,
+      color: sg.color.textMuted,
+      fontFamily: sg.font.medium,
+      fontSize: sg.type.label.size,
+    },
+    inputSurface: {
+      marginBottom: sg.space.md,
+    },
+    inputContainer: {
+      flexDirection: "row",
+      alignItems: "center",
+      minHeight: sg.size.rowHeight,
+      paddingLeft: sg.space.sm,
+      paddingRight: sg.space.xl,
+    },
+    countryPickerButtonStyle: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      flexShrink: 0,
+      minHeight: sg.size.rowHeight,
+      paddingHorizontal: sg.space.md,
+      gap: sg.space.tight,
+    },
+    callingCode: {
+      color: sg.color.text,
+      fontFamily: sg.font.medium,
+      fontSize: sg.type.label.size,
+    },
+    inputComponentContainerStyle: {
+      flex: 1,
+      flexShrink: 1,
+      minWidth: 0,
+      marginLeft: sg.space.sm,
+      marginRight: 0,
+      paddingLeft: 0,
+      paddingRight: 0,
+    },
+    inputContainerStyle: {
+      minHeight: sg.size.rowHeight,
+      borderWidth: 0,
+      borderBottomWidth: 0,
+      backgroundColor: "transparent",
+      paddingHorizontal: 0,
+    },
+    inputStyle: {
+      minHeight: sg.size.rowHeight,
+      color: sg.color.text,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.button.size,
+      paddingHorizontal: 0,
+      paddingVertical: 0,
+      textAlignVertical: "center" as const,
+    },
+  }
+})
