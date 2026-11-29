@@ -9,6 +9,8 @@ import { styleGuideFor } from "@app/rne-theme/style-guide"
 import { TOAST_LAYER_Z } from "@app/constants/layers"
 
 const styles = StyleSheet.create({
+  card: { width: "90%", maxWidth: 480, height: "auto" },
+  title: { fontWeight: "normal" },
   // The host's own layer. Without it, a top toast on iOS is drawn behind any
   // stack screen that shows a navigation header (react-native-screens puts
   // the active screen above a later sibling that has no zIndex), while the
@@ -41,24 +43,27 @@ const StatusToast = ({ status, ...props }: BaseToastProps & { status: Status }) 
   return (
     <BaseToast
       {...props}
-      style={{
-        width: "90%",
-        maxWidth: 480,
-        minHeight: guide.size.rowHeight,
-        height: "auto",
-        paddingVertical: guide.space.lg,
-        backgroundColor: surface.fill ?? surface.gradient?.colors[0] ?? guide.color.page,
-        borderRadius: guide.space.xl,
-        borderLeftColor: accent[status],
-      }}
+      style={[
+        styles.card,
+        {
+          minHeight: guide.size.rowHeight,
+          paddingVertical: guide.space.lg,
+          backgroundColor:
+            surface.fill ?? surface.gradient?.colors[0] ?? guide.color.page,
+          borderRadius: guide.space.xl,
+          borderLeftColor: accent[status],
+        },
+      ]}
       text1NumberOfLines={0}
       text2NumberOfLines={0}
-      text1Style={{
-        fontFamily: guide.font.semibold,
-        fontWeight: "normal",
-        color: guide.color.text,
-        fontSize: guide.type.button.size,
-      }}
+      text1Style={[
+        styles.title,
+        {
+          fontFamily: guide.font.semibold,
+          color: guide.color.text,
+          fontSize: guide.type.button.size,
+        },
+      ]}
       text2Style={{
         fontFamily: guide.font.regular,
         color: guide.color.textMuted,

@@ -2,6 +2,7 @@ import { Text } from "@rneui/themed"
 import React from "react"
 import {
   Pressable,
+  StyleSheet,
   PressableProps,
   StyleProp,
   TextStyle,
@@ -53,19 +54,16 @@ export const GaloyTertiaryButton = (props: GaloyTertiaryButtonProps) => {
         containerStyle,
       ]}
     >
-      <View
-        style={{ flexDirection: "row", alignItems: "center", justifyContent: "center" }}
-      >
+      <View style={styles.content}>
         <Text
           color={text}
           style={[
             {
               fontFamily: guide.font.semibold,
-              fontWeight: "normal",
+
               fontSize: guide.type.label.size,
-              flexShrink: 1,
-              textAlign: "center",
             },
+            styles.label,
             titleStyle,
           ]}
         >
@@ -76,3 +74,8 @@ export const GaloyTertiaryButton = (props: GaloyTertiaryButtonProps) => {
     </Pressable>
   )
 }
+
+const styles = StyleSheet.create({
+  content: { flexDirection: "row", alignItems: "center", justifyContent: "center" },
+  label: { flexShrink: 1, textAlign: "center", fontWeight: "normal" },
+})

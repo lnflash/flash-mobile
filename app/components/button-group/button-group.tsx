@@ -1,5 +1,5 @@
 import React from "react"
-import { StyleProp, TouchableOpacity, View, ViewStyle } from "react-native"
+import { StyleProp, StyleSheet, TouchableOpacity, View, ViewStyle } from "react-native"
 import { Text } from "@rneui/themed"
 import Icon from "react-native-vector-icons/Ionicons"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
@@ -32,22 +32,19 @@ const ButtonForButtonGroup: React.FC<
       accessibilityState={{ checked: selected, disabled: Boolean(disabled) }}
       disabled={disabled}
       onPress={onPress}
-      style={{
-        flexGrow: 1,
-        flexBasis: 112,
-        flexShrink: 1,
-        minHeight: guide.size.headerButton,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        paddingHorizontal: guide.space.lg,
-        paddingVertical: guide.space.sm,
-        gap: guide.space.tight,
-        borderRadius: guide.secondaryButton.surface.radius,
-        borderWidth: 2,
-        borderColor: selected ? guide.color.accentText : guide.row.avatarBorder,
-        backgroundColor: selected ? guide.tabBar.activeFill : guide.row.avatarFill,
-      }}
+      style={[
+        styles.option,
+        {
+          minHeight: guide.size.headerButton,
+          paddingHorizontal: guide.space.lg,
+          paddingVertical: guide.space.sm,
+          gap: guide.space.tight,
+          borderRadius: guide.secondaryButton.surface.radius,
+
+          borderColor: selected ? guide.color.accentText : guide.row.avatarBorder,
+          backgroundColor: selected ? guide.tabBar.activeFill : guide.row.avatarFill,
+        },
+      ]}
       activeOpacity={0.7}
     >
       {icon &&
@@ -60,13 +57,13 @@ const ButtonForButtonGroup: React.FC<
         ))}
       <Text
         color={color}
-        style={{
-          flexShrink: 1,
-          textAlign: "center",
-          fontFamily: selected ? guide.font.semibold : guide.font.medium,
-          fontWeight: "normal",
-          fontSize: guide.type.label.size,
-        }}
+        style={[
+          styles.label,
+          {
+            fontFamily: selected ? guide.font.semibold : guide.font.medium,
+            fontSize: guide.type.label.size,
+          },
+        ]}
       >
         {text}
       </Text>
@@ -95,7 +92,7 @@ export const ButtonGroup: React.FC<ButtonGroupProps> = ({
   return (
     <View
       accessibilityRole="radiogroup"
-      style={[{ flexDirection: "row", flexWrap: "wrap", gap: guide.space.sm }, style]}
+      style={[styles.group, { gap: guide.space.sm }, style]}
     >
       {!disabled &&
         buttons.map((props) => (
@@ -116,3 +113,17 @@ export const ButtonGroup: React.FC<ButtonGroupProps> = ({
     </View>
   )
 }
+
+const styles = StyleSheet.create({
+  option: {
+    flexGrow: 1,
+    flexBasis: 112,
+    flexShrink: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+  },
+  label: { flexShrink: 1, textAlign: "center", fontWeight: "normal" },
+  group: { flexDirection: "row", flexWrap: "wrap" },
+})

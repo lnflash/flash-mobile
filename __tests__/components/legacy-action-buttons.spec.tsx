@@ -5,6 +5,13 @@ import { render, fireEvent } from "@testing-library/react-native"
 
 import { PrimaryBtn, IconBtn } from "@app/components/buttons"
 
+const customBackground = "maroon"
+const customText = "white"
+const callerStyles = StyleSheet.create({
+  button: { marginTop: 12, backgroundColor: customBackground },
+  label: { color: customText },
+})
+
 for (const mode of ["light", "dark"] as const) {
   it(`keeps ${mode} button labels and caller layout, including while loading`, () => {
     const theme = createTheme({ mode })
@@ -17,8 +24,8 @@ for (const mode of ["light", "dark"] as const) {
           onPress={onPress}
           loading={loading}
           disabled={disabled}
-          btnStyle={{ marginTop: 12, backgroundColor: "maroon" }}
-          txtStyle={{ color: "white" }}
+          btnStyle={callerStyles.button}
+          txtStyle={callerStyles.label}
         />
         <IconBtn icon="qr" label="Scan" onPress={onPress} />
       </ThemeProvider>

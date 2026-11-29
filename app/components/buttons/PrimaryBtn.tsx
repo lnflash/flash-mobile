@@ -42,6 +42,12 @@ const PrimaryBtn: React.FC<Props> = ({
     Object.keys(overrides).some(
       (key) => key.startsWith("border") || key === "backgroundColor",
     )
+  const fallbackColor =
+    type === "solid"
+      ? guide.color.accent
+      : guide.sheet.surface.fill ??
+        guide.sheet.surface.gradient?.colors[0] ??
+        guide.color.page
   const locked = disabled || loading
   const foreground = StyleSheet.flatten(txtStyle)?.color ?? look.text
 
@@ -50,14 +56,7 @@ const PrimaryBtn: React.FC<Props> = ({
       style={[
         styles.base,
         {
-          backgroundColor:
-            customFace && type !== "clear"
-              ? type === "solid"
-                ? guide.color.accent
-                : guide.sheet.surface.fill ??
-                  guide.sheet.surface.gradient?.colors[0] ??
-                  guide.color.page
-              : "transparent",
+          backgroundColor: customFace && type !== "clear" ? fallbackColor : undefined,
           minHeight: guide.size.rowHeight,
           borderRadius: look.surface.radius,
           paddingVertical: guide.space.sm,
@@ -88,8 +87,8 @@ const PrimaryBtn: React.FC<Props> = ({
               color: look.text,
               fontFamily: guide.font[look.weight],
               fontSize: guide.type.button.size,
-              textAlign: "center",
             },
+            styles.label,
             txtStyle,
           ]}
         >
@@ -105,4 +104,5 @@ export default PrimaryBtn
 const styles = StyleSheet.create({
   base: { alignItems: "center", justifyContent: "center" },
   face: { flex: 1 },
+  label: { textAlign: "center" },
 })

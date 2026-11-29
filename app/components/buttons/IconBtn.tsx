@@ -79,12 +79,14 @@ const IconBtn: React.FC<Props> = ({ type = "solid", icon, label, onPress, testID
         accessible={false}
         accessibilityElementsHidden
         importantForAccessibility="no"
-        style={{
-          textAlign: "center",
-          color: guide.color.text,
-          fontFamily: guide.font.medium,
-          fontSize: guide.type.label.size,
-        }}
+        style={[
+          styles.label,
+          {
+            color: guide.color.text,
+            fontFamily: guide.font.medium,
+            fontSize: guide.type.label.size,
+          },
+        ]}
       >
         {label}
       </Text>
@@ -98,4 +100,5 @@ const styles = StyleSheet.create({
   container: { alignItems: "center", justifyContent: "center" },
   button: { alignItems: "center", justifyContent: "center" },
   face: { flex: 1 },
+  label: { textAlign: "center" },
 })

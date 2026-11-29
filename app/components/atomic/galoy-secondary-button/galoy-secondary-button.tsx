@@ -43,10 +43,11 @@ export const GaloySecondaryButton: FunctionComponent<GaloySecondaryButtonProps> 
       name={iconName}
       size={18}
       color={text}
-      style={{
-        marginRight: props.iconPosition === "right" ? 0 : guide.space.md,
-        marginLeft: props.iconPosition === "right" ? guide.space.md : 0,
-      }}
+      style={
+        props.iconPosition === "right"
+          ? { marginLeft: guide.space.md }
+          : { marginRight: guide.space.md }
+      }
     />
   ) : null
 
