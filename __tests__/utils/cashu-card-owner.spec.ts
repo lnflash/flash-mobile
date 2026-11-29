@@ -1004,8 +1004,11 @@ describe("setUpCard: personalisation, owner last", () => {
       onlyReads(card)
     })
 
-    it("SETUP_APPLET_VERSIONS is 2.2 alone", () => {
-      expect(SETUP_APPLET_VERSIONS).toEqual([[2, 2]])
+    it("setup supports the two tested applet versions", () => {
+      expect(SETUP_APPLET_VERSIONS).toEqual([
+        [2, 2],
+        [3, 1],
+      ])
     })
 
     it("refuses an owned card, before any write", async () => {

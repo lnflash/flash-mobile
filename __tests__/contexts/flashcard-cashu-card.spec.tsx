@@ -6,6 +6,7 @@ import NfcManager, { Ndef, NfcTech } from "react-native-nfc-manager"
 import axios from "axios"
 
 import { CASHU_AID, CASHU_APPLET_AID, buildSelectApdu } from "@app/utils/cashu-card"
+import { holder31ReadFixture } from "../helpers/holder31-read"
 import { HideBalanceDocument } from "@app/graphql/generated"
 import { i18nObject } from "@app/i18n/i18n-util"
 import { unitsForKeysets } from "@app/utils/cashu-mint"
@@ -202,6 +203,36 @@ describe("FlashcardProvider Cashu card orchestration", () => {
   afterEach(() => {
     warn.mockRestore()
     jest.clearAllMocks()
+  })
+
+  it("shows a stranger's 3.1 Doctor Bird from the authenticated card on a new phone", async () => {
+    const card = holder31ReadFixture()
+    requestTechnology.mockResolvedValue(NfcTech.IsoDep)
+    transceive.mockImplementation(card.transceive)
+    const result = await tapOnce({ isAuthed: true })
+    expect(result.cashuCard).toMatchObject({
+      version: "3.1",
+      hasOwner: true,
+      design: "FL2",
+    })
+    expect(latest?.cashuCard).toMatchObject({
+      design: "FL2",
+      record: { mint: "https://mint.test" },
+    })
+    expect(latest?.cashuCard?.ownerKeySource).toBeUndefined()
+    expect(store.getState().flashcardV2.cards[card.pubkey]).toMatchObject({
+      version: "3.1",
+      design: "FL2",
+      owned: true,
+      lastBalance: 0,
+      unit: "sat",
+    })
+    expect(lookupUnits).not.toHaveBeenCalled()
+    expect(
+      jest.requireMock("@app/utils/cashu-card-headers").refreshTipHeader,
+    ).not.toHaveBeenCalled()
+    expect(getTag).not.toHaveBeenCalled()
+    expect(card.sent.map((apdu) => apdu[1])).toEqual([0xa4, 0x10, 0x15, 0x01, 0x16])
   })
 
   it("reads a Cashu card through the manager's IsoDep handler when the request resolves IsoDep", async () => {

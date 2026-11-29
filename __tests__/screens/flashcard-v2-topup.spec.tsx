@@ -374,6 +374,13 @@ describe("Ask Flash card top-up handoff", () => {
   })
 })
 
+it("refuses direct 3.1 top-up routes before mounting the legacy funding flow", () => {
+  mockCard = card({ major: 3, minor: 1, version: "3.1" })
+  renderScreen()
+  expect(screen.getByTestId("topup-refused")).toBeTruthy()
+  expect(mockUseCardTopUp).not.toHaveBeenCalled()
+})
+
 describe("FlashcardV2TopUpScreen", () => {
   it("refuses a blocked card before any amount is asked for", async () => {
     mockCard = card({ pinState: "blocked" })

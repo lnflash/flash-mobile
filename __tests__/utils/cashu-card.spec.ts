@@ -66,6 +66,7 @@ import {
 } from "../../app/utils/cashu-card"
 import { ownerSigner, refreshCard } from "../../app/utils/cashu-card-owner"
 import { FAKE_OWNER_KEY, createFakeCard } from "../helpers/fake-cashu"
+import { holder31ReadFixture } from "../helpers/holder31-read"
 import { HEADER_VECTORS, headerBytes } from "../helpers/block-headers"
 
 // SELECT is Case-4: the trailing 0x00 Le is load-bearing on iOS, where a
@@ -528,7 +529,7 @@ describe("SELECT", () => {
     expect(card.sent).toEqual([SELECT_APPLET])
   })
 
-  it("a card under the full applet AID reporting a newer major version needs an update too: this app speaks 2.x only", async () => {
+  it("rejects 3.0 under the full applet AID", async () => {
     const card = scriptedCard([[SELECT_APPLET, ok([3, 0])]])
     await expect(selectApplet(card.transceive)).rejects.toMatchObject({
       name: "CardNeedsUpdateError",
@@ -1680,6 +1681,104 @@ describe("toHex", () => {
 
   it("hex-encodes a Uint8Array too (a Uint8Array's own map would coerce the strings back to bytes)", () => {
     expect(toHex(new Uint8Array([0x00, 0xff, 0x10, 0x0a]))).toBe("00ff100a")
+  })
+})
+
+describe("protocol 3.1 public read", () => {
+  const records = [
+    ["blank", false, "", null],
+    ["factory", true, "-", null],
+    ["owned", true, "https://mint.test", "FL2"],
+  ] as const
+  records.forEach(([state, set, mint, design]) => {
+    it(`authenticates a ${state} card and reads its public configuration`, async () => {
+      const card = holder31ReadFixture(state)
+      const onUnverified = jest.fn()
+      const afterAuth = jest.fn()
+      const result = await readCashuCard(card.transceive, { onUnverified, afterAuth })
+      expect(result).toMatchObject({
+        version: "3.1",
+        pubkey: card.pubkey,
+        hasOwner: state === "owned",
+        design,
+        balance: 0,
+        unitTotals: { byUnit: [], unknown: 0 },
+        record: { recordSet: set, mint, design, hardestBits: 0, noPinWindow: 0 },
+        profiles: [0xf7, 3],
+        rate: 0,
+        changeOwed: false,
+        keysetEntries: 0,
+      })
+      expect(card.sent.map((apdu) => apdu.slice(0, 4))).toEqual([
+        [0, 0xa4, 4, 0],
+        [0xb0, 0x10, 0, 0],
+        [0xb0, 0x15, 0, 0],
+        [0xb0, 0x01, 4, 0],
+        [0xb0, 0x16, 0, 0],
+      ])
+      expect(onUnverified).not.toHaveBeenCalled()
+      expect(afterAuth).not.toHaveBeenCalled()
+    })
+  })
+
+  it("reads mixed sat and USD totals from the chip in their native units", async () => {
+    const card = holder31ReadFixture()
+    card.info[3] = 2
+    card.info[5] = 126
+    card.info[8] = 5
+    card.record[0] = 5
+    card.record[2] = 1
+    card.balance.push(2, 0, 1, 0, 0, 3, 0xe8, 1, 1, 0, 0, 0, 75)
+    await expect(readCashuCard(card.transceive)).resolves.toMatchObject({
+      balance: 75,
+      unitTotals: {
+        byUnit: [
+          { unit: "sat", amount: 1000 },
+          { unit: "usd", amount: 75 },
+        ],
+        unknown: 0,
+      },
+    })
+    expect(card.sent[5]).toEqual([0xb0, 0x11, 1, 0, 0])
+  })
+
+  const flags = [7, 10, 11, 16, 29]
+  flags.forEach((at) => {
+    it(`rejects an unknown state byte at GET_INFO offset ${at}`, async () => {
+      const card = holder31ReadFixture()
+      card.info[at] = 3
+      await expect(readCashuCard(card.transceive)).rejects.toBeInstanceOf(
+        CardProtocolError,
+      )
+      expect(card.sent.map((apdu) => apdu[1])).toEqual([0xa4, 0x10, 0x15, 0x01])
+    })
+  })
+
+  it("rejects a truncated design instead of supplying cached artwork", async () => {
+    const card = holder31ReadFixture()
+    card.record.splice(-3)
+    await expect(readCashuCard(card.transceive)).rejects.toBeInstanceOf(CardProtocolError)
+  })
+
+  it("rejects disagreement about the protocol and an incomplete set of balances", async () => {
+    const card = holder31ReadFixture()
+    card.info[1] = 2
+    await expect(readCashuCard(card.transceive)).rejects.toBeInstanceOf(CardProtocolError)
+    card.info[1] = 1
+    card.info[3] = 1
+    card.info[5] = 127
+    card.balance.push(0)
+    await expect(readCashuCard(card.transceive)).rejects.toBeInstanceOf(CardProtocolError)
+  })
+
+  it("ends a failed proof before the record is read", async () => {
+    const card = holder31ReadFixture()
+    await expect(
+      readCashuCard(async (apdu) =>
+        apdu[1] === 0x15 ? [...new Array(80).fill(0), 0x90, 0] : card.transceive(apdu),
+      ),
+    ).rejects.toBeInstanceOf(CardAuthError)
+    expect(card.sent.map((apdu) => apdu[1])).toEqual([0xa4, 0x10])
   })
 })
 

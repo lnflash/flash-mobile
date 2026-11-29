@@ -170,6 +170,74 @@ const screenTree = () => (
 
 const renderScreen = () => render(screenTree())
 
+describe("a 3.1 holder card", () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockIsAuthed = true
+    mockIsFocused = true
+    mockCashuCard = card()
+    mockCashuCardPreview = undefined
+    mockUnfinishedTopUps = []
+  })
+  const holder = (overrides: Partial<CashuCardState> = {}) =>
+    othersCard({
+      version: "3.1",
+      major: 3,
+      minor: 1,
+      design: null,
+      hasOwner: false,
+      pinState: "unset",
+      unspent: 0,
+      spent: 0,
+      record: cardRecord({ mint: "-", design: null }),
+      ...overrides,
+    })
+
+  it("offers one setup action on a signed-in fresh read", () => {
+    mockCashuCard = holder()
+    renderScreen()
+    fireEvent.press(screen.getByRole("button", { name: LL.FlashcardV2.setUpTitle() }))
+    expect(mockNavigate).toHaveBeenCalledWith("FlashcardV2Setup")
+    expect(screen.queryByTestId("flashcard-v2-action-topup")).toBeNull()
+    expect(screen.queryByTestId("flashcard-face-FL2")).toBeNull()
+  })
+
+  const faces = ["FL2", "FX1", "009"]
+  faces.forEach((design) => {
+    it(`shows the face ${design} from an independently read owned card`, () => {
+      mockCashuCard = holder({
+        design,
+        hasOwner: true,
+        pinState: "set",
+        record: cardRecord({ design }),
+      })
+      renderScreen()
+      expect(screen.getByTestId(`flashcard-face-${design}`)).toBeTruthy()
+      expect(screen.getByTestId("flashcard-v2-balance-sat")).toBeTruthy()
+      expect(screen.queryByTestId("flashcard-v2-action-setup")).toBeNull()
+      expect(screen.queryByTestId("flashcard-v2-setup-verified")).toBeNull()
+      expect(screen.queryByTestId("flashcard-v2-action-topup")).toBeNull()
+      fireEvent.press(screen.getByTestId("flashcard-v2-refresh"))
+      expect(mockTapFlashcard).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  it("explains the PIN-only interruption without offering to write or verify a PIN", () => {
+    mockCashuCard = holder({ pinState: "set" })
+    renderScreen()
+    expect(screen.getByText(LL.FlashcardV2.holderPinOnly())).toBeTruthy()
+    expect(screen.queryByTestId("flashcard-v2-action-setup")).toBeNull()
+  })
+
+  it("offers a signed-out holder a read and explains how to start setup", () => {
+    mockIsAuthed = false
+    mockCashuCard = holder()
+    renderScreen()
+    expect(screen.getByText(LL.FlashcardV2.holderSignIn())).toBeTruthy()
+    expect(screen.queryByTestId("flashcard-v2-action-setup")).toBeNull()
+  })
+})
+
 describe("FlashcardV2Screen", () => {
   beforeEach(() => {
     jest.clearAllMocks()

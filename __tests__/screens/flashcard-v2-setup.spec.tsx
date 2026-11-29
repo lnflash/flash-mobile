@@ -23,16 +23,23 @@ import {
   CardProtocolError,
   CardTap,
   Transceiver,
+  WrongCardError,
   verifyCardPin,
 } from "../../app/utils/cashu-card"
 import { RelayUnsettledError } from "../../app/utils/cashu-card-relay"
-import { ownerPublicKey, ownerSigner, setLimits } from "../../app/utils/cashu-card-owner"
+import {
+  NO_LIMITS,
+  ownerPublicKey,
+  ownerSigner,
+  setLimits,
+} from "../../app/utils/cashu-card-owner"
 import { FAKE_OWNER_KEY, FakeCard, createFakeCard } from "../helpers/fake-cashu"
 import { cardRecord, cashuCardState } from "../helpers/cashu-card-state"
 import { isolatedMintName } from "../../app/utils/cashu-card-format"
 import { HEADER_VECTORS, headerBytes } from "../helpers/block-headers"
 import rootReducer from "../../app/store/redux/reducers"
 import type { FlashcardV2Slice } from "../../app/store/redux/slices/flashcardV2Slice"
+import { CASHU_MINT_URL } from "../../app/config/appinfo"
 import type { CardSetup as CardSetupRecord } from "../../app/utils/cashu-card-owner-store"
 
 loadLocale("en")
@@ -48,6 +55,10 @@ const mockFetchKeysetUnits = jest.fn()
 /** The real freezeSetupIntent and setUpCard, watched: a retry must not freeze again. */
 const mockFreezeSetupIntent = jest.fn()
 const mockSetUpCard = jest.fn()
+const mockHolder31Key = jest.fn()
+const mockSetUpHolder31 = jest.fn()
+const mockRunKeys = jest.fn()
+let mockSignedIn = true
 /** flushPersisted, as the screen awaits it before each card write (ENG-826). */
 const mockFlushPersisted = jest.fn()
 let mockCard: CashuCardState | undefined
@@ -59,6 +70,7 @@ type Op = (
 ) => Promise<unknown>
 let mockRunResult: (op: Op) => Promise<unknown>
 
+jest.mock("@app/graphql/is-authed-context", () => ({ useIsAuthed: () => mockSignedIn }))
 jest.mock("@app/i18n/i18n-react", () => ({
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   useI18nContext: () => ({ LL: require("../../app/i18n/i18n-util").i18nObject("en") }),
@@ -88,6 +100,8 @@ jest.mock("@app/utils/cashu-card-headers", () => ({
 }))
 jest.mock("@app/utils/cashu-card-owner-store", () => ({
   ...jest.requireActual("@app/utils/cashu-card-owner-store"),
+  holder31OwnerKey: (...args: unknown[]) => mockHolder31Key(...args),
+  setUpHolder31: (...args: unknown[]) => mockSetUpHolder31(...args),
   newOwnerKey: (...args: unknown[]) => mockNewOwnerKey(...args),
   ownerKeyFor: (...args: unknown[]) => mockOwnerKeyFor(...args),
   saveOwnerKey: (...args: unknown[]) => mockSaveOwnerKey(...args),
@@ -104,7 +118,8 @@ jest.mock("@app/store/redux", () => ({
 jest.mock("@app/hooks", () => ({
   useFlashcard: () => ({
     cashuCard: mockCard,
-    runCardOperation: async (op: Op, _pubkey: string, options?: CardOperationOptions) => {
+    runCardOperation: async (op: Op, pubkey: string, options?: CardOperationOptions) => {
+      mockRunKeys(pubkey)
       capturedOptions = options
       return mockRunResult(op)
     },
@@ -127,6 +142,7 @@ const flushToDisk = async () => {
 }
 beforeEach(() => {
   testStore = newStore()
+  mockSignedIn = true
   disk = undefined
   mockFlushPersisted.mockImplementation(flushToDisk)
 })
@@ -2075,5 +2091,259 @@ describe("FlashcardV2SetupScreen: a card awaiting its holder (ENG-830)", () => {
       status: "set-up",
       progress: { limitsSent: false, verified: true },
     })
+  })
+})
+
+describe("3.1 holder setup", () => {
+  const original = "02" + "ab".repeat(32)
+  const other = "03" + "cd".repeat(32)
+  const report = jest.fn()
+  const open = async () => {
+    renderPlain()
+    await screen.findByTestId("setup-holder-unit")
+  }
+  const confirm = async (pin = "2468", again = pin) => {
+    type(pin)
+    fireEvent.press(screen.getByTestId("pin-next"))
+    type(again)
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("pin-next"))
+    })
+  }
+  const retry = () => act(async () => fireEvent.press(screen.getByTestId("setup-tap")))
+  const restoreProgress = (owned: boolean) => {
+    const intent = actualOwnerStore.freezeSetupIntent({
+      cardPubkey: original,
+      mint: CASHU_MINT_URL,
+      design: "FL2",
+      pin: "2468",
+    })
+    const progress = {
+      ...actualOwnerStore.newSetupProgress(),
+      pinSent: true,
+      ownerSent: owned,
+    }
+    const saved = actualOwnerStore.setupRecord(intent, progress, { status: "started" })
+    testStore = newStore({
+      ...testStore.getState().flashcardV2,
+      setups: { [original]: saved },
+    })
+    mockCard = { ...(mockCard as CashuCardState), hasOwner: owned, pinState: "set" }
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    capturedOptions = undefined
+    const record = {
+      ...cardRecord({ format: 4, mint: "-", design: null }),
+      hardestBits: 0,
+      noPinWindow: 0,
+    }
+    const profile = { profiles: [7, 2], rate: 0, keysetEntries: 0, changeOwed: false }
+    mockCard = cashuCardState({
+      ...profile,
+      pubkey: original,
+      major: 3,
+      minor: 1,
+      version: "3.1",
+      format: 4,
+      record,
+      hasOwner: false,
+      pinState: "unset",
+      unspent: 0,
+      spent: 0,
+      empty: 128,
+      balance: 0,
+      keysets: [],
+      ownerKeySource: undefined,
+    })
+    mockHolder31Key.mockResolvedValue(SEED_KEY)
+    mockSetUpHolder31.mockReset().mockResolvedValue(undefined)
+    mockRefreshTipHeader.mockResolvedValue({ bytes: headerBytes(HEADER_VECTORS[2]) })
+    mockRunResult = (op) => op(jest.fn(), report, { pubkey: original, version: [3, 1] })
+  })
+
+  it("starts on the shared masked pad with the selected sats mint, keeps optional settings out of the path and starts one bound hold on confirm", async () => {
+    await open()
+    expect(screen.getByTestId("setup-holder-unit").props.children).toBe(
+      "Flash (FORGE) · sats",
+    )
+    expect(screen.getByTestId("setup-holder-owner").props.children).toBe(
+      LL.FlashcardV2.holderOwnership(),
+    )
+    expect(screen.queryByTestId("setup-no-pin")).toBeNull()
+    expect(screen.queryByTestId("setup-mint-change")).toBeNull()
+    expect(screen.queryByTestId("setup-limits-change")).toBeNull()
+    // A separate read updates context between entry and confirmation.
+    mockCard = { ...(mockCard as CashuCardState), pubkey: other }
+    await confirm()
+    expect(mockRunKeys.mock.calls).toEqual([[original]])
+    expect(mockSetUpHolder31).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        pin: "2468",
+        intent: expect.objectContaining({
+          cardPubkey: original,
+          mint: CASHU_MINT_URL,
+          unit: 0,
+          design: "FL2",
+        }),
+      }),
+    )
+    expect(capturedOptions).toMatchObject({
+      holder31Setup: true,
+      initialMessage: expect.stringContaining("same card"),
+    })
+    expect(mockGoBack).toHaveBeenCalledTimes(1)
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "success", message: VERIFIED }),
+    )
+    expect(mockSetUpCard).not.toHaveBeenCalled()
+  })
+
+  it("requires matching valid PIN entries before any NFC session", async () => {
+    await open()
+    type("123")
+    expect(screen.getByTestId("pin-next")).toBeDisabled()
+    fireEvent.press(screen.getByTestId("pin-clear"))
+    await confirm("2468", "2486")
+    expect(errorText()).toBe(LL.FlashcardV2.pinMismatch())
+    expect(screen.getByTestId("pin-step-title").props.children).toBe(
+      LL.FlashcardV2.newPin(),
+    )
+    expect(screen.getByTestId("pin-entry").props.accessibilityLabel).toBe(
+      LL.FlashcardV2.pinEntered({ count: 0 }),
+    )
+    expect(mockRunKeys).not.toHaveBeenCalled()
+  })
+
+  it("keeps mint and limit edits behind Card settings and preserves a partial PIN while there", async () => {
+    await open()
+    type("24")
+    fireEvent.press(screen.getByTestId("setup-holder-settings"))
+    fireEvent.press(screen.getByTestId("setup-mint-change"))
+    fireEvent.press(screen.getByTestId("setup-mint-option-Minibits"))
+    await act(async () => fireEvent.press(screen.getByTestId("setup-mint-next")))
+    fireEvent.press(screen.getByTestId("setup-limits-change"))
+    fireEvent.changeText(screen.getByTestId("setup-limits-day"), "50")
+    fireEvent.press(screen.getByTestId("setup-limits-next"))
+    fireEvent.press(screen.getByTestId("setup-settings-back"))
+    expect(screen.getByTestId("setup-holder-unit").props.children).toMatch(
+      /Minibits.*sats/,
+    )
+    expect(screen.getByTestId("pin-entry").props.accessibilityLabel).toBe(
+      LL.FlashcardV2.pinEntered({ count: 2 }),
+    )
+    await confirm("68", "2468")
+    expect(mockSetUpHolder31.mock.calls[0][1].intent).toMatchObject({
+      mint: "https://mint.minibits.cash/Bitcoin",
+      limits: { ...NO_LIMITS, day: 50 },
+    })
+  })
+
+  it("keeps the hold active and emits success only after the setup engine verifies", async () => {
+    let finish = () => {}
+    mockSetUpHolder31.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve
+        }),
+    )
+    await open()
+    await confirm()
+    expect(screen.getByTestId("setup-tap")).toBeDisabled()
+    expect(screen.getByTestId("setup-tap-note").props.children).toBe(
+      LL.FlashcardV2.holderWorking(),
+    )
+    expect(report).toHaveBeenCalledWith(LL.FlashcardV2.holderWorking())
+    expect(mockToast).not.toHaveBeenCalled()
+    expect(mockGoBack).not.toHaveBeenCalled()
+    await act(async () => finish())
+    expect(mockGoBack).toHaveBeenCalledTimes(1)
+  })
+
+  it("keeps an interruption and a wrong-card retry bound to the original intent; neither reports success", async () => {
+    mockSetUpHolder31.mockRejectedValueOnce(new Error("lost field"))
+    await open()
+    await confirm()
+    expect(errorText()).toBe(LL.FlashcardV2.holderInterrupted())
+    expect(screen.getByTestId("setup-tap").props.accessibilityLabel).toBe(
+      LL.FlashcardV2.holderRetry(),
+    )
+    mockRunResult = async () => {
+      throw new WrongCardError(other)
+    }
+    await retry()
+    expect(errorText()).toBe(LL.FlashcardV2.wrongCard())
+    expect(mockToast).not.toHaveBeenCalled()
+    mockRunResult = async () => {
+      throw new CardNeedsUpdateError("newer")
+    }
+    await retry()
+    expect(errorText()).toBe(LL.FlashcardV2.wrongCard())
+    expect(mockToast).not.toHaveBeenCalled()
+    mockRunResult = (op) => op(jest.fn(), report, { pubkey: original, version: [3, 1] })
+    await retry()
+    expect(mockRunKeys.mock.calls).toEqual([
+      [original],
+      [original],
+      [original],
+      [original],
+    ])
+    expect(mockSetUpHolder31.mock.calls[0][1].intent).toBe(
+      mockSetUpHolder31.mock.calls[1][1].intent,
+    )
+    expect(mockFreezeSetupIntent).toHaveBeenCalledTimes(1)
+    expect(mockGoBack).toHaveBeenCalledTimes(1)
+  })
+
+  it("asks to reconnect when the clock anchor is unavailable, then retries without asking for the PIN again", async () => {
+    mockRefreshTipHeader.mockResolvedValueOnce(undefined)
+    await open()
+    await confirm()
+    expect(errorText()).toBe(LL.FlashcardV2.holderNeedsConnection())
+    expect(mockRunKeys).not.toHaveBeenCalled()
+    await retry()
+    expect(mockRunKeys.mock.calls).toEqual([[original]])
+    expect(mockGoBack).toHaveBeenCalledTimes(1)
+  })
+
+  it("stops at a signed-out direct entry before wallet or NFC access", async () => {
+    mockSignedIn = false
+    renderPlain()
+    expect(await screen.findByText(LL.FlashcardV2.holderSignIn())).toBeTruthy()
+    expect(mockHolder31Key).not.toHaveBeenCalled()
+    expect(mockRunKeys).not.toHaveBeenCalled()
+  })
+
+  it("explains how to recover an unavailable wallet before asking for a PIN", async () => {
+    mockHolder31Key.mockRejectedValueOnce(new actualOwnerStore.Holder31RecoveryKeyError())
+    renderPlain()
+    expect(await screen.findByText(LL.FlashcardV2.holderNeedsWallet())).toBeTruthy()
+    expect(screen.queryByTestId("pin-next")).toBeNull()
+    expect(mockRunKeys).not.toHaveBeenCalled()
+  })
+
+  it("stops after an interrupted first PIN when a new read finds no owner, without trying a PIN", async () => {
+    restoreProgress(false)
+    renderPlain()
+    expect(await screen.findByText(LL.FlashcardV2.holderPinOnly())).toBeTruthy()
+    expect(mockHolder31Key).not.toHaveBeenCalled()
+    expect(mockRunKeys).not.toHaveBeenCalled()
+    expect(screen.queryByTestId("setup-tap")).toBeNull()
+  })
+
+  it("resumes an already-claimed card by checking the existing setup without asking for a PIN or a network header", async () => {
+    restoreProgress(true)
+    renderPlain()
+    await screen.findByTestId("setup-tap")
+    expect(screen.queryByTestId("pin-next")).toBeNull()
+    await retry()
+    expect(mockSetUpHolder31.mock.calls[0][1]).toMatchObject({
+      pin: undefined,
+      progress: { ownerSent: true },
+    })
+    expect(mockRefreshTipHeader).not.toHaveBeenCalled()
+    expect(mockGoBack).toHaveBeenCalledTimes(1)
   })
 })

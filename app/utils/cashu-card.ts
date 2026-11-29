@@ -25,6 +25,7 @@ import { schnorr, secp256k1 } from "@noble/curves/secp256k1"
 // eslint-disable-next-line import/no-extraneous-dependencies
 import { sha256 } from "@noble/hashes/sha256"
 
+import type { CardUnitTotals } from "./cashu-mint"
 import { cardPinBlock, cardSeal, parseCardPinKey } from "./cashu-card-seal"
 
 /**
@@ -49,7 +50,7 @@ export const LEGACY_CASHU_AID = [0xd2, 0x76, 0x00, 0x00, 0x85, 0x01, 0x02]
 /** Foxy's 1.x package AID ("FOXYCARD"): a card that needs an update too. */
 export const FOXY_LEGACY_AID = [0xf0, 0x46, 0x4f, 0x58, 0x59, 0x43, 0x41, 0x52, 0x44]
 
-/** The protocol major version this app speaks. */
+/** The protocol major used by the legacy card operations. */
 export const PROTOCOL_MAJOR = 2
 
 const CLA = 0xb0
@@ -384,27 +385,26 @@ export class AppletNotSelectedError extends CardError {
   }
 }
 
-/**
- * A 2.0 SELECT's answer: the applet version, `02 xx`. Any other major needs
- * an update: an older card speaks another wire, and a newer one is not the
- * wire this app speaks (cashucard/cashucard tools/cardsim/README.md, Old cards).
- */
+/** Setup 17 provisions exactly 3.1. Other 3.x versions need their own wire review. */
+export const isHolder31Version = (version: readonly number[]): boolean =>
+  version.length === 2 && version[0] === 3 && version[1] === 1
+
 const checkVersion = (body: number[]): number[] => {
   if (body.length < 2) {
     throw new CardProtocolError(`SELECT: expected a 2-byte version, got ${body.length}`)
   }
   if (body[0] < PROTOCOL_MAJOR) throw new CardNeedsUpdateError("older")
-  if (body[0] !== PROTOCOL_MAJOR) throw new CardNeedsUpdateError("newer")
+  if (body[0] !== PROTOCOL_MAJOR && !isHolder31Version(body))
+    throw new CardNeedsUpdateError("newer")
   return body
 }
 
-/** A version body this app speaks: exactly `02 xx`. */
 const isProtocolVersion = (body: number[]): boolean =>
-  body.length === 2 && body[0] === PROTOCOL_MAJOR
+  body.length === 2 && (body[0] === PROTOCOL_MAJOR || isHolder31Version(body))
 
 /**
- * SELECT the 2.0 applet: the instance AID first, then the package AID after
- * any refusal of the first (ENG-681). Resolves the version body (`02 00`).
+ * SELECT the Cashu applet: the instance AID first, then the package AID after
+ * any refusal of the first (ENG-681). Resolves the supported version bytes.
  *
  * The instance AID goes first because the package AID is a partial name: on
  * a card installed as cashucard/cashucard documents it (the opener `F0 CASHUCARD
@@ -412,10 +412,10 @@ const isProtocolVersion = (body: number[]): boolean =>
  * reaches the opener, which answers 9000 with no version body and 6D00 to
  * what follows. Foxy's wallet selects the full AID only.
  *
- * - The instance AID answers 9000: the card is 2.0 when the body is `02 xx`,
+ * - The instance AID answers 9000: the card is supported for `02 xx` or `03 01`,
  *   and needs an update for any other version (`CardNeedsUpdateError`
  *   "older", "newer"; a body too short is `CardProtocolError`).
- * - Otherwise the package AID: 9000 with exactly `02 xx` is the applet (a
+ * - Otherwise the package AID: 9000 with a recognized two-byte version is the applet (a
  *   reader or card that takes the partial name only). 9000 with any other
  *   body is not the applet (the opener, say): it is not a refusal and does
  *   not mean an update; the read goes on as if the package AID said `6A82`.
@@ -554,6 +554,39 @@ export async function getInfo(transceive: Transceiver): Promise<CardInfo> {
   return parseInfo(
     await send(transceive, INS.GET_INFO, { p1: 0x01, le: 0x00, context: "GET_INFO" }),
   )
+}
+
+/** GET_INFO P1=4 on 3.1. A public tap sees zeros for protected history and rate. */
+export type Holder31Info = CardInfo & {
+  changeOwed: boolean
+  rate: number
+  keysetEntries: number
+  profiles: [number, number]
+}
+
+export async function getHolder31Info(transceive: Transceiver): Promise<Holder31Info> {
+  const body = await send(transceive, INS.GET_INFO, { p1: 4, le: 0, context: "GET_INFO" })
+  if (body.length !== 59 || !isHolder31Version(body.slice(0, 2))) {
+    throw new CardProtocolError("GET_INFO: expected a 59-byte protocol 3.1 response")
+  }
+  if (
+    body[2] !== MAX_SLOTS ||
+    body[3] + body[4] + body[5] !== MAX_SLOTS ||
+    body[7] > 2 ||
+    ![4, 5].includes(body[8]) ||
+    body[9] > 3 ||
+    [10, 11, 16, 29, 42, 43].some((at) => body[at] > 1)
+  ) {
+    throw new CardProtocolError("GET_INFO: invalid protocol 3.1 state")
+  }
+  return {
+    ...parseInfo(body.slice(0, INFO_SIZE)),
+    changeGrant: false, // Byte 29 is change owed on 3.1; it grants nothing.
+    changeOwed: body[29] === 1,
+    rate: readU32(body, 44),
+    keysetEntries: body[48],
+    profiles: [body[55], body[56]],
+  }
 }
 
 /** The card's compressed secp256k1 public key (33 bytes) — its P2PK identity. */
@@ -1402,6 +1435,31 @@ export async function getCardRecord(transceive: Transceiver): Promise<CardRecord
   )
 }
 
+export type Holder31Record = CardRecord & { hardestBits: number; noPinWindow: number }
+
+/** P1=0 is the public record. On 3.1 its three design bytes are always present. */
+export async function getHolder31Record(
+  transceive: Transceiver,
+): Promise<Holder31Record> {
+  const body = await send(transceive, INS.GET_CARD, { le: 0, context: "GET_CARD" })
+  const record = parseCardRecord(body)
+  if (
+    body.length !== 109 + body[105] ||
+    ![4, 5].includes(record.format) ||
+    record.unit > 1 ||
+    body[1] > 1 ||
+    body[78] > 1 ||
+    body[87] > 1
+  ) {
+    throw new CardProtocolError("GET_CARD: invalid protocol 3.1 record")
+  }
+  return {
+    ...record,
+    hardestBits: readU32(body.slice(40, 44).reverse(), 0),
+    noPinWindow: body[87],
+  }
+}
+
 /**
  * SET_CARD's record: unit (1) ‖ refund key (33, zeros for none) ‖ 65 bytes not
  * read ‖ mint length (1) ‖ mint ‖ optional design (3). The app's pieces carry no date, so its cards
@@ -1490,8 +1548,10 @@ export const parseRefreshNow = (body: number[]) => parseNow(body, "REFRESH")
 export interface CashuCardInfo extends CardInfo {
   /** Hex, 33-byte compressed — the card's P2PK identity and its stable id. */
   pubkey: string
-  /** GET_BALANCE: every unspent proof, whatever its keyset. See `getBalance`. */
+  /** 2.x raw total. On 3.1 this is the record unit’s balance; see unitTotals for all units. */
   balance: number
+  /** Protocol 3.1 reports its balances by unit directly. */
+  unitTotals?: CardUnitTotals
   /** Display design from the authenticated record, with a local hint for legacy cards. */
   design?: string | null
   /** GET_CARD: the mint the card was set up for, and its clock's bookkeeping. */
@@ -1596,19 +1656,75 @@ export type AuthenticatedTap = {
   record: CardRecord
 }
 
+/** Public data from an already authenticated 3.1 tap. No PIN, grant or slot reads. */
+export async function readAuthenticatedHolder31(
+  transceive: Transceiver,
+  pubkey: string,
+): Promise<CashuCardInfo> {
+  const info = await getHolder31Info(transceive)
+  const record = await getHolder31Record(transceive)
+  if (info.recordSet !== record.recordSet || info.format !== record.format) {
+    throw new CardProtocolError("GET_CARD: record disagrees with GET_INFO")
+  }
+  const byUnit: CardUnitTotals["byUnit"] = []
+  if (info.unspent > 0) {
+    const body = await send(transceive, INS.GET_BALANCE, {
+      p1: 1,
+      le: 0,
+      context: "GET_BALANCE",
+    })
+    const count = body[0]
+    if (count > 2 || body.length !== 1 + 6 * count) {
+      throw new CardProtocolError("GET_BALANCE: invalid unit list")
+    }
+    let pieces = 0
+    let previous = -1
+    for (let at = 1; at < body.length; at += 6) {
+      const code = body[at]
+      if (code <= previous || code > 1 || body[at + 1] === 0) {
+        throw new CardProtocolError("GET_BALANCE: invalid unit entry")
+      }
+      previous = code
+      pieces += body[at + 1]
+      byUnit.push({ unit: code === 0 ? "sat" : "usd", amount: readU32(body, at + 2) })
+    }
+    if (pieces !== info.unspent) {
+      throw new CardProtocolError("GET_BALANCE: not all unspent pieces have a unit")
+    }
+  }
+  const recordUnit = record.unit === 0 ? "sat" : "usd"
+  const balance = byUnit.find(({ unit }) => unit === recordUnit)?.amount ?? 0
+  return {
+    ...info,
+    pubkey,
+    record,
+    design: record.design,
+    balance,
+    unitTotals: { byUnit, unknown: 0 },
+  }
+}
+
 export const readCashuCard = async (
   transceive: Transceiver,
   { afterAuth, onUnverified }: ReadOptions = {},
 ): Promise<CashuCardInfo | null> => {
+  let version: number[]
   try {
-    await selectApplet(transceive)
+    version = await selectApplet(transceive)
   } catch (error) {
     // The applet AID said 6A82 and the package AID said 6A82 or a bare 9000
     // (an opener), and no withdrawn AID selected.
     if (error instanceof AppletNotSelectedError) return null
     throw error
   }
+  if (isHolder31Version(version)) {
+    const key = await getPubkey(transceive)
+    await authenticateCard(transceive, key)
+    return readAuthenticatedHolder31(transceive, toHex(key))
+  }
   const read = await getInfo(transceive)
+  if (read.major !== PROTOCOL_MAJOR)
+    throw new CardProtocolError("GET_INFO: version differs from SELECT")
   const pubkeyBytes = await getPubkey(transceive)
   const pubkey = toHex(pubkeyBytes)
   // GET_BALANCE is the only read before AUTH (ENG-707): the figure can be on

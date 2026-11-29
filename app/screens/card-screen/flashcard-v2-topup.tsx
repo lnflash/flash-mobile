@@ -341,6 +341,32 @@ type Step =
  * already paid for. The PIN lives in this screen's state only.
  */
 export const FlashcardV2TopUpScreen = () => {
+  const { cashuCard } = useFlashcard()
+  if (cashuCard?.major === 3) return <HolderTopUpUnavailable />
+  return <LegacyCardTopUp />
+}
+
+const HolderTopUpUnavailable = () => {
+  const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
+  const { LL } = useI18nContext()
+  const styles = useStyles()
+  return (
+    <Screen preset="scroll">
+      <View style={styles.content}>
+        <Text type="p1" style={styles.center} testID="topup-refused">
+          {LL.FlashcardV2.holderTopUpUnavailable()}
+        </Text>
+        <PrimaryBtn
+          label={LL.FlashcardV2.topUpDone()}
+          onPress={() => navigation.goBack()}
+          testID="topup-close"
+        />
+      </View>
+    </Screen>
+  )
+}
+
+const LegacyCardTopUp = () => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
   const { params } = useRoute<RouteProp<RootStackParamList, "FlashcardV2TopUp">>()
   const styles = useStyles()

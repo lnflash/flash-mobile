@@ -38,6 +38,7 @@ import {
   unconfirmedWhat,
 } from "@app/utils/cashu-card-format"
 import {
+  CardSetup,
   currentSetup,
   isAwaitingHolder,
   setupLimitsDiffer,
@@ -128,6 +129,20 @@ export const FlashcardV2Screen = () => {
   }
 
   if (!cashuCard) return null
+
+  if (cashuCard.major === 3 && cashuCard.minor === 1) {
+    return (
+      <Holder31Card
+        card={cashuCard}
+        setup={isAuthed ? setUpRecord : undefined}
+        isAuthed={isAuthed}
+        hideBalance={hideBalance}
+        openSetup={() => navigation.navigate("FlashcardV2Setup")}
+        readAgain={tapFlashcard}
+        forget={forgetCashuCard}
+      />
+    )
+  }
 
   const last4 = cardLast4(cashuCard.pubkey)
   // The card took this phone's key as its owner's (`ownerKeySource`); or it
@@ -513,6 +528,115 @@ export const FlashcardV2Screen = () => {
         <Text type="caption" style={styles.detailNote}>
           {LL.FlashcardV2.bearerWarning()}
         </Text>
+      </Surface>
+    </Screen>
+  )
+}
+
+/** Holder 3.1 uses a different signing protocol. Offer only its supported actions. */
+const Holder31Card = ({
+  card,
+  setup,
+  isAuthed,
+  hideBalance,
+  openSetup,
+  readAgain,
+  forget,
+}: {
+  card: CashuCardState
+  setup?: CardSetup
+  isAuthed: boolean
+  hideBalance: boolean
+  openSetup: () => void
+  readAgain: () => void
+  forget: () => void
+}) => {
+  const { LL } = useI18nContext()
+  const guide = useStyleGuide()
+  const styles = useStyles()
+  const { width } = useWindowDimensions()
+  const last4 = cardLast4(card.pubkey)
+  const cardLabel = last4
+    ? LL.FlashcardV2.cardEnding({ last4: last4.split("").join(" ") })
+    : LL.FlashcardV2.title()
+  const mint = mintOfCardOrUndefined(card.record)
+  const ours = setup?.intent.cardPubkey === card.pubkey ? setup : undefined
+  const unfinished = ours && ours.status !== "mismatched" && !ours.verification
+  const pinOnly = !card.hasOwner && card.pinState === "set"
+  const mismatch = ours?.status === "mismatched"
+  const fresh = isAwaitingHolder(card, setup)
+  const canSetUp = isAuthed && !pinOnly && !mismatch && (fresh || unfinished)
+  let hint: string | undefined
+  if (pinOnly) hint = LL.FlashcardV2.holderPinOnly()
+  else if (mismatch) hint = LL.FlashcardV2.holderReadBackMismatch()
+  else if (!card.hasOwner && !isAuthed) hint = LL.FlashcardV2.holderSignIn()
+  else if (!card.hasOwner && !canSetUp) hint = LL.FlashcardV2.holderNotReady()
+  const actionLabel = canSetUp
+    ? unfinished
+      ? LL.FlashcardV2.setUpFinish()
+      : LL.FlashcardV2.setUpTitle()
+    : LL.CardScreen.readNfcCard()
+  return (
+    <Screen preset="scroll" backgroundColor={guide.color.page}>
+      <FlashcardV2Art
+        design={card.design}
+        width={flashcardV2ArtWidth(width)}
+        style={styles.flashcard}
+        accessibilityLabel={
+          card.design === "FL2" ? `Doctor Bird. ${cardLabel}` : cardLabel
+        }
+        testID="flashcard-v2-card-art"
+      />
+      <Surface
+        look={guide.list.surface}
+        style={styles.panel}
+        contentStyle={styles.panelContent}
+      >
+        {card.design === "FL2" && <Text style={styles.balanceCaption}>Doctor Bird</Text>}
+        {card.hasOwner && (
+          <View style={styles.balanceWrapper}>
+            <HideableArea isContentVisible={hideBalance}>
+              <View>
+                {balanceLines(card, LL).map(({ testID, text }) => (
+                  <Text key={testID} testID={testID} type="h03" style={styles.amount}>
+                    {text}
+                  </Text>
+                ))}
+              </View>
+            </HideableArea>
+          </View>
+        )}
+        {mint && (
+          <Text type="caption" style={styles.balanceCaption}>
+            {LL.FlashcardV2.mintLine({ mint: isolatedMintName(mint) })}
+          </Text>
+        )}
+        {card.ownerKeySource === "seed" && ours?.verification && (
+          <Text style={styles.balanceCaption} testID="flashcard-v2-setup-verified">
+            {LL.FlashcardV2.setUpVerifiedLine()}
+          </Text>
+        )}
+        {hint && <Text style={styles.detailNote}>{hint}</Text>}
+        <View style={styles.primaryAction}>
+          <PillButton
+            variant="primary"
+            glint
+            icon={canSetUp ? "shield" : "scan"}
+            label={actionLabel}
+            onPress={canSetUp ? openSetup : readAgain}
+            testID={canSetUp ? "flashcard-v2-action-setup" : "flashcard-v2-refresh"}
+          />
+        </View>
+        {isAuthed && card.hasOwner && (
+          <View style={styles.btns}>
+            <IconBtn
+              type="clear"
+              icon="cardRemove"
+              label={LL.CardScreen.removeCard()}
+              onPress={forget}
+            />
+          </View>
+        )}
       </Surface>
     </Screen>
   )

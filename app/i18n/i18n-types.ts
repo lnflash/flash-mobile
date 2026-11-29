@@ -965,6 +965,87 @@ type RootTranslation = {
 		 */
 		setUpTitle: string
 		/**
+		 * T​o​p​-​u​p​ ​f​o​r​ ​C​a​s​h​u​ ​C​a​r​d​ ​3​.​1​ ​i​s​n​’​t​ ​a​v​a​i​l​a​b​l​e​ ​i​n​ ​F​l​a​s​h​ ​M​o​b​i​l​e​ ​y​e​t​.
+		 */
+		holderTopUpUnavailable: string
+		/**
+		 * F​l​a​s​h​ ​(​F​O​R​G​E​)​ ​·​ ​s​a​t​s
+		 */
+		holderForgeSats: string
+		/**
+		 * {​m​i​n​t​}​ ​·​ ​s​a​t​s
+		 * @param {string} mint
+		 */
+		holderMintSats: RequiredParams<'mint'>
+		/**
+		 * T​h​i​s​ ​p​h​o​n​e​ ​w​i​l​l​ ​o​w​n​ ​t​h​e​ ​c​a​r​d​.​ ​Y​o​u​r​ ​w​a​l​l​e​t​ ​r​e​c​o​v​e​r​y​ ​p​h​r​a​s​e​ ​l​e​t​s​ ​y​o​u​ ​r​e​c​o​v​e​r​ ​o​w​n​e​r​s​h​i​p​ ​o​n​ ​a​n​o​t​h​e​r​ ​p​h​o​n​e​.
+		 */
+		holderOwnership: string
+		/**
+		 * C​a​r​d​ ​s​e​t​t​i​n​g​s
+		 */
+		holderSettings: string
+		/**
+		 * C​h​o​o​s​e​ ​t​h​e​ ​m​i​n​t​ ​t​h​a​t​ ​w​i​l​l​ ​i​s​s​u​e​ ​t​h​i​s​ ​c​a​r​d​’​s​ ​s​a​t​s​.​ ​T​h​e​ ​m​i​n​t​ ​s​t​a​y​s​ ​w​i​t​h​ ​t​h​e​ ​c​a​r​d​ ​a​f​t​e​r​ ​s​e​t​u​p​.
+		 */
+		holderMintIntro: string
+		/**
+		 * B​a​c​k​ ​t​o​ ​P​I​N
+		 */
+		holderBackToPin: string
+		/**
+		 * C​o​n​f​i​r​m​ ​a​n​d​ ​h​o​l​d​ ​c​a​r​d
+		 */
+		holderConfirmHold: string
+		/**
+		 * H​o​l​d​ ​t​h​e​ ​s​a​m​e​ ​c​a​r​d​ ​a​g​a​i​n​s​t​ ​t​h​e​ ​b​a​c​k​ ​o​f​ ​y​o​u​r​ ​p​h​o​n​e​ ​u​n​t​i​l​ ​s​e​t​u​p​ ​i​s​ ​v​e​r​i​f​i​e​d​.
+		 */
+		holderHold: string
+		/**
+		 * H​o​l​d​ ​t​h​e​ ​s​a​m​e​ ​c​a​r​d​ ​a​g​a​i​n​s​t​ ​t​h​e​ ​t​o​p​ ​o​f​ ​y​o​u​r​ ​i​P​h​o​n​e​ ​u​n​t​i​l​ ​s​e​t​u​p​ ​i​s​ ​v​e​r​i​f​i​e​d​.
+		 */
+		holderHoldIos: string
+		/**
+		 * K​e​e​p​ ​h​o​l​d​i​n​g​ ​t​h​e​ ​c​a​r​d​ ​w​h​i​l​e​ ​F​l​a​s​h​ ​s​e​t​s​ ​i​t​ ​u​p​ ​a​n​d​ ​c​h​e​c​k​s​ ​i​t​.
+		 */
+		holderWorking: string
+		/**
+		 * P​r​e​p​a​r​i​n​g​ ​c​a​r​d​ ​s​e​t​u​p​…
+		 */
+		holderPreparing: string
+		/**
+		 * T​r​y​ ​t​h​e​ ​s​a​m​e​ ​c​a​r​d​ ​a​g​a​i​n
+		 */
+		holderRetry: string
+		/**
+		 * S​e​t​u​p​ ​h​a​s​n​’​t​ ​b​e​e​n​ ​v​e​r​i​f​i​e​d​.​ ​H​o​l​d​ ​t​h​e​ ​s​a​m​e​ ​c​a​r​d​ ​a​g​a​i​n​ ​t​o​ ​c​h​e​c​k​ ​w​h​a​t​ ​i​t​ ​s​a​v​e​d​.
+		 */
+		holderInterrupted: string
+		/**
+		 * Y​o​u​r​ ​c​a​r​d​ ​s​a​v​e​d​ ​i​t​s​ ​P​I​N​ ​b​e​f​o​r​e​ ​i​t​ ​c​o​u​l​d​ ​l​i​n​k​ ​t​o​ ​t​h​i​s​ ​w​a​l​l​e​t​.​ ​C​o​n​t​a​c​t​ ​F​l​a​s​h​ ​s​u​p​p​o​r​t​ ​a​b​o​u​t​ ​r​e​s​e​t​t​i​n​g​ ​t​h​i​s​ ​c​a​r​d​.
+		 */
+		holderPinOnly: string
+		/**
+		 * S​e​t​ ​u​p​ ​o​r​ ​r​e​s​t​o​r​e​ ​y​o​u​r​ ​B​i​t​c​o​i​n​ ​w​a​l​l​e​t​ ​i​n​ ​F​l​a​s​h​,​ ​t​h​e​n​ ​s​c​a​n​ ​t​h​i​s​ ​c​a​r​d​ ​a​g​a​i​n​.
+		 */
+		holderNeedsWallet: string
+		/**
+		 * F​l​a​s​h​ ​n​e​e​d​s​ ​a​ ​c​o​n​n​e​c​t​i​o​n​ ​t​o​ ​p​r​e​p​a​r​e​ ​t​h​i​s​ ​c​a​r​d​.​ ​C​o​n​n​e​c​t​ ​t​o​ ​t​h​e​ ​i​n​t​e​r​n​e​t​ ​a​n​d​ ​t​r​y​ ​a​g​a​i​n​.
+		 */
+		holderNeedsConnection: string
+		/**
+		 * T​h​i​s​ ​c​a​r​d​ ​i​s​n​’​t​ ​r​e​a​d​y​ ​f​o​r​ ​s​e​t​u​p​.​ ​S​c​a​n​ ​i​t​ ​a​g​a​i​n​ ​t​o​ ​c​h​e​c​k​ ​i​t​s​ ​c​u​r​r​e​n​t​ ​s​t​a​t​u​s​.
+		 */
+		holderNotReady: string
+		/**
+		 * L​o​g​ ​i​n​ ​t​o​ ​F​l​a​s​h​,​ ​t​h​e​n​ ​s​c​a​n​ ​t​h​i​s​ ​c​a​r​d​ ​a​g​a​i​n​ ​t​o​ ​s​e​t​ ​i​t​ ​u​p​.
+		 */
+		holderSignIn: string
+		/**
+		 * T​h​e​ ​c​a​r​d​ ​r​e​t​u​r​n​e​d​ ​d​i​f​f​e​r​e​n​t​ ​s​e​t​t​i​n​g​s​.​ ​S​e​t​u​p​ ​c​o​u​l​d​n​’​t​ ​b​e​ ​v​e​r​i​f​i​e​d​.​ ​C​o​n​t​a​c​t​ ​F​l​a​s​h​ ​s​u​p​p​o​r​t​ ​a​b​o​u​t​ ​t​h​i​s​ ​c​a​r​d​.
+		 */
+		holderReadBackMismatch: string
+		/**
 		 * S​e​t​t​i​n​g​ ​u​p​ ​m​a​k​e​s​ ​t​h​i​s​ ​p​h​o​n​e​ ​t​h​e​ ​c​a​r​d​'​s​ ​o​w​n​e​r​.​ ​O​n​l​y​ ​t​h​e​ ​o​w​n​e​r​ ​c​a​n​ ​l​o​a​d​ ​t​h​e​ ​c​a​r​d​ ​w​i​t​h​o​u​t​ ​a​ ​P​I​N​,​ ​s​e​t​ ​o​r​ ​c​h​a​n​g​e​ ​i​t​s​ ​P​I​N​,​ ​o​r​ ​s​e​t​ ​i​t​s​ ​l​i​m​i​t​s​.
 		 */
 		setUpIntro: string
@@ -10106,6 +10187,86 @@ export type TranslationFunctions = {
 		 * Set up card
 		 */
 		setUpTitle: () => LocalizedString
+		/**
+		 * Top-up for Cashu Card 3.1 isn’t available in Flash Mobile yet.
+		 */
+		holderTopUpUnavailable: () => LocalizedString
+		/**
+		 * Flash (FORGE) · sats
+		 */
+		holderForgeSats: () => LocalizedString
+		/**
+		 * {mint} · sats
+		 */
+		holderMintSats: (arg: { mint: string }) => LocalizedString
+		/**
+		 * This phone will own the card. Your wallet recovery phrase lets you recover ownership on another phone.
+		 */
+		holderOwnership: () => LocalizedString
+		/**
+		 * Card settings
+		 */
+		holderSettings: () => LocalizedString
+		/**
+		 * Choose the mint that will issue this card’s sats. The mint stays with the card after setup.
+		 */
+		holderMintIntro: () => LocalizedString
+		/**
+		 * Back to PIN
+		 */
+		holderBackToPin: () => LocalizedString
+		/**
+		 * Confirm and hold card
+		 */
+		holderConfirmHold: () => LocalizedString
+		/**
+		 * Hold the same card against the back of your phone until setup is verified.
+		 */
+		holderHold: () => LocalizedString
+		/**
+		 * Hold the same card against the top of your iPhone until setup is verified.
+		 */
+		holderHoldIos: () => LocalizedString
+		/**
+		 * Keep holding the card while Flash sets it up and checks it.
+		 */
+		holderWorking: () => LocalizedString
+		/**
+		 * Preparing card setup…
+		 */
+		holderPreparing: () => LocalizedString
+		/**
+		 * Try the same card again
+		 */
+		holderRetry: () => LocalizedString
+		/**
+		 * Setup hasn’t been verified. Hold the same card again to check what it saved.
+		 */
+		holderInterrupted: () => LocalizedString
+		/**
+		 * Your card saved its PIN before it could link to this wallet. Contact Flash support about resetting this card.
+		 */
+		holderPinOnly: () => LocalizedString
+		/**
+		 * Set up or restore your Bitcoin wallet in Flash, then scan this card again.
+		 */
+		holderNeedsWallet: () => LocalizedString
+		/**
+		 * Flash needs a connection to prepare this card. Connect to the internet and try again.
+		 */
+		holderNeedsConnection: () => LocalizedString
+		/**
+		 * This card isn’t ready for setup. Scan it again to check its current status.
+		 */
+		holderNotReady: () => LocalizedString
+		/**
+		 * Log in to Flash, then scan this card again to set it up.
+		 */
+		holderSignIn: () => LocalizedString
+		/**
+		 * The card returned different settings. Setup couldn’t be verified. Contact Flash support about this card.
+		 */
+		holderReadBackMismatch: () => LocalizedString
 		/**
 		 * Setting up makes this phone the card's owner. Only the owner can load the card without a PIN, set or change its PIN, or set its limits.
 		 */
