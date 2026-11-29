@@ -1,23 +1,20 @@
 import React, { useCallback, useEffect, useState } from "react"
 import { RefreshControl, ScrollView } from "react-native"
-import { useTheme } from "@rneui/themed"
 
 // components
 import { AppUpdate } from "@app/components/app-update/app-update"
-import WalletOverview from "@app/components/wallet-overview/wallet-overview"
 import { SetDefaultAccountModal } from "@app/components/set-default-account-modal"
-import { UnVerifiedSeedModal } from "@app/components/unverified-seed-modal"
 import { CashWalletCutoverModal } from "@app/components/topup-cashout-flow"
 import { Screen } from "@app/components/screen"
-import {
-  AccountCreateModal,
-  Buttons,
-  Header,
-  Info,
-  QuickStart,
-  Transactions,
-  Username,
-} from "@app/components/home-screen"
+import { AccountCreateModal, Info } from "@app/components/home-screen"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
+
+// sections
+import { HomeActions } from "./home-actions"
+import { HomeActivity } from "./home-activity"
+import { HomeBalance } from "./home-balance"
+import { HomeHeader } from "./home-header"
+import { HomePrompt } from "./home-prompt"
 
 // gql
 import {
@@ -37,8 +34,13 @@ import { useAppDispatch } from "@app/store/redux"
 import { setUserData } from "@app/store/redux/slices/userSlice"
 import { usePersistentStateContext } from "@app/store/persistent-state"
 
+/**
+ * The home screen, built from the style guide (docs/style-guide.md): every
+ * colour, size and surface comes from the theme's style guide and the shared
+ * components in app/components/style-guide.
+ */
 export const HomeScreen: React.FC = () => {
-  const { colors } = useTheme().theme
+  const sg = useStyleGuide()
 
   const dispatch = useAppDispatch()
   const { persistentState, updateState } = usePersistentStateContext()
@@ -46,7 +48,6 @@ export const HomeScreen: React.FC = () => {
   const [modalVisible, setModalVisible] = useState(false)
   const [refreshTriggered, setRefreshTriggered] = useState(false)
   const [defaultAccountModalVisible, setDefaultAccountModalVisible] = useState(false)
-  const [isUnverifiedSeedModalVisible, setIsUnverifiedSeedModalVisible] = useState(false)
 
   // queries
   const isAuthed = useIsAuthed()
@@ -129,27 +130,32 @@ export const HomeScreen: React.FC = () => {
     <RefreshControl
       refreshing={refreshTriggered}
       onRefresh={refetch}
-      colors={[colors.primary]} // Android refresh indicator colors
-      tintColor={colors.primary} // iOS refresh indicator color
+      colors={[sg.color.accent]} // Android refresh indicator colors
+      tintColor={sg.color.accent} // iOS refresh indicator color
     />
   )
 
   return (
-    <Screen backgroundColor={colors.background}>
-      <Header setModalVisible={setModalVisible} />
-      <ScrollView refreshControl={renderRefreshControl()}>
-        <Username />
-        <WalletOverview
-          setIsUnverifiedSeedModalVisible={setIsUnverifiedSeedModalVisible}
-        />
-        <Info refreshTriggered={refreshTriggered} error={error} />
-        <Buttons
+    <Screen backgroundColor={sg.color.page}>
+      <HomeHeader />
+      <ScrollView
+        refreshControl={renderRefreshControl()}
+        contentContainerStyle={{
+          paddingHorizontal: sg.space.xl,
+          paddingTop: sg.space.sm,
+          paddingBottom: sg.space.xl,
+          gap: sg.space.xl,
+        }}
+      >
+        <HomeBalance />
+        <HomeActions
           setModalVisible={setModalVisible}
           setDefaultAccountModalVisible={setDefaultAccountModalVisible}
         />
-        <QuickStart />
+        <HomePrompt />
+        <Info refreshTriggered={refreshTriggered} error={error} />
         <AppUpdate />
-        <Transactions
+        <HomeActivity
           refreshTriggered={refreshTriggered}
           loadingAuthed={loadingAuthed}
           transactionsEdges={transactions as TransactionEdge[]}
@@ -158,10 +164,6 @@ export const HomeScreen: React.FC = () => {
       <SetDefaultAccountModal
         isVisible={defaultAccountModalVisible}
         toggleModal={() => setDefaultAccountModalVisible(!defaultAccountModalVisible)}
-      />
-      <UnVerifiedSeedModal
-        isVisible={isUnverifiedSeedModalVisible}
-        setIsVisible={setIsUnverifiedSeedModalVisible}
       />
       <AccountCreateModal modalVisible={modalVisible} setModalVisible={setModalVisible} />
       <CashWalletCutoverModal />
