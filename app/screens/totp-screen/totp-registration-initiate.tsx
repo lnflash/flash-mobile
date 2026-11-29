@@ -1,3 +1,5 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import { gql } from "@apollo/client"
 import { GaloyPrimaryButton } from "@app/components/atomic/galoy-primary-button"
 import { Screen } from "@app/components/screen"
@@ -11,8 +13,7 @@ import { useI18nContext } from "@app/i18n/i18n-react"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { useNavigation } from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
-import { makeStyles } from "@rneui/base"
-import { Text, useTheme } from "@rneui/themed"
+import { makeStyles, Text, useTheme } from "@rneui/themed"
 import { useEffect, useState } from "react"
 import { ActivityIndicator, Alert, View } from "react-native"
 
@@ -111,7 +112,7 @@ export const TotpRegistrationInitiateScreen = () => {
             </Text>
           </View>
 
-          <View style={styles.bottomContent}>
+          <WalletSection style={styles.bottomContent}>
             <CopySecretComponent secret={secret} />
             <GaloyPrimaryButton
               containerStyle={styles.buttonContainer}
@@ -120,35 +121,40 @@ export const TotpRegistrationInitiateScreen = () => {
                 navigation.navigate("totpRegistrationValidate", { totpRegistrationId })
               }
             />
-          </View>
+          </WalletSection>
         </>
       )}
     </Screen>
   )
 }
 
-const useStyles = makeStyles(() => ({
-  loadingContainer: {
-    justifyContent: "center",
-    alignItems: "center",
-    flex: 1,
-  },
-  centeredContent: {
-    padding: 20,
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  textStyle: {
-    textAlign: "center",
-    marginTop: 20,
-  },
-  buttonContainer: {
-    marginTop: 20,
-  },
-  bottomContent: {
-    justifyContent: "flex-end",
-    padding: 20,
-    marginBottom: 20,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    loadingContainer: {
+      justifyContent: "center",
+      alignItems: "center",
+      flex: 1,
+    },
+    centeredContent: {
+      padding: 20,
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    textStyle: {
+      color: g.color.text,
+      fontFamily: g.font.regular,
+      textAlign: "center",
+      marginTop: 20,
+    },
+    buttonContainer: {
+      marginTop: 20,
+    },
+    bottomContent: {
+      justifyContent: "flex-end",
+      padding: 20,
+      marginBottom: 20,
+    },
+  }
+})

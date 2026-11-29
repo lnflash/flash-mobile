@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useState, useRef, useCallback } from "react"
 import {
   View,
@@ -285,48 +286,61 @@ const BridgeKycWebView: React.FC<Props> = ({ navigation, route }) => {
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  closeButtonWrapper: {
-    position: "absolute",
-    zIndex: 1,
-    top: 15,
-    right: 15,
-  },
-  closeButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.white,
-    justifyContent: "center",
-    alignItems: "center",
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    elevation: 5,
-  },
-  container: { flex: 1 },
-  centerContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 20,
-  },
-  loadingContainer: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "rgba(255, 255, 255, 0.9)",
-    zIndex: 1,
-  },
-  loadingText: { marginTop: 16, textAlign: "center" },
-  errorText: { textAlign: "center", marginBottom: 24 },
-  retryButton: { marginTop: 16 },
-  webView: { flex: 1 },
-}))
+const useStyles = makeStyles(({ colors, mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    closeButtonWrapper: {
+      position: "absolute",
+      zIndex: 1,
+      top: 15,
+      right: 15,
+    },
+    closeButton: {
+      minWidth: g.size.headerButton,
+      minHeight: g.size.headerButton,
+      width: 44,
+      height: 44,
+      borderRadius: g.headerButton.radius,
+      backgroundColor: colors.white,
+      justifyContent: "center",
+      alignItems: "center",
+      shadowColor: colors.black,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.15,
+      shadowRadius: 4,
+      elevation: 5,
+    },
+    container: { flex: 1 },
+    centerContainer: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      padding: 20,
+    },
+    loadingContainer: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      justifyContent: "center",
+      alignItems: "center",
+      backgroundColor: g.color.page,
+      zIndex: 1,
+    },
+    loadingText: {
+      color: g.color.textMuted,
+      fontFamily: g.font.regular,
+      marginTop: 16,
+      textAlign: "center",
+    },
+    errorText: { textAlign: "center", marginBottom: 24 },
+    retryButton: {
+      minHeight: g.size.headerButton,
+      marginTop: 16,
+    },
+    webView: { flex: 1 },
+  }
+})
 
 export default BridgeKycWebView

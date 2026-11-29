@@ -1,3 +1,5 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React from "react"
 import { Image, ScrollView, TouchableOpacity, View } from "react-native"
 import { makeStyles, Text, useTheme } from "@rneui/themed"
@@ -67,7 +69,7 @@ const Flashcard: React.FC<Props> = ({ onReload, onTopup, onRemove }) => {
     <ScrollView>
       <Image source={FlashcardImage} style={styles.flashcard} />
       <View style={styles.top} />
-      <View style={styles.balanceWrapper}>
+      <WalletSection style={styles.balanceWrapper}>
         <HideableArea isContentVisible={hideBalance}>
           <Text type="h03">{formattedBalance}</Text>
           <TouchableOpacity
@@ -80,7 +82,7 @@ const Flashcard: React.FC<Props> = ({ onReload, onTopup, onRemove }) => {
             <Sync color={colors.icon02} width={32} height={32} />
           </TouchableOpacity>
         </HideableArea>
-      </View>
+      </WalletSection>
       {isAuthed && (
         <View style={styles.btns}>
           <IconBtn
@@ -119,39 +121,44 @@ const Flashcard: React.FC<Props> = ({ onReload, onTopup, onRemove }) => {
 
 export default Flashcard
 
-const useStyles = makeStyles(({ colors }) => ({
-  top: {
-    paddingTop: 210,
-  },
-  flashcard: {
-    position: "absolute",
-    alignSelf: "center",
-    top: 10,
-  },
-  balanceWrapper: {
-    minHeight: 56,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 30,
-  },
-  sync: {
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-  },
-  btns: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 16,
-  },
-  caption: {
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.border01,
-    padding: 16,
-    marginHorizontal: 20,
-    marginVertical: 15,
-    backgroundColor: colors.layer,
-  },
-}))
+const useStyles = makeStyles(({ colors, mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    top: {
+      paddingTop: 210,
+    },
+    flashcard: {
+      position: "absolute",
+      alignSelf: "center",
+      top: 10,
+    },
+    balanceWrapper: {
+      minHeight: 56,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      marginTop: 30,
+    },
+    sync: {
+      minHeight: g.size.headerButton,
+      paddingVertical: 5,
+      paddingHorizontal: 10,
+    },
+    btns: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      paddingVertical: 16,
+    },
+    caption: {
+      paddingHorizontal: g.space.page,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: colors.border01,
+      padding: 16,
+      marginHorizontal: 20,
+      marginVertical: 15,
+      backgroundColor: colors.layer,
+    },
+  }
+})

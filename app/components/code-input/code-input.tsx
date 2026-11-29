@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useState } from "react"
 import { ActivityIndicator, View } from "react-native"
 import { Input, Text, makeStyles, useTheme } from "@rneui/themed"
@@ -82,38 +83,48 @@ export const CodeInput: React.FC<Props> = ({
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  screenStyle: {
-    padding: 20,
-    flexGrow: 1,
-  },
-  activityIndicator: {
-    marginTop: 12,
-  },
-  header: {
-    marginBottom: 20,
-  },
-  inputComponentContainerStyle: {
-    flexDirection: "row",
-    marginBottom: 20,
-    paddingLeft: 0,
-    paddingRight: 0,
-    justifyContent: "center",
-  },
-  inputContainerStyle: {
-    minWidth: 160,
-    minHeight: 60,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    borderColor: colors.border02,
-    borderRadius: 10,
-    marginRight: 0,
-  },
-  inputStyle: {
-    fontSize: 24,
-    textAlign: "center",
-  },
-  errorContainer: {
-    marginBottom: 20,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    screenStyle: {
+      paddingHorizontal: g.space.page,
+      padding: 20,
+      flexGrow: 1,
+    },
+    activityIndicator: {
+      marginTop: 12,
+    },
+    header: {
+      color: g.color.text,
+      fontFamily: g.font.semibold,
+      marginBottom: 20,
+    },
+    inputComponentContainerStyle: {
+      flexDirection: "row",
+      marginBottom: 20,
+      paddingLeft: 0,
+      paddingRight: 0,
+      justifyContent: "center",
+    },
+    inputContainerStyle: {
+      backgroundColor: g.nameCard.field.fill,
+      minWidth: 160,
+      minHeight: g.size.headerButton,
+      borderWidth: g.nameCard.field.border,
+      paddingHorizontal: g.space.lg,
+      borderColor: g.nameCard.field.idleBorder,
+      borderRadius: g.space.lg,
+      marginRight: 0,
+    },
+    inputStyle: {
+      fontFamily: g.font.medium,
+      color: g.color.text,
+      fontVariant: ["tabular-nums"] as "tabular-nums"[],
+      fontSize: 24,
+      textAlign: "center",
+    },
+    errorContainer: {
+      marginBottom: 20,
+    },
+  }
+})

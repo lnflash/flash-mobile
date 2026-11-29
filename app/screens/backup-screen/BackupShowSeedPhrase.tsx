@@ -1,3 +1,4 @@
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import React, { useEffect, useState } from "react"
 import styled from "styled-components/native"
 import { FlatList } from "react-native"
@@ -6,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import * as Keychain from "react-native-keychain"
-import { Text, useTheme, useThemeMode } from "@rneui/themed"
+import { Text } from "@rneui/themed"
 
 // components
 import { PrimaryBtn } from "@app/components/buttons"
@@ -15,8 +16,7 @@ type Props = StackScreenProps<RootStackParamList, "BackupShowSeedPhrase">
 
 const BackupShowSeedPhrase: React.FC<Props> = ({ navigation }) => {
   const bottom = useSafeAreaInsets().bottom
-  const { colors } = useTheme().theme
-  const { mode } = useThemeMode()
+  const guide = useStyleGuide()
   const { LL } = useI18nContext()
 
   const [seedPhrase, setSeedPhrase] = useState<string[]>([])
@@ -39,16 +39,24 @@ const BackupShowSeedPhrase: React.FC<Props> = ({ navigation }) => {
   const renderItemHandler = ({ item, index }: { item: string; index: number }) => {
     return (
       <SeedPhrase
-        style={{ backgroundColor: mode === "dark" ? "#5b5b5b" : "#ededed" }}
+        style={{ backgroundColor: guide.row.avatarFill }}
         marginRight={index % 2 === 0}
       >
-        <SeedPhraseNum style={{ borderRightColor: colors.white }}>
-          <Text type="p1" bold>
+        <SeedPhraseNum style={{ borderRightColor: guide.nameCard.field.idleBorder }}>
+          <Text
+            type="p1"
+            bold
+            style={{ color: guide.color.textMuted, fontVariant: ["tabular-nums"] }}
+          >
             {index + 1}
           </Text>
         </SeedPhraseNum>
         <SeedPhraseText>
-          <Text type="p1" bold>
+          <Text
+            type="p1"
+            bold
+            style={{ color: guide.color.text, fontFamily: guide.font.semibold }}
+          >
             {item}
           </Text>
         </SeedPhraseText>
@@ -57,12 +65,12 @@ const BackupShowSeedPhrase: React.FC<Props> = ({ navigation }) => {
   }
 
   return (
-    <Wrapper style={{ backgroundColor: colors.white }}>
+    <Wrapper style={{ backgroundColor: guide.color.page }}>
       <Container>
         <Text type="h01" bold style={{ textAlign: "center" }}>
           {LL.BackupShowSeedPhrase.title()}
         </Text>
-        <Text type="p1" color={colors.grey2} style={{ textAlign: "center" }}>
+        <Text type="p1" color={guide.color.textMuted} style={{ textAlign: "center" }}>
           {LL.BackupShowSeedPhrase.description()}
         </Text>
         <FlatList
@@ -70,7 +78,7 @@ const BackupShowSeedPhrase: React.FC<Props> = ({ navigation }) => {
           numColumns={2}
           renderItem={renderItemHandler}
           columnWrapperStyle={{ justifyContent: "space-between" }}
-          scrollEnabled={false}
+          scrollEnabled
           style={{ marginVertical: 20 }}
         />
       </Container>
@@ -92,6 +100,8 @@ const Wrapper = styled.View`
 `
 
 const Container = styled.View`
+  flex: 1;
+  min-height: 0;
   row-gap: 10px;
 `
 
@@ -114,5 +124,5 @@ const SeedPhraseNum = styled.View`
 
 const SeedPhraseText = styled.View`
   flex: 1;
-  padding-horizontal: 15px;
+  padding-horizontal: 12px;
 `

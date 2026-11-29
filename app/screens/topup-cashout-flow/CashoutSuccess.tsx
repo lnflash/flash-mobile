@@ -1,8 +1,10 @@
+import { useStyleGuide } from "@app/rne-theme/style-guide"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React from "react"
 import { View } from "react-native"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { StackScreenProps } from "@react-navigation/stack"
-import { makeStyles, Text, useTheme } from "@rneui/themed"
+import { makeStyles, Text } from "@rneui/themed"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 
 // components
@@ -17,7 +19,8 @@ type Props = StackScreenProps<RootStackParamList, "CashoutSuccess">
 
 const CashoutSuccess: React.FC<Props> = ({ navigation }) => {
   const { LL } = useI18nContext()
-  const { colors } = useTheme().theme
+  const guide = useStyleGuide()
+
   const styles = useStyles()
 
   const onPressDone = () => {
@@ -29,10 +32,8 @@ const CashoutSuccess: React.FC<Props> = ({ navigation }) => {
 
   return (
     <Screen
-      backgroundColor={colors.accent02}
-      // accent02 is a dark green in the light theme and a light one in the dark
-      // theme, so the tint is derived from the colour rather than the mode.
-      statusBar={statusBarTintFor(colors.accent02)}
+      backgroundColor={guide.color.page}
+      statusBar={statusBarTintFor(guide.color.page)}
     >
       <View style={styles.container}>
         <GaloyIcon name={"send-success"} size={128} />
@@ -41,37 +42,38 @@ const CashoutSuccess: React.FC<Props> = ({ navigation }) => {
         </Text>
         <Text style={styles.disclaimer}>{LL.Cashout.disclaimer()}</Text>
       </View>
-      <PrimaryBtn
-        label="Done"
-        onPress={onPressDone}
-        btnStyle={styles.buttonContainer}
-        txtStyle={{ color: "#002118" }}
-      />
+      <PrimaryBtn label="Done" onPress={onPressDone} btnStyle={styles.buttonContainer} />
     </Screen>
   )
 }
 
 export default CashoutSuccess
 
-const useStyles = makeStyles(() => ({
-  container: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  successText: {
-    textAlign: "center",
-    color: "#fff",
-    marginVertical: 35,
-    marginHorizontal: 30,
-  },
-  disclaimer: {
-    marginHorizontal: 20,
-    color: "rgba(255,255,255,.7)",
-  },
-  buttonContainer: {
-    marginBottom: 20,
-    marginHorizontal: 20,
-    backgroundColor: "#fff",
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    container: {
+      backgroundColor: g.color.page,
+      paddingHorizontal: g.space.page,
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    successText: {
+      fontFamily: g.font.semibold,
+      textAlign: "center",
+      color: g.color.text,
+      marginVertical: 35,
+      marginHorizontal: 30,
+    },
+    disclaimer: {
+      fontFamily: g.font.regular,
+      marginHorizontal: 20,
+      color: g.color.textMuted,
+    },
+    buttonContainer: {
+      marginBottom: 20,
+      marginHorizontal: 20,
+    },
+  }
+})

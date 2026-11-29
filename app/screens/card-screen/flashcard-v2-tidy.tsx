@@ -1,3 +1,5 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useState } from "react"
 import { ActivityIndicator, TouchableOpacity, View } from "react-native"
 import { makeStyles, Text, useTheme } from "@rneui/themed"
@@ -108,7 +110,7 @@ export const FlashcardV2Tidy: React.FC<{
 
   if (step.name === "pin") {
     return (
-      <View style={styles.box} testID="flashcard-v2-tidy-pin">
+      <WalletSection style={styles.box} testID="flashcard-v2-tidy-pin">
         <Text type="bl" bold>
           {LL.FlashcardV2.topUpPinTitle()}
         </Text>
@@ -142,7 +144,7 @@ export const FlashcardV2Tidy: React.FC<{
             {LL.FlashcardV2.tidyNotNow()}
           </Text>
         </TouchableOpacity>
-      </View>
+      </WalletSection>
     )
   }
 
@@ -158,7 +160,7 @@ export const FlashcardV2Tidy: React.FC<{
         />
       ))}
       {offer?.kind === "offer" && (
-        <View style={styles.box} testID="flashcard-v2-tidy-offer">
+        <WalletSection style={styles.box} testID="flashcard-v2-tidy-offer">
           <Text type="bl" bold>
             {LL.FlashcardV2.tidyOffer()}
           </Text>
@@ -189,7 +191,7 @@ export const FlashcardV2Tidy: React.FC<{
               </Text>
             </TouchableOpacity>
           </View>
-        </View>
+        </WalletSection>
       )}
       {offer?.kind === "slots-short" && (
         <Text type="caption" style={styles.notice} testID="flashcard-v2-tidy-slots-short">
@@ -290,54 +292,62 @@ const failureText = (err: unknown, LL: LLType): string => {
   return LL.FlashcardV2.tidyFailed()
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  box: {
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.border01,
-    backgroundColor: colors.layer,
-    padding: 16,
-    marginHorizontal: 20,
-    marginTop: 20,
-    gap: 8,
-  },
-  // Stretched, as the other card screens' buttons are: PrimaryBtn has no
-  // width of its own, so a centred row shrinks it to its label (a pill
-  // narrower than "Tidy card").
-  actions: {
-    marginTop: 8,
-    gap: 4,
-  },
-  secondary: {
-    textAlign: "center",
-    paddingVertical: 12,
-  },
-  pinEntry: {
-    textAlign: "center",
-    minHeight: 40,
-  },
-  progress: {
-    marginHorizontal: 20,
-    marginTop: 8,
-    alignItems: "center",
-    gap: 4,
-  },
-  notice: {
-    marginHorizontal: 20,
-    marginTop: 8,
-    textAlign: "center",
-  },
-  unfinished: {
-    marginHorizontal: 20,
-    marginTop: 12,
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: colors.grey5,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  unfinishedText: {
-    flex: 1,
-  },
-}))
+const useStyles = makeStyles(({ colors, mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    box: {
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: colors.border01,
+      backgroundColor: colors.layer,
+      padding: 16,
+      marginHorizontal: 20,
+      marginTop: 20,
+      gap: 8,
+    },
+    // Stretched, as the other card screens' buttons are: PrimaryBtn has no
+    // width of its own, so a centred row shrinks it to its label (a pill
+    // narrower than "Tidy card").
+    actions: {
+      marginTop: 8,
+      gap: 4,
+    },
+    secondary: {
+      minHeight: g.size.headerButton,
+      textAlign: "center",
+      paddingVertical: 12,
+    },
+    pinEntry: {
+      textAlign: "center",
+      minHeight: 40,
+    },
+    progress: {
+      marginHorizontal: 20,
+      marginTop: 8,
+      alignItems: "center",
+      gap: 4,
+    },
+    notice: {
+      color: g.color.textMuted,
+      fontFamily: g.font.regular,
+      marginHorizontal: 20,
+      marginTop: 8,
+      textAlign: "center",
+    },
+    unfinished: {
+      marginHorizontal: 20,
+      marginTop: 12,
+      padding: 12,
+      borderRadius: 12,
+      backgroundColor: colors.grey5,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
+    unfinishedText: {
+      color: g.color.text,
+      fontFamily: g.font.regular,
+      flex: 1,
+    },
+  }
+})

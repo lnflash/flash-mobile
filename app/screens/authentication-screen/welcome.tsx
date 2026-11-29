@@ -1,13 +1,13 @@
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import React, { useEffect } from "react"
-import { Text, Image, View } from "react-native"
-import { makeStyles, useTheme } from "@rneui/themed"
+import { Text, View } from "react-native"
+import { makeStyles } from "@rneui/themed"
 import * as Animatable from "react-native-animatable"
-import LinearGradient from "react-native-linear-gradient"
+import { FlashLogo } from "@app/components/style-guide/flash-logo"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { StackScreenProps } from "@react-navigation/stack"
 
 // assets
-import AppLogo from "../../assets/logo/blink-logo-icon.png"
 
 // hooks
 import { useIsAuthed } from "@app/graphql/is-authed-context"
@@ -22,7 +22,8 @@ type Props = StackScreenProps<RootStackParamList, "Welcome">
 export const Welcome: React.FC<Props> = ({ navigation }) => {
   const isAuthed = useIsAuthed()
   const styles = useStyles()
-  const { colors } = useTheme().theme
+
+  const guide = useStyleGuide()
 
   const { data } = useAuthQuery({ skip: !isAuthed })
   const [redeemInviteMutation] = useRedeemInviteMutation()
@@ -44,23 +45,31 @@ export const Welcome: React.FC<Props> = ({ navigation }) => {
 
   return (
     <Animatable.View style={{ flex: 1 }} animation={"fadeInUp"}>
-      <LinearGradient
-        colors={[colors.background, colors.primary5]}
-        style={styles.container}
+      <View
+        style={[
+          styles.container,
+          { backgroundColor: guide.color.page, padding: guide.space.page },
+        ]}
       >
-        <Image source={AppLogo} style={styles.logo} />
-        <Animatable.Text
-          animation="bounce"
-          easing="ease-in"
-          iterationCount="infinite"
-          style={styles.bouncingText}
-        >
-          <Text style={styles.title}>Welcome {data?.me?.username}!</Text>
-        </Animatable.Text>
+        <FlashLogo />
+        <View style={{ marginVertical: guide.space.page }}>
+          <Text
+            style={[
+              styles.title,
+              {
+                color: guide.color.text,
+                fontFamily: guide.font.semibold,
+                textShadowRadius: 0,
+              },
+            ]}
+          >
+            Welcome {data?.me?.username}!
+          </Text>
+        </View>
         <View style={styles.btnContainer}>
           <PrimaryBtn label="Let’s get started 🚀" onPress={onPressStart} />
         </View>
-      </LinearGradient>
+      </View>
     </Animatable.View>
   )
 }

@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useMemo, useState } from "react"
 import { Alert, ScrollView } from "react-native"
 import { makeStyles } from "@rneui/themed"
@@ -173,14 +174,18 @@ const BankInformation: React.FC<Props> = ({ navigation }) => {
 
 export default BankInformation
 
-const useStyles = makeStyles(({ colors }) => ({
-  container: {
-    flex: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-  },
-  btn: {
-    marginVertical: 10,
-    marginHorizontal: 20,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    container: {
+      gap: g.space.sm,
+      flex: 1,
+      paddingVertical: g.space.xl,
+      paddingHorizontal: g.space.page,
+    },
+    btn: {
+      marginVertical: 10,
+      marginHorizontal: 20,
+    },
+  }
+})

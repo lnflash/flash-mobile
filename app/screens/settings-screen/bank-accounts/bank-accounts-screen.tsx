@@ -1,3 +1,5 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useState } from "react"
 import { ActivityIndicator, Alert, Pressable, View } from "react-native"
 
@@ -100,7 +102,7 @@ const ReceiveCard = ({ account }: { account: BankAccountVM }) => {
 
   if (account.pending) {
     return (
-      <View style={styles.card}>
+      <WalletSection style={styles.card}>
         <View style={styles.cardHeader}>
           <Text type="p1" bold>
             {LL.BankAccountsScreen.flashUsdAccount()}
@@ -110,12 +112,12 @@ const ReceiveCard = ({ account }: { account: BankAccountVM }) => {
         <Text type="p3" color={colors.grey1}>
           {LL.BankAccountsScreen.receivingSetupPending()}
         </Text>
-      </View>
+      </WalletSection>
     )
   }
 
   return (
-    <View style={styles.card}>
+    <WalletSection style={styles.card}>
       <View style={styles.cardHeader}>
         <Text type="p1" bold>
           {LL.BankAccountsScreen.flashUsdAccount()}
@@ -153,7 +155,7 @@ const ReceiveCard = ({ account }: { account: BankAccountVM }) => {
           {LL.BankAccountsScreen.copyAllDetails()}
         </Text>
       </Pressable>
-    </View>
+    </WalletSection>
   )
 }
 
@@ -452,14 +454,14 @@ export const BankAccountsScreen: React.FC = () => {
             receiveAccount ? (
               <ReceiveCard account={receiveAccount} />
             ) : (
-              <View style={styles.card}>
+              <WalletSection style={styles.card}>
                 <Text type="p3" color={colors.grey1}>
                   {LL.BankAccountsScreen.receivingNotReady()}
                 </Text>
-              </View>
+              </WalletSection>
             )
           ) : (
-            <View style={styles.lockedCard}>
+            <WalletSection style={styles.lockedCard}>
               <View style={styles.lockedIconRow}>
                 <Icon
                   name="lock-closed"
@@ -485,7 +487,7 @@ export const BankAccountsScreen: React.FC = () => {
                   {LL.BankAccountsScreen.upgradeYourAccount()}
                 </Text>
               </Pressable>
-            </View>
+            </WalletSection>
           )}
         </>
       )}
@@ -507,11 +509,11 @@ export const BankAccountsScreen: React.FC = () => {
       </Text>
 
       {withdrawGroups.length === 0 ? (
-        <View style={styles.card}>
+        <WalletSection style={styles.card}>
           <Text type="p3" color={colors.grey1}>
             {LL.BankAccountsScreen.noWithdrawalAccounts()}
           </Text>
-        </View>
+        </WalletSection>
       ) : (
         withdrawGroups.map((group) => (
           <View key={group.rail} style={styles.group}>
@@ -520,7 +522,7 @@ export const BankAccountsScreen: React.FC = () => {
                 ? LL.BankAccountsScreen.usBankAccounts()
                 : LL.BankAccountsScreen.localBankAccounts()}
             </Text>
-            <View style={styles.groupBody}>
+            <WalletSection style={styles.groupBody}>
               {group.accounts.map((account) => (
                 <WithdrawRow
                   key={account.key}
@@ -541,7 +543,7 @@ export const BankAccountsScreen: React.FC = () => {
                   }
                 />
               ))}
-            </View>
+            </WalletSection>
           </View>
         ))
       )}
@@ -623,197 +625,205 @@ export const BankAccountsScreen: React.FC = () => {
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  container: {
-    flexGrow: 1,
-    paddingHorizontal: 20,
-    paddingBottom: 24,
-  },
-  centered: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: 20,
-    marginBottom: 10,
-  },
-  direction: {
-    flexDirection: "row",
-    alignItems: "center",
-    columnGap: 4,
-  },
-  subhint: {
-    marginBottom: 12,
-  },
-  card: {
-    borderRadius: 12,
-    padding: 16,
-    rowGap: 8,
-    backgroundColor: colors.grey5,
-  },
-  cardHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 4,
-  },
-  cardHint: {
-    marginTop: 8,
-  },
-  lockedTitle: {
-    marginBottom: 4,
-  },
-  lockedCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.black,
-    padding: 20,
-    alignItems: "center",
-    rowGap: 8,
-  },
-  lockedIconRow: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.grey5,
-    marginBottom: 4,
-  },
-  lockedDesc: {
-    textAlign: "center",
-    marginBottom: 8,
-  },
-  upgradeButton: {
-    minHeight: 52,
-    borderRadius: 12,
-    paddingHorizontal: 24,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    columnGap: 8,
-    backgroundColor: colors.primary,
-  },
-  detailRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    minHeight: 64,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.grey4,
-  },
-  detailText: {
-    flex: 1,
-    rowGap: 4,
-    paddingRight: 16,
-  },
-  rowActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    columnGap: 4,
-  },
-  iconButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  secondaryButton: {
-    minHeight: 44,
-    borderRadius: 10,
-    marginTop: 4,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    columnGap: 8,
-  },
-  pill: {
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  group: {
-    marginBottom: 12,
-  },
-  groupTitle: {
-    marginBottom: 6,
-  },
-  groupBody: {
-    borderTopWidth: 1,
-    borderTopColor: colors.grey4,
-  },
-  radioTap: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    columnGap: 12,
-    paddingRight: 12,
-  },
-  withdrawText: {
-    flex: 1,
-    rowGap: 4,
-  },
-  sideToSide: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  defaultBadge: {
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    backgroundColor: colors.primary,
-  },
-  primaryButton: {
-    minHeight: 56,
-    borderRadius: 12,
-    marginTop: 12,
-    marginBottom: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    columnGap: 8,
-    backgroundColor: colors.primary,
-  },
-  primaryButtonNoManual: {
-    marginBottom: 24,
-  },
-  outlineButton: {
-    minHeight: 56,
-    borderRadius: 12,
-    marginTop: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    columnGap: 8,
-    borderWidth: 1,
-    borderColor: colors.primary,
-  },
-  manualEntryButton: {
-    minHeight: 44,
-    borderRadius: 12,
-    marginBottom: 24,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    columnGap: 8,
-  },
-  disabled: {
-    opacity: 0.5,
-  },
-  supportButton: {
-    minHeight: 48,
-    borderRadius: 12,
-    marginBottom: 24,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    columnGap: 8,
-  },
-}))
+const useStyles = makeStyles(({ colors, mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    container: {
+      flexGrow: 1,
+      paddingHorizontal: 20,
+      paddingBottom: 24,
+    },
+    centered: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    sectionHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginTop: 20,
+      marginBottom: 10,
+    },
+    direction: {
+      flexDirection: "row",
+      alignItems: "center",
+      columnGap: 4,
+    },
+    subhint: {
+      marginBottom: 12,
+    },
+    card: {
+      borderRadius: 12,
+      padding: 16,
+      rowGap: 8,
+      backgroundColor: colors.grey5,
+    },
+    cardHeader: {
+      gap: g.space.sm,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: 4,
+    },
+    cardHint: {
+      marginTop: 8,
+    },
+    lockedTitle: {
+      marginBottom: 4,
+    },
+    lockedCard: {
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: colors.black,
+      padding: 20,
+      alignItems: "center",
+      rowGap: 8,
+    },
+    lockedIconRow: {
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.grey5,
+      marginBottom: 4,
+    },
+    lockedDesc: {
+      textAlign: "center",
+      marginBottom: 8,
+    },
+    upgradeButton: {
+      minHeight: 52,
+      borderRadius: 12,
+      paddingHorizontal: 24,
+      alignItems: "center",
+      justifyContent: "center",
+      flexDirection: "row",
+      columnGap: 8,
+      backgroundColor: colors.primary,
+    },
+    detailRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      minHeight: 64,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.grey4,
+    },
+    detailText: {
+      flex: 1,
+      rowGap: 4,
+      paddingRight: 16,
+    },
+    rowActions: {
+      flexDirection: "row",
+      alignItems: "center",
+      columnGap: 4,
+    },
+    iconButton: {
+      minHeight: g.size.headerButton,
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    secondaryButton: {
+      minHeight: 44,
+      borderRadius: 10,
+      marginTop: 4,
+      alignItems: "center",
+      justifyContent: "center",
+      flexDirection: "row",
+      columnGap: 8,
+    },
+    pill: {
+      borderWidth: 1,
+      borderRadius: 10,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+    },
+    group: {
+      marginBottom: 12,
+    },
+    groupTitle: {
+      color: g.color.text,
+      fontFamily: g.font.semibold,
+      marginBottom: 6,
+    },
+    groupBody: {
+      borderTopWidth: 1,
+      borderTopColor: colors.grey4,
+    },
+    radioTap: {
+      minHeight: g.size.headerButton,
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      columnGap: 12,
+      paddingRight: 12,
+    },
+    withdrawText: {
+      flex: 1,
+      rowGap: 4,
+    },
+    sideToSide: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    defaultBadge: {
+      borderRadius: 8,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      backgroundColor: colors.primary,
+    },
+    primaryButton: {
+      minHeight: 56,
+      borderRadius: 12,
+      marginTop: 12,
+      marginBottom: 8,
+      alignItems: "center",
+      justifyContent: "center",
+      flexDirection: "row",
+      columnGap: 8,
+      backgroundColor: colors.primary,
+    },
+    primaryButtonNoManual: {
+      marginBottom: 24,
+    },
+    outlineButton: {
+      minHeight: 56,
+      borderRadius: 12,
+      marginTop: 12,
+      alignItems: "center",
+      justifyContent: "center",
+      flexDirection: "row",
+      columnGap: 8,
+      borderWidth: 1,
+      borderColor: colors.primary,
+    },
+    manualEntryButton: {
+      minHeight: 44,
+      borderRadius: 12,
+      marginBottom: 24,
+      alignItems: "center",
+      justifyContent: "center",
+      flexDirection: "row",
+      columnGap: 8,
+    },
+    disabled: {
+      opacity: 0.5,
+    },
+    supportButton: {
+      minHeight: 48,
+      borderRadius: 12,
+      marginBottom: 24,
+      alignItems: "center",
+      justifyContent: "center",
+      flexDirection: "row",
+      columnGap: 8,
+    },
+  }
+})

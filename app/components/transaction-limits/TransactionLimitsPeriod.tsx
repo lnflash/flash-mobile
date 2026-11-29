@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React from "react"
 import { View } from "react-native"
 import { makeStyles, Text } from "@rneui/themed"
@@ -82,20 +83,28 @@ const TransactionLimitsPeriod = ({
 
 export default TransactionLimitsPeriod
 
-const useStyles = makeStyles(({ colors }) => ({
-  contentTextBox: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 5,
-  },
-  valueRemaining: {
-    fontWeight: "bold",
-    color: colors.green,
-    maxWidth: "50%",
-  },
-  valueTotal: {
-    fontWeight: "bold",
-    color: colors.grey3,
-    maxWidth: "50%",
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    contentTextBox: {
+      gap: g.space.sm,
+      flexDirection: "row",
+      justifyContent: "space-between",
+      marginBottom: 5,
+    },
+    valueRemaining: {
+      fontFamily: g.font.semibold,
+      fontVariant: ["tabular-nums"] as "tabular-nums"[],
+      fontWeight: "bold",
+      color: g.color.text,
+      maxWidth: "50%",
+    },
+    valueTotal: {
+      fontFamily: g.font.medium,
+      fontVariant: ["tabular-nums"] as "tabular-nums"[],
+      fontWeight: "bold",
+      color: g.color.textMuted,
+      maxWidth: "50%",
+    },
+  }
+})

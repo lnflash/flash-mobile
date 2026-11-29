@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useRef } from "react"
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native"
 import Modal from "react-native-modal"
@@ -160,46 +161,53 @@ const CashoutAccountPicker: React.FC<Props> = ({
 
 export default CashoutAccountPicker
 
-const useStyles = makeStyles(({ colors }) => ({
-  modal: {
-    justifyContent: "flex-end",
-    margin: 0,
-  },
-  sheet: {
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 32,
-    backgroundColor: colors.white,
-  },
-  sheetTitle: {
-    marginBottom: 8,
-  },
-  option: {
-    flexDirection: "row",
-    alignItems: "center",
-    columnGap: 12,
-    minHeight: 64,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.grey4,
-  },
-  optionText: {
-    flex: 1,
-    rowGap: 4,
-  },
-  defaultBadge: {
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    backgroundColor: colors.primary,
-  },
-  manageLink: {
-    minHeight: 48,
-    marginTop: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    columnGap: 8,
-  },
-}))
+const useStyles = makeStyles(({ colors, mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    modal: {
+      justifyContent: "flex-end",
+      margin: 0,
+    },
+    sheet: {
+      borderTopLeftRadius: g.sheet.surface.radius,
+      borderTopRightRadius: g.sheet.surface.radius,
+      paddingHorizontal: 20,
+      paddingTop: 20,
+      paddingBottom: 32,
+      backgroundColor: g.sheet.surface.fill ?? g.list.surface.fill,
+    },
+    sheetTitle: {
+      color: g.color.text,
+      fontFamily: g.font.semibold,
+      marginBottom: 8,
+    },
+    option: {
+      paddingHorizontal: g.space.xl,
+      paddingVertical: g.space.sm,
+      flexDirection: "row",
+      alignItems: "center",
+      columnGap: 12,
+      minHeight: g.size.rowHeight,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.grey4,
+    },
+    optionText: {
+      flex: 1,
+      rowGap: 4,
+    },
+    defaultBadge: {
+      borderRadius: 8,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      backgroundColor: colors.primary,
+    },
+    manageLink: {
+      minHeight: g.size.headerButton,
+      marginTop: 8,
+      alignItems: "center",
+      justifyContent: "center",
+      flexDirection: "row",
+      columnGap: 8,
+    },
+  }
+})

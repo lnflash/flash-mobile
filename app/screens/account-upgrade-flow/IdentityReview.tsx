@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useEffect, useState } from "react"
 import { Image, TouchableOpacity, View } from "react-native"
 import { Icon, makeStyles, Text, useTheme } from "@rneui/themed"
@@ -208,70 +209,78 @@ const IdentityReview: React.FC<Props> = ({ navigation, route }) => {
 
 export default IdentityReview
 
-const useStyles = makeStyles(({ colors }) => ({
-  screen: {
-    flexGrow: 1,
-  },
-  container: {
-    flex: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-  },
-  desc: {
-    marginTop: 2,
-    marginBottom: 12,
-    color: colors.grey1,
-  },
-  card: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: colors.grey5,
-    padding: 12,
-    marginVertical: 6,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.grey5,
-  },
-  cardFailed: {
-    borderColor: colors._orange,
-  },
-  thumbWrapper: {
-    width: 84,
-    height: 60,
-    borderRadius: 10,
-    backgroundColor: colors.grey4,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  thumb: {
-    width: "100%",
-    height: "100%",
-  },
-  textWrapper: {
-    flex: 1,
-    marginHorizontal: 14,
-  },
-  missing: {
-    marginTop: 2,
-    color: colors.grey1,
-  },
-  action: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 6,
-  },
-  actionText: {
-    color: colors.primary,
-    fontWeight: "600",
-    marginRight: 4,
-  },
-  error: {
-    color: colors._orange,
-    marginTop: 10,
-  },
-  btn: {
-    marginBottom: 10,
-    marginHorizontal: 20,
-  },
-}))
+const useStyles = makeStyles(({ colors, mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    screen: {
+      flexGrow: 1,
+    },
+    container: {
+      flex: 1,
+      paddingVertical: 10,
+      paddingHorizontal: 20,
+    },
+    desc: {
+      fontFamily: g.font.regular,
+      marginTop: 2,
+      marginBottom: 12,
+      color: g.color.textMuted,
+    },
+    card: {
+      minHeight: g.size.rowHeight,
+      paddingHorizontal: g.space.xl,
+      paddingVertical: g.space.lg,
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: g.list.surface.fill,
+      padding: 12,
+      marginVertical: 6,
+      borderRadius: g.list.surface.radius,
+      borderWidth: 1,
+      borderColor: g.list.surface.borderColor,
+    },
+    cardFailed: {
+      borderColor: colors._orange,
+    },
+    thumbWrapper: {
+      width: 84,
+      height: 60,
+      borderRadius: 10,
+      backgroundColor: colors.grey4,
+      alignItems: "center",
+      justifyContent: "center",
+      overflow: "hidden",
+    },
+    thumb: {
+      width: "100%",
+      height: "100%",
+    },
+    textWrapper: {
+      flex: 1,
+      marginHorizontal: 14,
+    },
+    missing: {
+      marginTop: 2,
+      color: colors.grey1,
+    },
+    action: {
+      minHeight: g.size.headerButton,
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 6,
+    },
+    actionText: {
+      color: colors.primary,
+      fontWeight: "600",
+      marginRight: 4,
+    },
+    error: {
+      color: colors._orange,
+      marginTop: 10,
+    },
+    btn: {
+      marginBottom: 10,
+      marginHorizontal: 20,
+    },
+  }
+})

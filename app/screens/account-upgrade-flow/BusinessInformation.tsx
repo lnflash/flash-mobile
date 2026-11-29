@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useState } from "react"
 import { View } from "react-native"
 import { makeStyles } from "@rneui/themed"
@@ -247,14 +248,18 @@ const BusinessInformation: React.FC<Props> = ({ navigation }) => {
 
 export default BusinessInformation
 
-const useStyles = makeStyles(() => ({
-  container: {
-    flex: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-  },
-  btn: {
-    marginBottom: 10,
-    marginHorizontal: 20,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    container: {
+      gap: g.space.sm,
+      flex: 1,
+      paddingVertical: g.space.xl,
+      paddingHorizontal: g.space.page,
+    },
+    btn: {
+      marginBottom: 10,
+      marginHorizontal: 20,
+    },
+  }
+})

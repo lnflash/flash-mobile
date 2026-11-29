@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useEffect, useRef, useState } from "react"
 import { Modal, Platform, TouchableOpacity, View } from "react-native"
 import { makeStyles, Text, useTheme } from "@rneui/themed"
@@ -126,37 +127,43 @@ const AddressField: React.FC<Props> = ({
 
 export default AddressField
 
-const useStyles = makeStyles(({ colors }) => ({
-  container: {
-    marginBottom: 15,
-  },
-  input: {
-    paddingHorizontal: 15,
-    paddingVertical: 20,
-    marginTop: 5,
-    marginBottom: 2,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.grey4,
-    backgroundColor: colors.grey5,
-  },
-  modal: {
-    flex: 1,
-    backgroundColor: colors.white,
-    paddingHorizontal: 20,
-  },
-  googlePlace: {
-    height: Platform.OS === "ios" ? 51 : 60,
-    paddingHorizontal: 15,
-    padding: 20,
-    marginTop: 5,
-    marginBottom: 15,
-    borderWidth: 1,
-    borderRadius: 10,
-    borderColor: colors.grey4,
-    backgroundColor: colors.grey5,
-    fontSize: 16,
-    fontFamily: "Inter-Regular",
-    color: colors.black,
-  },
-}))
+const useStyles = makeStyles(({ colors, mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    container: {
+      marginBottom: g.space.xl,
+    },
+    input: {
+      minHeight: g.size.headerButton,
+      color: g.color.text,
+      fontFamily: g.font.regular,
+      paddingHorizontal: g.space.lg,
+      paddingVertical: 20,
+      marginTop: 5,
+      marginBottom: 2,
+      borderRadius: g.space.lg,
+      borderWidth: g.nameCard.field.border,
+      borderColor: g.nameCard.field.idleBorder,
+      backgroundColor: g.nameCard.field.fill,
+    },
+    modal: {
+      flex: 1,
+      backgroundColor: colors.white,
+      paddingHorizontal: 20,
+    },
+    googlePlace: {
+      height: Platform.OS === "ios" ? 51 : 60,
+      paddingHorizontal: 15,
+      padding: 20,
+      marginTop: 5,
+      marginBottom: 15,
+      borderWidth: 1,
+      borderRadius: 10,
+      borderColor: colors.grey4,
+      backgroundColor: colors.grey5,
+      fontSize: 16,
+      fontFamily: "Inter-Regular",
+      color: colors.black,
+    },
+  }
+})

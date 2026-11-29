@@ -1,3 +1,5 @@
+import { useStyleGuide } from "@app/rne-theme/style-guide"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React from "react"
 import { View } from "react-native"
 import { useI18nContext } from "@app/i18n/i18n-react"
@@ -20,6 +22,7 @@ const BackupComplete: React.FC<Props> = ({ navigation }) => {
   const bottom = useSafeAreaInsets().bottom
   const styles = useStyles()
   const { LL } = useI18nContext()
+  const guide = useStyleGuide()
   const { updateState } = usePersistentStateContext()
 
   const onContinue = () => {
@@ -40,18 +43,22 @@ const BackupComplete: React.FC<Props> = ({ navigation }) => {
         <SuccessIconAnimation>
           <GaloyIcon name={"send-success"} size={128} />
         </SuccessIconAnimation>
-        <Text type="h02" bold color="#fff" style={{ marginTop: 30, marginBottom: 20 }}>
+        <Text
+          type="h02"
+          bold
+          color={guide.color.text}
+          style={{ marginTop: 30, marginBottom: 20 }}
+        >
           {LL.BackupComplete.title()}
         </Text>
-        <Text type="bl" color="#ebebeb" style={{ textAlign: "center" }}>
+        <Text type="bl" color={guide.color.textMuted} style={{ textAlign: "center" }}>
           {LL.BackupComplete.description()}
         </Text>
       </View>
       <PrimaryBtn
         label={LL.BackupComplete.complete()}
         onPress={onContinue}
-        btnStyle={{ backgroundColor: "#fff", marginBottom: bottom || 10 }}
-        txtStyle={{ color: "#002118" }}
+        btnStyle={{ marginBottom: bottom || 10 }}
       />
     </View>
   )
@@ -59,15 +66,19 @@ const BackupComplete: React.FC<Props> = ({ navigation }) => {
 
 export default BackupComplete
 
-const useStyles = makeStyles(({ colors }) => ({
-  wrapper: {
-    flex: 1,
-    paddingHorizontal: 20,
-    backgroundColor: colors.accent02,
-  },
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    wrapper: {
+      flex: 1,
+      paddingHorizontal: 20,
+      backgroundColor: g.color.page,
+    },
+    container: {
+      paddingHorizontal: g.space.page,
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+  }
+})

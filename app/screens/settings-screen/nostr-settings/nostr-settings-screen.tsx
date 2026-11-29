@@ -1,3 +1,4 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
 import { View, Pressable, ActivityIndicator } from "react-native"
 import { Switch, Text, useTheme } from "@rneui/themed"
 import { useCallback, useEffect, useState } from "react"
@@ -230,15 +231,12 @@ export const NostrSettingsScreen = () => {
                 onPress={async () => {
                   setIsGenerating(true)
                   setProgressMessage("Creating Nostr profile...")
-                  await saveNewNostrKey(
-                    (message) => setProgressMessage(message),
-                    {
-                      name: dataAuthed?.me?.username,
-                      username: dataAuthed?.me?.username,
-                      lud16: `${dataAuthed?.me?.username}@${lnDomain}`,
-                      nip05: `${dataAuthed?.me?.username}@${lnDomain}`,
-                    },
-                  )
+                  await saveNewNostrKey((message) => setProgressMessage(message), {
+                    name: dataAuthed?.me?.username,
+                    username: dataAuthed?.me?.username,
+                    lud16: `${dataAuthed?.me?.username}@${lnDomain}`,
+                    nip05: `${dataAuthed?.me?.username}@${lnDomain}`,
+                  })
                   setIsGenerating(false)
                   setProgressMessage("")
                   await resetChat()
@@ -304,15 +302,12 @@ export const NostrSettingsScreen = () => {
               onPress={async () => {
                 setIsGenerating(true)
                 setProgressMessage("Creating Nostr profile...")
-                await saveNewNostrKey(
-                  (message) => setProgressMessage(message),
-                  {
-                    name: dataAuthed?.me?.username,
-                    username: dataAuthed?.me?.username,
-                    lud16: `${dataAuthed?.me?.username}@${lnDomain}`,
-                    nip05: `${dataAuthed?.me?.username}@${lnDomain}`,
-                  },
-                )
+                await saveNewNostrKey((message) => setProgressMessage(message), {
+                  name: dataAuthed?.me?.username,
+                  username: dataAuthed?.me?.username,
+                  lud16: `${dataAuthed?.me?.username}@${lnDomain}`,
+                  nip05: `${dataAuthed?.me?.username}@${lnDomain}`,
+                })
                 setIsGenerating(false)
                 setProgressMessage("")
                 await resetChat()
@@ -455,7 +450,7 @@ export const NostrSettingsScreen = () => {
         )}
 
         {/* Main Menu Items */}
-        <View style={styles.menuContainer}>
+        <WalletSection style={styles.menuContainer}>
           {/* Edit Profile */}
           <Pressable style={styles.menuItem} onPress={handleEditProfile}>
             <View style={styles.menuIconContainer}>
@@ -504,7 +499,7 @@ export const NostrSettingsScreen = () => {
               }}
             />
           </View>
-        </View>
+        </WalletSection>
       </View>
     )
   }

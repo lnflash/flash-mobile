@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import { useCallback } from "react"
 import { View } from "react-native"
 
@@ -61,39 +62,50 @@ export const AccountId: React.FC = () => {
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  circle: {
-    height: 4,
-    width: 4,
-    borderRadius: 2,
-    backgroundColor: colors.black,
-  },
-  spacing: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  wrapper: {
-    marginTop: 5,
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: colors.grey5,
-    borderRadius: 10,
-    marginBottom: 10,
-    height: 48,
-  },
-  accIdWrapper: {
-    display: "flex",
-    flexDirection: "row",
-    columnGap: 3,
-  },
-  accIdText: {},
-  accIdXs: {
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    columnGap: 3,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    circle: {
+      height: 4,
+      width: 4,
+      borderRadius: 2,
+      backgroundColor: g.color.text,
+    },
+    spacing: {
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+    },
+    wrapper: {
+      minHeight: g.size.rowHeight,
+      borderColor: g.list.surface.borderColor,
+      paddingHorizontal: g.space.xl,
+      paddingVertical: g.space.lg,
+      marginTop: 5,
+      display: "flex",
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      backgroundColor: g.list.surface.fill,
+      borderRadius: g.list.surface.radius,
+      marginBottom: 10,
+      height: 48,
+    },
+    accIdWrapper: {
+      display: "flex",
+      flexDirection: "row",
+      columnGap: 3,
+    },
+    accIdText: {
+      color: g.color.text,
+      fontFamily: g.font.semibold,
+      fontVariant: ["tabular-nums"] as "tabular-nums"[],
+    },
+    accIdXs: {
+      display: "flex",
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      columnGap: 3,
+    },
+  }
+})

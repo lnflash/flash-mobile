@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useCallback, useEffect, useRef, useState } from "react"
 import { Alert, LayoutChangeEvent, Linking, TouchableOpacity, View } from "react-native"
 import { Icon, makeStyles, Text } from "@rneui/themed"
@@ -268,80 +269,89 @@ const IdentityCapture: React.FC<Props> = ({ navigation, route }) => {
 
 export default IdentityCapture
 
-const useStyles = makeStyles(({ colors }) => ({
-  header: {
-    paddingHorizontal: 20,
-    paddingBottom: 12,
-    backgroundColor: CAMERA_FIELD,
-  },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  headerText: {
-    color: "#fff",
-    flex: 1,
-    marginRight: 12,
-  },
-  close: {
-    padding: 4,
-  },
-  hintText: {
-    color: colors.grey3,
-    marginTop: 4,
-  },
-  cameraWrapper: {
-    flex: 1,
-    overflow: "hidden",
-  },
-  camera: {
-    flex: 1,
-  },
-  center: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 30,
-  },
-  permissionTitle: {
-    color: "#fff",
-    textAlign: "center",
-    marginTop: 16,
-  },
-  permissionDesc: {
-    color: colors.grey3,
-    textAlign: "center",
-    marginTop: 8,
-  },
-  permissionBtn: {
-    marginTop: 24,
-    alignSelf: "stretch",
-  },
-  footer: {
-    alignItems: "center",
-    paddingTop: 12,
-    backgroundColor: CAMERA_FIELD,
-  },
-  error: {
-    color: colors._orange,
-    textAlign: "center",
-    marginHorizontal: 20,
-    marginBottom: 12,
-  },
-  captureOutline: {
-    borderWidth: 3,
-    borderRadius: 100,
-    borderColor: "#fff",
-    padding: 5,
-  },
-  captureBusy: {
-    opacity: 0.5,
-  },
-  capture: {
-    width: 56,
-    height: 56,
-    borderRadius: 100,
-    backgroundColor: "#fff",
-  },
-}))
+const useStyles = makeStyles(({ colors, mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    header: {
+      paddingHorizontal: 20,
+      paddingBottom: 12,
+      backgroundColor: CAMERA_FIELD,
+    },
+    headerRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    headerText: {
+      color: "#fff",
+      flex: 1,
+      marginRight: 12,
+    },
+    close: {
+      minHeight: g.size.headerButton,
+      padding: 4,
+    },
+    hintText: {
+      color: colors.grey3,
+      marginTop: 4,
+    },
+    cameraWrapper: {
+      flex: 1,
+      overflow: "hidden",
+    },
+    camera: {
+      flex: 1,
+    },
+    center: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: 30,
+    },
+    permissionTitle: {
+      fontFamily: g.font.semibold,
+      color: "#fff",
+      textAlign: "center",
+      marginTop: 16,
+    },
+    permissionDesc: {
+      fontFamily: g.font.regular,
+      color: colors.grey3,
+      textAlign: "center",
+      marginTop: 8,
+    },
+    permissionBtn: {
+      minHeight: g.size.headerButton,
+      backgroundColor: g.color.accent,
+      borderRadius: g.primaryButton.surface.radius,
+      marginTop: 24,
+      alignSelf: "stretch",
+    },
+    footer: {
+      alignItems: "center",
+      paddingTop: 12,
+      backgroundColor: CAMERA_FIELD,
+    },
+    error: {
+      color: colors._orange,
+      textAlign: "center",
+      marginHorizontal: 20,
+      marginBottom: 12,
+    },
+    captureOutline: {
+      borderWidth: 3,
+      borderRadius: 100,
+      borderColor: "#fff",
+      padding: 5,
+    },
+    captureBusy: {
+      opacity: 0.5,
+    },
+    capture: {
+      width: 56,
+      height: 56,
+      borderRadius: 100,
+      backgroundColor: "#fff",
+    },
+  }
+})

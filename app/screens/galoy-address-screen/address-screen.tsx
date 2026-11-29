@@ -1,3 +1,5 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React from "react"
 import { View } from "react-native"
 
@@ -19,21 +21,25 @@ import { AddressExplainerModal } from "./address-explainer-modal"
 import { PayCodeExplainerModal } from "./paycode-explainer-modal"
 import { PosExplainerModal } from "./pos-explainer-modal"
 
-const useStyles = makeStyles(() => ({
-  container: {
-    padding: 20,
-  },
-  addressInfoContainer: {
-    flexDirection: "column",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: 32,
-    rowGap: 60,
-  },
-  buttonContainerStyle: {
-    marginTop: 20,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    container: {
+      paddingHorizontal: g.space.page,
+      padding: 20,
+    },
+    addressInfoContainer: {
+      flexDirection: "column",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginTop: 32,
+      rowGap: 60,
+    },
+    buttonContainerStyle: {
+      marginTop: 20,
+    },
+  }
+})
 
 gql`
   query addressScreen {
@@ -90,7 +96,7 @@ export const GaloyAddressScreen = () => {
             <Text type={"h1"} bold>
               {LL.GaloyAddressScreen.title()}
             </Text>
-            <View style={styles.addressInfoContainer}>
+            <WalletSection style={styles.addressInfoContainer}>
               <AddressComponent
                 addressType={"lightning"}
                 address={lightningAddress}
@@ -111,7 +117,7 @@ export const GaloyAddressScreen = () => {
                 useGlobeIcon={true}
                 onToggleDescription={togglePaycodeExplainerModal}
               />
-            </View>
+            </WalletSection>
           </>
         )}
       </View>

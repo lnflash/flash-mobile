@@ -1,3 +1,5 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useState } from "react"
 import {
   KeyboardAvoidingView,
@@ -154,7 +156,7 @@ const BridgeKycModal: React.FC<BridgeKycModalProps> = ({
                 }}
               />
 
-              <View style={styles.kycTypeWrapper}>
+              <WalletSection style={styles.kycTypeWrapper}>
                 <Text type="bl" bold>
                   {LL.BridgeKyc.kycType()}
                 </Text>
@@ -172,7 +174,7 @@ const BridgeKycModal: React.FC<BridgeKycModalProps> = ({
                     {kycTypeErr}
                   </Text>
                 )}
-              </View>
+              </WalletSection>
             </ScrollView>
 
             <PrimaryBtn
@@ -189,40 +191,47 @@ const BridgeKycModal: React.FC<BridgeKycModalProps> = ({
 
 export default BridgeKycModal
 
-const useStyles = makeStyles(() => ({
-  backdrop: {
-    flex: 1,
-    justifyContent: "flex-end",
-  },
-  keyboardAvoid: {
-    justifyContent: "flex-end",
-  },
-  modalContainer: {
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingTop: 20,
-    paddingHorizontal: 20,
-  },
-  modalHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 15,
-  },
-  closeBtn: {
-    padding: 5,
-  },
-  description: {
-    marginBottom: 20,
-  },
-  submitBtn: {
-    marginTop: 10,
-  },
-  kycTypeWrapper: {
-    marginBottom: 15,
-  },
-  kycTypeRow: {
-    marginTop: 5,
-    marginBottom: 2,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    backdrop: {
+      flex: 1,
+      justifyContent: "flex-end",
+    },
+    keyboardAvoid: {
+      justifyContent: "flex-end",
+    },
+    modalContainer: {
+      backgroundColor: g.sheet.surface.fill ?? g.list.surface.fill,
+      borderTopLeftRadius: g.sheet.surface.radius,
+      borderTopRightRadius: g.sheet.surface.radius,
+      paddingTop: 20,
+      paddingHorizontal: 20,
+    },
+    modalHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: 15,
+    },
+    closeBtn: {
+      minHeight: g.size.headerButton,
+      padding: 5,
+    },
+    description: {
+      color: g.color.textMuted,
+      fontFamily: g.font.regular,
+      marginBottom: 20,
+    },
+    submitBtn: {
+      marginTop: 10,
+    },
+    kycTypeWrapper: {
+      marginBottom: 15,
+    },
+    kycTypeRow: {
+      marginTop: 5,
+      marginBottom: 2,
+    },
+  }
+})

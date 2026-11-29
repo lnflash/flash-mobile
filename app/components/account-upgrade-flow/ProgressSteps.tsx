@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React from "react"
 import { View } from "react-native"
 import { Icon, makeStyles, Text, useTheme } from "@rneui/themed"
@@ -58,33 +59,38 @@ const ProgressSteps: React.FC<Props> = ({ numOfSteps, currentStep }) => {
 
 export default ProgressSteps
 
-const useStyles = makeStyles(({ colors }) => ({
-  wrapper: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginHorizontal: 20,
-    marginVertical: 10,
-  },
-  separator: {
-    flex: 1,
-    height: 3,
-    backgroundColor: colors._lightBlue,
-    marginHorizontal: 5,
-  },
-  step: {
-    width: 35,
-    height: 35,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 1000,
-    borderWidth: 2,
-    borderColor: colors.grey2,
-  },
-  currentStep: {
-    backgroundColor: colors._lightBlue,
-    borderColor: colors._borderBlue,
-  },
-  currentStepText: {
-    color: "#fff",
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    wrapper: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginHorizontal: 20,
+      marginVertical: 10,
+    },
+    separator: {
+      flex: 1,
+      height: 3,
+      backgroundColor: g.color.divider,
+      marginHorizontal: 5,
+    },
+    step: {
+      backgroundColor: g.list.surface.fill,
+      width: 35,
+      height: 35,
+      alignItems: "center",
+      justifyContent: "center",
+      borderRadius: 1000,
+      borderWidth: 2,
+      borderColor: g.nameCard.field.idleBorder,
+    },
+    currentStep: {
+      backgroundColor: g.nameCard.pill.normal.fill,
+      borderColor: g.color.accent,
+    },
+    currentStepText: {
+      fontFamily: g.font.semibold,
+      color: g.color.accentText,
+    },
+  }
+})

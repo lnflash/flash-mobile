@@ -1,3 +1,5 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useCallback } from "react"
 import { TouchableOpacity, View } from "react-native"
 import { StackScreenProps } from "@react-navigation/stack"
@@ -235,7 +237,7 @@ const AccountType: React.FC<Props> = ({ navigation }) => {
   return (
     <Screen preset="scroll">
       <View style={styles.container}>
-        <View style={styles.header}>
+        <WalletSection style={styles.header}>
           <Text type="p2" style={styles.eyebrow}>
             {LL.AccountUpgrade.hubEyebrow()}
           </Text>
@@ -262,7 +264,7 @@ const AccountType: React.FC<Props> = ({ navigation }) => {
               </Text>
             </View>
           </View>
-        </View>
+        </WalletSection>
 
         {renderStatusCard()}
 
@@ -342,143 +344,158 @@ const AccountType: React.FC<Props> = ({ navigation }) => {
 
 export default AccountType
 
-const useStyles = makeStyles(({ colors }) => ({
-  container: {
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 32,
-  },
-  header: {
-    marginBottom: 8,
-  },
-  eyebrow: {
-    color: colors.grey2,
-  },
-  title: {
-    marginTop: 2,
-  },
-  statusRow: {
-    flexDirection: "row",
-    marginTop: 14,
-  },
-  pill: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 7,
-    paddingHorizontal: 14,
-    borderRadius: 999,
-  },
-  pillOn: {
-    backgroundColor: colors.primary,
-  },
-  pillMuted: {
-    backgroundColor: colors.grey4,
-  },
-  pillText: {
-    fontWeight: "600",
-  },
-  pillTextOn: {
-    color: colors._white,
-    marginLeft: 6,
-  },
-  pillTextMuted: {
-    color: colors.grey1,
-  },
-  sectionLabel: {
-    color: colors.grey2,
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 1.2,
-    textTransform: "uppercase",
-    marginTop: 22,
-    marginBottom: 10,
-  },
-  card: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: colors.grey5,
-    padding: 14,
-    marginVertical: 6,
-    borderRadius: 16,
-  },
-  statusCard: {
-    backgroundColor: colors.grey5,
-    padding: 15,
-    marginTop: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.grey5,
-  },
-  statusCardAction: {
-    borderColor: colors._orange,
-  },
-  statusHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 6,
-  },
-  statusEyebrow: {
-    color: colors.grey2,
-    marginLeft: 6,
-  },
-  statusTitle: {
-    marginBottom: 2,
-  },
-  statusCta: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    marginTop: 10,
-  },
-  verifyCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: colors.grey5,
-    padding: 15,
-    marginTop: 4,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.primary,
-  },
-  verifyIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  rowIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    backgroundColor: colors.grey4,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  rowIconOn: {
-    backgroundColor: colors.primary,
-  },
-  textWrapper: {
-    flex: 1,
-    marginHorizontal: 14,
-  },
-  desc: {
-    marginTop: 2,
-    color: colors.grey1,
-  },
-  action: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  setupText: {
-    color: colors.primary,
-    fontWeight: "600",
-    marginRight: 3,
-  },
-  onText: {
-    color: colors.grey1,
-    fontWeight: "600",
-    marginLeft: 4,
-  },
-}))
+const useStyles = makeStyles(({ colors, mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    container: {
+      paddingHorizontal: 20,
+      paddingTop: 8,
+      paddingBottom: 32,
+    },
+    header: {
+      marginBottom: 8,
+    },
+    eyebrow: {
+      color: colors.grey2,
+    },
+    title: {
+      marginTop: 2,
+    },
+    statusRow: {
+      flexDirection: "row",
+      marginTop: 14,
+    },
+    pill: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 7,
+      paddingHorizontal: 14,
+      borderRadius: 999,
+    },
+    pillOn: {
+      backgroundColor: colors.primary,
+    },
+    pillMuted: {
+      backgroundColor: colors.grey4,
+    },
+    pillText: {
+      fontWeight: "600",
+    },
+    pillTextOn: {
+      color: colors._white,
+      marginLeft: 6,
+    },
+    pillTextMuted: {
+      color: colors.grey1,
+    },
+    sectionLabel: {
+      color: colors.grey2,
+      fontSize: 12,
+      fontWeight: "700",
+      letterSpacing: 1.2,
+      textTransform: "uppercase",
+      marginTop: 22,
+      marginBottom: 10,
+    },
+    card: {
+      minHeight: g.size.rowHeight,
+      borderColor: g.list.surface.borderColor,
+      paddingHorizontal: g.space.xl,
+      paddingVertical: g.space.lg,
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: g.list.surface.fill,
+      padding: 14,
+      marginVertical: 6,
+      borderRadius: g.list.surface.radius,
+    },
+    statusCard: {
+      backgroundColor: colors.grey5,
+      padding: 15,
+      marginTop: 12,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: colors.grey5,
+    },
+    statusCardAction: {
+      borderColor: colors._orange,
+    },
+    statusHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginBottom: 6,
+    },
+    statusEyebrow: {
+      fontFamily: g.font.regular,
+      color: g.color.textMuted,
+      marginLeft: 6,
+    },
+    statusTitle: {
+      color: g.color.text,
+      fontFamily: g.font.semibold,
+      marginBottom: 2,
+    },
+    statusCta: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-start",
+      marginTop: 10,
+    },
+    verifyCard: {
+      minHeight: g.size.rowHeight,
+      paddingHorizontal: g.space.xl,
+      paddingVertical: g.space.lg,
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: g.list.surface.fill,
+      padding: 15,
+      marginTop: 4,
+      borderRadius: g.list.surface.radius,
+      borderWidth: 1,
+      borderColor: g.list.surface.borderColor,
+    },
+    verifyIcon: {
+      width: 44,
+      height: 44,
+      borderRadius: 12,
+      backgroundColor: colors.primary,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    rowIcon: {
+      width: 42,
+      height: 42,
+      borderRadius: 12,
+      backgroundColor: colors.grey4,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    rowIconOn: {
+      backgroundColor: colors.primary,
+    },
+    textWrapper: {
+      flex: 1,
+      marginHorizontal: 14,
+    },
+    desc: {
+      fontFamily: g.font.regular,
+      marginTop: 2,
+      color: g.color.textMuted,
+    },
+    action: {
+      flexDirection: "row",
+      alignItems: "center",
+    },
+    setupText: {
+      fontFamily: g.font.semibold,
+      color: g.color.accentText,
+      fontWeight: "600",
+      marginRight: 3,
+    },
+    onText: {
+      color: colors.grey1,
+      fontWeight: "600",
+      marginLeft: 4,
+    },
+  }
+})

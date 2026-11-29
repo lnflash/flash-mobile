@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useEffect, useRef, useState } from "react"
 import {
   AccessibilityInfo,
@@ -1349,76 +1350,84 @@ const setUpFailure = (
   return { message: LL.FlashcardV2.setUpUncertain() }
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  container: {
-    padding: 20,
-    gap: 16,
-    alignItems: "stretch",
-  },
-  center: {
-    textAlign: "center",
-  },
-  dots: {
-    letterSpacing: 6,
-    marginVertical: 12,
-    textAlign: "center",
-  },
-  empty: {
-    color: colors.grey3,
-  },
-  status: {
-    alignItems: "center",
-    gap: 8,
-  },
-  error: {
-    color: colors.error,
-    textAlign: "center",
-  },
-  mintRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  mintRowText: {
-    textAlign: "center",
-  },
-  // At least 44 pt to press.
-  link: {
-    minHeight: 44,
-    minWidth: 44,
-    justifyContent: "center",
-    paddingHorizontal: 8,
-  },
-  mints: {
-    gap: 8,
-  },
-  mintOption: {
-    minHeight: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border01,
-  },
-  mintSelected: {
-    borderColor: colors.primary,
-    borderWidth: 2,
-  },
-  caveat: {
-    marginTop: 4,
-    marginHorizontal: 16,
-    color: colors.grey2,
-  },
-  address: {
-    minHeight: 48,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border01,
-    paddingHorizontal: 12,
-    fontFamily: MONOSPACE,
-  },
-}))
+const useStyles = makeStyles(({ colors, mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    container: {
+      padding: 20,
+      gap: 16,
+      alignItems: "stretch",
+    },
+    center: {
+      textAlign: "center",
+    },
+    dots: {
+      letterSpacing: 6,
+      marginVertical: 12,
+      textAlign: "center",
+    },
+    empty: {
+      color: colors.grey3,
+    },
+    status: {
+      alignItems: "center",
+      gap: 8,
+    },
+    error: {
+      color: colors.error,
+      textAlign: "center",
+    },
+    mintRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      flexWrap: "wrap",
+      gap: 8,
+    },
+    mintRowText: {
+      textAlign: "center",
+    },
+    // At least 44 pt to press.
+    link: {
+      minHeight: 44,
+      minWidth: 44,
+      justifyContent: "center",
+      paddingHorizontal: 8,
+    },
+    mints: {
+      gap: 8,
+    },
+    mintOption: {
+      backgroundColor: g.list.surface.fill,
+      paddingVertical: g.space.lg,
+      minHeight: g.size.rowHeight,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: g.space.xl,
+      borderRadius: g.list.surface.radius,
+      borderWidth: 1,
+      borderColor: g.list.surface.borderColor,
+    },
+    mintSelected: {
+      backgroundColor: g.nameCard.pill.normal.fill,
+      borderColor: g.color.accent,
+      borderWidth: 2,
+    },
+    caveat: {
+      fontFamily: g.font.regular,
+      marginTop: 4,
+      marginHorizontal: 16,
+      color: g.color.textMuted,
+    },
+    address: {
+      color: g.color.text,
+      minHeight: 48,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.border01,
+      paddingHorizontal: 12,
+      fontFamily: g.font.regular,
+    },
+  }
+})
