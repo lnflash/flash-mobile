@@ -17,10 +17,12 @@ type Props = {
   isVisible: boolean
   onClose: () => void
   items: MoreItem[]
+  /** Called once the sheet has finished hiding. */
+  onHidden?: () => void
 }
 
 /** The sheet More opens: a symbol and a short name for each thing it holds. */
-export const MoreSheet: React.FC<Props> = ({ isVisible, onClose, items }) => {
+export const MoreSheet: React.FC<Props> = ({ isVisible, onClose, items, onHidden }) => {
   const sg = useStyleGuide()
   const { bottom } = useSafeAreaInsets()
   return (
@@ -28,6 +30,7 @@ export const MoreSheet: React.FC<Props> = ({ isVisible, onClose, items }) => {
       isVisible={isVisible}
       onBackdropPress={onClose}
       onBackButtonPress={onClose}
+      onModalHide={onHidden}
       onSwipeComplete={onClose}
       swipeDirection="down"
       backdropColor={sg.sheet.scrim}

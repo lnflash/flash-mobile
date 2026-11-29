@@ -52,11 +52,11 @@ export const promptApplies = (kind: PromptKind, s: PromptState): boolean => {
     case "backup":
       return s.isAdvanceMode && !s.backedUpBtcWallet
     case "upgrade":
-      return s.level !== AccountLevel.Three
+      return s.accountLoaded && s.level !== AccountLevel.Three
     case "username":
       return s.accountLoaded && !s.hasUsername
     case "email":
-      return s.level !== AccountLevel.Zero && !s.hasEmail
+      return s.accountLoaded && s.level !== AccountLevel.Zero && !s.hasEmail
     case "currency":
       return !s.currencyChanged
     case "btcWallet":

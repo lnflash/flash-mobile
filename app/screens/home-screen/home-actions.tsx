@@ -1,4 +1,4 @@
-import React, { useState } from "react"
+import React, { useRef, useState } from "react"
 import { StyleSheet, View } from "react-native"
 import { useNavigation } from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
@@ -45,6 +45,9 @@ export const HomeActions: React.FC<Props> = ({
   const { transferEnabled } = useTransferFlags()
   const { assistantEnabled } = useFeatureFlags()
   const [moreVisible, setMoreVisible] = useState(false)
+  // What a More item asked for, run once the sheet has hidden: iOS cannot open
+  // the account-create sheet while this one is still closing.
+  const pendingMore = useRef<(() => void) | undefined>(undefined)
 
   /** Signed out, every way to move money asks for an account first. */
   const go = (target: keyof RootStackParamList) => {
@@ -63,10 +66,16 @@ export const HomeActions: React.FC<Props> = ({
     navigation.navigate(target as never)
   }
 
-  /** Closes the sheet, then acts. */
+  /** Closes the sheet; the item acts once the sheet has hidden. */
   const fromMore = (act: () => void) => () => {
+    pendingMore.current = act
     setMoreVisible(false)
-    act()
+  }
+
+  const runPendingMore = () => {
+    const act = pendingMore.current
+    pendingMore.current = undefined
+    act?.()
   }
 
   const moreItems: MoreItem[] = [
@@ -136,6 +145,7 @@ export const HomeActions: React.FC<Props> = ({
         isVisible={moreVisible}
         onClose={() => setMoreVisible(false)}
         items={moreItems}
+        onHidden={runPendingMore}
       />
     </View>
   )

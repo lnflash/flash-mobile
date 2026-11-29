@@ -187,4 +187,26 @@ describe("CardPill", () => {
     fireEvent.press(screen.getByRole("button", { name: "Flashcard, J$3,000.00" }))
     expect(onPress).toHaveBeenCalledTimes(1)
   })
+
+  it("offers its long press to screen readers as a named action", () => {
+    const onLongPress = jest.fn()
+    inMode(
+      "light",
+      <CardPill
+        picture={<Text>card</Text>}
+        text="J$3,000.00"
+        accessibilityLabel="Flashcard, J$3,000.00"
+        onPress={jest.fn()}
+        onLongPress={onLongPress}
+        longPressLabel="Refresh Balance"
+        testID="card-pill"
+      />,
+    )
+    const pill = screen.getByTestId("card-pill")
+    expect(pill.props.accessibilityActions).toEqual([
+      { name: "refresh", label: "Refresh Balance" },
+    ])
+    fireEvent(pill, "accessibilityAction", { nativeEvent: { actionName: "refresh" } })
+    expect(onLongPress).toHaveBeenCalledTimes(1)
+  })
 })
