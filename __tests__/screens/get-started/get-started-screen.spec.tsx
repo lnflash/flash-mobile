@@ -4,11 +4,13 @@
  * the sheet. Cash reads $0.00; Bitcoin reads the Bitcoin sign with 0.
  */
 import * as React from "react"
+import { StyleSheet } from "react-native"
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native"
 import { createTheme, ThemeProvider } from "@rneui/themed"
 
 import { i18nObject } from "../../../app/i18n/i18n-util"
 import { loadLocale } from "../../../app/i18n/i18n-util.sync"
+import { porcelain } from "../../../app/rne-theme/style-guide"
 import appTheme from "../../../app/rne-theme/theme"
 import { GetStartedScreen } from "../../../app/screens/get-started-screen/get-started-screen"
 
@@ -130,6 +132,20 @@ describe("GetStartedScreen: the coin switch", () => {
     fireEvent.press(screen.getByText("$0.00"))
     expect(navigation.navigate).not.toHaveBeenCalled()
     expect(mockTapFlashcard).not.toHaveBeenCalled()
+  })
+})
+
+describe("GetStartedScreen: the signed-out actions", () => {
+  it("reserves the full drawn height for both Start and Login", () => {
+    renderScreen()
+    ;["get-started-start", "get-started-login"].forEach((testID) => {
+      const style = StyleSheet.flatten(screen.getByTestId(testID).props.style)
+      expect({ testID, height: style.height }).toEqual({
+        testID,
+        height: porcelain.size.actionHeight,
+      })
+      expect({ testID, flex: style.flex }).toEqual({ testID, flex: 0 })
+    })
   })
 })
 
