@@ -181,4 +181,3 @@ describe("More", () => {
     expect(setModalVisible).toHaveBeenCalledWith(true)
   })
 })
-

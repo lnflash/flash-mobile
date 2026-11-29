@@ -137,4 +137,3 @@ describe("HomeActivity", () => {
     expect(screen.getAllByText("••••")).toHaveLength(2)
   })
 })
-

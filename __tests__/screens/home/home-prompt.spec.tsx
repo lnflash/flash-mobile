@@ -151,4 +151,3 @@ describe("the home prompt", () => {
     expect(screen.queryByTestId(/^home-prompt-/)).toBeNull()
   })
 })
-
