@@ -1,5 +1,7 @@
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import React from "react"
-import { ActivityIndicator, TouchableOpacity, View } from "react-native"
+import { Surface } from "@app/components/style-guide/surface"
+import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from "react-native"
 import { makeStyles, Text, useTheme } from "@rneui/themed"
 
 import type { TranslationFunctions } from "@app/i18n/i18n-types"
@@ -46,12 +48,28 @@ export const validCardOf = <T extends CardType>(
   return undefined
 }
 
+/** Noninteractive surface beneath content. Arrays, gestures and screen-reader grouping stay on their existing host. */
+export const AnswerBackdrop = () => {
+  const sg = useStyleGuide()
+  return (
+    <View
+      pointerEvents="none"
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+      style={StyleSheet.absoluteFill}
+    >
+      <Surface look={sg.list.surface} style={StyleSheet.absoluteFill} />
+    </View>
+  )
+}
+
 export const CardFrame: React.FC<
   React.PropsWithChildren<{ title: string; testID?: string }>
 > = ({ title, testID, children }) => {
   const styles = useStyles()
   return (
     <View style={styles.frame} testID={testID}>
+      <AnswerBackdrop />
       <Text type="p1" bold accessibilityRole="header" style={styles.title}>
         {title}
       </Text>
@@ -117,7 +135,7 @@ export const CardButton: React.FC<{
   testID,
 }) => {
   const styles = useStyles()
-  const { colors } = useTheme().theme
+  const sg = useStyleGuide()
   const inactive = disabled || loading
   return (
     <TouchableOpacity
@@ -135,9 +153,11 @@ export const CardButton: React.FC<{
       testID={testID}
     >
       {loading ? (
-        <ActivityIndicator color={outline ? colors.primary : colors.textInverse} />
+        <ActivityIndicator
+          color={outline ? sg.color.accentText : sg.color.accentOnFill}
+        />
       ) : (
-        <Text type="p2" bold color={outline ? colors.text01 : colors.textInverse}>
+        <Text type="p2" bold color={outline ? sg.color.text : sg.color.accentOnFill}>
           {label}
         </Text>
       )}
@@ -176,6 +196,7 @@ export const CardAlert: React.FC<{ text: string; testID: string }> = ({
   const { colors } = useTheme().theme
   return (
     <View style={styles.frame} testID={testID} accessible accessibilityRole="alert">
+      <AnswerBackdrop />
       <Text type="p2" color={colors.error}>
         {text}
       </Text>
@@ -191,53 +212,57 @@ export const CardError: React.FC = () => {
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  frame: {
-    borderRadius: 12,
-    padding: 16,
-    marginVertical: 8,
-    backgroundColor: colors.grey5,
-  },
-  title: {
-    marginBottom: 12,
-  },
-  row: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    paddingVertical: 6,
-  },
-  rowLabel: {
-    flexShrink: 0,
-    marginRight: 12,
-  },
-  rowValue: {
-    flexShrink: 1,
-    alignItems: "flex-end",
-  },
-  rowValueText: {
-    textAlign: "right",
-  },
-  button: {
-    minHeight: 48,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    marginTop: 12,
-    borderRadius: 100,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  buttonSolid: {
-    backgroundColor: colors.button01,
-  },
-  buttonOutline: {
-    borderWidth: 1,
-    borderColor: colors.button01,
-  },
-  buttonDisabled: {
-    opacity: 0.4,
-  },
-  notice: {
-    marginTop: 8,
-  },
-}))
+const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
+  return {
+    frame: {
+      borderRadius: 12,
+      padding: sg.space.xl,
+      marginVertical: sg.space.sm,
+      backgroundColor: sg.nameCard.field.fill,
+    },
+    title: {
+      marginBottom: sg.space.lg,
+    },
+    row: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "space-between",
+      paddingVertical: sg.space.tight,
+    },
+    rowLabel: {
+      flexShrink: 1,
+      marginRight: sg.space.lg,
+    },
+    rowValue: {
+      flexShrink: 1,
+      alignItems: "flex-end",
+    },
+    rowValueText: {
+      fontVariant: ["tabular-nums"],
+      textAlign: "right",
+    },
+    button: {
+      minHeight: sg.size.headerButton,
+      paddingVertical: sg.space.lg,
+      paddingHorizontal: sg.space.xl,
+      marginTop: sg.space.lg,
+      borderRadius: sg.primaryButton.surface.radius,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    buttonSolid: {
+      backgroundColor: sg.color.accent,
+    },
+    buttonOutline: {
+      borderWidth: 1,
+      borderColor: sg.color.accent,
+    },
+    buttonDisabled: {
+      opacity: 0.4,
+    },
+    notice: {
+      marginTop: sg.space.sm,
+    },
+  }
+})

@@ -1,4 +1,5 @@
 import { useI18nContext } from "@app/i18n/i18n-react"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import React, { useState } from "react"
 import { GaloyTertiaryButton } from "../atomic/galoy-tertiary-button"
 import ContactModal, { SupportChannels } from "../contact-modal/contact-modal"
@@ -13,6 +14,7 @@ export const ContactSupportButton = ({
   containerStyle: StyleProp<ViewStyle>
 }) => {
   const [showContactSupport, setShowContactSupport] = useState(false)
+  const sg = useStyleGuide()
   const { LL } = useI18nContext()
   const { appConfig } = useAppConfig()
   const { name: bankName } = appConfig.galoyInstance
@@ -38,7 +40,7 @@ export const ContactSupportButton = ({
         supportChannelsToHide={[SupportChannels.Mattermost]}
       />
       <GaloyTertiaryButton
-        containerStyle={containerStyle}
+        containerStyle={[{ minHeight: sg.size.headerButton }, containerStyle]}
         title={LL.support.contactUs()}
         onPress={() => setShowContactSupport(true)}
       />

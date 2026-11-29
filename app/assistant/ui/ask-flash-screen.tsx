@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import Clipboard from "@react-native-clipboard/clipboard"
 import { toastShow } from "@app/utils/toast"
 import { sha256 } from "js-sha256"
@@ -42,7 +43,7 @@ import type { UnifiedTransaction } from "@app/types/transactions"
 import { formatBreezPayment } from "@app/utils/transactions"
 import { ActionCardView } from "../cards/ActionCardView"
 import type { CardActions } from "../cards/card-actions"
-import { replyText } from "../cards/card-parts"
+import { AnswerBackdrop, replyText } from "../cards/card-parts"
 import { registerModelEvalHook } from "../engine/model-eval-hook"
 import type {
   BalancesProjection,
@@ -109,7 +110,6 @@ const Bubble: React.FC<{ from: "user" | "assistant"; text: string; testID: strin
   testID,
 }) => {
   const styles = useStyles()
-  const { colors } = useTheme().theme
   return (
     <View
       style={[
@@ -118,7 +118,7 @@ const Bubble: React.FC<{ from: "user" | "assistant"; text: string; testID: strin
       ]}
       testID={testID}
     >
-      <Text type="p2" color={from === "user" ? colors.textInverse : undefined}>
+      <Text type="p2" color={styles.bubbleText.color}>
         {text}
       </Text>
     </View>
@@ -137,6 +137,7 @@ const Answer: React.FC<
   const styles = useStyles()
   return (
     <View style={styles.answer} testID={testID}>
+      <AnswerBackdrop />
       {stale ? <StaleBadge asOf={asOf} /> : null}
       <Text type="p1" bold accessibilityRole="header" style={styles.answerTitle}>
         {title}
@@ -369,6 +370,7 @@ const HelpAnswer: React.FC<{ topic: HelpTopic }> = ({ topic }) => {
   }
   return (
     <View style={styles.answer} testID={`ask-flash-help-${topic}`}>
+      <AnswerBackdrop />
       <Text type="p2">{text}</Text>
       {canOpen && action === "support" ? (
         <SupportAction />
@@ -416,6 +418,7 @@ const SupportFallback: React.FC<{
   const styles = useStyles()
   return (
     <View style={styles.answer} testID="ask-flash-support-fallback">
+      <AnswerBackdrop />
       <Text type="p2">{replyText(LL, replyKey)}</Text>
       {isOffline ? <Text type="p3">{LL.AskFlashHelp.supportOffline()}</Text> : null}
       <SupportAction prominent />
@@ -467,6 +470,7 @@ const BitcoinWalletAction: React.FC<{ enabled: boolean }> = ({ enabled }) => {
     : LL.SettingsScreen.beginnerMode()
   return (
     <View style={styles.answer} testID="ask-flash-bitcoin-wallet-action">
+      <AnswerBackdrop />
       {mode.available && mode.enabled !== enabled ? (
         <>
           <Text type="p3" bold style={styles.walletActionTitle}>
@@ -524,6 +528,7 @@ const BitcoinWalletScreenAnswer: React.FC = () => {
   const title = enabled ? LL.common.btcAccount() : LL.SettingsScreen.title()
   return (
     <View style={styles.answer} testID="ask-flash-screen-bitcoinWallet">
+      <AnswerBackdrop />
       <Text type="p2">
         {enabled
           ? LL.AskFlashHelp.screenLocation({ screen: LL.common.btcAccount() })
@@ -634,6 +639,7 @@ const ScreenAnswer: React.FC<{ destination: ScreenDestination }> = ({ destinatio
   }
   return (
     <View style={styles.answer} testID={`ask-flash-screen-${destination}`}>
+      <AnswerBackdrop />
       <Text type="p2">
         {destination === "chat"
           ? LL.AskFlashHelp.chatSetupLocation()
@@ -1353,159 +1359,173 @@ export const AskFlashScreen: React.FC = () => {
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  container: {
-    flex: 1,
-  },
-  banner: {
-    paddingHorizontal: 16,
-    paddingTop: 8,
-  },
-  listContent: {
-    padding: 16,
-    flexGrow: 1,
-  },
-  empty: {
-    textAlign: "center",
-    marginTop: 32,
-  },
-  bubble: {
-    maxWidth: "85%",
-    borderRadius: 16,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    marginVertical: 4,
-  },
-  userBubble: {
-    alignSelf: "flex-end",
-    backgroundColor: colors.button01,
-  },
-  assistantBubble: {
-    alignSelf: "flex-start",
-    backgroundColor: colors.grey5,
-  },
-  answer: {
-    borderRadius: 12,
-    padding: 16,
-    marginVertical: 8,
-    backgroundColor: colors.grey5,
-  },
-  helpAction: { minHeight: 48, justifyContent: "center" },
-  walletActionTitle: { marginBottom: 12 },
-  walletActionButton: {
-    minHeight: 56,
-    width: "100%",
-    borderRadius: 16,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    backgroundColor: colors.button01,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-  },
-  walletActionLabel: { flexShrink: 1, textAlign: "center" },
-  supportActionLabel: { color: colors.textInverse, textAlign: "center" },
-  supportAction: { marginTop: 12 },
-  speechSetting: {
-    flexDirection: "row",
-    gap: 6,
-    paddingHorizontal: 8,
-    minWidth: 48,
-    minHeight: 48,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  listenButton: {
-    minHeight: 48,
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 12,
-  },
-  suggestions: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingTop: 12 },
-  suggestion: {
-    minHeight: 48,
-    maxWidth: "100%",
-    justifyContent: "center",
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: colors.grey5,
-  },
-  answerTitle: {
-    marginBottom: 8,
-  },
-  row: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    paddingVertical: 6,
-  },
-  rowLabel: {
-    flexShrink: 1,
-    marginRight: 12,
-  },
-  rowValue: {
-    flexShrink: 1,
-    textAlign: "right",
-  },
-  note: {
-    marginTop: 4,
-  },
-  typing: {
-    marginVertical: 8,
-  },
-  composer: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderTopWidth: 1,
-    borderTopColor: colors.grey4,
-  },
-  input: {
-    flex: 1,
-    minHeight: 44,
-    paddingHorizontal: 12,
-    borderRadius: 22,
-    backgroundColor: colors.grey5,
-    marginRight: 8,
-  },
-  sendButton: {
-    minHeight: 44,
-    paddingHorizontal: 16,
-    borderRadius: 22,
-    justifyContent: "center",
-    backgroundColor: colors.button01,
-  },
-  voiceArea: {
-    paddingHorizontal: 12,
-    paddingTop: 12,
-    paddingBottom: 12,
-  },
-  talkButton: {
-    minHeight: 80,
-    alignSelf: "stretch",
-    borderRadius: 24,
-    paddingHorizontal: 20,
-    paddingVertical: 20,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.button01,
-    borderWidth: 2,
-    borderColor: colors.button01,
-  },
-  talkListening: { borderColor: colors.black },
-  talkText: { marginLeft: 12, flexShrink: 1 },
-  // Reserve the longest label so enlarged text cannot move the held button.
-  talkMeasure: { opacity: 0, textAlign: "center" },
-  talkLabel: { position: "absolute", top: 0, left: 0, right: 0, textAlign: "center" },
-  voiceMessage: { marginBottom: 8, textAlign: "center" },
-  voiceSettings: { minHeight: 44, alignItems: "center", justifyContent: "center" },
-  sendDisabled: {
-    opacity: 0.4,
-  },
-}))
+const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
+  return {
+    container: {
+      flex: 1,
+    },
+    banner: {
+      paddingHorizontal: sg.space.xl,
+      paddingTop: sg.space.sm,
+    },
+    listContent: {
+      padding: sg.space.xl,
+      flexGrow: 1,
+    },
+    empty: {
+      textAlign: "center",
+      marginTop: 32,
+    },
+    bubbleText: { color: sg.color.text },
+    bubble: {
+      maxWidth: "85%",
+      borderRadius: 16,
+      paddingVertical: sg.space.md,
+      paddingHorizontal: 14,
+      marginVertical: sg.space.xs,
+    },
+    userBubble: {
+      alignSelf: "flex-end",
+      backgroundColor: sg.tabBar.activeFill,
+    },
+    assistantBubble: {
+      alignSelf: "flex-start",
+      backgroundColor: sg.nameCard.field.fill,
+    },
+    answer: {
+      borderRadius: 12,
+      padding: sg.space.xl,
+      marginVertical: sg.space.sm,
+      backgroundColor: sg.nameCard.field.fill,
+    },
+    helpAction: { minHeight: sg.size.headerButton, justifyContent: "center" },
+    walletActionTitle: { marginBottom: sg.space.lg },
+    walletActionButton: {
+      minHeight: 56,
+      width: "100%",
+      borderRadius: 16,
+      paddingVertical: 14,
+      paddingHorizontal: sg.space.xl,
+      backgroundColor: sg.color.accent,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: sg.space.md,
+    },
+    walletActionLabel: { flexShrink: 1, textAlign: "center" },
+    supportActionLabel: { color: sg.color.accentOnFill, textAlign: "center" },
+    supportAction: { marginTop: sg.space.lg },
+    speechSetting: {
+      flexDirection: "row",
+      gap: sg.space.tight,
+      paddingHorizontal: sg.space.sm,
+      minWidth: 48,
+      minHeight: sg.size.headerButton,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    listenButton: {
+      minHeight: sg.size.headerButton,
+      alignSelf: "flex-start",
+      flexDirection: "row",
+      alignItems: "center",
+      gap: sg.space.sm,
+      paddingHorizontal: sg.space.lg,
+    },
+    suggestions: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: sg.space.sm,
+      paddingTop: sg.space.lg,
+    },
+    suggestion: {
+      minHeight: sg.size.headerButton,
+      maxWidth: "100%",
+      justifyContent: "center",
+      borderRadius: 16,
+      paddingHorizontal: sg.space.lg,
+      paddingVertical: sg.space.sm,
+      backgroundColor: sg.nameCard.field.fill,
+    },
+    answerTitle: {
+      marginBottom: sg.space.sm,
+    },
+    row: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "space-between",
+      paddingVertical: sg.space.tight,
+    },
+    rowLabel: {
+      flexShrink: 1,
+      marginRight: sg.space.lg,
+    },
+    rowValue: {
+      fontVariant: ["tabular-nums"],
+      flexShrink: 1,
+      textAlign: "right",
+    },
+    note: {
+      marginTop: sg.space.xs,
+    },
+    typing: {
+      marginVertical: sg.space.sm,
+    },
+    composer: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: sg.space.lg,
+      paddingVertical: sg.space.sm,
+      borderTopWidth: 1,
+      borderTopColor: sg.color.divider,
+    },
+    input: {
+      flex: 1,
+      minHeight: sg.size.headerButton,
+      paddingHorizontal: sg.space.lg,
+      borderRadius: 22,
+      backgroundColor: sg.nameCard.field.fill,
+      marginRight: sg.space.sm,
+    },
+    sendButton: {
+      minHeight: sg.size.headerButton,
+      paddingHorizontal: sg.space.xl,
+      borderRadius: 22,
+      justifyContent: "center",
+      backgroundColor: sg.color.accent,
+    },
+    voiceArea: {
+      paddingHorizontal: sg.space.lg,
+      paddingTop: sg.space.lg,
+      paddingBottom: sg.space.lg,
+    },
+    talkButton: {
+      minHeight: 80,
+      alignSelf: "stretch",
+      borderRadius: 24,
+      paddingHorizontal: sg.space.page,
+      paddingVertical: sg.space.page,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: sg.color.accent,
+      borderWidth: 2,
+      borderColor: sg.color.accent,
+    },
+    talkListening: { borderColor: sg.color.text },
+    talkText: { marginLeft: sg.space.lg, flexShrink: 1 },
+    // Reserve the longest label so enlarged text cannot move the held button.
+    talkMeasure: { opacity: 0, textAlign: "center" },
+    talkLabel: { position: "absolute", top: 0, left: 0, right: 0, textAlign: "center" },
+    voiceMessage: { marginBottom: sg.space.sm, textAlign: "center" },
+    voiceSettings: {
+      minHeight: sg.size.headerButton,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    sendDisabled: {
+      opacity: 0.4,
+    },
+  }
+})
