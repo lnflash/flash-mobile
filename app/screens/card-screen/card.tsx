@@ -9,8 +9,8 @@ import {
   useAccountDefaultWalletLazyQuery,
   useScanningQrCodeScreenQuery,
 } from "@app/graphql/generated"
-import { useTheme } from "@rneui/themed"
 import { useFlashcard } from "@app/hooks"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { useNavigation } from "@react-navigation/native"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 
@@ -29,7 +29,7 @@ import { LNURL_DOMAINS } from "@app/config"
 export const CardScreen = () => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
   const isAuthed = useIsAuthed()
-  const { colors } = useTheme().theme
+  const guide = useStyleGuide()
   const { lnurl, resetFlashcard } = useFlashcard()
 
   const [reloadLnurl, setReloadLnurl] = useState<PaymentDestination>()
@@ -112,11 +112,13 @@ export const CardScreen = () => {
     if (navigation.isFocused()) navigation.goBack()
   }
 
+  // The page is the style guide's own: the BoltCard face, its balance and its
+  // recent activity (Flashcard) and the empty state (EmptyCard) draw on it.
   return (
     <Screen
       keyboardOffset="navigationHeader"
       keyboardShouldPersistTaps="handled"
-      backgroundColor={colors.background}
+      backgroundColor={guide.color.page}
     >
       {lnurl ? (
         <Flashcard onReload={onReload} onTopup={onTopup} onRemove={onRemove} />
