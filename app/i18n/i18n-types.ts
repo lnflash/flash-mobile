@@ -4281,6 +4281,14 @@ type RootTranslation = {
 	}
 	ScanningQRCodeScreen: {
 		/**
+		 * P​a​s​t​e​ ​f​r​o​m​ ​c​l​i​p​b​o​a​r​d
+		 */
+		pasteFromClipboard: string
+		/**
+		 * C​h​o​o​s​e​ ​Q​R​ ​i​m​a​g​e
+		 */
+		chooseQrImage: string
+		/**
 		 * W​e​ ​f​o​u​n​d​:​
 	​
 	​{​f​o​u​n​d​}​
@@ -13340,6 +13348,14 @@ export type TranslationFunctions = {
 		redeemAmountFrom: (arg: { amountToRedeem: string, domain: string }) => LocalizedString
 	}
 	ScanningQRCodeScreen: {
+		/**
+		 * Paste from clipboard
+		 */
+		pasteFromClipboard: () => LocalizedString
+		/**
+		 * Choose QR image
+		 */
+		chooseQrImage: () => LocalizedString
 		/**
 		 * We found:
 
