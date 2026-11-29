@@ -15,6 +15,8 @@ type Props = {
   onPress: () => void
   /** Reads the card again. */
   onLongPress?: () => void
+  /** Names the long press for screen readers, which offer it as an action. */
+  longPressLabel?: string
   testID?: string
 }
 
@@ -25,6 +27,7 @@ export const CardPill: React.FC<Props> = ({
   accessibilityLabel,
   onPress,
   onLongPress,
+  longPressLabel,
   testID,
 }) => {
   const sg = useStyleGuide()
@@ -35,6 +38,14 @@ export const CardPill: React.FC<Props> = ({
       onLongPress={onLongPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityActions={
+        onLongPress && longPressLabel
+          ? [{ name: "refresh", label: longPressLabel }]
+          : undefined
+      }
+      onAccessibilityAction={(event) => {
+        if (event.nativeEvent.actionName === "refresh") onLongPress?.()
+      }}
       testID={testID}
       style={({ pressed }) => [pressed && styles.pressed]}
     >

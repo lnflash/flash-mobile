@@ -3,7 +3,8 @@
 // account level and the flag, Price, and Ask Flash with its flag.
 import React from "react"
 import { createTheme, ThemeProvider } from "@rneui/themed"
-import { fireEvent, render, screen } from "@testing-library/react-native"
+import { act, fireEvent, render, screen } from "@testing-library/react-native"
+import ReactNativeModal from "react-native-modal"
 
 import { i18nObject } from "../../../app/i18n/i18n-util"
 import { loadLocale } from "../../../app/i18n/i18n-util.sync"
@@ -69,6 +70,12 @@ const show = (mode: "light" | "dark" = "light") =>
 
 const openMore = () =>
   fireEvent.press(screen.getByRole("button", { name: LL.HomeScreen.more() }))
+
+/** What the sheet's library calls once its closing animation has ended. */
+const hideMore = () =>
+  act(() => {
+    screen.UNSAFE_getByType(ReactNativeModal).props.onModalHide()
+  })
 
 const moreKeys = () =>
   screen
@@ -158,6 +165,7 @@ describe("More", () => {
     const pick = (id: string) => {
       openMore()
       fireEvent.press(screen.getByTestId(id))
+      hideMore()
     }
     pick("home-more-swap")
     expect(mockNavigate).toHaveBeenLastCalledWith("conversionDetails")
@@ -175,9 +183,24 @@ describe("More", () => {
     show()
     openMore()
     fireEvent.press(screen.getByTestId("home-more-price"))
+    hideMore()
     expect(mockNavigate).toHaveBeenLastCalledWith("priceHistory")
     openMore()
     fireEvent.press(screen.getByTestId("home-more-ask-flash"))
+    expect(setModalVisible).not.toHaveBeenCalled()
+    hideMore()
     expect(setModalVisible).toHaveBeenCalledWith(true)
+  })
+
+  it("acts only once the sheet has hidden, so iOS can open the next sheet", () => {
+    show()
+    openMore()
+    fireEvent.press(screen.getByTestId("home-more-price"))
+    expect(mockNavigate).not.toHaveBeenCalled()
+    hideMore()
+    expect(mockNavigate).toHaveBeenCalledTimes(1)
+    expect(mockNavigate).toHaveBeenCalledWith("priceHistory")
+    hideMore()
+    expect(mockNavigate).toHaveBeenCalledTimes(1)
   })
 })

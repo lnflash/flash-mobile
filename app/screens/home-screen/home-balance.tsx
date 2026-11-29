@@ -122,6 +122,7 @@ export const HomeBalance: React.FC = () => {
           }`}
           onPress={wallets.card.open}
           onLongPress={wallets.card.refresh}
+          longPressLabel={LL.HomeScreen.balance()}
           testID={wallets.card.kind === "cashu" ? "home-cashu-card" : "home-flashcard"}
         />
       )}

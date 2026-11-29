@@ -81,6 +81,19 @@ describe("pickPrompt", () => {
     ).toBeUndefined()
     expect(pickPrompt({ ...settled, hasUsername: false })).toBe("username")
   })
+
+  it("does not ask for an upgrade or an email before the account has loaded", () => {
+    const loading: PromptState = {
+      ...settled,
+      accountLoaded: false,
+      level: undefined,
+      hasEmail: false,
+    }
+    expect(promptApplies("upgrade", loading)).toBe(false)
+    expect(promptApplies("email", loading)).toBe(false)
+    expect(pickPrompt(loading)).toBeUndefined()
+    expect(promptApplies("upgrade", { ...loading, accountLoaded: true })).toBe(true)
+  })
 })
 
 describe("promptApplies: the carousel's rules", () => {
