@@ -48,6 +48,18 @@ describe("Fees", () => {
     expect(getByText("$0.42 (420 sats)")).toBeTruthy()
   })
 
+  it("announces the quoted fee and current selection together", () => {
+    const { getByRole } = renderFees({
+      selectedFeeType: "medium",
+      disabledFeeTypes: ["fast"],
+      feeLabels: { medium: "810 sats" },
+    })
+
+    expect(getByRole("radio", { name: "Medium, 810 sats", checked: true })).toBeTruthy()
+    expect(getByRole("radio", { name: "Fast" })).toBeDisabled()
+    expect(getByRole("radio", { name: "Slow", checked: false })).toBeTruthy()
+  })
+
   it("a disabled speed cannot be picked; the others still can", () => {
     const { getByText, onSelectFee } = renderFees({ disabledFeeTypes: ["fast"] })
     expect(getByText("Fast")).toBeDisabled()
