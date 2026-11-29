@@ -9,6 +9,8 @@ import { useTransactionListForContactQuery } from "@app/graphql/generated"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { groupTransactionsByDate } from "@app/graphql/transactions"
 import { makeStyles } from "@rneui/themed"
+import { Surface } from "@app/components/style-guide/surface"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
 gql`
   query transactionListForContact(
@@ -35,6 +37,7 @@ type Props = {
 
 export const ContactTransactions = ({ contactUsername }: Props) => {
   const styles = useStyles()
+  const sg = useStyleGuide()
   const { LL, locale } = useI18nContext()
   const isAuthed = useIsAuthed()
   const { error, data, fetchMore } = useTransactionListForContactQuery({
@@ -80,7 +83,7 @@ export const ContactTransactions = ({ contactUsername }: Props) => {
   }
 
   return (
-    <View style={styles.screen}>
+    <Surface look={sg.list.surface} style={styles.screen}>
       <SectionList
         renderItem={({ item }) => (
           <TxItem key={`txn-${item.id}`} tx={{ source: "ibex", transaction: item }} />
@@ -88,7 +91,9 @@ export const ContactTransactions = ({ contactUsername }: Props) => {
         initialNumToRender={20}
         renderSectionHeader={({ section: { title } }) => (
           <View style={styles.sectionHeaderContainer}>
-            <Text style={styles.sectionHeaderText}>{title}</Text>
+            <Text style={styles.sectionHeaderText} accessibilityRole="header">
+              {title}
+            </Text>
           </View>
         )}
         ListEmptyComponent={
@@ -103,38 +108,47 @@ export const ContactTransactions = ({ contactUsername }: Props) => {
         onEndReached={fetchNextTransactionsPage}
         onEndReachedThreshold={0.5}
       />
-    </View>
+    </Surface>
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  noTransactionText: {
-    fontSize: 24,
-  },
+const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
+  return {
+    noTransactionText: {
+      color: sg.color.textMuted,
+      fontFamily: sg.font.medium,
+      fontSize: sg.type.label.size,
+      textAlign: "center",
+    },
 
-  noTransactionView: {
-    alignItems: "center",
-    flex: 1,
-    marginVertical: 48,
-  },
+    noTransactionView: {
+      alignItems: "center",
+      flex: 1,
+      paddingHorizontal: sg.space.page,
+      paddingVertical: sg.size.listHeaderHeight,
+    },
 
-  screen: {
-    flex: 1,
-    borderRadius: 10,
-    borderColor: colors.grey4,
-    borderWidth: 2,
-    overflow: "hidden",
-  },
+    screen: {
+      flex: 1,
+    },
 
-  sectionHeaderContainer: {
-    backgroundColor: colors.grey5,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    padding: 10,
-  },
+    sectionHeaderContainer: {
+      backgroundColor: sg.color.page,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      minHeight: sg.size.listHeaderHeight - sg.space.lg,
+      paddingHorizontal: sg.space.xl,
+      paddingVertical: sg.space.tight,
+    },
 
-  sectionHeaderText: {
-    color: colors.black,
-    fontSize: 18,
-  },
-}))
+    sectionHeaderText: {
+      color: sg.color.textMuted,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.caption.size,
+      lineHeight: sg.type.caption.lineHeight,
+      fontVariant: ["tabular-nums"],
+    },
+  }
+})

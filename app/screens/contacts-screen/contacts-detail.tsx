@@ -17,8 +17,10 @@ import type {
   ContactStackParamList,
   RootStackParamList,
 } from "../../navigation/stack-param-lists"
-import { makeStyles, Text, useTheme, Input } from "@rneui/themed"
+import { makeStyles, Text, Input } from "@rneui/themed"
 import { GaloyIconButton } from "@app/components/atomic/galoy-icon-button"
+import { Surface } from "@app/components/style-guide/surface"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import { isIos } from "@app/utils/helper"
 
 type ContactDetailProps = {
@@ -51,9 +53,7 @@ gql`
 export const ContactsDetailScreenJSX: React.FC<ContactDetailScreenProps> = ({
   contact,
 }) => {
-  const {
-    theme: { colors },
-  } = useTheme()
+  const sg = useStyleGuide()
 
   const styles = useStyles()
   const navigation =
@@ -76,32 +76,44 @@ export const ContactsDetailScreenJSX: React.FC<ContactDetailScreenProps> = ({
   }
 
   return (
-    <Screen unsafe>
+    <Screen unsafe backgroundColor={sg.color.page}>
       <View style={styles.aliasView}>
-        <Icon
-          {...testProps("contact-detail-icon")}
-          name="person-outline"
-          size={86}
-          color={colors.black}
-        />
-        <View style={styles.inputContainer}>
-          <Input
-            style={styles.alias}
-            inputStyle={styles.inputStyle}
-            inputContainerStyle={{ borderColor: colors.black }}
-            onChangeText={setContactName}
-            onSubmitEditing={updateName}
-            onBlur={updateName}
-            returnKeyType="done"
-          >
-            {contact.alias}
-          </Input>
-        </View>
-        <Text type="p1">{`${LL.common.username()}: ${contact.username}`}</Text>
+        <Surface
+          look={sg.list.surface}
+          style={styles.identitySurface}
+          contentStyle={styles.identityContent}
+        >
+          <Surface look={sg.nameCard.avatar.surface} contentStyle={styles.avatar}>
+            <Icon
+              {...testProps("contact-detail-icon")}
+              name="person-outline"
+              size={sg.nameCard.avatar.iconSize}
+              color={sg.nameCard.avatar.icon.color}
+            />
+          </Surface>
+          <View style={styles.inputContainer}>
+            <Input
+              style={styles.alias}
+              inputStyle={styles.inputStyle}
+              inputContainerStyle={styles.aliasInputContainer}
+              containerStyle={styles.aliasFieldContainer}
+              renderErrorMessage={false}
+              onChangeText={setContactName}
+              onSubmitEditing={updateName}
+              onBlur={updateName}
+              returnKeyType="done"
+            >
+              {contact.alias}
+            </Input>
+          </View>
+          <Text type="p1" style={styles.username}>
+            {`${LL.common.username()}: ${contact.username}`}
+          </Text>
+        </Surface>
       </View>
       <View style={styles.contactBodyContainer}>
         <View style={styles.transactionsView}>
-          <Text style={styles.screenTitle}>
+          <Text style={styles.screenTitle} accessibilityRole="header">
             {LL.ContactDetailsScreen.title({
               username: contact.alias || contact.username,
             })}
@@ -122,47 +134,93 @@ export const ContactsDetailScreenJSX: React.FC<ContactDetailScreenProps> = ({
         </View>
       </View>
 
-      <CloseCross color={colors.black} onPress={navigation.goBack} />
+      <CloseCross color={sg.headerIcon.color} onPress={navigation.goBack} />
     </Screen>
   )
 }
 
-const useStyles = makeStyles(() => ({
-  actionsContainer: {
-    margin: 12,
-  },
+const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
+  return {
+    actionsContainer: {
+      alignItems: "center",
+      minHeight: sg.size.actionHeight,
+      justifyContent: "center",
+      paddingVertical: sg.space.lg,
+    },
 
-  alias: {
-    fontSize: 36,
-  },
+    alias: {
+      fontFamily: sg.font.semibold,
+      fontSize: sg.nameCard.address.size,
+      color: sg.color.text,
+    },
 
-  aliasView: {
-    alignItems: "center",
-    paddingBottom: 6,
-    paddingTop: isIos ? 40 : 10,
-  },
+    aliasView: {
+      paddingHorizontal: sg.space.page,
+      paddingBottom: sg.space.sm,
+      paddingTop: isIos ? sg.size.headerHeight - sg.space.xl : sg.space.md,
+    },
 
-  contactBodyContainer: {
-    flex: 1,
-  },
+    identitySurface: {
+      alignSelf: "stretch",
+    },
 
-  inputContainer: {
-    flexDirection: "row",
-  },
+    identityContent: {
+      alignItems: "center",
+      paddingHorizontal: sg.space.page,
+      paddingVertical: sg.space.page,
+      gap: sg.space.sm,
+    },
 
-  inputStyle: {
-    textAlign: "center",
-    textDecorationLine: "underline",
-  },
+    avatar: {
+      width: sg.nameCard.avatar.size,
+      height: sg.nameCard.avatar.size,
+      alignItems: "center",
+      justifyContent: "center",
+    },
 
-  screenTitle: {
-    fontSize: 18,
-    marginBottom: 12,
-    marginTop: 18,
-  },
+    contactBodyContainer: {
+      flex: 1,
+    },
 
-  transactionsView: {
-    flex: 1,
-    marginHorizontal: 30,
-  },
-}))
+    inputContainer: {
+      flexDirection: "row",
+      alignSelf: "stretch",
+    },
+
+    aliasFieldContainer: {
+      paddingHorizontal: 0,
+    },
+
+    aliasInputContainer: {
+      borderColor: sg.color.divider,
+      minHeight: sg.size.headerButton,
+    },
+
+    inputStyle: {
+      textAlign: "center",
+      color: sg.color.text,
+      fontFamily: sg.font.semibold,
+    },
+
+    username: {
+      color: sg.color.textMuted,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.rowTitle.size,
+      lineHeight: sg.type.rowTitle.lineHeight,
+    },
+
+    screenTitle: {
+      color: sg.color.text,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.label.size,
+      marginBottom: sg.space.lg,
+      marginTop: sg.space.xxl,
+    },
+
+    transactionsView: {
+      flex: 1,
+      marginHorizontal: sg.space.page,
+    },
+  }
+})
