@@ -47,7 +47,7 @@ const StatusToast = ({ status, ...props }: BaseToastProps & { status: Status }) 
         minHeight: guide.size.rowHeight,
         height: "auto",
         paddingVertical: guide.space.lg,
-        backgroundColor: surface.fill ?? surface.gradient?.colors[0],
+        backgroundColor: surface.fill ?? surface.gradient?.colors[0] ?? guide.color.page,
         borderRadius: guide.space.xl,
         borderLeftColor: accent[status],
       }}

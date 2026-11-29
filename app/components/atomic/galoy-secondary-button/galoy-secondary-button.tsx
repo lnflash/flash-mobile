@@ -35,6 +35,7 @@ export const GaloySecondaryButton: FunctionComponent<GaloySecondaryButtonProps> 
     fontFamily: guide.font.semibold,
     fontSize: guide.type.button.size,
     flexShrink: 1,
+    fontWeight: "normal" as const,
   }
 
   const icon = iconName ? (
@@ -58,9 +59,17 @@ export const GaloySecondaryButton: FunctionComponent<GaloySecondaryButtonProps> 
       {...(icon ? { icon } : {})}
       TouchableComponent={TouchableHighlightComponent}
       buttonStyle={[face, props.buttonStyle]}
-      disabledStyle={[face, { opacity: guide.disabledOpacity }, props.disabledStyle]}
+      disabledStyle={[
+        { backgroundColor: face.backgroundColor, opacity: guide.disabledOpacity },
+        props.buttonStyle,
+        props.disabledStyle,
+      ]}
       titleStyle={[title, props.titleStyle]}
-      disabledTitleStyle={[title, props.disabledTitleStyle]}
+      disabledTitleStyle={[
+        { color: title.color },
+        props.titleStyle,
+        props.disabledTitleStyle,
+      ]}
       loadingProps={{ color: text, ...props.loadingProps }}
     />
   )

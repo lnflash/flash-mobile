@@ -24,13 +24,13 @@ for (const mode of ["light", "dark"] as const) {
       </ThemeProvider>
     )
     const view = render(group(false))
-    fireEvent.press(view.getByRole("button", { name: "First", selected: true }))
+    fireEvent.press(view.getByRole("radio", { name: "First", checked: true }))
     expect(onPress).not.toHaveBeenCalled()
-    fireEvent.press(view.getByRole("button", { name: "Second", selected: false }))
+    fireEvent.press(view.getByRole("radio", { name: "Second", checked: false }))
     expect(onPress).toHaveBeenCalledWith("b")
     view.rerender(group(true))
     expect(view.queryByText("Second")).toBeNull()
-    fireEvent.press(view.getByRole("button", { name: "First", disabled: true }))
+    fireEvent.press(view.getByRole("radio", { name: "First", disabled: true }))
     expect(onPress).toHaveBeenCalledTimes(1)
     const colors = mode === "dark" ? dark : light
     const guide = mode === "dark" ? obsidian : porcelain

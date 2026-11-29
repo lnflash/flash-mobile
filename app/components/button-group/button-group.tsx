@@ -28,12 +28,13 @@ const ButtonForButtonGroup: React.FC<
   return (
     <TouchableOpacity
       {...testProps(text)}
-      accessibilityRole="button"
-      accessibilityState={{ selected, disabled: Boolean(disabled) }}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected, disabled: Boolean(disabled) }}
       disabled={disabled}
       onPress={onPress}
       style={{
         flexGrow: 1,
+        flexBasis: 112,
         flexShrink: 1,
         minHeight: guide.size.headerButton,
         flexDirection: "row",
@@ -43,7 +44,7 @@ const ButtonForButtonGroup: React.FC<
         paddingVertical: guide.space.sm,
         gap: guide.space.tight,
         borderRadius: guide.secondaryButton.surface.radius,
-        borderWidth: selected ? 2 : 1,
+        borderWidth: 2,
         borderColor: selected ? guide.color.accentText : guide.row.avatarBorder,
         backgroundColor: selected ? guide.tabBar.activeFill : guide.row.avatarFill,
       }}
@@ -63,6 +64,7 @@ const ButtonForButtonGroup: React.FC<
           flexShrink: 1,
           textAlign: "center",
           fontFamily: selected ? guide.font.semibold : guide.font.medium,
+          fontWeight: "normal",
           fontSize: guide.type.label.size,
         }}
       >
@@ -92,6 +94,7 @@ export const ButtonGroup: React.FC<ButtonGroupProps> = ({
 
   return (
     <View
+      accessibilityRole="radiogroup"
       style={[{ flexDirection: "row", flexWrap: "wrap", gap: guide.space.sm }, style]}
     >
       {!disabled &&

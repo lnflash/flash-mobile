@@ -35,12 +35,13 @@ export const GaloyTertiaryButton = (props: GaloyTertiaryButtonProps) => {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={title}
-      accessibilityState={{ disabled: Boolean(disabled) }}
+      hitSlop={clear ? guide.space.sm : undefined}
       {...rest}
+      accessibilityState={{ ...rest.accessibilityState, disabled: Boolean(disabled) }}
       disabled={disabled}
       style={({ pressed }) => [
         {
-          minHeight: guide.size.headerButton,
+          minHeight: clear ? undefined : guide.size.headerButton,
           justifyContent: "center",
           backgroundColor,
           borderRadius: guide.secondaryButton.surface.radius,
@@ -60,6 +61,7 @@ export const GaloyTertiaryButton = (props: GaloyTertiaryButtonProps) => {
           style={[
             {
               fontFamily: guide.font.semibold,
+              fontWeight: "normal",
               fontSize: guide.type.label.size,
               flexShrink: 1,
               textAlign: "center",

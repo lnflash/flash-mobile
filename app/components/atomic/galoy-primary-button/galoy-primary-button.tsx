@@ -23,6 +23,7 @@ export const GaloyPrimaryButton: FC<PropsWithChildren<ButtonProps>> = (props) =>
     fontFamily: guide.font[weight],
     fontSize: guide.type.button.size,
     flexShrink: 1,
+    fontWeight: "normal" as const,
   }
 
   return (
@@ -34,8 +35,16 @@ export const GaloyPrimaryButton: FC<PropsWithChildren<ButtonProps>> = (props) =>
       {...props}
       buttonStyle={[face, props.buttonStyle]}
       titleStyle={[title, props.titleStyle]}
-      disabledStyle={[face, { opacity: guide.disabledOpacity }, props.disabledStyle]}
-      disabledTitleStyle={[title, props.disabledTitleStyle]}
+      disabledStyle={[
+        { backgroundColor: face.backgroundColor, opacity: guide.disabledOpacity },
+        props.buttonStyle,
+        props.disabledStyle,
+      ]}
+      disabledTitleStyle={[
+        { color: title.color },
+        props.titleStyle,
+        props.disabledTitleStyle,
+      ]}
       loadingProps={{ color: text, ...props.loadingProps }}
     />
   )

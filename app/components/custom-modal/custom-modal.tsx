@@ -75,6 +75,7 @@ const CustomModal: React.FC<CustomModalProps> = ({
         backdropTransitionOutTiming={0}
         avoidKeyboard={true}
         onBackdropPress={toggleModal}
+        onBackButtonPress={toggleModal}
       >
         <View style={styles.container}>
           {showCloseIconButton && (
@@ -145,7 +146,7 @@ const useStyles = makeStyles(({ mode }, props: UseStylesProps) => {
   const { surface } = guide.sheet
   return {
     container: {
-      backgroundColor: surface.fill ?? surface.gradient?.colors[0],
+      backgroundColor: surface.fill ?? surface.gradient?.colors[0] ?? guide.color.page,
       borderWidth: 1,
       borderColor: surface.borderColor,
       boxShadow: surface.inset ?? surface.shadow,
@@ -171,6 +172,7 @@ const useStyles = makeStyles(({ mode }, props: UseStylesProps) => {
     modalTitleText: {
       fontSize: 24,
       fontFamily: guide.font.semibold,
+      fontWeight: "normal",
       lineHeight: 32,
       maxWidth: props.titleMaxWidth || "80%",
       textAlign: props.titleTextAlignment || "center",

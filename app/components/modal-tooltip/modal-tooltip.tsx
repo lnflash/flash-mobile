@@ -72,6 +72,7 @@ export const ModalTooltip: React.FC<ModalTooltipProps> = ({
       <Modal
         isVisible={isVisible}
         onBackdropPress={toggleModal}
+        onBackButtonPress={toggleModal}
         // RCTModalHostView wrongly measures under Fabric on Android, pushing this
         // bottom-anchored (justifyContent: flex-end) sheet off-screen; render
         // inline instead. See #545.
@@ -85,12 +86,25 @@ export const ModalTooltip: React.FC<ModalTooltipProps> = ({
           style={styles.fillerOpacity}
           onPress={toggleModal}
         />
-        <View style={[styles.modalCard, sheetInsetStyle]} testID="modal-tooltip-sheet">
+        <View
+          style={[styles.modalCard, sheetInsetStyle]}
+          testID="modal-tooltip-sheet"
+          onAccessibilityEscape={toggleModal}
+          accessibilityViewIsModal
+        >
           <View style={styles.modalTitleContainer}>
             <Icon size={24} {...iconParams} style={styles.iconContainer} />
             <Text type="h1" style={styles.title}>
               {modalTitle}
             </Text>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={LL.common.close()}
+              style={styles.closeButton}
+              onPress={toggleModal}
+            >
+              <Icon name="close" size={guide.size.icon.header} color={guide.color.text} />
+            </TouchableOpacity>
           </View>
           <ScrollView>
             <Text type="p1" color={guide.color.text}>
@@ -116,7 +130,7 @@ const useStyles = makeStyles(({ mode }) => {
       flex: 1,
     },
     modalCard: {
-      backgroundColor: surface.fill ?? surface.gradient?.colors[0],
+      backgroundColor: surface.fill ?? surface.gradient?.colors[0] ?? guide.color.page,
       maxHeight: "80%",
       borderColor: surface.borderColor,
       borderTopWidth: 1,
@@ -129,7 +143,19 @@ const useStyles = makeStyles(({ mode }) => {
       alignItems: "center",
       marginBottom: 10,
     },
-    title: { flexShrink: 1, fontFamily: guide.font.semibold, color: guide.color.text },
+    closeButton: {
+      minWidth: guide.size.headerButton,
+      minHeight: guide.size.headerButton,
+      alignItems: "center",
+      justifyContent: "center",
+      marginLeft: "auto",
+    },
+    title: {
+      flexShrink: 1,
+      fontFamily: guide.font.semibold,
+      fontWeight: "normal",
+      color: guide.color.text,
+    },
     iconContainer: {
       color: guide.color.accentText,
       marginRight: 12,
