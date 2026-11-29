@@ -1,14 +1,14 @@
 import { RouteProp, useIsFocused, useNavigation } from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
-import { Button } from "@rneui/base"
 import * as React from "react"
 import { useState } from "react"
-import { Dimensions, Text, View, Alert } from "react-native"
+import { Dimensions, Pressable, Text, View, Alert } from "react-native"
 import { TouchableOpacity } from "react-native-gesture-handler"
 import Carousel from "react-native-reanimated-carousel"
-import Icon from "react-native-vector-icons/Ionicons"
 
 import { PaginationItem } from "@app/components/pagination"
+import { SgIcon } from "@app/components/style-guide/sg-icon"
+import { Surface } from "@app/components/style-guide/surface"
 import { useLevel } from "@app/graphql/level-context"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useSharedValue } from "react-native-reanimated"
@@ -23,6 +23,7 @@ import {
   getQuizQuestionsContent,
 } from "./earns-utils"
 import { makeStyles, useTheme } from "@rneui/themed"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
 const { width: screenWidth } = Dimensions.get("window")
 
@@ -54,87 +55,83 @@ export type QuizSectionContent = {
 
 const svgWidth = screenWidth
 
-const useStyles = makeStyles(({ colors }) => ({
-  container: {
-    alignItems: "center",
-  },
-  buttonStyleDisabled: {
-    backgroundColor: colors._white,
-    borderRadius: 24,
-    marginHorizontal: 60,
-    marginVertical: 32,
-    opacity: 0.5,
-  },
+const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
+  return {
+    container: {
+      alignItems: "center",
+      flex: 1,
+      width: "100%",
+      backgroundColor: sg.color.page,
+    },
 
-  buttonStyleFulfilled: {
-    backgroundColor: colors.transparent,
-    borderRadius: 24,
-    marginHorizontal: 60,
-    marginVertical: 32,
-  },
+    item: {
+      width: svgWidth,
+    },
 
-  icon: { paddingRight: 12, paddingTop: 3 },
+    itemContent: {
+      paddingBottom: sg.space.xxl,
+    },
 
-  item: {
-    backgroundColor: colors._green,
-    borderRadius: 16,
-    width: svgWidth,
-  },
+    itemTitle: {
+      color: sg.color.text,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.button.size,
+      height: 72,
+      marginHorizontal: 24,
+      textAlign: "center",
+    },
 
-  itemTitle: {
-    color: colors._white,
-    fontSize: 20,
-    fontWeight: "bold",
-    height: 72,
-    marginHorizontal: 24,
-    textAlign: "center",
-  },
+    svgContainer: { paddingVertical: sg.space.lg },
 
-  svgContainer: { paddingVertical: 12 },
+    press: {
+      marginHorizontal: 60,
+      marginVertical: 32,
+    },
 
-  textButton: {
-    backgroundColor: colors._white,
-    borderRadius: 24,
-    marginHorizontal: 60,
-    marginVertical: 32,
-  },
+    pressed: {
+      opacity: 0.85,
+    },
 
-  titleStyle: {
-    color: colors._green,
-    fontWeight: "bold",
-  },
+    buttonSurface: {
+      minHeight: sg.size.cardPillHeight,
+    },
 
-  titleStyleDisabled: {
-    color: colors._darkGrey,
-  },
+    buttonContent: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: sg.space.sm,
+      paddingHorizontal: sg.space.page,
+    },
 
-  titleStyleFulfilled: {
-    color: colors._white,
-  },
+    unlock: {
+      alignSelf: "center",
+      color: sg.color.text,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.label.size,
+      textAlign: "center",
+      paddingHorizontal: sg.space.page,
+    },
 
-  unlock: {
-    alignSelf: "center",
-    color: colors._black,
-    fontSize: 16,
-    fontWeight: "bold",
-    textAlign: "center",
-  },
-
-  unlockQuestion: {
-    alignSelf: "center",
-    color: colors._black,
-    fontSize: 16,
-    paddingTop: 18,
-  },
-  paginationContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    width: 100,
-    alignSelf: "center",
-    position: "absolute",
-    bottom: 40,
-  },
-}))
+    unlockQuestion: {
+      alignSelf: "center",
+      color: sg.color.textMuted,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.label.size,
+      paddingTop: sg.space.xxl,
+      paddingHorizontal: sg.space.page,
+    },
+    paginationContainer: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      width: 100,
+      alignSelf: "center",
+      position: "absolute",
+      bottom: 40,
+    },
+  }
+})
 
 const convertToQuizQuestionForSectionScreen = (
   cards: QuizQuestion[],
@@ -162,6 +159,7 @@ export const EarnSection = ({ route }: Props) => {
   const {
     theme: { colors },
   } = useTheme()
+  const sg = useStyleGuide()
   const styles = useStyles()
 
   const navigation =
@@ -226,45 +224,65 @@ export const EarnSection = ({ route }: Props) => {
     return (
       <>
         <View style={styles.item}>
-          <TouchableOpacity
-            onPress={() => open(item.id)}
-            activeOpacity={0.9}
-            disabled={!item.enabled}
-          >
-            <View style={styles.svgContainer}>
-              {SVGs({ name: item.id, width: svgWidth })}
-            </View>
-          </TouchableOpacity>
-          <View>
-            <Text style={styles.itemTitle} numberOfLines={3}>
-              {item.title}
-            </Text>
-            <Button
+          <Surface look={sg.list.surface} contentStyle={styles.itemContent}>
+            <TouchableOpacity
               onPress={() => open(item.id)}
+              activeOpacity={0.9}
               disabled={!item.enabled}
-              disabledStyle={styles.buttonStyleDisabled}
-              disabledTitleStyle={styles.titleStyleDisabled}
-              buttonStyle={
-                item.completed ? styles.buttonStyleFulfilled : styles.textButton
-              }
-              titleStyle={item.completed ? styles.titleStyleFulfilled : styles.titleStyle}
-              title={
-                item.completed
-                  ? LL.EarnScreen.satsEarned({ formattedNumber: item.amount })
-                  : LL.EarnScreen.earnSats({ formattedNumber: item.amount })
-              }
-              icon={
-                item.completed ? (
-                  <Icon
-                    name="checkmark-circle-outline"
-                    size={36}
-                    color={colors._white}
-                    style={styles.icon}
-                  />
-                ) : undefined
-              }
-            />
-          </View>
+            >
+              <View style={styles.svgContainer}>
+                {SVGs({ name: item.id, width: svgWidth })}
+              </View>
+            </TouchableOpacity>
+            <View>
+              <Text style={styles.itemTitle} numberOfLines={3}>
+                {item.title}
+              </Text>
+              <Pressable
+                onPress={() => open(item.id)}
+                disabled={!item.enabled}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: !item.enabled }}
+                style={({ pressed }) => [
+                  styles.press,
+                  pressed && styles.pressed,
+                  !item.enabled && { opacity: sg.disabledOpacity },
+                ]}
+              >
+                <Surface
+                  look={
+                    item.completed ? sg.secondaryButton.surface : sg.primaryButton.surface
+                  }
+                  style={styles.buttonSurface}
+                  contentStyle={styles.buttonContent}
+                >
+                  {item.completed && (
+                    <SgIcon
+                      name="check"
+                      size={sg.size.icon.more}
+                      look={{
+                        color: sg.color.accentText,
+                        strokeWidth: sg.secondaryButton.icon.strokeWidth,
+                      }}
+                    />
+                  )}
+                  <Text
+                    numberOfLines={1}
+                    style={{
+                      color: item.completed ? sg.color.accentText : sg.primaryButton.text,
+                      fontFamily: sg.font[sg.primaryButton.weight],
+                      fontSize: sg.type.button.size,
+                      fontVariant: ["tabular-nums"],
+                    }}
+                  >
+                    {item.completed
+                      ? LL.EarnScreen.satsEarned({ formattedNumber: item.amount })
+                      : LL.EarnScreen.earnSats({ formattedNumber: item.amount })}
+                  </Text>
+                </Surface>
+              </Pressable>
+            </View>
+          </Surface>
         </View>
         {!item.enabled && (
           <>
@@ -302,7 +320,7 @@ export const EarnSection = ({ route }: Props) => {
             {cards.map((_, index) => {
               return (
                 <PaginationItem
-                  backgroundColor={"grey"}
+                  backgroundColor={sg.color.textMuted}
                   animValue={progressValue}
                   index={index}
                   key={index}

@@ -10,6 +10,7 @@ import MapView from "react-native-maps"
 import { makeStyles } from "@rneui/themed"
 import { getCrashlytics } from "@react-native-firebase/crashlytics"
 import { useI18nContext } from "@app/i18n/i18n-react"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 
 // components
 import { Screen } from "../../components/screen"
@@ -163,7 +164,10 @@ export const MapScreen = memo(() => {
           const merchantPubkey = decoded.data as string
           const groupId = [userPublicKey, merchantPubkey].sort().join(",")
           setCardVisible(false)
-          ;(navigation as any).navigate("Chat", { screen: "messages", params: { groupId } })
+          ;(navigation as any).navigate("Chat", {
+            screen: "messages",
+            params: { groupId },
+          })
         } catch {
           Alert.alert("Chat Unavailable", "This user is not available for chat.")
         }
@@ -304,12 +308,16 @@ export const MapScreen = memo(() => {
   )
 })
 
-const useStyles = makeStyles(() => ({
-  map: {
-    height: "100%",
-    width: "100%",
-  },
-  center: {
-    alignItems: "center",
-  },
-}))
+const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
+  return {
+    map: {
+      height: "100%",
+      width: "100%",
+    },
+    center: {
+      alignItems: "center",
+      backgroundColor: sg.color.page,
+    },
+  }
+})

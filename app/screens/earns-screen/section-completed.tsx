@@ -1,6 +1,5 @@
 import * as React from "react"
 import { Text, View } from "react-native"
-import { Button } from "@rneui/base"
 import { CloseCross } from "../../components/close-cross"
 import { Screen } from "../../components/screen"
 import { statusBarTintFor } from "@app/utils/status-bar-tint"
@@ -11,49 +10,57 @@ import { RouteProp, useNavigation } from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { makeStyles, useTheme } from "@rneui/themed"
+import { PillButton } from "@app/components/style-guide/pill-button"
+import { Surface } from "@app/components/style-guide/surface"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
-const useStyles = makeStyles(({ colors }) => ({
-  bottomView: {
-    backgroundColor: colors._lightBlue,
-    flex: 1,
-  },
+const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
+  return {
+    bottomView: {
+      backgroundColor: sg.color.page,
+      flex: 1,
+    },
 
-  buttonStyle: {
-    backgroundColor: colors._white,
-    borderRadius: 32,
-    marginTop: 24,
-    width: "100%",
-  },
+    container: {
+      alignItems: "center",
+      backgroundColor: sg.color.page,
+      flexGrow: 1,
+      paddingHorizontal: sg.space.page,
+    },
 
-  container: {
-    alignItems: "center",
-    backgroundColor: colors._lightBlue,
-    flexGrow: 1,
-  },
+    card: {
+      width: "100%",
+      alignItems: "center",
+      padding: sg.space.page,
+    },
 
-  divider: { flex: 0.5, minHeight: 30 },
+    keepDigging: {
+      flexGrow: 0,
+      width: "100%",
+      marginTop: sg.space.xl,
+    },
 
-  headerSection: {
-    color: colors._white,
-    fontSize: 16,
-    paddingTop: 18,
-  },
+    divider: { flex: 0.5, minHeight: 30 },
 
-  titleSection: {
-    color: colors._white,
-    fontSize: 24,
-    fontWeight: "bold",
-    paddingTop: 6,
-  },
+    headerSection: {
+      color: sg.color.textMuted,
+      fontFamily: sg.font.medium,
+      fontSize: sg.type.label.size,
+      paddingTop: sg.space.xxl,
+      textAlign: "center",
+    },
 
-  titleStyle: {
-    color: colors._lightBlue,
-    fontSize: 18,
-    fontWeight: "bold",
-    flex: 1,
-    justifyContent: "center",
-  },
-}))
+    titleSection: {
+      color: sg.color.text,
+      fontFamily: sg.font.bold,
+      fontSize: sg.type.balanceFraction.size,
+      letterSpacing: sg.type.balanceFraction.tracking,
+      paddingTop: sg.space.tight,
+      textAlign: "center",
+    },
+  }
+})
 
 type Props = {
   route: RouteProp<RootStackParamList, "sectionCompleted">
