@@ -16,6 +16,7 @@ loadLocale("en")
 const LL = i18nObject("en")
 
 const mockNavigate = jest.fn()
+const mockScanCard = jest.fn()
 const mockModeRequest = jest.fn()
 let mockAvailable = true
 let mockHasPhrase = false
@@ -51,6 +52,7 @@ jest.mock("@app/store/persistent-state", () => ({
   }),
 }))
 jest.mock("@app/hooks", () => ({
+  useTapFlashcard: () => mockScanCard,
   useTransferFlags: () => ({ transferEnabled: mockTransferEnabled }),
 }))
 jest.mock("@app/graphql/generated", () => ({
@@ -108,6 +110,7 @@ beforeEach(() => {
   mockPrompted = false
   mockAvailable = true
   mockHasPhrase = false
+  mockScanCard.mockResolvedValue({})
   mockModeRequest.mockResolvedValue(undefined)
 })
 
@@ -180,6 +183,7 @@ describe("More", () => {
     openMore()
     expect(moreKeys()).toEqual([
       "home-more-bitcoin-mode",
+      "home-more-scan-card",
       "home-more-topup-cashout",
       "home-more-price",
     ])
@@ -192,6 +196,7 @@ describe("More", () => {
     openMore()
     expect(moreKeys()).toEqual([
       "home-more-bitcoin-mode",
+      "home-more-scan-card",
       "home-more-swap",
       "home-more-topup-cashout",
       "home-more-price",
@@ -203,13 +208,37 @@ describe("More", () => {
     mockLevel = "ZERO"
     show()
     openMore()
-    expect(moreKeys()).toEqual(["home-more-bitcoin-mode", "home-more-price"])
+    expect(moreKeys()).toEqual([
+      "home-more-bitcoin-mode",
+      "home-more-scan-card",
+      "home-more-price",
+    ])
     screen.unmount()
     mockLevel = "ONE"
     mockTransferEnabled = false
     show()
     openMore()
-    expect(moreKeys()).toEqual(["home-more-bitcoin-mode", "home-more-price"])
+    expect(moreKeys()).toEqual([
+      "home-more-bitcoin-mode",
+      "home-more-scan-card",
+      "home-more-price",
+    ])
+  })
+
+  const signedInStates = [true, false]
+  signedInStates.forEach((authed) => {
+    it(`starts one fresh card read after dismissal (signed in: ${authed})`, () => {
+      mockAuthed = authed
+      show()
+      openMore()
+      fireEvent.press(screen.getByRole("button", { name: "Scan card" }))
+      expect(mockScanCard).not.toHaveBeenCalled()
+      hideMore()
+      hideMore()
+      expect(mockScanCard).toHaveBeenCalledTimes(1)
+      expect(setModalVisible).not.toHaveBeenCalled()
+      expect(mockNavigate).not.toHaveBeenCalled()
+    })
   })
 
   it("opens each screen", () => {

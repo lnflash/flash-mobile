@@ -3501,6 +3501,10 @@ type RootTranslation = {
 		 */
 		price: string
 		/**
+		 * S​c​a​n​ ​c​a​r​d
+		 */
+		scanCard: string
+		/**
 		 * T​o​p​ ​u​p​ ​a​n​d​ ​c​a​s​h​ ​o​u​t
 		 */
 		topUpCashOut: string
@@ -12697,6 +12701,10 @@ export type TranslationFunctions = {
 		 * Price
 		 */
 		price: () => LocalizedString
+		/**
+		 * Scan card
+		 */
+		scanCard: () => LocalizedString
 		/**
 		 * Top up and cash out
 		 */
