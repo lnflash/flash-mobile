@@ -1227,6 +1227,7 @@
     "done": "                                                                                                                                                                "
   },
   "ImportWalletOptions": {
+    "scanOldPhone": "Eski telefonundaki kodu tara.",
     "loginOptions": "Login seçenekleri",
     "importOptions": "Import cüzdan seçenekleri",
     "recoveryPhrase": "Recovery Phrase",

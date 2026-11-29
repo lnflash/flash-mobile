@@ -1227,6 +1227,7 @@
     "done": " เสร็จแล้ว เสร็จแล้ว"
   },
   "ImportWalletOptions": {
+    "scanOldPhone": "สแกนรหัสจากโทรศัพท์เครื่องเดิม",
     "loginOptions": "เลือกทางเข้า Login ",
     "importOptions": "การนําเข้าทางเลือก wallet ",
     "recoveryPhrase": "การฟื้นฟูประโยค Recovery Phrase",

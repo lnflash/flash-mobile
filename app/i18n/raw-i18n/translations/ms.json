@@ -1227,6 +1227,7 @@
     "done": "                                                                                                                                                         "
   },
   "ImportWalletOptions": {
+    "scanOldPhone": "Imbas kod daripada telefon lama anda.",
     "loginOptions": "Pilihan Login",
     "importOptions": "Import pilihan dompet",
     "recoveryPhrase": "Perkataan Recovery Phrase",

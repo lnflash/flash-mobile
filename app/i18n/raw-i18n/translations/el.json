@@ -1227,6 +1227,7 @@
     "done": "             "
   },
   "ImportWalletOptions": {
+    "scanOldPhone": "Σάρωσε έναν κωδικό από το παλιό σου τηλέφωνο.",
     "loginOptions": "Επιλογές σύνδεσης",
     "importOptions": "Εισαγωγή επιλογών πορτοφόλι",
     "recoveryPhrase": "Φράση ανάκαμψης",

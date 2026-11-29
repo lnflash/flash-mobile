@@ -1227,6 +1227,7 @@
     "done": "    "
   },
   "ImportWalletOptions": {
+    "scanOldPhone": "Olvasd be a kódot a régi telefonodról.",
     "loginOptions": "Jelentkezési lehetőségek",
     "importOptions": "Import portfólió lehetőségek",
     "recoveryPhrase": "A Recovery Phrase",

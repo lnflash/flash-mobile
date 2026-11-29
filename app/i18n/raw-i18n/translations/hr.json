@@ -1227,6 +1227,7 @@
     "done": "     "
   },
   "ImportWalletOptions": {
+    "scanOldPhone": "Skeniraj kod sa svojeg starog telefona.",
     "loginOptions": "Opcije za prijavljivanje",
     "importOptions": "Uvoz opcija za novčanik",
     "recoveryPhrase": "Phrase Recovery Phrase",

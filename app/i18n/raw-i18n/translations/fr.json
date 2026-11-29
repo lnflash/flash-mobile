@@ -1227,6 +1227,7 @@
     "done": "                                                                                                                                                        "
   },
   "ImportWalletOptions": {
+    "scanOldPhone": "Scannez un code sur votre ancien téléphone.",
     "loginOptions": "Options de connexion ",
     "importOptions": "Les options de portefeuille d'importation",
     "recoveryPhrase": "Phrase de récupération ",

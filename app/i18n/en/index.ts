@@ -1676,6 +1676,7 @@ const en: BaseTranslation = {
     done: "Done"
   },
   ImportWalletOptions: {		
+    scanOldPhone: "Scan a code from your old phone.",
 		loginOptions: "Login options",
 		importOptions: "Import wallet options",
     recoveryPhrase: "Recovery Phrase",
