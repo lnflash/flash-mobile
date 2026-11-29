@@ -7,10 +7,12 @@ import { RootStackParamList } from "@app/navigation/stack-param-lists"
 // hooks
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
 // components
 import { Screen } from "@app/components/screen"
 import { PrimaryBtn } from "@app/components/buttons"
+import { Surface } from "@app/components/style-guide"
 
 // config
 import { WHATSAPP_SUPPORT_URL } from "@app/config"
@@ -22,6 +24,7 @@ type Props = StackScreenProps<RootStackParamList, "BankTransfer">
 
 const BankTransfer: React.FC<Props> = ({ navigation, route }) => {
   const styles = useStyles()
+  const guide = useStyleGuide()
   const { bottom } = useSafeAreaInsets()
   const { LL } = useI18nContext()
   const backHomeButtonStyle = React.useMemo(
@@ -46,24 +49,38 @@ const BankTransfer: React.FC<Props> = ({ navigation, route }) => {
         <Text type="p3" style={styles.achNote}>
           {LL.BankTransfer.achMinimumNotice()}
         </Text>
-        <View style={styles.fieldContainer}>
-          <Text type="bl">{LL.BankTransfer.bankName()}</Text>
-          <Text type="p1" bold>
-            {data?.bridgeVirtualAccount?.bankName}
-          </Text>
-        </View>
-        <View style={styles.fieldContainer}>
-          <Text type="bl">{LL.BankTransfer.accountNumber()}</Text>
-          <Text type="p1" bold>
-            {data?.bridgeVirtualAccount?.accountNumber}
-          </Text>
-        </View>
-        <View style={styles.fieldContainer}>
-          <Text type="bl">{LL.BankTransfer.routingNumber()}</Text>
-          <Text type="p1" bold>
-            {data?.bridgeVirtualAccount?.routingNumber}
-          </Text>
-        </View>
+        <Surface
+          look={guide.list.surface}
+          style={styles.details}
+          contentStyle={styles.detailsContent}
+        >
+          <View style={styles.fieldContainer}>
+            <Text type="bl" style={styles.fieldLabel}>
+              {LL.BankTransfer.bankName()}
+            </Text>
+            <Text type="p1" bold style={styles.fieldValue}>
+              {data?.bridgeVirtualAccount?.bankName}
+            </Text>
+          </View>
+          <View style={styles.divider} />
+          <View style={styles.fieldContainer}>
+            <Text type="bl" style={styles.fieldLabel}>
+              {LL.BankTransfer.accountNumber()}
+            </Text>
+            <Text type="p1" bold style={[styles.fieldValue, styles.digits]}>
+              {data?.bridgeVirtualAccount?.accountNumber}
+            </Text>
+          </View>
+          <View style={styles.divider} />
+          <View style={styles.fieldContainer}>
+            <Text type="bl" style={styles.fieldLabel}>
+              {LL.BankTransfer.routingNumber()}
+            </Text>
+            <Text type="p1" bold style={[styles.fieldValue, styles.digits]}>
+              {data?.bridgeVirtualAccount?.routingNumber}
+            </Text>
+          </View>
+        </Surface>
         <PrimaryBtn
           label={LL.BankTransfer.backHome()}
           onPress={() => navigation.reset({ index: 0, routes: [{ name: "Primary" }] })}
@@ -87,16 +104,28 @@ const BankTransfer: React.FC<Props> = ({ navigation, route }) => {
           onPress={() => Linking.openURL(WHATSAPP_SUPPORT_URL)}
           activeOpacity={0.86}
         >
-          <View style={styles.whatsappIcon}>
-            <Icon type="ionicon" name="logo-whatsapp" size={22} color="#0B5F37" />
-          </View>
-          <View style={styles.whatsappCopy}>
-            <Text style={styles.whatsappButtonText}>Chat on WhatsApp</Text>
-            <Text style={styles.whatsappButtonSubtext}>
-              Flash support will send the details
-            </Text>
-          </View>
-          <Icon type="ionicon" name="chevron-forward" size={18} color="#fff" />
+          <Surface look={guide.list.surface} contentStyle={styles.whatsappContent}>
+            <View style={styles.whatsappIcon}>
+              <Icon
+                type="ionicon"
+                name="logo-whatsapp"
+                size={22}
+                color={guide.row.glyph.color}
+              />
+            </View>
+            <View style={styles.whatsappCopy}>
+              <Text style={styles.whatsappButtonText}>Chat on WhatsApp</Text>
+              <Text style={styles.whatsappButtonSubtext}>
+                Flash support will send the details
+              </Text>
+            </View>
+            <Icon
+              type="ionicon"
+              name="chevron-forward"
+              size={18}
+              color={guide.color.textMuted}
+            />
+          </Surface>
         </TouchableOpacity>
       </View>
       <PrimaryBtn
@@ -110,74 +139,111 @@ const BankTransfer: React.FC<Props> = ({ navigation, route }) => {
 
 export default BankTransfer
 
-const useStyles = makeStyles(({ colors }) => ({
-  container: {
-    flex: 1,
-    paddingHorizontal: 20,
-  },
-  title: {
-    textAlign: "center",
-    marginBottom: 30,
-  },
-  desc: {
-    marginBottom: 15,
-  },
-  achNote: {
-    marginBottom: 15,
-    color: colors.grey2,
-  },
-  messageContainer: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 40,
-  },
-  messageText: {
-    textAlign: "center",
-    marginBottom: 24,
-  },
-  whatsappButton: {
-    alignItems: "center",
-    alignSelf: "stretch",
-    backgroundColor: "#1FB45A",
-    borderRadius: 8,
-    flexDirection: "row",
-    minHeight: 58,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  whatsappIcon: {
-    alignItems: "center",
-    backgroundColor: "#E7F8EE",
-    borderRadius: 18,
-    height: 36,
-    justifyContent: "center",
-    marginRight: 12,
-    width: 36,
-  },
-  whatsappCopy: {
-    flex: 1,
-  },
-  whatsappButtonText: {
-    color: "#fff",
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  whatsappButtonSubtext: {
-    color: "#E8FFF0",
-    fontSize: 12,
-    marginTop: 2,
-  },
-  fieldContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    backgroundColor: colors.grey5,
-    padding: 20,
-    borderRadius: 10,
-    marginBottom: 15,
-  },
-  backHomeButton: {
-    marginTop: 20,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const sg = styleGuideFor(mode)
+  return {
+    container: {
+      flex: 1,
+      paddingHorizontal: sg.space.page,
+    },
+    title: {
+      textAlign: "center",
+      marginBottom: sg.space.page + sg.space.md,
+      color: sg.color.text,
+      fontFamily: sg.font.bold,
+    },
+    // The amount to send sits in this sentence, so it reads at label size.
+    desc: {
+      marginBottom: sg.space.xl,
+      color: sg.color.text,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.label.size,
+      fontVariant: ["tabular-nums" as const],
+    },
+    achNote: {
+      marginBottom: sg.space.xl,
+      color: sg.color.textMuted,
+    },
+    messageContainer: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingVertical: 40,
+    },
+    messageText: {
+      textAlign: "center",
+      marginBottom: sg.space.page + sg.space.xs,
+      color: sg.color.text,
+    },
+    whatsappButton: {
+      alignSelf: "stretch",
+    },
+    whatsappContent: {
+      alignItems: "center",
+      flexDirection: "row",
+      minHeight: 58,
+      paddingHorizontal: sg.space.xl,
+      paddingVertical: sg.space.md,
+    },
+    whatsappIcon: {
+      alignItems: "center",
+      backgroundColor: sg.row.avatarFill,
+      borderRadius: sg.size.rowAvatar / 2,
+      height: sg.size.rowAvatar,
+      justifyContent: "center",
+      marginRight: sg.space.lg,
+      width: sg.size.rowAvatar,
+    },
+    whatsappCopy: {
+      flex: 1,
+    },
+    whatsappButtonText: {
+      color: sg.color.text,
+      fontSize: sg.type.label.size,
+      fontFamily: sg.font.semibold,
+    },
+    whatsappButtonSubtext: {
+      color: sg.color.textMuted,
+      fontSize: sg.type.caption.size,
+      lineHeight: sg.type.caption.lineHeight,
+      marginTop: 2,
+    },
+    details: {
+      marginBottom: sg.space.xl,
+    },
+    detailsContent: {
+      paddingHorizontal: sg.space.page,
+      paddingVertical: sg.space.xs,
+    },
+    fieldContainer: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      columnGap: sg.space.lg,
+      minHeight: sg.size.rowHeight,
+      paddingVertical: sg.space.lg,
+    },
+    fieldLabel: {
+      color: sg.color.textMuted,
+    },
+    // Destination details are the point of this screen: full weight, and free
+    // to wrap rather than run off a narrow phone.
+    fieldValue: {
+      flexShrink: 1,
+      textAlign: "right",
+      color: sg.color.text,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.label.size,
+    },
+    digits: {
+      fontVariant: ["tabular-nums" as const],
+    },
+    divider: {
+      height: 1,
+      backgroundColor: sg.color.divider,
+    },
+    backHomeButton: {
+      marginTop: sg.space.page,
+    },
+  }
+})

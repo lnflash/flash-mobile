@@ -21,6 +21,8 @@ import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { WebView } from "react-native-webview"
 import { Screen } from "@app/components/screen"
 import { PrimaryBtn } from "@app/components/buttons"
+import { Surface } from "@app/components/style-guide"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useHomeAuthedQuery } from "@app/graphql/generated"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
@@ -119,6 +121,7 @@ const CardPayment: React.FC<Props> = ({ navigation, route }) => {
   const isAuthed = useIsAuthed()
   const styles = useStyles()
   const { colors } = useTheme().theme
+  const guide = useStyleGuide()
   const { LL } = useI18nContext()
   const webViewRef = useRef<WebView>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -510,14 +513,20 @@ const CardPayment: React.FC<Props> = ({ navigation, route }) => {
     return (
       <Screen>
         <View style={styles.centerContainer}>
-          <Text type="h2" style={[styles.noticeTitle, { color: colors.error }]}>
-            {checkout.retryable
-              ? LL.TopupDetails.checkoutProblemTitle()
-              : LL.TopupDetails.cannotTopUp()}
-          </Text>
-          <Text type="p1" style={styles.bodyText}>
-            {checkout.message}
-          </Text>
+          <Surface
+            look={guide.list.surface}
+            style={styles.notice}
+            contentStyle={styles.noticeContent}
+          >
+            <Text type="h2" style={[styles.noticeTitle, { color: colors.error }]}>
+              {checkout.retryable
+                ? LL.TopupDetails.checkoutProblemTitle()
+                : LL.TopupDetails.cannotTopUp()}
+            </Text>
+            <Text type="p1" style={styles.bodyText}>
+              {checkout.message}
+            </Text>
+          </Surface>
           <PrimaryBtn
             // Both go back to the amount screen — that is where "try again"
             // starts from, since the request is made on entry to this one.
@@ -549,9 +558,15 @@ const CardPayment: React.FC<Props> = ({ navigation, route }) => {
     return (
       <Screen>
         <View style={styles.centerContainer}>
-          <Text type="h2" style={[styles.errorText, { color: colors.error }]}>
-            {LL.FygaroWebViewScreen.error()}
-          </Text>
+          <Surface
+            look={guide.list.surface}
+            style={styles.notice}
+            contentStyle={styles.noticeContent}
+          >
+            <Text type="h2" style={[styles.errorText, { color: colors.error }]}>
+              {LL.FygaroWebViewScreen.error()}
+            </Text>
+          </Surface>
           <PrimaryBtn
             label={LL.FygaroWebViewScreen.retry()}
             onPress={handleRetry}
@@ -567,7 +582,7 @@ const CardPayment: React.FC<Props> = ({ navigation, route }) => {
       <View style={styles.container}>
         {(isLoading || !paymentUrl) && (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color={colors.primary} />
+            <ActivityIndicator size="large" color={guide.color.textMuted} />
             <Text type="p1" style={styles.loadingText}>
               {LL.FygaroWebViewScreen.loading()}
             </Text>
@@ -740,33 +755,57 @@ const CardPayment: React.FC<Props> = ({ navigation, route }) => {
   )
 }
 
-const useStyles = makeStyles(() => ({
-  container: { flex: 1 },
-  centerContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 20,
-  },
-  loadingContainer: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "rgba(255, 255, 255, 0.9)",
-    zIndex: 1,
-  },
-  loadingText: { marginTop: 16, textAlign: "center" },
-  errorText: { textAlign: "center", marginBottom: 24 },
-  // The refusal screen carries a headline AND a sentence, so the headline sits
-  // closer to its own body than the bare error screen's does.
-  noticeTitle: { textAlign: "center", marginBottom: 12 },
-  bodyText: { textAlign: "center", marginBottom: 12 },
-  retryButton: { marginTop: 16 },
-  webView: { flex: 1 },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const sg = styleGuideFor(mode)
+  return {
+    // App-owned chrome around the provider frame only: the page colour shows
+    // until the hosted page paints. The WebView itself keeps `webView` as is.
+    container: { flex: 1, backgroundColor: sg.color.page },
+    centerContainer: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      padding: sg.space.page,
+    },
+    // The refusal and error copy sits on one surface; the button stays below it.
+    notice: { alignSelf: "stretch" },
+    noticeContent: {
+      alignItems: "center",
+      paddingHorizontal: sg.space.page,
+      paddingVertical: sg.space.page + sg.space.xs,
+    },
+    loadingContainer: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      justifyContent: "center",
+      alignItems: "center",
+      backgroundColor: sg.color.page,
+      zIndex: 1,
+    },
+    loadingText: {
+      marginTop: sg.space.xl,
+      textAlign: "center",
+      color: sg.color.textMuted,
+    },
+    errorText: { textAlign: "center", fontFamily: sg.font.bold },
+    // The refusal screen carries a headline AND a sentence, so the headline sits
+    // closer to its own body than the bare error screen's does.
+    noticeTitle: {
+      textAlign: "center",
+      marginBottom: sg.space.lg,
+      fontFamily: sg.font.bold,
+    },
+    bodyText: {
+      textAlign: "center",
+      color: sg.color.text,
+      fontVariant: ["tabular-nums" as const],
+    },
+    retryButton: { marginTop: sg.space.page + sg.space.xs },
+    webView: { flex: 1 },
+  }
+})
 
 export default CardPayment

@@ -7,6 +7,8 @@ import { Screen } from "@app/components/screen"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { PrimaryBtn } from "@app/components/buttons"
+import { Surface } from "@app/components/style-guide"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import { useFygaroTopupStatus } from "@app/hooks/use-fygaro-topup-status"
 
 type PaymentSuccessScreenProps = {
@@ -16,6 +18,7 @@ type PaymentSuccessScreenProps = {
 
 const PaymentSuccessScreen: React.FC<PaymentSuccessScreenProps> = () => {
   const { colors } = useTheme().theme
+  const guide = useStyleGuide()
   const { LL } = useI18nContext()
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
   const route = useRoute<RouteProp<RootStackParamList, "paymentSuccess">>()
@@ -108,14 +111,14 @@ const PaymentSuccessScreen: React.FC<PaymentSuccessScreenProps> = () => {
       <View style={styles.container}>
         <View style={styles.successContainer}>
           {checking ? (
-            <ActivityIndicator size="large" color={colors.primary} />
+            <ActivityIndicator size="large" color={guide.color.textMuted} />
           ) : (
             <Text
               style={[
                 styles.successIcon,
                 {
                   color: credited
-                    ? colors.success
+                    ? guide.color.accent
                     : stalled
                     ? colors.error
                     : colors.warning,
@@ -144,22 +147,28 @@ const PaymentSuccessScreen: React.FC<PaymentSuccessScreenProps> = () => {
             {title}
           </Text>
 
-          <Text type="p1" style={[styles.message, { color: colors.grey1 }]}>
+          <Text type="p1" style={styles.message}>
             {message}
           </Text>
 
-          <View style={styles.detailsContainer}>
+          <Surface
+            look={guide.list.surface}
+            style={styles.detailsContainer}
+            contentStyle={styles.detailsContent}
+          >
             <View style={styles.detailRow}>
-              <Text type="p1" style={[styles.detailLabel, { color: colors.grey1 }]}>
+              <Text type="p1" style={styles.detailLabel}>
                 {LL.PaymentSuccessScreen.amountSent()}:
               </Text>
-              <Text type="p1" style={[styles.detailValue, { color: colors.black }]}>
+              <Text type="p1" style={[styles.detailValue, styles.amountValue]}>
                 ${amount.toFixed(2)}
               </Text>
             </View>
 
+            <View style={styles.divider} />
+
             <View style={styles.detailRow}>
-              <Text type="p1" style={[styles.detailLabel, { color: colors.grey1 }]}>
+              <Text type="p1" style={styles.detailLabel}>
                 {/* Three labels, because there are three truths. Credited: the
                     money is there. Pending: it is on its way. Anything else —
                     held, failed, unconfirmed, unaskable, still checking — is
@@ -174,22 +183,25 @@ const PaymentSuccessScreen: React.FC<PaymentSuccessScreenProps> = () => {
                   : LL.PaymentSuccessScreen.wallet()}
                 :
               </Text>
-              <Text type="p1" style={[styles.detailValue, { color: colors.black }]}>
+              <Text type="p1" style={styles.detailValue}>
                 {wallet} Wallet
               </Text>
             </View>
 
             {credited && resolution.netAmountCents !== undefined && (
-              <View style={styles.detailRow}>
-                <Text type="p1" style={[styles.detailLabel, { color: colors.grey1 }]}>
-                  {LL.PaymentSuccessScreen.amountCredited()}:
-                </Text>
-                <Text type="p1" style={[styles.detailValue, { color: colors.black }]}>
-                  ${(resolution.netAmountCents / 100).toFixed(2)}
-                </Text>
-              </View>
+              <>
+                <View style={styles.divider} />
+                <View style={styles.detailRow}>
+                  <Text type="p1" style={styles.detailLabel}>
+                    {LL.PaymentSuccessScreen.amountCredited()}:
+                  </Text>
+                  <Text type="p1" style={[styles.detailValue, styles.amountValue]}>
+                    ${(resolution.netAmountCents / 100).toFixed(2)}
+                  </Text>
+                </View>
+              </>
             )}
-          </View>
+          </Surface>
 
           <View style={styles.buttonContainer}>
             <PrimaryBtn
@@ -204,57 +216,79 @@ const PaymentSuccessScreen: React.FC<PaymentSuccessScreenProps> = () => {
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  container: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 20,
-  },
-  successContainer: {
-    alignItems: "center",
-    width: "100%",
-  },
-  successIcon: {
-    fontSize: 80,
-    marginBottom: 20,
-    textAlign: "center",
-  },
-  title: {
-    textAlign: "center",
-    marginBottom: 16,
-  },
-  message: {
-    textAlign: "center",
-    marginBottom: 32,
-  },
-  detailsContainer: {
-    width: "100%",
-    backgroundColor: colors.grey5,
-    borderRadius: 16,
-    padding: 20,
-    marginBottom: 32,
-  },
-  detailRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  detailLabel: {
-    flex: 1,
-  },
-  detailValue: {
-    fontWeight: "600",
-    textAlign: "right",
-  },
-  buttonContainer: {
-    width: "100%",
-    gap: 16,
-  },
-  primaryButton: {
-    marginTop: 8,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const sg = styleGuideFor(mode)
+  return {
+    container: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      padding: sg.space.page,
+    },
+    successContainer: {
+      alignItems: "center",
+      width: "100%",
+    },
+    successIcon: {
+      fontSize: 80,
+      marginBottom: sg.space.page,
+      textAlign: "center",
+    },
+    title: {
+      textAlign: "center",
+      marginBottom: sg.space.xl,
+      color: sg.color.text,
+      fontFamily: sg.font.bold,
+    },
+    message: {
+      textAlign: "center",
+      marginBottom: 32,
+      color: sg.color.textMuted,
+    },
+    detailsContainer: {
+      width: "100%",
+      marginBottom: 32,
+    },
+    detailsContent: {
+      paddingHorizontal: sg.space.page,
+      paddingVertical: sg.space.xs,
+    },
+    detailRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      columnGap: sg.space.lg,
+      minHeight: sg.size.rowHeight,
+      paddingVertical: sg.space.md,
+    },
+    detailLabel: {
+      flex: 1,
+      color: sg.color.textMuted,
+    },
+    detailValue: {
+      flexShrink: 1,
+      fontFamily: sg.font.semibold,
+      textAlign: "right",
+      color: sg.color.text,
+    },
+    // The amounts are the figures someone checks first, in equal-width digits.
+    amountValue: {
+      fontFamily: sg.font.bold,
+      fontSize: sg.nameCard.label.size,
+      fontVariant: ["tabular-nums" as const],
+    },
+    divider: {
+      height: 1,
+      backgroundColor: sg.color.divider,
+    },
+    buttonContainer: {
+      width: "100%",
+      gap: sg.space.xl,
+    },
+    primaryButton: {
+      marginTop: sg.space.sm,
+    },
+  }
+})
 
 export default PaymentSuccessScreen
