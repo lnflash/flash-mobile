@@ -143,16 +143,24 @@ describe("the balance card", () => {
     expect(textOf(screen.getByTestId("home-balance-amount"))).toContain("$0.00")
   })
 
-  it("offers Cash alone outside advanced mode, and Bitcoin beside it in advanced mode", async () => {
+  it("shows the Cash balance and no switch outside advanced mode, and both coins in advanced mode", async () => {
     await renderBalance()
-    expect(screen.getAllByRole("tab")).toHaveLength(1)
-    expect(screen.queryByRole("tab", { name: LL.HomeScreen.bitcoin() })).toBeNull()
+    expect(screen.queryByTestId("two-way-switch")).toBeNull()
+    expect(screen.queryAllByRole("tab")).toHaveLength(0)
+    expect(textOf(screen.getByTestId("home-balance-amount"))).toContain("$1.09")
     screen.unmount()
 
     mockAdvanced = true
     await renderBalance("dark")
-    fireEvent.press(screen.getByRole("tab", { name: LL.HomeScreen.bitcoin() }))
+    expect(screen.getByRole("tab", { name: LL.HomeScreen.cash() })).toBeTruthy()
+    const bitcoin = screen.getByRole("tab", { name: LL.HomeScreen.bitcoin() })
+    expect(textOf(screen.getByTestId("home-balance-amount"))).toContain("$1.09")
+
+    fireEvent.press(bitcoin)
     expect(textOf(screen.getByTestId("home-balance-amount"))).toContain("2100 sats")
+
+    fireEvent.press(screen.getByRole("tab", { name: LL.HomeScreen.cash() }))
+    expect(textOf(screen.getByTestId("home-balance-amount"))).toContain("$1.09")
   })
 
   it("opens the chosen wallet's history from the balance", async () => {
