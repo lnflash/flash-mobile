@@ -288,6 +288,39 @@ export const porcelain = {
     } as SurfaceLook,
     scrim: "rgba(15, 18, 22, 0.4)",
   },
+  /** The first-open screen: a dimmed home card above a tall frosted sheet. */
+  firstOpen: {
+    heroHeight: 232,
+    sheetGap: 32,
+    /** The parts above the sheet that do not respond are drawn this faint. */
+    backdropOpacity: 0.3,
+    pressedOpacity: 0.7,
+    /** Frosted by a see-through fill: a true blur would need a new dependency. */
+    sheet: {
+      radius: 44,
+      gradient: {
+        colors: ["rgba(250, 251, 252, 0.8)", "rgba(244, 246, 249, 0.92)", "#F4F6F9"],
+        locations: [0, 0.3, 0.6],
+        angle: 180,
+      },
+      borderColor: "#FFFFFF",
+      shadow: "0px -1px 0px rgba(15, 23, 42, 0.07), 0px -24px 48px rgba(15, 23, 42, 0.1)",
+      inset: "inset 0px 2px 0px #FFFFFF",
+    } as SurfaceLook,
+    handle: { top: 10, width: 40, height: 5, radius: 3, color: "#C3C8D0" },
+    logoWidth: 200,
+    divider: ["rgba(15, 23, 42, 0)", "rgba(15, 23, 42, 0.1)", "rgba(15, 23, 42, 0)"],
+    cardRow: {
+      radius: 24,
+      gradient: { colors: ["#F7FBF9", "#E9F3EE"], angle: 180 },
+      borderColor: "rgba(0, 120, 86, 0.22)",
+      shadow: "0px 1px 2px rgba(15, 23, 42, 0.06), 0px 6px 14px rgba(15, 23, 42, 0.06)",
+      inset: "inset 0px 1px 0px #FFFFFF",
+    } as SurfaceLook,
+    cardRowHeight: 68,
+    cardPictureWidth: 66,
+    nfcIcon: 28,
+  },
   /** The name screen's card: the avatar and its badge, the address, the field. */
   nameCard: {
     height: 200,
@@ -563,6 +596,40 @@ export const obsidian: StyleGuide = {
       inset: "inset 0px 1px 0px rgba(255, 255, 255, 0.14)",
     },
     scrim: "rgba(0, 0, 0, 0.6)",
+  },
+  firstOpen: {
+    heroHeight: 232,
+    sheetGap: 32,
+    backdropOpacity: 0.3,
+    pressedOpacity: 0.7,
+    sheet: {
+      radius: 44,
+      gradient: {
+        colors: ["rgba(22, 25, 30, 0.82)", "rgba(15, 17, 21, 0.94)", "#0E1013"],
+        locations: [0, 0.3, 0.6],
+        angle: 180,
+      },
+      borderColor: "rgba(255, 255, 255, 0.16)",
+      shadow: "0px -1px 0px rgba(0, 0, 0, 0.6), 0px -24px 56px rgba(0, 0, 0, 0.6)",
+      inset: "inset 0px 1.5px 0px rgba(255, 255, 255, 0.16)",
+    },
+    handle: { top: 10, width: 40, height: 5, radius: 3, color: "#4A4F57" },
+    logoWidth: 200,
+    divider: [
+      "rgba(255, 255, 255, 0)",
+      "rgba(255, 255, 255, 0.12)",
+      "rgba(255, 255, 255, 0)",
+    ],
+    cardRow: {
+      radius: 24,
+      gradient: { colors: ["#17201D", "#101513"], angle: 180 },
+      borderColor: "rgba(63, 211, 160, 0.28)",
+      shadow: "0px 8px 20px rgba(0, 0, 0, 0.5)",
+      inset: "inset 0px 1px 0px rgba(255, 255, 255, 0.12)",
+    },
+    cardRowHeight: 68,
+    cardPictureWidth: 66,
+    nfcIcon: 28,
   },
   /** The name screen's card: the avatar and its badge, the address, the field. */
   nameCard: {
