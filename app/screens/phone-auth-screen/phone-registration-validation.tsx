@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import { gql } from "@apollo/client"
 import { GaloyErrorBox } from "@app/components/atomic/galoy-error-box"
 import { GaloyInfo } from "@app/components/atomic/galoy-info"
@@ -280,56 +281,64 @@ export const PhoneRegistrationValidateScreen: React.FC<
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  screenStyle: {
-    padding: 20,
-    flexGrow: 1,
-  },
-  flex: { flex: 1 },
-  flexAndMinHeight: { flex: 1, minHeight: 16 },
-  viewWrapper: { flex: 1 },
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    screenStyle: {
+      paddingHorizontal: g.space.page,
+      padding: 20,
+      flexGrow: 1,
+    },
+    flex: { flex: 1 },
+    flexAndMinHeight: { flex: 1, minHeight: 16 },
+    viewWrapper: { flex: 1 },
 
-  activityIndicator: { marginTop: 12 },
-  extraInfoContainer: {
-    marginBottom: 20,
-    flex: 1,
-  },
-  sendAgainButtonRow: {
-    flexDirection: "row",
-    justifyContent: "center",
-    paddingHorizontal: 25,
-    textAlign: "center",
-  },
-  textContainer: {
-    marginBottom: 20,
-  },
-  timerRow: {
-    flexDirection: "row",
-    justifyContent: "center",
-    textAlign: "center",
-  },
-  marginBottom: {
-    marginBottom: 10,
-  },
-  inputComponentContainerStyle: {
-    flexDirection: "row",
-    marginBottom: 20,
-    paddingLeft: 0,
-    paddingRight: 0,
-    justifyContent: "center",
-  },
-  inputContainerStyle: {
-    minWidth: 160,
-    minHeight: 60,
-    borderWidth: 2,
-    borderBottomWidth: 2,
-    paddingHorizontal: 10,
-    borderColor: colors.primary5,
-    borderRadius: 8,
-    marginRight: 0,
-  },
-  inputStyle: {
-    fontSize: 24,
-    textAlign: "center",
-  },
-}))
+    activityIndicator: { marginTop: 12 },
+    extraInfoContainer: {
+      marginBottom: 20,
+      flex: 1,
+    },
+    sendAgainButtonRow: {
+      flexDirection: "row",
+      justifyContent: "center",
+      paddingHorizontal: 25,
+      textAlign: "center",
+    },
+    textContainer: {
+      marginBottom: 20,
+    },
+    timerRow: {
+      flexDirection: "row",
+      justifyContent: "center",
+      textAlign: "center",
+    },
+    marginBottom: {
+      marginBottom: 10,
+    },
+    inputComponentContainerStyle: {
+      flexDirection: "row",
+      marginBottom: 20,
+      paddingLeft: 0,
+      paddingRight: 0,
+      justifyContent: "center",
+    },
+    inputContainerStyle: {
+      backgroundColor: g.nameCard.field.fill,
+      minWidth: 160,
+      minHeight: g.size.headerButton,
+      borderWidth: g.nameCard.field.border,
+      borderBottomWidth: 2,
+      paddingHorizontal: g.space.lg,
+      borderColor: g.nameCard.field.idleBorder,
+      borderRadius: g.space.lg,
+      marginRight: 0,
+    },
+    inputStyle: {
+      fontFamily: g.font.medium,
+      color: g.color.text,
+      fontVariant: ["tabular-nums"] as "tabular-nums"[],
+      fontSize: 24,
+      textAlign: "center",
+    },
+  }
+})

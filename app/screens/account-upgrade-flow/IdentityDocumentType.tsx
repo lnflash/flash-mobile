@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React from "react"
 import { TouchableOpacity, View } from "react-native"
 import { Icon, makeStyles, Text, useTheme } from "@rneui/themed"
@@ -149,50 +150,58 @@ const IdentityDocumentType: React.FC<Props> = ({ navigation, route }) => {
 
 export default IdentityDocumentType
 
-const useStyles = makeStyles(({ colors }) => ({
-  screen: {
-    flexGrow: 1,
-  },
-  container: {
-    flex: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-  },
-  desc: {
-    marginTop: 2,
-    marginBottom: 12,
-    color: colors.grey1,
-  },
-  card: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: colors.grey5,
-    padding: 14,
-    marginVertical: 6,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.grey5,
-  },
-  cardOn: {
-    borderColor: colors.primary,
-  },
-  rowIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    backgroundColor: colors.grey4,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  rowIconOn: {
-    backgroundColor: colors.primary,
-  },
-  textWrapper: {
-    flex: 1,
-    marginHorizontal: 14,
-  },
-  btn: {
-    marginBottom: 10,
-    marginHorizontal: 20,
-  },
-}))
+const useStyles = makeStyles(({ colors, mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    screen: {
+      flexGrow: 1,
+    },
+    container: {
+      flex: 1,
+      paddingVertical: 10,
+      paddingHorizontal: g.space.page,
+    },
+    desc: {
+      fontFamily: g.font.regular,
+      marginTop: 2,
+      marginBottom: 12,
+      color: g.color.textMuted,
+    },
+    card: {
+      minHeight: g.size.rowHeight,
+      paddingHorizontal: g.space.xl,
+      paddingVertical: g.space.lg,
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: g.list.surface.fill,
+      padding: 14,
+      marginVertical: 6,
+      borderRadius: g.list.surface.radius,
+      borderWidth: 1,
+      borderColor: g.list.surface.borderColor,
+    },
+    cardOn: {
+      backgroundColor: g.nameCard.pill.normal.fill,
+      borderColor: g.color.accent,
+    },
+    rowIcon: {
+      width: 42,
+      height: 42,
+      borderRadius: 12,
+      backgroundColor: colors.grey4,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    rowIconOn: {
+      backgroundColor: colors.primary,
+    },
+    textWrapper: {
+      flex: 1,
+      marginHorizontal: 14,
+    },
+    btn: {
+      marginBottom: 10,
+      marginHorizontal: 20,
+    },
+  }
+})

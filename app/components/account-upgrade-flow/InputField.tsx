@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useState } from "react"
 import { makeStyles, Text, useTheme } from "@rneui/themed"
 import { TextInput, TextInputProps, View } from "react-native"
@@ -59,20 +60,25 @@ const InputField: React.FC<Props> = ({
 
 export default InputField
 
-const useStyles = makeStyles(({ colors }) => ({
-  container: {
-    marginBottom: 15,
-  },
-  input: {
-    padding: 15,
-    marginTop: 5,
-    marginBottom: 2,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.grey4,
-    backgroundColor: colors.grey5,
-    fontSize: 16,
-    fontFamily: "Inter-Regular",
-    color: colors.black,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    container: {
+      marginBottom: g.space.xl,
+    },
+    input: {
+      minHeight: g.size.headerButton,
+      paddingHorizontal: g.space.lg,
+      padding: 15,
+      marginTop: 5,
+      marginBottom: 2,
+      borderRadius: g.space.lg,
+      borderWidth: g.nameCard.field.border,
+      borderColor: g.nameCard.field.idleBorder,
+      backgroundColor: g.nameCard.field.fill,
+      fontSize: 16,
+      fontFamily: g.font.regular,
+      color: g.color.text,
+    },
+  }
+})

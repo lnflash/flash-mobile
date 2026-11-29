@@ -1,3 +1,4 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
 import { ActivityIndicator, Alert, Linking, Pressable, View } from "react-native"
 import { Text, useTheme } from "@rneui/themed"
 import { useStyles } from "./styles"
@@ -159,7 +160,7 @@ export const AdvancedSettings: React.FC<AdvancedSettingsProps> = ({
   return (
     <View>
       {expandAdvanced && (
-        <View style={styles.advancedContainer}>
+        <WalletSection style={styles.advancedContainer}>
           {/* Learn More */}
           <Pressable
             style={[styles.advancedMenuItem]}
@@ -269,7 +270,7 @@ export const AdvancedSettings: React.FC<AdvancedSettingsProps> = ({
             </Text>
             <Ionicons name="chevron-forward" size={24} color={colors.grey3} />
           </Pressable>
-        </View>
+        </WalletSection>
       )}
       <ImportNsecModal
         isActive={importModalVisible}

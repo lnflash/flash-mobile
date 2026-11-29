@@ -1,3 +1,4 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
 import React from "react"
 import { View } from "react-native"
 import { TouchableOpacity } from "react-native-gesture-handler"
@@ -55,7 +56,7 @@ export const PosExplainerModal = ({
       onBackdropPress={toggleModal}
       swipeDirection={modalVisible ? ["down"] : ["up"]}
     >
-      <View style={styles.modalView}>
+      <WalletSection sheet style={styles.modalView}>
         <View style={styles.titleContainer}>
           <Text type="h1" bold>
             {LL.GaloyAddressScreen.howToUseYourCashRegister()}
@@ -67,7 +68,7 @@ export const PosExplainerModal = ({
         <Text style={styles.bodyText}>
           {LL.GaloyAddressScreen.howToUseYourCashRegisterExplainer({ bankName })}
         </Text>
-      </View>
+      </WalletSection>
     </Modal>
   )
 }

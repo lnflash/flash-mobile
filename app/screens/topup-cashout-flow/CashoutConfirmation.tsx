@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useState } from "react"
 import { ScrollView, View } from "react-native"
 import { makeStyles, Text, useTheme } from "@rneui/themed"
@@ -274,19 +275,27 @@ const BridgeCashoutConfirmation: React.FC<Props> = ({ navigation, route }) => {
   )
 }
 
-const useStyles = makeStyles(() => ({
-  scrollView: {
-    padding: 20,
-  },
-  valid: {
-    alignSelf: "center",
-    marginBottom: 10,
-  },
-  confirmButton: {
-    marginHorizontal: 20,
-  },
-  actionButtons: {
-    marginHorizontal: 20,
-    rowGap: 10,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    scrollView: {
+      backgroundColor: g.color.page,
+      paddingHorizontal: g.space.page,
+      padding: 20,
+    },
+    valid: {
+      color: g.color.textMuted,
+      fontFamily: g.font.regular,
+      alignSelf: "center",
+      marginBottom: 10,
+    },
+    confirmButton: {
+      minHeight: g.size.headerButton,
+      marginHorizontal: 20,
+    },
+    actionButtons: {
+      marginHorizontal: 20,
+      rowGap: 10,
+    },
+  }
+})

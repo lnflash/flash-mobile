@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import * as React from "react"
 import { ActivityIndicator, TouchableOpacity, View } from "react-native"
 import CountryPicker, {
@@ -203,68 +204,80 @@ export const PhoneRegistrationInitiateScreen: React.FC = () => {
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  screenStyle: {
-    padding: 20,
-    flexGrow: 1,
-  },
-  buttonsContainer: {
-    flex: 1,
-    justifyContent: "flex-end",
-  },
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    screenStyle: {
+      paddingHorizontal: g.space.page,
+      padding: 20,
+      flexGrow: 1,
+    },
+    buttonsContainer: {
+      flex: 1,
+      justifyContent: "flex-end",
+    },
 
-  inputContainer: {
-    marginBottom: 20,
-    flexDirection: "row",
-    alignItems: "stretch",
-    minHeight: 48,
-  },
-  textContainer: {
-    marginBottom: 20,
-  },
-  viewWrapper: { flex: 1 },
+    inputContainer: {
+      marginBottom: 20,
+      flexDirection: "row",
+      alignItems: "stretch",
+      minHeight: 48,
+    },
+    textContainer: {
+      marginBottom: 20,
+    },
+    viewWrapper: { flex: 1 },
 
-  activityIndicator: { marginTop: 12 },
+    activityIndicator: { marginTop: 12 },
 
-  keyboardContainer: {
-    paddingHorizontal: 10,
-  },
+    keyboardContainer: {
+      paddingHorizontal: 10,
+    },
 
-  codeTextStyle: {},
-  countryPickerButtonStyle: {
-    minWidth: 110,
-    borderColor: colors.primary5,
-    borderWidth: 2,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    flex: 1,
-  },
-  inputComponentContainerStyle: {
-    flex: 1,
-    marginLeft: 20,
-    paddingLeft: 0,
-    paddingRight: 0,
-  },
-  inputContainerStyle: {
-    flex: 1,
-    borderWidth: 2,
-    borderBottomWidth: 2,
-    paddingHorizontal: 10,
-    borderColor: colors.primary5,
-    borderRadius: 8,
-  },
-  errorContainer: {
-    marginBottom: 20,
-  },
-  whatsAppButton: {
-    marginBottom: 20,
-  },
-  contactSupportButton: {
-    marginTop: 10,
-  },
+    codeTextStyle: {
+      color: g.color.text,
+      fontFamily: g.font.semibold,
+      fontVariant: ["tabular-nums"] as "tabular-nums"[],
+    },
+    countryPickerButtonStyle: {
+      minHeight: g.size.headerButton,
+      backgroundColor: g.nameCard.field.fill,
+      minWidth: 110,
+      borderColor: g.nameCard.field.idleBorder,
+      borderWidth: g.nameCard.field.border,
+      borderRadius: g.space.lg,
+      paddingHorizontal: g.space.lg,
+      flexDirection: "row",
+      justifyContent: "center",
+      alignItems: "center",
+      flex: 1,
+    },
+    inputComponentContainerStyle: {
+      flex: 1,
+      marginLeft: 20,
+      paddingLeft: 0,
+      paddingRight: 0,
+    },
+    inputContainerStyle: {
+      minHeight: g.size.headerButton,
+      backgroundColor: g.nameCard.field.fill,
+      flex: 1,
+      borderWidth: g.nameCard.field.border,
+      borderBottomWidth: 2,
+      paddingHorizontal: g.space.lg,
+      borderColor: g.nameCard.field.idleBorder,
+      borderRadius: g.space.lg,
+    },
+    errorContainer: {
+      marginBottom: 20,
+    },
+    whatsAppButton: {
+      marginBottom: 20,
+    },
+    contactSupportButton: {
+      marginTop: 10,
+    },
 
-  loadingView: { flex: 1, justifyContent: "center", alignItems: "center" },
-}))
+    loadingView: { flex: 1, justifyContent: "center", alignItems: "center" },
+  }
+})

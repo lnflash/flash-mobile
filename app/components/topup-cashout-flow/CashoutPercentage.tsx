@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React from "react"
 import { TouchableOpacity, View } from "react-native"
 import { makeStyles, Text } from "@rneui/themed"
@@ -36,22 +37,30 @@ const CashoutPercentage: React.FC<Props> = ({ setAmountToBalancePercentage }) =>
 
 export default CashoutPercentage
 
-const useStyles = makeStyles(({ colors }) => ({
-  fieldContainer: {
-    marginVertical: 15,
-  },
-  percentageFieldContainer: {
-    flex: 1,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 5,
-  },
-  percentageField: {
-    flex: 1,
-    alignItems: "center",
-    borderRadius: 10,
-    minWidth: 80,
-    padding: 10,
-    backgroundColor: colors.grey5,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    fieldContainer: {
+      marginBottom: g.space.xl,
+      marginVertical: 15,
+    },
+    percentageFieldContainer: {
+      flex: 1,
+      flexDirection: "row",
+      justifyContent: "space-between",
+      marginTop: 5,
+    },
+    percentageField: {
+      minHeight: g.size.headerButton,
+      borderColor: g.nameCard.field.idleBorder,
+      borderWidth: g.nameCard.field.border,
+      paddingHorizontal: g.space.lg,
+      flex: 1,
+      alignItems: "center",
+      borderRadius: g.space.lg,
+      minWidth: 80,
+      padding: 10,
+      backgroundColor: g.nameCard.field.fill,
+    },
+  }
+})

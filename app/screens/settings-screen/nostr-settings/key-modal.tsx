@@ -1,3 +1,4 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
 import { useStyles } from "./styles"
 import { getPublicKey, nip19 } from "nostr-tools"
 import { useEffect, useState } from "react"
@@ -54,10 +55,10 @@ export const KeyModal: React.FC<KeyModalProps> = ({
   }, [isOpen, isPublic])
 
   const keyValue = isPublic
-    ? (nostrPubKey ?? "")
+    ? nostrPubKey ?? ""
     : hideSecret
     ? "***************"
-    : (nsec ?? "")
+    : nsec ?? ""
 
   const onCopy = () => {
     const valueToCopy = isPublic ? nostrPubKey : nsec
@@ -75,7 +76,7 @@ export const KeyModal: React.FC<KeyModalProps> = ({
       onBackButtonPress={onClose}
       onBackdropPress={onClose}
     >
-      <View style={styles.modalContainer}>
+      <WalletSection sheet style={styles.modalContainer}>
         <Text style={styles.modalTitle}>
           {isPublic
             ? LL.Nostr.KeyModal.yourPublicProfileId()
@@ -134,7 +135,7 @@ export const KeyModal: React.FC<KeyModalProps> = ({
             btnStyle={{ minWidth: 150 }}
           />
         </View>
-      </View>
+      </WalletSection>
     </ReactNativeModal>
   )
 }

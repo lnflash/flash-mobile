@@ -1,10 +1,12 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import React from "react"
 import styled from "styled-components/native"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { StackScreenProps } from "@react-navigation/stack"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
-import { Text, useTheme } from "@rneui/themed"
+import { Text } from "@rneui/themed"
 
 // components
 import { PrimaryBtn } from "@app/components/buttons"
@@ -13,7 +15,7 @@ type Props = StackScreenProps<RootStackParamList, "BackupDoubleCheck">
 
 const BackupDoubleCheck: React.FC<Props> = ({ navigation }) => {
   const bottom = useSafeAreaInsets().bottom
-  const { colors } = useTheme().theme
+  const guide = useStyleGuide()
   const { LL } = useI18nContext()
 
   const onContinue = () => {
@@ -21,18 +23,20 @@ const BackupDoubleCheck: React.FC<Props> = ({ navigation }) => {
   }
 
   return (
-    <Wrapper style={{ backgroundColor: colors.white }}>
-      <Container>
-        <Text type="h01" bold style={{ textAlign: "center" }}>
-          {LL.BackupDoubleCheck.title()}
-        </Text>
-        <Text type="p1" color={colors.grey2} style={{ textAlign: "center" }}>
-          {LL.BackupDoubleCheck.description1()}
-        </Text>
-        <Text type="h01" bold style={{ textAlign: "center" }}>
-          {LL.BackupDoubleCheck.description2()}
-        </Text>
-      </Container>
+    <Wrapper style={{ backgroundColor: guide.color.page }}>
+      <WalletSection>
+        <Container>
+          <Text type="h01" bold style={{ textAlign: "center" }}>
+            {LL.BackupDoubleCheck.title()}
+          </Text>
+          <Text type="p1" color={guide.color.textMuted} style={{ textAlign: "center" }}>
+            {LL.BackupDoubleCheck.description1()}
+          </Text>
+          <Text type="h01" bold style={{ textAlign: "center" }}>
+            {LL.BackupDoubleCheck.description2()}
+          </Text>
+        </Container>
+      </WalletSection>
       <PrimaryBtn
         label={LL.BackupDoubleCheck.continue()}
         onPress={onContinue}

@@ -1,3 +1,5 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import { RouteProp, useFocusEffect, useNavigation } from "@react-navigation/native"
 import * as React from "react"
 import { Alert, Image, View } from "react-native"
@@ -149,33 +151,38 @@ export const AuthenticationScreen: React.FC<Props> = ({ route }) => {
   return (
     <Screen>
       <Image source={AppLogo} style={styles.logo} />
-      <View style={styles.bottom}>
+      <WalletSection style={styles.bottom}>
         <GaloyPrimaryButton
           title={buttonTitle}
           onPress={attemptAuthentication}
           containerStyle={styles.buttonContainer}
         />
         {AlternateContent}
-      </View>
+      </WalletSection>
     </Screen>
   )
 }
 
-const useStyles = makeStyles(() => ({
-  logo: {
-    width: "100%",
-    resizeMode: "contain",
-  },
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    logo: {
+      width: "100%",
+      resizeMode: "contain",
+    },
 
-  bottom: {
-    alignItems: "center",
-    flex: 1,
-    justifyContent: "flex-end",
-    marginBottom: 36,
-    width: "100%",
-  },
+    bottom: {
+      paddingHorizontal: g.space.page,
+      alignItems: "center",
+      flex: 1,
+      justifyContent: "flex-end",
+      marginBottom: 36,
+      width: "100%",
+    },
 
-  buttonContainer: {
-    marginVertical: 12,
-  },
-}))
+    buttonContainer: {
+      minHeight: g.size.headerButton,
+      marginVertical: 12,
+    },
+  }
+})

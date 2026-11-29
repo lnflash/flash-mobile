@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useEffect } from "react"
 import { Image } from "react-native"
 import { makeStyles, useTheme } from "@rneui/themed"
@@ -71,14 +72,19 @@ export const AuthenticationCheckScreen: React.FC<Props> = ({ navigation }) => {
   )
 }
 
-const useStyles = makeStyles(() => ({
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  logo: {
-    width: "100%",
-    resizeMode: "contain",
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    container: {
+      backgroundColor: g.color.page,
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    logo: {
+      maxWidth: g.size.heroHeight,
+      width: "70%",
+      resizeMode: "contain",
+    },
+  }
+})

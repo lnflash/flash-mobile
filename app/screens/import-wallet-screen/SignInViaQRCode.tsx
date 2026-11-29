@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useEffect, useMemo, useState } from "react"
 import { Alert, Linking, TouchableOpacity, View } from "react-native"
 import { Icon, Text, makeStyles } from "@rneui/themed"
@@ -236,23 +237,29 @@ const SignInViaQRCode: React.FC<Props> = ({ navigation }) => {
 
 export default SignInViaQRCode
 
-const useStyles = makeStyles(() => ({
-  cameraPlaceholder: {
-    flex: 1,
-    backgroundColor: CAMERA_FIELD,
-  },
-  close: {
-    height: "100%",
-    justifyContent: "center",
-    paddingHorizontal: 15,
-  },
-  permissionMissing: {
-    alignItems: "center",
-    justifyContent: "center",
-    flex: 1,
-  },
-  permissionMissingText: {
-    width: "80%",
-    textAlign: "center",
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    cameraPlaceholder: {
+      flex: 1,
+      backgroundColor: CAMERA_FIELD,
+    },
+    close: {
+      minHeight: g.size.headerButton,
+      height: "100%",
+      justifyContent: "center",
+      paddingHorizontal: 15,
+    },
+    permissionMissing: {
+      alignItems: "center",
+      justifyContent: "center",
+      flex: 1,
+    },
+    permissionMissingText: {
+      color: g.color.text,
+      fontFamily: g.font.regular,
+      width: "80%",
+      textAlign: "center",
+    },
+  }
+})

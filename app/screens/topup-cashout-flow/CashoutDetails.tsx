@@ -1,3 +1,5 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useState } from "react"
 import { makeStyles, Text, useTheme } from "@rneui/themed"
 import { ScrollView } from "react-native-gesture-handler"
@@ -261,7 +263,7 @@ const CashoutDetails = ({ navigation, route }: Props) => {
           />
         </View>
         {estimatedJmdCents !== null && cashoutRate && (
-          <View style={styles.rateInfo}>
+          <WalletSection style={styles.rateInfo}>
             <Text type="bm" bold>
               {LL.Cashout.estimatedReceive({
                 amount: `J$${(estimatedJmdCents / 100).toFixed(2)}`,
@@ -275,7 +277,7 @@ const CashoutDetails = ({ navigation, route }: Props) => {
             <Text type="caption" color={colors.grey3}>
               {LL.Cashout.estimatedReceiveNote()}
             </Text>
-          </View>
+          </WalletSection>
         )}
         {Boolean(errorMsg) && (
           <Text type="bm" color={colors.red}>
@@ -306,22 +308,28 @@ const CashoutDetails = ({ navigation, route }: Props) => {
 
 export default CashoutDetails
 
-const useStyles = makeStyles(() => ({
-  scrollViewContainer: {
-    flex: 1,
-    flexDirection: "column",
-    margin: 20,
-  },
-  amountLabel: {
-    marginBottom: 5,
-  },
-  withdrawTo: {
-    marginTop: 16,
-  },
-  rateInfo: {
-    gap: 2,
-  },
-  nextButton: {
-    marginHorizontal: 20,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    scrollViewContainer: {
+      flex: 1,
+      flexDirection: "column",
+      margin: 20,
+    },
+    amountLabel: {
+      color: g.color.text,
+      fontFamily: g.font.semibold,
+      fontVariant: ["tabular-nums"] as "tabular-nums"[],
+      marginBottom: 5,
+    },
+    withdrawTo: {
+      marginTop: 16,
+    },
+    rateInfo: {
+      gap: 2,
+    },
+    nextButton: {
+      marginHorizontal: 20,
+    },
+  }
+})

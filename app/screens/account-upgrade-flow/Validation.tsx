@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useCallback, useState } from "react"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { StackScreenProps } from "@react-navigation/stack"
@@ -131,12 +132,18 @@ const Validation: React.FC<Props> = ({ navigation, route }) => {
 
 export default Validation
 
-const useStyles = makeStyles(() => ({
-  wrapper: {
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-  },
-  header: {
-    marginBottom: 30,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    wrapper: {
+      gap: g.space.sm,
+      paddingVertical: g.space.xl,
+      paddingHorizontal: g.space.page,
+    },
+    header: {
+      color: g.color.text,
+      fontFamily: g.font.semibold,
+      marginBottom: 30,
+    },
+  }
+})

@@ -1,3 +1,5 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useState } from "react"
 import { TouchableOpacity, View } from "react-native"
 import { Icon, makeStyles, Text, useTheme } from "@rneui/themed"
@@ -92,7 +94,7 @@ const CashoutWithdrawTo: React.FC<Props> = ({
           />
         </View>
         {expanded && bankAccount && (
-          <View style={styles.details}>
+          <WalletSection style={styles.details}>
             <DetailRow label={LL.Cashout.bankName()} value={bankAccount.bankName} />
             <DetailRow label={LL.Cashout.bankBranch()} value={bankAccount.bankBranch} />
             <DetailRow
@@ -104,7 +106,7 @@ const CashoutWithdrawTo: React.FC<Props> = ({
               label={LL.Cashout.currency()}
               value={displayCurrencyCode(bankAccount.currency)}
             />
-          </View>
+          </WalletSection>
         )}
       </TouchableOpacity>
     </View>
@@ -125,33 +127,41 @@ const DetailRow: React.FC<{ label: string; value: string }> = ({ label, value })
 
 export default CashoutWithdrawTo
 
-const useStyles = makeStyles(({ colors }) => ({
-  card: {
-    borderRadius: 10,
-    marginTop: 5,
-    marginBottom: 15,
-    padding: 15,
-    backgroundColor: colors.grey5,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  headerText: {
-    flex: 1,
-    rowGap: 2,
-    paddingRight: 12,
-  },
-  details: {
-    marginTop: 12,
-  },
-  detailRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingVertical: 4,
-  },
-  detailLabel: {
-    color: colors.grey3,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    card: {
+      minHeight: g.size.rowHeight,
+      borderColor: g.list.surface.borderColor,
+      paddingHorizontal: g.space.xl,
+      paddingVertical: g.space.lg,
+      borderRadius: g.list.surface.radius,
+      marginTop: 5,
+      marginBottom: 15,
+      padding: 15,
+      backgroundColor: g.list.surface.fill,
+    },
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    headerText: {
+      flex: 1,
+      rowGap: 2,
+      paddingRight: 12,
+    },
+    details: {
+      marginTop: 12,
+    },
+    detailRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      paddingVertical: 4,
+    },
+    detailLabel: {
+      fontFamily: g.font.regular,
+      color: g.color.textMuted,
+    },
+  }
+})

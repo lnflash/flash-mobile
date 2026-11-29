@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useEffect, useState } from "react"
 import { View } from "react-native"
 import axios, { isAxiosError } from "axios"
@@ -117,28 +118,36 @@ export const EmailLoginInitiateScreen: React.FC<Props> = ({ navigation }) => {
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  screenStyle: {
-    padding: 20,
-    flexGrow: 1,
-  },
-  inputContainer: {
-    marginBottom: 20,
-    flexDirection: "row",
-    alignItems: "stretch",
-    minHeight: 48,
-  },
-  header: {
-    marginBottom: 20,
-  },
-  viewWrapper: {
-    flex: 1,
-  },
-  inputContainerStyle: {
-    flex: 1,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    borderColor: colors.border02,
-    borderRadius: 10,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    screenStyle: {
+      paddingHorizontal: g.space.page,
+      padding: 20,
+      flexGrow: 1,
+    },
+    inputContainer: {
+      marginBottom: 20,
+      flexDirection: "row",
+      alignItems: "stretch",
+      minHeight: 48,
+    },
+    header: {
+      color: g.color.text,
+      fontFamily: g.font.semibold,
+      marginBottom: 20,
+    },
+    viewWrapper: {
+      flex: 1,
+    },
+    inputContainerStyle: {
+      minHeight: g.size.headerButton,
+      backgroundColor: g.nameCard.field.fill,
+      flex: 1,
+      borderWidth: g.nameCard.field.border,
+      paddingHorizontal: g.space.lg,
+      borderColor: g.nameCard.field.idleBorder,
+      borderRadius: g.space.lg,
+    },
+  }
+})

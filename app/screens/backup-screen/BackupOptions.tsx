@@ -1,3 +1,4 @@
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import React from "react"
 import { Icon, Text } from "@rneui/themed"
 import styled from "styled-components/native"
@@ -28,6 +29,7 @@ type Props = StackScreenProps<RootStackParamList, "BackupOptions">
 
 const BackupOptions: React.FC<Props> = ({ navigation }) => {
   const { LL } = useI18nContext()
+  const guide = useStyleGuide()
   const { colors } = useTheme().theme
   const { bottom } = useSafeAreaInsets()
   const { isAtLeastLevelZero } = useLevel()
@@ -60,13 +62,20 @@ const BackupOptions: React.FC<Props> = ({ navigation }) => {
   }
 
   return (
-    <Wrapper style={{ backgroundColor: colors.white }}>
+    <Wrapper style={{ backgroundColor: guide.color.page }}>
       <Container>
         <Text type="h02" bold style={{ textAlign: "center", marginBottom: 30 }}>
           {LL.BackupOptions.title()}
         </Text>
         {persistentState.isAdvanceMode && (
-          <Btn onPress={onBackupBTCWallet}>
+          <Btn
+            style={{
+              backgroundColor: guide.list.surface.fill,
+              borderColor: guide.list.surface.borderColor,
+              minHeight: guide.size.rowHeight,
+            }}
+            onPress={onBackupBTCWallet}
+          >
             <Icon
               type="ionicon"
               name={
@@ -83,7 +92,7 @@ const BackupOptions: React.FC<Props> = ({ navigation }) => {
                   ? LL.BackupOptions.revealRecoveryPhrase()
                   : LL.BackupOptions.recoveryPhrase()}
               </Text>
-              <Text type="p3" color={colors.grey2}>
+              <Text type="p3" color={guide.color.textMuted}>
                 {persistentState.backedUpBtcWallet
                   ? LL.BackupOptions.revealRecoveryPhraseDesc()
                   : LL.BackupOptions.recoveryPhraseDesc()}
@@ -93,6 +102,11 @@ const BackupOptions: React.FC<Props> = ({ navigation }) => {
           </Btn>
         )}
         <Btn
+          style={{
+            backgroundColor: guide.list.surface.fill,
+            borderColor: guide.list.surface.borderColor,
+            minHeight: guide.size.rowHeight,
+          }}
           onPress={() => navigation.navigate("AccountType")}
           disabled={!!data?.me?.phone}
         >
@@ -104,7 +118,7 @@ const BackupOptions: React.FC<Props> = ({ navigation }) => {
           />
           <BtnTextWrapper>
             <Text type="p1">{LL.BackupOptions.phone()}</Text>
-            <Text type="p3" color={colors.grey2}>
+            <Text type="p3" color={guide.color.textMuted}>
               {!!data?.me?.phone
                 ? LL.BackupOptions.usePhoneNumber().replace("yourNumber", data?.me?.phone)
                 : LL.BackupOptions.phoneDesc()}
@@ -138,7 +152,7 @@ const Btn = styled.TouchableOpacity`
   flex-direction: row;
   align-items: center;
   border-radius: 20px;
-  border: 1px solid #dedede;
+  border-width: 1px;
   margin-bottom: 20px;
   padding-vertical: 20px;
   padding-horizontal: 20px;

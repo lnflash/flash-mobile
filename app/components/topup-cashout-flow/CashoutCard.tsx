@@ -1,3 +1,5 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React from "react"
 import { View } from "react-native"
 import { makeStyles, Text } from "@rneui/themed"
@@ -15,23 +17,27 @@ const CashoutCard: React.FC<Props> = ({ title, detail }) => {
       <Text type="bl" bold>
         {title}
       </Text>
-      <View style={styles.card}>
+      <WalletSection style={styles.card}>
         <Text type="bl">{detail}</Text>
-      </View>
+      </WalletSection>
     </View>
   )
 }
 
 export default CashoutCard
 
-const useStyles = makeStyles(({ colors }) => ({
-  card: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: 10,
-    marginTop: 5,
-    marginBottom: 15,
-    padding: 15,
-    backgroundColor: colors.grey5,
-  },
-}))
+const useStyles = makeStyles(({ colors, mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    card: {
+      paddingHorizontal: g.space.page,
+      flexDirection: "row",
+      alignItems: "center",
+      borderRadius: 10,
+      marginTop: 5,
+      marginBottom: 15,
+      padding: 15,
+      backgroundColor: colors.grey5,
+    },
+  }
+})

@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import * as React from "react"
 import { useEffect, useState } from "react"
 import { Alert, Text, View } from "react-native"
@@ -199,95 +200,102 @@ export const PinScreen: React.FC<Props> = ({ route }) => {
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  bottomSpacer: {
-    flex: 1,
-  },
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    bottomSpacer: {
+      flex: 1,
+    },
 
-  circleContainer: {
-    alignItems: "center",
-    justifyContent: "center",
-    width: 32,
-  },
+    circleContainer: {
+      alignItems: "center",
+      justifyContent: "center",
+      width: 32,
+    },
 
-  circles: {
-    flex: 2,
-    flexDirection: "row",
-  },
+    circles: {
+      flex: 2,
+      flexDirection: "row",
+    },
 
-  container: {
-    alignItems: "center",
-    flex: 1,
-    width: "100%",
-    backgroundColor: colors.primary,
-  },
+    container: {
+      alignItems: "center",
+      flex: 1,
+      width: "100%",
+      backgroundColor: g.color.page,
+    },
 
-  emptyCircle: {
-    backgroundColor: colors.primary,
-    borderColor: colors.white,
-    borderRadius: 16 / 2,
-    borderWidth: 2,
-    height: 16,
-    width: 16,
-  },
+    emptyCircle: {
+      backgroundColor: g.color.page,
+      borderColor: g.color.textMuted,
+      borderRadius: 16 / 2,
+      borderWidth: 2,
+      height: 16,
+      width: 16,
+    },
 
-  filledCircle: {
-    backgroundColor: colors.white,
-    borderRadius: 16 / 2,
-    height: 16,
-    width: 16,
-  },
+    filledCircle: {
+      backgroundColor: g.color.text,
+      borderRadius: 16 / 2,
+      height: 16,
+      width: 16,
+    },
 
-  helperText: {
-    color: colors.white,
-    fontSize: 20,
-  },
+    helperText: {
+      fontFamily: g.font.regular,
+      color: g.color.text,
+      fontSize: 20,
+    },
 
-  helperTextContainer: {
-    flex: 1,
-  },
+    helperTextContainer: {
+      flex: 1,
+    },
 
-  pinPad: {
-    alignItems: "center",
-    flexDirection: "column",
-    flex: 6,
-  },
+    pinPad: {
+      alignItems: "center",
+      flexDirection: "column",
+      flex: 6,
+    },
 
-  pinPadButton: {
-    backgroundColor: colors.primary,
-    flex: 1,
-    height: "95%",
-    width: "95%",
-  },
+    pinPadButton: {
+      borderRadius: g.headerButton.radius,
+      minHeight: g.size.headerButton,
+      backgroundColor: g.list.surface.fill,
+      flex: 1,
+      height: "95%",
+      width: "95%",
+    },
 
-  pinPadButtonContainer: {
-    alignItems: "center",
-    justifyContent: "center",
-    width: 100,
-  },
+    pinPadButtonContainer: {
+      alignItems: "center",
+      justifyContent: "center",
+      width: 100,
+    },
 
-  pinPadButtonIcon: {
-    color: colors.white,
-    fontSize: 32,
-    marginRight: "20%",
-  },
+    pinPadButtonIcon: {
+      color: g.color.text,
+      fontSize: 32,
+      marginRight: 0,
+    },
 
-  pinPadButtonTitle: {
-    color: colors.white,
-    fontSize: 26,
-    fontWeight: "bold",
-    marginLeft: "40%",
-    marginRight: "40%",
-  },
+    pinPadButtonTitle: {
+      fontFamily: g.font.semibold,
+      color: g.color.text,
+      fontSize: 26,
+      fontWeight: "bold",
+      marginLeft: 0,
+      marginRight: 0,
+    },
 
-  pinPadRow: {
-    flex: 1,
-    flexDirection: "row",
-    marginLeft: 32,
-    marginRight: 32,
-  },
+    pinPadRow: {
+      flex: 1,
+      flexDirection: "row",
+      marginLeft: 32,
+      marginRight: 32,
+    },
 
-  topSpacer: {
-    flex: 1,
-  },
-}))
+    topSpacer: {
+      flex: 1,
+    },
+  }
+})

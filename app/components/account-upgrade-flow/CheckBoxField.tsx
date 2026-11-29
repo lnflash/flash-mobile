@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useState } from "react"
 import { View, TouchableOpacity } from "react-native"
 import { Icon, makeStyles, Text, useTheme } from "@rneui/themed"
@@ -50,9 +51,13 @@ const CheckBoxField: React.FC<Props> = ({ isChecked, onCheck }) => {
 
 export default CheckBoxField
 
-const useStyles = makeStyles(() => ({
-  container: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    container: {
+      minHeight: g.size.headerButton,
+      flexDirection: "row",
+      alignItems: "center",
+    },
+  }
+})

@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React from "react"
 import { Image, View } from "react-native"
 import { makeStyles, Text } from "@rneui/themed"
@@ -58,29 +59,35 @@ const CapturePreview: React.FC<Props> = ({ uri, title, onRetake, onAccept, busy 
 
 export default CapturePreview
 
-const useStyles = makeStyles(({ colors }) => ({
-  container: {
-    flex: 1,
-    backgroundColor: "#000",
-    paddingHorizontal: 20,
-  },
-  title: {
-    color: "#fff",
-    textAlign: "center",
-    marginBottom: 12,
-  },
-  image: {
-    flex: 1,
-    width: "100%",
-    borderRadius: 12,
-    backgroundColor: colors.black,
-  },
-  actions: {
-    flexDirection: "row",
-    marginTop: 16,
-    columnGap: 12,
-  },
-  btn: {
-    flex: 1,
-  },
-}))
+const useStyles = makeStyles(({ colors, mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    container: {
+      flex: 1,
+      backgroundColor: "#000",
+      paddingHorizontal: 20,
+    },
+    title: {
+      color: "#fff",
+      textAlign: "center",
+      marginBottom: 12,
+    },
+    image: {
+      flex: 1,
+      width: "100%",
+      borderRadius: 12,
+      backgroundColor: colors.black,
+    },
+    actions: {
+      backgroundColor: g.color.page,
+      paddingHorizontal: g.space.page,
+      flexDirection: "row",
+      marginTop: 16,
+      columnGap: 12,
+    },
+    btn: {
+      minHeight: g.size.headerButton,
+      flex: 1,
+    },
+  }
+})

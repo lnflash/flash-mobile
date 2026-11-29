@@ -1,3 +1,4 @@
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import React, { useRef, useState } from "react"
 import styled from "styled-components/native"
 import { Alert, FlatList, TextInput } from "react-native"
@@ -15,7 +16,7 @@ import { Loading } from "@app/contexts/ActivityIndicatorContext"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useCreateAccount } from "@app/hooks/useCreateAccount"
-import { Text, useTheme, useThemeMode } from "@rneui/themed"
+import { Text } from "@rneui/themed"
 import { usePersistentStateContext } from "@app/store/persistent-state"
 import { useAppConfig } from "@app/hooks/use-app-config"
 
@@ -29,8 +30,7 @@ const KEYCHAIN_MNEMONIC_KEY = "mnemonic_key"
 const ImportWallet: React.FC<Props> = ({ navigation, route }) => {
   const insideApp = route.params?.insideApp
   const bottom = useSafeAreaInsets().bottom
-  const { colors } = useTheme().theme
-  const { mode } = useThemeMode()
+  const guide = useStyleGuide()
   const { LL } = useI18nContext()
   const { updateState } = usePersistentStateContext()
   const { appConfig } = useAppConfig()
@@ -86,9 +86,13 @@ const ImportWallet: React.FC<Props> = ({ navigation, route }) => {
 
   const renderItemHandler = ({ index }: { index: number }) => {
     return (
-      <SeedPhrase style={{ backgroundColor: mode === "dark" ? "#5b5b5b" : "#ededed" }}>
-        <SeedPhraseNum style={{ borderRightColor: colors.white }}>
-          <Text type="p1" bold>
+      <SeedPhrase style={{ backgroundColor: guide.row.avatarFill }}>
+        <SeedPhraseNum style={{ borderRightColor: guide.nameCard.field.idleBorder }}>
+          <Text
+            type="p1"
+            bold
+            style={{ color: guide.color.textMuted, fontVariant: ["tabular-nums"] }}
+          >
             {index + 1}
           </Text>
         </SeedPhraseNum>
@@ -112,7 +116,7 @@ const ImportWallet: React.FC<Props> = ({ navigation, route }) => {
               }
             }}
             returnKeyType={index === 11 ? "done" : "next"}
-            style={{ color: colors.black }}
+            style={{ color: guide.color.text, fontFamily: guide.font.regular }}
           />
         </SeedPhraseText>
       </SeedPhrase>
@@ -122,7 +126,7 @@ const ImportWallet: React.FC<Props> = ({ navigation, route }) => {
   const disabled = inputSeedPhrase.findIndex((el) => el === "") !== -1
 
   return (
-    <Wrapper style={{ backgroundColor: colors.white }}>
+    <Wrapper style={{ backgroundColor: guide.color.page }}>
       <KeyboardAwareScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ flexGrow: 1, justifyContent: "space-between" }}
@@ -135,7 +139,7 @@ const ImportWallet: React.FC<Props> = ({ navigation, route }) => {
           <Text type="h01" bold style={{ textAlign: "center" }}>
             {insideApp ? LL.ImportWallet.importTitle() : LL.ImportWallet.title()}
           </Text>
-          <Text type="p1" color={colors.grey2} style={{ textAlign: "center" }}>
+          <Text type="p1" color={guide.color.textMuted} style={{ textAlign: "center" }}>
             {LL.ImportWallet.description()}
           </Text>
           <FlatList

@@ -1,3 +1,4 @@
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import React from "react"
 import styled from "styled-components/native"
 import { Icon, Text, useTheme } from "@rneui/themed"
@@ -16,6 +17,7 @@ const ImportWalletOptions: React.FC<Props> = ({ navigation, route }) => {
   const insideApp = route.params?.insideApp
 
   const { LL } = useI18nContext()
+  const guide = useStyleGuide()
   const { colors } = useTheme().theme
   const { isAdvanceMode } = usePersistentStateContext().persistentState
 
@@ -38,7 +40,7 @@ const ImportWalletOptions: React.FC<Props> = ({ navigation, route }) => {
   }
 
   return (
-    <Wrapper style={{ backgroundColor: colors.white }}>
+    <Wrapper style={{ backgroundColor: guide.color.page }}>
       <Text type="h02" bold style={{ textAlign: "center", marginBottom: 30 }}>
         {insideApp
           ? LL.ImportWalletOptions.importOptions()
@@ -46,11 +48,18 @@ const ImportWalletOptions: React.FC<Props> = ({ navigation, route }) => {
       </Text>
 
       {isAdvanceMode && insideApp && (
-        <Btn onPress={onImportBTCWallet}>
+        <Btn
+          style={{
+            backgroundColor: guide.list.surface.fill,
+            borderColor: guide.list.surface.borderColor,
+            minHeight: guide.size.rowHeight,
+          }}
+          onPress={onImportBTCWallet}
+        >
           <Icon type="ionicon" size={40} name={"apps"} color={colors.icon02} />
           <BtnTextWrapper>
             <Text type="p1">{LL.ImportWalletOptions.recoveryPhrase()}</Text>
-            <Text type="p3" color={colors.grey2}>
+            <Text type="p3" color={guide.color.textMuted}>
               {LL.ImportWalletOptions.importBTCWallet()}
             </Text>
           </BtnTextWrapper>
@@ -59,7 +68,14 @@ const ImportWalletOptions: React.FC<Props> = ({ navigation, route }) => {
       )}
       {!insideApp && (
         <>
-          <Btn onPress={onLoginWithPhone}>
+          <Btn
+            style={{
+              backgroundColor: guide.list.surface.fill,
+              borderColor: guide.list.surface.borderColor,
+              minHeight: guide.size.rowHeight,
+            }}
+            onPress={onLoginWithPhone}
+          >
             <Icon
               type="ionicon"
               name={"chatbubbles-outline"}
@@ -68,27 +84,41 @@ const ImportWalletOptions: React.FC<Props> = ({ navigation, route }) => {
             />
             <BtnTextWrapper>
               <Text type="p1">{LL.ImportWalletOptions.phone()}</Text>
-              <Text type="p3" color={colors.grey2}>
+              <Text type="p3" color={guide.color.textMuted}>
                 {LL.ImportWalletOptions.importUsingPhone()}
               </Text>
             </BtnTextWrapper>
             <Icon type="ionicon" name={"chevron-forward"} size={20} />
           </Btn>
-          <Btn onPress={onLoginWithEmail}>
+          <Btn
+            style={{
+              backgroundColor: guide.list.surface.fill,
+              borderColor: guide.list.surface.borderColor,
+              minHeight: guide.size.rowHeight,
+            }}
+            onPress={onLoginWithEmail}
+          >
             <Icon type="ionicon" name={"at"} color={colors.icon02} size={40} />
             <BtnTextWrapper>
               <Text type="p1">{LL.ImportWalletOptions.email()}</Text>
-              <Text type="p3" color={colors.grey2}>
+              <Text type="p3" color={guide.color.textMuted}>
                 {LL.ImportWalletOptions.importUsingEmail()}
               </Text>
             </BtnTextWrapper>
             <Icon type="ionicon" name={"chevron-forward"} size={20} />
           </Btn>
-          <Btn onPress={onLoginWithQRCode}>
+          <Btn
+            style={{
+              backgroundColor: guide.list.surface.fill,
+              borderColor: guide.list.surface.borderColor,
+              minHeight: guide.size.rowHeight,
+            }}
+            onPress={onLoginWithQRCode}
+          >
             <Icon type="ionicon" name={"qr-code"} color={colors.icon02} size={40} />
             <BtnTextWrapper>
               <Text type="p1">Sign In with QR code</Text>
-              <Text type="p3" color={colors.grey2}>
+              <Text type="p3" color={guide.color.textMuted}>
                 Import your account by scanning a QR code from your old phone.{" "}
               </Text>
             </BtnTextWrapper>
@@ -111,7 +141,7 @@ const Btn = styled.TouchableOpacity`
   flex-direction: row;
   align-items: center;
   border-radius: 20px;
-  border: 1px solid #dedede;
+  border-width: 1px;
   margin-bottom: 20px;
   padding-vertical: 20px;
   padding-horizontal: 20px;

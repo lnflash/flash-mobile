@@ -1,3 +1,5 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React from "react"
 import { Share, TouchableOpacity, View } from "react-native"
 import { RouteProp } from "@react-navigation/native"
@@ -58,7 +60,7 @@ export const FlashcardTopup = ({ route }: Props) => {
           toggleIsSetLightningAddressModalVisible={() => {}}
         />
 
-        <View style={styles.extraDetails}>
+        <WalletSection style={styles.extraDetails}>
           <TouchableOpacity onPress={handleCopy}>
             <Text {...testProps("readable-payment-request")}>
               {`${flashcardLnurl.slice(0, 15)}...${flashcardLnurl.slice(-15)}`}
@@ -67,40 +69,45 @@ export const FlashcardTopup = ({ route }: Props) => {
           <TouchableOpacity onPress={handleShare} style={styles.shareInvoice}>
             <Icon color={colors.grey2} name="share-outline" size={30} />
           </TouchableOpacity>
-        </View>
+        </WalletSection>
 
-        <View style={styles.extraDetails}>
+        <WalletSection style={styles.extraDetails}>
           <Text style={styles.instructions}>
             {LL.ReceiveScreen.flashcardInstructions()}
           </Text>
-        </View>
+        </WalletSection>
       </Screen>
     </>
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  screenStyle: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    flexGrow: 1,
-  },
-  qrView: {
-    marginBottom: 10,
-  },
-  extraDetails: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 10,
-  },
-  shareInvoice: {
-    marginLeft: 5,
-  },
-  instructions: {
-    fontSize: 28,
-    color: colors.green,
-    marginBottom: 10,
-    textAlign: "center",
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    screenStyle: {
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+      flexGrow: 1,
+    },
+    qrView: {
+      marginBottom: 10,
+    },
+    extraDetails: {
+      flexDirection: "row",
+      justifyContent: "center",
+      alignItems: "center",
+      marginBottom: 10,
+    },
+    shareInvoice: {
+      minHeight: g.size.headerButton,
+      marginLeft: 5,
+    },
+    instructions: {
+      fontFamily: g.font.regular,
+      fontSize: 28,
+      color: g.color.text,
+      marginBottom: 10,
+      textAlign: "center",
+    },
+  }
+})

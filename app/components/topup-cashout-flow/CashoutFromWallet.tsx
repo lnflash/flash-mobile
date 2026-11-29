@@ -1,3 +1,5 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React from "react"
 import { View } from "react-native"
 import { makeStyles, Text } from "@rneui/themed"
@@ -37,7 +39,7 @@ const CashoutFromWallet: React.FC<Props> = ({ usdBalance }) => {
       <Text type="bl" bold>
         {LL.common.from()}
       </Text>
-      <View style={styles.wallet}>
+      <WalletSection style={styles.wallet}>
         <Cash />
         <View style={styles.details}>
           <Text type="h01" bold>
@@ -45,24 +47,28 @@ const CashoutFromWallet: React.FC<Props> = ({ usdBalance }) => {
           </Text>
           <Text type="bl">{formattedUsdBalance}</Text>
         </View>
-      </View>
+      </WalletSection>
     </View>
   )
 }
 
 export default CashoutFromWallet
 
-const useStyles = makeStyles(({ colors }) => ({
-  wallet: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: 10,
-    marginTop: 5,
-    marginBottom: 15,
-    padding: 15,
-    backgroundColor: colors.grey5,
-  },
-  details: {
-    marginLeft: 10,
-  },
-}))
+const useStyles = makeStyles(({ colors, mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    wallet: {
+      flexDirection: "row",
+      alignItems: "center",
+      borderRadius: 10,
+      marginTop: 5,
+      marginBottom: 15,
+      padding: 15,
+      backgroundColor: colors.grey5,
+    },
+    details: {
+      gap: g.space.sm,
+      marginLeft: 10,
+    },
+  }
+})

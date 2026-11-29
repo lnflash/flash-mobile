@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React from "react"
 import { View } from "react-native"
 import { makeStyles, Text, useTheme } from "@rneui/themed"
@@ -65,22 +66,27 @@ const DropDownField: React.FC<Props> = ({
 
 export default DropDownField
 
-const useStyles = makeStyles(({ colors }) => ({
-  wrapper: {
-    marginBottom: 15,
-  },
-  dropdown: {
-    padding: 15,
-    marginTop: 5,
-    marginBottom: 2,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.grey4,
-    backgroundColor: colors.grey5,
-    fontSize: 16,
-    fontFamily: "Inter-Regular",
-  },
-  container: {
-    marginTop: 5,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    wrapper: {
+      marginBottom: g.space.xl,
+    },
+    dropdown: {
+      minHeight: g.size.headerButton,
+      paddingHorizontal: g.space.lg,
+      padding: 15,
+      marginTop: 5,
+      marginBottom: 2,
+      borderRadius: g.space.lg,
+      borderWidth: g.nameCard.field.border,
+      borderColor: g.nameCard.field.idleBorder,
+      backgroundColor: g.nameCard.field.fill,
+      fontSize: 16,
+      fontFamily: "Inter-Regular",
+    },
+    container: {
+      marginTop: 5,
+    },
+  }
+})
