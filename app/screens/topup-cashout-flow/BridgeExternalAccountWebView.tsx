@@ -1,4 +1,4 @@
-import { styleGuideFor } from "@app/rne-theme/style-guide"
+import { porcelain, styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useState, useRef, useCallback } from "react"
 import {
   View,
@@ -237,11 +237,11 @@ const useStyles = makeStyles(({ colors, mode }) => {
       bottom: 0,
       justifyContent: "center",
       alignItems: "center",
-      backgroundColor: g.color.page,
+      backgroundColor: "rgba(255, 255, 255, 0.9)",
       zIndex: 1,
     },
     loadingText: {
-      color: g.color.textMuted,
+      color: porcelain.color.textMuted,
       fontFamily: g.font.regular,
       marginTop: 16,
       textAlign: "center",

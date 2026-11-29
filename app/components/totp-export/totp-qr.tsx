@@ -7,12 +7,7 @@ export const QrCodeComponent = ({ otpauth }: { otpauth: string }) => {
   const sg = useStyleGuide()
 
   return (
-    <View
-      style={[
-        styles.field,
-        { padding: sg.space.xl, borderRadius: sg.space.lg },
-      ]}
-    >
+    <View style={[styles.field, { padding: sg.space.xl, borderRadius: sg.space.lg }]}>
       <QRCode
         value={otpauth}
         size={200}
