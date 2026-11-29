@@ -51,7 +51,6 @@ export const Item: React.FC<ItemProps> = ({
       key={value}
       onPress={onPress}
       containerStyle={[styles.row, selected && styles.selected]}
-      underlayColor={sg.row.avatarFill}
       accessibilityRole="radio"
       accessibilityState={{ selected, disabled: loading }}
     >
@@ -82,6 +81,7 @@ const useStyles = makeStyles(({ mode }) => {
 
   return {
     row: {
+      backgroundColor: "transparent",
       minHeight: sg.size.rowHeight,
       paddingVertical: sg.space.sm,
       paddingHorizontal: sg.space.xl,
