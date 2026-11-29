@@ -930,6 +930,8 @@
     "redeemAmountFrom": "Indløs {amountToRedeem: string} fra {domain: string}"
   },
   "ScanningQRCodeScreen": {
+    "chooseQrImage": "Vælg et billede med en QR-kode",
+    "pasteFromClipboard": "Indsæt fra udklipsholderen",
     "invalidContent": "Vi fandt:\n\n{found: string}\n\nDette er ikke en gyldig Bitcoin adresse eller Lightning-faktura",
     "expiredContent": "Vi fandt:\n\n{found: string}\n\nDenne faktura er udløbet",
     "invalidTitle": "Ugyldig QR-kode",

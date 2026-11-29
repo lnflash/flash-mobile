@@ -930,6 +930,8 @@
     "redeemAmountFrom": "Redeem {amountToRedeem: string} from {domain: string}"
   },
   "ScanningQRCodeScreen": {
+    "chooseQrImage": "Chọn hình ảnh có mã QR",
+    "pasteFromClipboard": "Dán từ bộ nhớ tạm",
     "invalidContent": "Chúng tôi đã tìm thấy:\n\n{found: string}\n\nĐây không phải là địa chỉ Bitcoin hoặc hóa đơn Lightning hợp lệ",
     "expiredContent": "We found:\n\n{found: string}\n\nThis invoice has expired",
     "invalidTitle": "Mã QR không hợp lệ",

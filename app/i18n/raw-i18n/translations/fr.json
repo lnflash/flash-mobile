@@ -930,6 +930,8 @@
     "redeemAmountFrom": "Échanger {amountToRedeem: string} depuis {domain: string}"
   },
   "ScanningQRCodeScreen": {
+    "chooseQrImage": "Choisir une image avec un code QR",
+    "pasteFromClipboard": "Coller depuis le presse-papiers",
     "invalidContent": "Nous avons trouvé :\n\n{found: string}\n\nCeci n'est pas une adresse valide pour une facture Lightning.",
     "expiredContent": "Nous avons trouvé : \n\n{found: string}\n\nCette facture a expiré",
     "invalidTitle": "Code QR invalide",

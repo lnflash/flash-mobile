@@ -930,6 +930,8 @@
     "redeemAmountFrom": "{domain: string}'den [amountToRedeem: string} kadar topla"
   },
   "ScanningQRCodeScreen": {
+    "chooseQrImage": "QR kodu içeren bir görsel seç",
+    "pasteFromClipboard": "Panodan yapıştır",
     "invalidContent": "Şunu bulduk:\n\n{found: string}\n\nBu geçerli bir Bitcoin adresi ya da Lightning faturası değil",
     "expiredContent": "Şunu bulduk:\n\n{found: string}\n\nBu faturanın süresi dolmuş",
     "invalidTitle": "Geçersiz QR kodu",

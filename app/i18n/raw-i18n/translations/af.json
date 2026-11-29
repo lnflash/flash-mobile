@@ -636,6 +636,8 @@
     "redeemAmountFrom": "Verkry {amountToRedeem: string} van {domain: string}"
   },
   "ScanningQRCodeScreen": {
+    "chooseQrImage": "Kies ’n QR-beeld",
+    "pasteFromClipboard": "Plak vanaf die knipbord",
     "invalidContent": "Ons kry:\n\n{found: string}\n\nHierdie is nie 'n geldige Bitcoin-adres of Lightningfaktuur nie",
     "expiredContent": "Ons het gevind: \n\n{found: string}\n\nHierdie faktuur het reeds verval",
     "invalidTitle": "Ongeldige QR kode",

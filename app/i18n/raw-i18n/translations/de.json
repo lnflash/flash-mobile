@@ -930,6 +930,8 @@
     "redeemAmountFrom": "Einlösen {amountToRedeem: string} von {domain: string}"
   },
   "ScanningQRCodeScreen": {
+    "chooseQrImage": "Bild mit QR-Code auswählen",
+    "pasteFromClipboard": "Aus der Zwischenablage einfügen",
     "invalidContent": "Gefunden:\n\n{found}\n\nDies ist keine gültige Bitcoin Adresse oder Lightning Invoice",
     "expiredContent": "Wir haben gefunden:\n\n{found: string}\n\nDiese Invoice ist abgelaufen",
     "invalidTitle": "Ungültiger QR Code",

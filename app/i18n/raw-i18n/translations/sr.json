@@ -930,6 +930,8 @@
     "redeemAmountFrom": "Откупи {amountToRedeem: string} са {domain: string}"
   },
   "ScanningQRCodeScreen": {
+    "chooseQrImage": "Изабери слику са QR кодом",
+    "pasteFromClipboard": "Налепи из оставе",
     "invalidContent": "Пронашли смо:\n\n{found: string}\n\nОво није важећа Биткоин адреса нити Lightning рачун",
     "expiredContent": "Пронашли смо:\n\n{found: string}\n\nОвај рачун је истекао",
     "invalidTitle": "Неисправан QR код",

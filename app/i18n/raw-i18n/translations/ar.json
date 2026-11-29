@@ -628,6 +628,8 @@
     "redeemAmountFrom": "تحرير {amountToRedeem} من {domain}"
   },
   "ScanningQRCodeScreen": {
+    "chooseQrImage": "اختر صورة رمز QR",
+    "pasteFromClipboard": "لصق من الحافظة",
     "invalidContent": "وجدنا:\n\n{found}\nليس هذا عنوان بيتكوين صالحًا ولا فاتورة برق.",
     "expiredContent": "وجدنا:\n\n{found}\n\nهذه الفاتورة منتهية الصلاحية",
     "invalidTitle": "كود QR غير صالح",

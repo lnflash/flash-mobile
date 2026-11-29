@@ -930,6 +930,8 @@
     "redeemAmountFrom": "Εξαργύρωση {amountToRedeem: string} από {domain: string}"
   },
   "ScanningQRCodeScreen": {
+    "chooseQrImage": "Επιλογή εικόνας με κωδικό QR",
+    "pasteFromClipboard": "Επικόλληση από το πρόχειρο",
     "invalidContent": "Βρήκαμε:\n\n{found: string}\n\nΑυτή δεν είναι έγκυρη διεύθυνση Bitcoin ή τιμολόγιο Lightning",
     "expiredContent": "Βρήκαμε:\n\n{found: string}\n\nΑυτό το τιμολόγιο έχει λήξει",
     "invalidTitle": "Μη Έγκυρος Κωδικός QR",

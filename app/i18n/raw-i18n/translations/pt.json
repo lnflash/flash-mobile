@@ -930,6 +930,8 @@
     "redeemAmountFrom": "Resgatar {amountToRedeem: string} de {domain: string}"
   },
   "ScanningQRCodeScreen": {
+    "chooseQrImage": "Escolher uma imagem com código QR",
+    "pasteFromClipboard": "Colar da área de transferência",
     "invalidContent": "Encontramos:\n\n{found}\n\nEste não é um endereço Bitcoin válido ou fatura Lightning",
     "expiredContent": "Nós achamos:\n\n{encontrado: string}\n\nEsta fatura expirou",
     "invalidTitle": "Código QR inválido",

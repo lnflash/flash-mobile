@@ -930,6 +930,8 @@
     "redeemAmountFrom": "Wissel {amountToRedeem: string} van {domain: string}"
   },
   "ScanningQRCodeScreen": {
+    "chooseQrImage": "Afbeelding met QR-code kiezen",
+    "pasteFromClipboard": "Plakken vanaf het klembord",
     "invalidContent": "We hebben gevonden:\n\n{found: string}\n\nDit is geen geldig Bitcoin-adres of Lightning-factuur",
     "expiredContent": "We hebben gevonden:\n\n{found: string}\n\nDeze factuur is verlopen",
     "invalidTitle": "Ongeldige QR-code",

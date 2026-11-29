@@ -930,6 +930,8 @@
     "redeemAmountFrom": "Riscatta {amountToRedeem: string} da {domain: string}"
   },
   "ScanningQRCodeScreen": {
+    "chooseQrImage": "Scegli un’immagine con un codice QR",
+    "pasteFromClipboard": "Incolla dagli appunti",
     "invalidContent": "Hai inserito:\n\n{found: string}\n\nQuesto non è un indirizzo Bitcoin valido o una Invoice Lightning",
     "expiredContent": "We found:\n\n{found: string}\n\nThis invoice has expired",
     "invalidTitle": "QR code non valido",

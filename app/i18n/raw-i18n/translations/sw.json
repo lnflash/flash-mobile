@@ -628,6 +628,8 @@
     "redeemAmountFrom": "Komboa {amountToRedeem: string} kutoka kwa {domain: string}"
   },
   "ScanningQRCodeScreen": {
+    "chooseQrImage": "Chagua picha yenye msimbo wa QR",
+    "pasteFromClipboard": "Bandika kutoka kwenye ubao wa kunakili",
     "invalidContent": "Tulipata:\n\n{found:string} \n\nHii sio anwani halisi ya Bitcoin wala ankara ya Lightning.",
     "expiredContent": "Tulipata:{found: string} Ankara hii imeisha muda wake",
     "invalidTitle": "QR Code batili.",

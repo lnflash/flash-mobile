@@ -930,6 +930,8 @@
     "redeemAmountFrom": "Beváltás: {amountToRedeem: string} innen: {domain: string}"
   },
   "ScanningQRCodeScreen": {
+    "chooseQrImage": "QR-kódot tartalmazó kép kiválasztása",
+    "pasteFromClipboard": "Beillesztés a vágólapról",
     "invalidContent": "Ezt találtuk:\n\n{found: string}\n\nEz nem egy érvényes Bitcoin cím vagy Lightning fizetési kérelem",
     "expiredContent": "Ezt találtuk:\n\n{found: string}\n\nEz a fizetési kérelem lejárt",
     "invalidTitle": "Érvénytelen QR kód",

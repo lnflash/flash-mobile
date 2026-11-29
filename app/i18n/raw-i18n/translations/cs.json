@@ -930,6 +930,8 @@
     "redeemAmountFrom": "Vyzvednout {amountToRedeem: string} z {domain: string}"
   },
   "ScanningQRCodeScreen": {
+    "chooseQrImage": "Vybrat obrázek s QR kódem",
+    "pasteFromClipboard": "Vložit ze schránky",
     "invalidContent": "Našli jsme:\n\n{found}\n\nToto není platná bitcoinová adresa nebo Lightning faktura",
     "expiredContent": "Zjistili jsme:\n\n{found: string}\n\nTato faktura již vypršela",
     "invalidTitle": "Neplatný QR kód",

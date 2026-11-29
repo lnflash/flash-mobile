@@ -930,6 +930,8 @@
     "redeemAmountFrom": "Povuci {amountToRedeem: string} s {domain: string}"
   },
   "ScanningQRCodeScreen": {
+    "chooseQrImage": "Odaberi sliku s QR kodom",
+    "pasteFromClipboard": "Zalijepi iz međuspremnika",
     "invalidContent": "Našli smo:\n\n{found: string}\n\nOvo nije valjana Bitcoin adresa ili Lightning faktura",
     "expiredContent": "Našli smo:\n\n{found: string}\n\nOva faktura je istekla",
     "invalidTitle": "Nevažeći QR kod",

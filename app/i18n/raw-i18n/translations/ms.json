@@ -930,6 +930,8 @@
     "redeemAmountFrom": "Tebus {jumlahUntukDitebus: string} dari {domain: string}"
   },
   "ScanningQRCodeScreen": {
+    "chooseQrImage": "Pilih imej kod QR",
+    "pasteFromClipboard": "Tampal daripada papan klip",
     "invalidContent": "Kami jumpa:\n\n{jumpa: string}\n\nIni bukan alamat Bitcoin atau invois Lightning yang betul",
     "expiredContent": "Kami jumpa:\n\n{jumpa: string}\n\nInvois telah tamat tempoh",
     "invalidTitle": "Kod QR tak betul",

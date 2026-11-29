@@ -930,6 +930,8 @@
     "redeemAmountFrom": "Հետ գնել {amountToRedeem: string} {domain: string}ից "
   },
   "ScanningQRCodeScreen": {
+    "chooseQrImage": "Ընտրել QR կոդով պատկեր",
+    "pasteFromClipboard": "Տեղադրել սեղմատախտակից",
     "invalidContent": "Գտնվել է․ \n\n{found: string}\n\nՍա Բիթքոյնի վավեր հասցե կամ Lightning վաճարման հարցումը չէ։ ",
     "expiredContent": "Գտնվել է․\n\n{found: string}\n\nԱյս վճարման հարցումն անվավեր է։ ",
     "invalidTitle": "Անվավեր QR ծածկագիր",

@@ -930,6 +930,8 @@
     "redeemAmountFrom": "{amountToRedeem: string} kawsayniyta qillqata sutichinaqinmi, {domain: string}pi kaniyta rikuyta munanpi rikuchiyta sutichaq"
   },
   "ScanningQRCodeScreen": {
+    "chooseQrImage": "QR siq'ita akllay",
+    "pasteFromClipboard": "Kopiasqata k'askachiy",
     "invalidContent": "Ñuqaqa kaniyta rikuyta munanpi,\n\n{found: string}\n\nBitcoin kaniyta ch'usaq kayniyta rikuy munanpi, Lightning invoice kaniyta ch'usaq kayniyta rikuy munanpi chhikan",
     "expiredContent": "Ñuqaqa kaniyta rikuyta munanpi,\n\n{found: string}\n\nKaniyta rikuyta munanpi chhikan",
     "invalidTitle": "QR kaniyta ch'usaq kayniyta rikuy munanpi chhikan",

@@ -930,6 +930,8 @@
     "redeemAmountFrom": "Bescanviar {amountToRedeem} de {domain}"
   },
   "ScanningQRCodeScreen": {
+    "chooseQrImage": "Tria una imatge amb un codi QR",
+    "pasteFromClipboard": "Enganxa des del porta-retalls",
     "invalidContent": "Hem trobat:\n\n{found}\n\nAquesta no és una adreça Bitcoin vàlida o una factura Lightning",
     "expiredContent": "Hem trobat:\n\n{found}\n\nAquesta factura ha caducat",
     "invalidTitle": "Codi QR no vàlid",
