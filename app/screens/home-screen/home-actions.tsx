@@ -1,8 +1,9 @@
 import React, { useRef, useState } from "react"
-import { StyleSheet, View } from "react-native"
+import { Alert, StyleSheet, View } from "react-native"
 import { useNavigation } from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
 
+import { AdvancedModeModal } from "@app/components/advanced-mode-modal"
 import { PillButton, RoundButton } from "@app/components/style-guide"
 import { useFeatureFlags } from "@app/config/feature-flags-context"
 import {
@@ -11,6 +12,7 @@ import {
 } from "@app/graphql/generated"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { useLevel } from "@app/graphql/level-context"
+import { useBitcoinWalletMode } from "@app/hooks/use-bitcoin-wallet-mode"
 import { useTransferFlags } from "@app/hooks"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
@@ -38,6 +40,7 @@ export const HomeActions: React.FC<Props> = ({
   const sg = useStyleGuide()
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
   const isAuthed = useIsAuthed()
+  const mode = useBitcoinWalletMode()
   const { LL } = useI18nContext()
   const { currentLevel } = useLevel()
   const { persistentState } = usePersistentStateContext()
@@ -79,6 +82,27 @@ export const HomeActions: React.FC<Props> = ({
   }
 
   const moreItems: MoreItem[] = [
+    ...(isAuthed && mode.available
+      ? [
+          {
+            key: "bitcoin-mode",
+            icon: "bitcoin" as const,
+            label: mode.enabled
+              ? LL.SettingsScreen.hideBtcAccount()
+              : LL.SettingsScreen.showBtcAccount(),
+            onPress: fromMore(() => {
+              mode
+                .request(!mode.enabled)
+                .catch(() =>
+                  Alert.alert(
+                    LL.common.warning(),
+                    LL.GaloyAddressScreen.somethingWentWrong(),
+                  ),
+                )
+            }),
+          },
+        ]
+      : []),
     ...(persistentState.isAdvanceMode
       ? [
           {
@@ -141,6 +165,13 @@ export const HomeActions: React.FC<Props> = ({
         onPress={() => setMoreVisible(true)}
         testID="home-more"
       />
+      {mode.setupVisible && (
+        <AdvancedModeModal
+          isVisible={mode.setupVisible}
+          setIsVisible={mode.setSetupVisible}
+          hasRecoveryPhrase={mode.hasRecoveryPhrase}
+        />
+      )}
       <MoreSheet
         isVisible={moreVisible}
         onClose={() => setMoreVisible(false)}

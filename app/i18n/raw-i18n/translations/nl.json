@@ -1086,8 +1086,8 @@
     "beginnerMode": "De Bitcoin-account is uitgeschakeld.",
     "advanceMode": "Enable Bitcoin Account (Advanced Mode) ",
     "keysManagement": "Back-up van het portemonnee",
-    "showBtcAccount": "Toon Bitcoin-account",
-    "hideBtcAccount": "Hide Bitcoin account",
+    "showBtcAccount": "Bitcoin tonen",
+    "hideBtcAccount": "Bitcoin verbergen",
     "flashcard": "Flashcard",
     "inviteFriend": "Invite a friend",
     "enableChat": "Enable Chat"

@@ -1086,8 +1086,8 @@
     "beginnerMode": "Vypněte účet Bitcoin",
     "advanceMode": "Aktivujte účet Bitcoin (pokročilý režim)",
     "keysManagement": "Záložní záloha peněženky",
-    "showBtcAccount": "Zobrazit Bitcoin účet",
-    "hideBtcAccount": "Schovat účet Bitcoin",
+    "showBtcAccount": "Zobrazit Bitcoin",
+    "hideBtcAccount": "Skrýt Bitcoin",
     "flashcard": "Flashcard",
     "inviteFriend": "Invite a friend",
     "enableChat": "Enable Chat"

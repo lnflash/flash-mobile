@@ -1086,8 +1086,8 @@
     "beginnerMode": "Tiltsa be a Bitcoin fiókját!",
     "advanceMode": "Lehetővé tegye az Bitcoin fiókot (Advanced Mode)",
     "keysManagement": "Cseppártyás biztonsági mentés",
-    "showBtcAccount": "Mutasd meg a Bitcoin fiókot",
-    "hideBtcAccount": "Elrejtse az Bitcoin fiókot",
+    "showBtcAccount": "Bitcoin megjelenítése",
+    "hideBtcAccount": "Bitcoin elrejtése",
     "flashcard": "Flashcard",
     "inviteFriend": "Invite a friend",
     "enableChat": "Enable Chat"

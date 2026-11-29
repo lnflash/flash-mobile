@@ -4933,11 +4933,11 @@ type RootTranslation = {
 		 */
 		keysManagement: string
 		/**
-		 * S​h​o​w​ ​B​i​t​c​o​i​n​ ​a​c​c​o​u​n​t
+		 * S​h​o​w​ ​B​i​t​c​o​i​n
 		 */
 		showBtcAccount: string
 		/**
-		 * H​i​d​e​ ​B​i​t​c​o​i​n​ ​a​c​c​o​u​n​t
+		 * H​i​d​e​ ​B​i​t​c​o​i​n
 		 */
 		hideBtcAccount: string
 		/**
@@ -13875,11 +13875,11 @@ export type TranslationFunctions = {
 		 */
 		keysManagement: () => LocalizedString
 		/**
-		 * Show Bitcoin account
+		 * Show Bitcoin
 		 */
 		showBtcAccount: () => LocalizedString
 		/**
-		 * Hide Bitcoin account
+		 * Hide Bitcoin
 		 */
 		hideBtcAccount: () => LocalizedString
 		/**

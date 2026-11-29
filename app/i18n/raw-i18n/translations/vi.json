@@ -1086,8 +1086,8 @@
     "beginnerMode": "Thiết lập tài khoản Bitcoin",
     "advanceMode": "Enable Bitcoin Account (Advanced Mode)",
     "keysManagement": "Căn khoán dự phòng ví",
-    "showBtcAccount": "Xem tài khoản Bitcoin",
-    "hideBtcAccount": "ẩn tài khoản Bitcoin",
+    "showBtcAccount": "Hiện Bitcoin",
+    "hideBtcAccount": "Ẩn Bitcoin",
     "flashcard": "Flashcard",
     "inviteFriend": "Invite a friend",
     "enableChat": "Enable Chat"
