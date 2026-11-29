@@ -14,6 +14,19 @@ loadLocale("en")
 const LL = i18nObject("en")
 
 const mockNavigate = jest.fn()
+const mockModeRequest = jest.fn()
+let mockAvailable = true
+let mockHasPhrase = false
+jest.mock("@app/hooks/use-bitcoin-wallet-mode", () => ({
+  useBitcoinWalletMode: () => ({
+    available: mockAvailable,
+    enabled: mockAdvanced,
+    setupVisible: false,
+    hasRecoveryPhrase: mockHasPhrase,
+    request: mockModeRequest,
+    setSetupVisible: jest.fn(),
+  }),
+}))
 let mockAuthed = true
 let mockAdvanced = false
 let mockLevel = "ONE"
@@ -91,6 +104,9 @@ beforeEach(() => {
   mockTransferEnabled = true
   mockAssistantEnabled = false
   mockPrompted = false
+  mockAvailable = true
+  mockHasPhrase = false
+  mockModeRequest.mockResolvedValue(undefined)
 })
 
 describe("Send and Receive", () => {
@@ -125,10 +141,46 @@ describe("Send and Receive", () => {
 })
 
 describe("More", () => {
+  const labelCases = [
+    [false, false, "Show Bitcoin"],
+    [false, true, "Show Bitcoin"],
+    [true, true, "Hide Bitcoin"],
+  ] as const
+  labelCases.forEach(([enabled, recovery, label]) => {
+    it(`offers ${label} with enabled=${enabled} and recovery=${recovery}`, () => {
+      mockAdvanced = enabled
+      mockHasPhrase = recovery
+      show()
+      openMore()
+      fireEvent.press(screen.getByRole("button", { name: label }))
+      expect(mockModeRequest).not.toHaveBeenCalled()
+      hideMore()
+      hideMore()
+      expect(mockModeRequest).toHaveBeenCalledTimes(1)
+      expect(mockModeRequest).toHaveBeenCalledWith(!enabled)
+    })
+  })
+  const hiddenCases = [
+    [false, true],
+    [true, false],
+  ]
+  hiddenCases.forEach(([authed, available]) => {
+    it(`omits the mode action with auth=${authed} and availability=${available}`, () => {
+      mockAuthed = authed
+      mockAvailable = available
+      show()
+      openMore()
+      expect(screen.queryByTestId("home-more-bitcoin-mode")).toBeNull()
+    })
+  })
   it("holds Top up and cash out and Price for a level-one user with the flag", () => {
     show()
     openMore()
-    expect(moreKeys()).toEqual(["home-more-topup-cashout", "home-more-price"])
+    expect(moreKeys()).toEqual([
+      "home-more-bitcoin-mode",
+      "home-more-topup-cashout",
+      "home-more-price",
+    ])
   })
 
   it("adds Swap in advanced mode and Ask Flash with its flag", () => {
@@ -137,6 +189,7 @@ describe("More", () => {
     show()
     openMore()
     expect(moreKeys()).toEqual([
+      "home-more-bitcoin-mode",
       "home-more-swap",
       "home-more-topup-cashout",
       "home-more-price",
@@ -148,13 +201,13 @@ describe("More", () => {
     mockLevel = "ZERO"
     show()
     openMore()
-    expect(moreKeys()).toEqual(["home-more-price"])
+    expect(moreKeys()).toEqual(["home-more-bitcoin-mode", "home-more-price"])
     screen.unmount()
     mockLevel = "ONE"
     mockTransferEnabled = false
     show()
     openMore()
-    expect(moreKeys()).toEqual(["home-more-price"])
+    expect(moreKeys()).toEqual(["home-more-bitcoin-mode", "home-more-price"])
   })
 
   it("opens each screen", () => {
