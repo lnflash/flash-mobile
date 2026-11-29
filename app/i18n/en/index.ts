@@ -246,6 +246,7 @@ const en: BaseTranslation = {
     topUpDismissRefused:
       "This top-up stays on this phone: its payment reached the mint, or still may.",
     topUpFinish: "Finish",
+    topUpResume: "Finish top-up",
     topUpMemo: "Flashcard top-up",
     topUpDone: "Done",
     needsUpdate: "This card needs an update",

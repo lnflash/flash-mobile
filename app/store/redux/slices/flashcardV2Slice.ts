@@ -46,6 +46,8 @@ export type KnownCard = {
   pubkey: string
   /** Applet version from the last read, e.g. "2.0". */
   version: string
+  /** Display design from the last authenticated read; absent on older app records. */
+  design?: string | null
   pinState: CardPinState
   /** The card had an owner (GET_INFO byte 16) at the last read. */
   owned: boolean

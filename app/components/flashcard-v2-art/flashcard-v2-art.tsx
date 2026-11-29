@@ -1,23 +1,25 @@
 import React from "react"
-import { StyleProp, StyleSheet, View, ViewStyle } from "react-native"
+import { Image, StyleProp, StyleSheet, View, ViewStyle } from "react-native"
 import { useTheme } from "@rneui/themed"
 
 import { CARD_ART, CARD_PALETTE, CardArtV2 } from "./cardArtV2"
 
-/**
- * The Cashu card as the app shows it: the Cashu Card face flash-pos draws
- * (cardArtV2.tsx, shared byte-for-byte), as a still. It is the printed card's
- * face and nothing more: the chip-side contactless arcs sit in the art at
- * their resting 60 %, and no id is drawn on it (the screen lists the card's
- * id, and the physical card prints none).
- *
- * On the dark theme the lime face stands out from the black page by itself.
- * On the light theme it does not: the field's light top-left (#ddf5a4) is
- * 1.19:1 against the white layer the home row sits on and 1.05:1 against the
- * #F1F1F1 page, so its top and left edges would fade into the row. There it
- * gets a hairline outline in the field's deep green, at least 3:1 against
- * the layer, the page and the field's lightest stop.
- */
+import doctorBird from "./faces/doctor-bird.png"
+import flashBolt from "./faces/fl1.png"
+import foxy from "./faces/fx1.png"
+import beaker from "./faces/el1.png"
+import borderless from "./faces/obp.png"
+
+// The registry and Foxy's iOS app use two spellings for these first two Foxy designs.
+const faces = new Map([
+  ["FL1", flashBolt],
+  ["FL2", doctorBird],
+  ["FX1", foxy],
+  ["001", foxy],
+  ["EL1", beaker],
+  ["002", beaker],
+  ["OBP", borderless],
+])
 
 /** Kept either side of the card on a phone too narrow for the full 320 dp. */
 const SIDE_MARGIN = 24
@@ -32,6 +34,7 @@ export const flashcardV2ArtWidth = (windowWidth: number) =>
 
 type Props = {
   width: number
+  design?: string | null
   /** What a screen reader says for the card; the art itself has no text. */
   accessibilityLabel: string
   style?: StyleProp<ViewStyle>
@@ -41,10 +44,13 @@ type Props = {
 export const FlashcardV2Art: React.FC<Props> = ({
   width,
   accessibilityLabel,
+  design,
   style,
   testID,
 }) => {
   const { mode } = useTheme().theme
+  const face = design ? faces.get(design) : undefined
+  const background = face ? styles.printed : undefined
   const k = width / CARD_ART.width
   // The art's own ISO corner at this size: a fixed radius would crop the
   // art's corner or show the base around it.
@@ -54,14 +60,24 @@ export const FlashcardV2Art: React.FC<Props> = ({
     // The shadow is on this view and the clip on the inner one: on iOS a view
     // that clips its content clips its own shadow too.
     <View
-      style={[styles.card, size, style]}
+      style={[styles.card, background, size, style]}
       accessible
       accessibilityRole="image"
       accessibilityLabel={accessibilityLabel}
       testID={testID}
     >
-      <View style={[styles.clip, { borderRadius }]}>
-        <CardArtV2 />
+      <View style={[styles.clip, background, { borderRadius }]}>
+        {face ? (
+          <Image
+            source={face}
+            resizeMode="contain"
+            style={styles.face}
+            accessible={false}
+            testID={`flashcard-face-${design}`}
+          />
+        ) : (
+          <CardArtV2 />
+        )}
       </View>
       {/* Over the art: a border on either view above would inset the art by
           its width and squash it. */}
@@ -83,6 +99,8 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 8,
   },
+  face: { width: "100%", height: "100%" },
+  printed: { backgroundColor: "transparent" },
   clip: {
     ...StyleSheet.absoluteFillObject,
     overflow: "hidden",

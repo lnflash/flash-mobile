@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react"
+import React, { useCallback, useEffect, useState } from "react"
 import {
   AccessibilityInfo,
   Platform,
@@ -8,12 +8,12 @@ import {
   View,
 } from "react-native"
 import { makeStyles, Text } from "@rneui/themed"
-import { useNavigation } from "@react-navigation/native"
+import { useFocusEffect, useNavigation } from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
 
 import { Screen } from "@app/components/screen"
 import { IconBtn } from "@app/components/buttons"
-import { Surface } from "@app/components/style-guide"
+import { PillButton, Surface } from "@app/components/style-guide"
 import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import { FlashcardV2Art, flashcardV2ArtWidth } from "@app/components/flashcard-v2-art"
 import HideableArea from "@app/components/hideable-area/hideable-area"
@@ -113,9 +113,11 @@ export const FlashcardV2Screen = () => {
   // while focused: forgetting the card on the way out must not pop a second
   // screen. A tap still verifying its card (ENG-707) keeps the screen up: the
   // read navigates here at GET_BALANCE, and pops it here if AUTH then fails.
-  useEffect(() => {
-    if (!cashuCard && !cashuCardPreview && navigation.isFocused()) navigation.goBack()
-  }, [cashuCard, cashuCardPreview, navigation])
+  useFocusEffect(
+    useCallback(() => {
+      if (!cashuCard && !cashuCardPreview && navigation.isFocused()) navigation.goBack()
+    }, [cashuCard, cashuCardPreview, navigation]),
+  )
 
   // A tap that has the card's balance but not yet its proof (AUTH): only what
   // the card said, marked as verifying, with nothing to act on. It stands in
@@ -165,6 +167,16 @@ export const FlashcardV2Screen = () => {
       cashuCard.pinState === "set" ||
       (cashuCard.pinState === "blocked" && ownedHere))
 
+  // A paid or dispatched top-up has its own recovery record. Resume that
+  // record before offering a new payment. If several exist, keep their
+  // individual amount-labelled actions below instead of picking one silently.
+  const resumable = unfinishedTopUps.filter(
+    (record) =>
+      isCurrentFormat(record) &&
+      (record.state !== "quoted" || !quoteIsDead(record, Date.now())),
+  )
+  const resume = isAuthed && resumable.length === 1 ? resumable[0] : undefined
+
   return (
     <Screen preset="scroll" backgroundColor={guide.color.page}>
       {/* The card as printed (the Cashu Card face), the art flash-pos
@@ -173,6 +185,7 @@ export const FlashcardV2Screen = () => {
           time: read whole, "0C67" ends in "sixty-seven" and "BEEF" is a
           word. */}
       <FlashcardV2Art
+        design={cashuCard.design}
         width={flashcardV2ArtWidth(windowWidth)}
         style={styles.flashcard}
         accessibilityLabel={
@@ -258,76 +271,115 @@ export const FlashcardV2Screen = () => {
         )}
 
         {isAuthed && (
-          <View style={styles.btns} testID="flashcard-v2-actions">
-            {/* A card with no owner takes no load (6A90): it is set up first. */}
-            {!cashuCard.hasOwner && (
-              <IconBtn
-                type="clear"
-                icon="lockOpen"
-                label={LL.FlashcardV2.setUp()}
-                onPress={() => navigation.navigate("FlashcardV2Setup")}
-                testID="flashcard-v2-action-setup"
-              />
-            )}
-            {/* A setup of this phone's the card has not confirmed (ENG-827). */}
-            {holderSetup === "unverified" && (
-              <IconBtn
-                type="clear"
-                icon="lockOpen"
-                label={LL.FlashcardV2.setUpFinish()}
-                onPress={() => navigation.navigate("FlashcardV2Setup")}
-                testID="flashcard-v2-action-finish"
-              />
-            )}
-            {canTopUp && (
-              <IconBtn
-                type="clear"
-                icon="down"
-                label={LL.FlashcardV2.topUp()}
-                onPress={() => navigation.navigate("FlashcardV2TopUp")}
-                testID="flashcard-v2-action-topup"
-              />
-            )}
-            {/* The PIN is the owner's to set or change, blocked or not: no old
+          <>
+            <View style={styles.primaryAction}>
+              {resume ? (
+                <PillButton
+                  variant="primary"
+                  icon="receive"
+                  glint
+                  label={LL.FlashcardV2.topUpResume()}
+                  onPress={() =>
+                    navigation.navigate("FlashcardV2TopUp", { topUpId: resume.id })
+                  }
+                  testID="flashcard-v2-finish-topup"
+                />
+              ) : !cashuCard.hasOwner || holderSetup === "unverified" ? (
+                <PillButton
+                  variant="primary"
+                  icon="shield"
+                  glint
+                  label={
+                    cashuCard.hasOwner
+                      ? LL.FlashcardV2.setUpFinish()
+                      : LL.FlashcardV2.setUp().replace(/\s+/g, " ")
+                  }
+                  onPress={() => navigation.navigate("FlashcardV2Setup")}
+                  testID={
+                    cashuCard.hasOwner
+                      ? "flashcard-v2-action-finish"
+                      : "flashcard-v2-action-setup"
+                  }
+                />
+              ) : canTopUp && resumable.length === 0 ? (
+                <PillButton
+                  variant="primary"
+                  icon="receive"
+                  glint
+                  label={LL.FlashcardV2.topUp().replace(/\s+/g, " ")}
+                  onPress={() => navigation.navigate("FlashcardV2TopUp")}
+                  testID="flashcard-v2-action-topup"
+                />
+              ) : null}
+            </View>
+            <View style={styles.btns} testID="flashcard-v2-actions">
+              {resume && (!cashuCard.hasOwner || holderSetup === "unverified") && (
+                <IconBtn
+                  type="clear"
+                  icon="lockOpen"
+                  label={
+                    cashuCard.hasOwner
+                      ? LL.FlashcardV2.setUpFinish()
+                      : LL.FlashcardV2.setUp()
+                  }
+                  onPress={() => navigation.navigate("FlashcardV2Setup")}
+                  testID={
+                    cashuCard.hasOwner
+                      ? "flashcard-v2-action-finish"
+                      : "flashcard-v2-action-setup"
+                  }
+                />
+              )}
+              {holderSetup === "unverified" && canTopUp && !resumable.length && (
+                <IconBtn
+                  type="clear"
+                  icon="down"
+                  label={LL.FlashcardV2.topUp().replace(/\s+/g, " ")}
+                  onPress={() => navigation.navigate("FlashcardV2TopUp")}
+                  testID="flashcard-v2-action-topup"
+                />
+              )}
+              {/* The PIN is the owner's to set or change, blocked or not: no old
                 PIN needed. An unknown PIN state is a card this app does not
                 understand (see the notice below). */}
-            {ownedHere && cashuCard.pinState !== "unknown" && (
+              {ownedHere && cashuCard.pinState !== "unknown" && (
+                <IconBtn
+                  type="clear"
+                  icon="setting"
+                  label={
+                    cashuCard.pinState === "unset"
+                      ? LL.FlashcardV2.setPin()
+                      : LL.FlashcardV2.changePin()
+                  }
+                  onPress={() =>
+                    navigation.navigate("FlashcardV2Pin", {
+                      mode: cashuCard.pinState === "unset" ? "set" : "change",
+                    })
+                  }
+                  testID={
+                    cashuCard.pinState === "unset"
+                      ? "flashcard-v2-action-set-pin"
+                      : "flashcard-v2-action-change-pin"
+                  }
+                />
+              )}
+              {ownedHere && (
+                <IconBtn
+                  type="clear"
+                  icon="upDown"
+                  label={LL.FlashcardV2.limits()}
+                  onPress={() => navigation.navigate("FlashcardV2Limits")}
+                  testID="flashcard-v2-action-limits"
+                />
+              )}
               <IconBtn
                 type="clear"
-                icon="setting"
-                label={
-                  cashuCard.pinState === "unset"
-                    ? LL.FlashcardV2.setPin()
-                    : LL.FlashcardV2.changePin()
-                }
-                onPress={() =>
-                  navigation.navigate("FlashcardV2Pin", {
-                    mode: cashuCard.pinState === "unset" ? "set" : "change",
-                  })
-                }
-                testID={
-                  cashuCard.pinState === "unset"
-                    ? "flashcard-v2-action-set-pin"
-                    : "flashcard-v2-action-change-pin"
-                }
+                icon="cardRemove"
+                label={LL.CardScreen.removeCard()}
+                onPress={forgetCashuCard}
               />
-            )}
-            {ownedHere && (
-              <IconBtn
-                type="clear"
-                icon="upDown"
-                label={LL.FlashcardV2.limits()}
-                onPress={() => navigation.navigate("FlashcardV2Limits")}
-                testID="flashcard-v2-action-limits"
-              />
-            )}
-            <IconBtn
-              type="clear"
-              icon="cardRemove"
-              label={LL.CardScreen.removeCard()}
-              onPress={forgetCashuCard}
-            />
-          </View>
+            </View>
+          </>
         )}
       </Surface>
 
@@ -389,7 +441,7 @@ export const FlashcardV2Screen = () => {
                     {LL.FlashcardV2.topUpDismiss()}
                   </Text>
                 </TouchableOpacity>
-              ) : (
+              ) : resume?.id !== record.id ? (
                 <TouchableOpacity
                   style={styles.unfinishedAction}
                   accessibilityRole="button"
@@ -399,10 +451,10 @@ export const FlashcardV2Screen = () => {
                   }
                 >
                   <Text type="p2" bold style={styles.unfinishedActionText}>
-                    {LL.FlashcardV2.topUpFinish()}
+                    {LL.FlashcardV2.topUpResume()}
                   </Text>
                 </TouchableOpacity>
-              )}
+              ) : null}
             </View>
           </Surface>
         )
@@ -485,6 +537,7 @@ const FlashcardV2Verifying: React.FC<{
   return (
     <Screen preset="scroll" backgroundColor={guide.color.page}>
       <FlashcardV2Art
+        design={preview.design}
         width={flashcardV2ArtWidth(windowWidth)}
         style={styles.flashcard}
         accessibilityLabel={
@@ -916,6 +969,7 @@ const useStyles = makeStyles(({ colors, mode }) => {
       textAlign: "center",
       color: guide.color.textMuted,
     },
+    primaryAction: { flexDirection: "row", marginTop: guide.space.md },
     btns: {
       flexDirection: "row",
       // Four actions (Top up, Change PIN, Limits, Remove card) are 384pt

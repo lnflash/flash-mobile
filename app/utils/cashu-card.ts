@@ -1369,6 +1369,9 @@ export function parseCardRecord(body: number[]): CardRecord {
   }
   const refund = body.slice(7, 40)
   const designAt = 106 + mintLength
+  if (body.length > designAt && body.length < designAt + RECORD_DESIGN_SIZE) {
+    throw new CardProtocolError("GET_CARD: incomplete design")
+  }
   const designBytes =
     body.length >= designAt + RECORD_DESIGN_SIZE
       ? body.slice(designAt, designAt + RECORD_DESIGN_SIZE)
@@ -1401,10 +1404,15 @@ export async function getCardRecord(transceive: Transceiver): Promise<CardRecord
 
 /**
  * SET_CARD's record: unit (1) ‖ refund key (33, zeros for none) ‖ 65 bytes not
- * read ‖ mint length (1) ‖ mint. The app's pieces carry no date, so its cards
+ * read ‖ mint length (1) ‖ mint ‖ optional design (3). The app's pieces carry no date, so its cards
  * take no refund key.
  */
-export const cardRecordValue = ({ mint }: { mint: string }): number[] => {
+export type WritableCardRecord = { mint: string; design?: string | null }
+
+export const cardRecordValue = ({ mint, design }: WritableCardRecord): number[] => {
+  if (design != null && !/^[A-Z0-9]{3}$/.test(design)) {
+    throw new CardProtocolError("SET_CARD: a design is three capital letters or digits")
+  }
   if (mint.length < 1 || mint.length > RECORD_MINT_MAX || !/^[\x20-\x7e]+$/.test(mint)) {
     throw new CardProtocolError(
       `SET_CARD: a mint is 1 to ${RECORD_MINT_MAX} printable ASCII characters`,
@@ -1416,6 +1424,7 @@ export const cardRecordValue = ({ mint }: { mint: string }): number[] => {
     ...new Array(65).fill(0),
     mint.length,
     ...Array.from(mint, (c) => c.charCodeAt(0)),
+    ...Array.from(design ?? "", (c) => c.charCodeAt(0)),
   ]
 }
 
@@ -1426,7 +1435,7 @@ export const cardRecordValue = ({ mint }: { mint: string }): number[] => {
  */
 export async function setOpenCardRecord(
   transceive: Transceiver,
-  record: { mint: string },
+  record: WritableCardRecord,
 ): Promise<void> {
   await send(transceive, INS.SET_CARD, {
     data: cardRecordValue(record),
@@ -1483,6 +1492,8 @@ export interface CashuCardInfo extends CardInfo {
   pubkey: string
   /** GET_BALANCE: every unspent proof, whatever its keyset. See `getBalance`. */
   balance: number
+  /** Display design from the authenticated record, with a local hint for legacy cards. */
+  design?: string | null
   /** GET_CARD: the mint the card was set up for, and its clock's bookkeeping. */
   record: CardRecord
   /**
@@ -1632,6 +1643,7 @@ export const readCashuCard = async (
     ...info,
     pubkey,
     balance,
+    design: record.design,
     record,
     keysets: slots?.keysets,
     spentSlots: slots?.spentSlots,

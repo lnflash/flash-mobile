@@ -13,6 +13,7 @@ import { PinScreen } from "../screens/authentication-screen/pin-screen"
 import { ContactsDetailScreen, ContactsScreen } from "../screens/contacts-screen"
 import {
   CardScreen,
+  FedimintCardScreen,
   FlashcardTopup,
   FlashcardV2LimitsScreen,
   FlashcardV2PinScreen,
@@ -637,6 +638,14 @@ export const RootStack = () => {
         name="Card"
         component={CardScreen}
         options={{ title: "", headerStyle: { backgroundColor: colors.background } }}
+      />
+      <RootNavigator.Screen
+        name="FedimintCard"
+        component={FedimintCardScreen}
+        options={{
+          title: "Fedimint Card",
+          headerStyle: { backgroundColor: colors.background },
+        }}
       />
       <RootNavigator.Screen
         name="FlashcardV2"

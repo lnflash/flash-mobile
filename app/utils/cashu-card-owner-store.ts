@@ -37,6 +37,7 @@ import {
   setOpenCardRecord,
   verifyCardPin,
 } from "./cashu-card"
+import { NEW_FLASHCARD_DESIGN } from "./cashu-card-design"
 import { getCardBridge } from "./cashu-card-bridge"
 import {
   CardLimits,
@@ -350,6 +351,28 @@ export const refreshAsOwner = async (
  */
 export const SETUP_APPLET_VERSIONS: readonly (readonly [number, number])[] = [[2, 2]]
 
+const blankDesignRecord = (record: CardRecord) =>
+  record.design === null &&
+  !record.recordSet &&
+  record.mint === "" &&
+  record.refundKey === undefined &&
+  record.unit === 0
+
+/** The code for a new setup, chosen from the authenticated GET_CARD. */
+export const newSetupDesign = (
+  card: Pick<CardInfo, "major" | "minor"> & { record: CardRecord },
+) => {
+  const { record } = card
+  if (
+    SETUP_APPLET_VERSIONS.some(
+      ([major, minor]) => major === card.major && minor === card.minor,
+    ) &&
+    blankDesignRecord(record)
+  )
+    return NEW_FLASHCARD_DESIGN
+  return record.design ?? null
+}
+
 /**
  * What a setup sets out to write, fixed at its first tap press (ENG-825) and
  * kept for every retry tap of the same sequence: the card it is for (its key,
@@ -364,7 +387,7 @@ export type SetupIntent = Readonly<{
   unit: 0
   /** The app's pieces carry no date, so its cards take no refund key. */
   refundKey: null
-  design: null
+  design: string | null
   pinChosen: boolean
   /**
    * The owner's SET_LIMIT, sent in the same tap after SET_OWNER (ENG-827).
@@ -537,13 +560,15 @@ export const freezeSetupIntent = ({
   mint,
   pin,
   limits = NO_LIMITS,
+  design = null,
 }: {
   cardPubkey: string
   mint: string
   pin?: string
   limits?: CardLimits
+  design?: string | null
 }): SetupIntent => {
-  cardRecordValue({ mint })
+  cardRecordValue({ mint, design })
   limitValue(limits)
   if (limits.allowance > 0 && !pin) {
     // eslint-disable-next-line @typescript-eslint/no-use-before-define
@@ -554,7 +579,7 @@ export const freezeSetupIntent = ({
     mint,
     unit: 0,
     refundKey: null,
-    design: null,
+    design,
     pinChosen: Boolean(pin),
     limits: Object.freeze({
       day: limits.day,
@@ -756,6 +781,15 @@ export const checkSetupState = ({
   }
   if (record.recordSet && !sameMint(record.mint, intent.mint)) {
     throw new CardNotOpenError("other-mint", record.mint)
+  }
+  // The setup allowlist contains only 2.2, which carries three design bytes.
+  // Read the field again before any PIN or record write. Only a fresh blank
+  // record can acquire FL2. Retrying must preserve any code already present.
+  if (
+    record.design !== intent.design &&
+    !(intent.design === NEW_FLASHCARD_DESIGN && blankDesignRecord(record))
+  ) {
+    throw new CardNotOpenError("unreadable")
   }
 }
 
@@ -1166,7 +1200,7 @@ export async function setUpCard(
     await verifyCardPin(transceive, pin, form)
   }
   await mark({ recordSent: true })
-  await setOpenCardRecord(transceive, { mint: intent.mint })
+  await setOpenCardRecord(transceive, { mint: intent.mint, design: intent.design })
   let readBack: CardRecord
   try {
     readBack = await getCardRecord(transceive)

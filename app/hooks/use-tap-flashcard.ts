@@ -15,7 +15,7 @@ export type TapFlashcardOptions = {
    * control that already shows the BoltCard and only refreshes it: the Home
    * tile's sync re-reads the card and updates the tile in place, as it did
    * before ENG-616, while the tile body is what opens Card. A Cashu card opens
-   * FlashcardV2 either way, since no other screen shows it.
+   * FlashcardV2 either way. A Fedimint Card opens its own read-only view.
    */
   openBoltCard?: boolean
 }
@@ -42,7 +42,8 @@ export const useTapFlashcard = ({
       navigation.navigate("FlashcardV2"),
     )
     // A no-op when the verifying screen is already on top.
-    if (result.cashuCard) navigation.navigate("FlashcardV2")
+    if (result.fedimintCard) navigation.navigate("FedimintCard")
+    else if (result.cashuCard) navigation.navigate("FlashcardV2")
     else if (result.boltCard && openBoltCard) navigation.navigate("Card")
     return result
   }, [navigation, readFlashcard, openBoltCard])
@@ -50,8 +51,8 @@ export const useTapFlashcard = ({
 
 /**
  * The Home Flashcard tile and the Settings Flashcard row: open the card the app
- * already holds, else ask for a tap. One rule for both entry points, BoltCard
- * first: a linked BoltCard opens Card (this Home tile shows its balance; the
+ * already holds, else ask for a tap. A current Fedimint read opens its own
+ * screen. Otherwise a linked BoltCard opens Card (this Home tile shows its balance; the
  * attached Cashu card has a Home row of its own), then a Cashu card read this
  * session opens FlashcardV2, then a tap routed by `useTapFlashcard`. A BoltCard
  * holder reaches the Cashu card by tapping it on any read control, including
@@ -59,17 +60,19 @@ export const useTapFlashcard = ({
  */
 export const useOpenFlashcard = (): (() => Promise<void>) => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
-  const { lnurl, cashuCard } = useFlashcard()
+  const { lnurl, cashuCard, fedimintCard } = useFlashcard()
   const tapFlashcard = useTapFlashcard()
   return useCallback(async () => {
-    if (lnurl) {
+    if (fedimintCard) {
+      navigation.navigate("FedimintCard")
+    } else if (lnurl) {
       navigation.navigate("Card")
     } else if (cashuCard) {
       navigation.navigate("FlashcardV2")
     } else {
       await tapFlashcard()
     }
-  }, [lnurl, cashuCard, navigation, tapFlashcard])
+  }, [fedimintCard, lnurl, cashuCard, navigation, tapFlashcard])
 }
 
 /**

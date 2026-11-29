@@ -1,6 +1,7 @@
 import React, { useState } from "react"
 import { Image, Pressable, StyleSheet, View } from "react-native"
 
+import FedimintPicture from "@app/assets/images/fedimint-card-front.png"
 import FlashcardPicture from "@app/assets/images/flashcard-front.png"
 import { FlashcardV2Art } from "@app/components/flashcard-v2-art"
 import {
@@ -20,13 +21,10 @@ import { HomeCard, useHomeWallets } from "./use-home-wallets"
 
 type WalletKey = "cash" | "bitcoin"
 
-/**
- * The picture of the attached card (Done means 4): the Cashu card's own face
- * for a Cashu card, the older Flashcard's printed face for a BoltCard. A
- * Fedimint card has no type in this app yet; when one is added, its face
- * goes here.
- */
-export const CardPicture: React.FC<{ kind: HomeCard["kind"] }> = ({ kind }) => {
+export const CardPicture: React.FC<Pick<HomeCard, "kind" | "design">> = ({
+  kind,
+  design,
+}) => {
   const sg = useStyleGuide()
   const { LL } = useI18nContext()
   const pic = sg.size.cardPicture
@@ -34,6 +32,7 @@ export const CardPicture: React.FC<{ kind: HomeCard["kind"] }> = ({ kind }) => {
     return (
       <FlashcardV2Art
         width={pic.width}
+        design={design}
         accessibilityLabel={LL.FlashcardV2.title()}
         style={styles.flat}
         testID="home-card-picture-cashu"
@@ -42,10 +41,12 @@ export const CardPicture: React.FC<{ kind: HomeCard["kind"] }> = ({ kind }) => {
   }
   return (
     <Image
-      source={FlashcardPicture}
+      source={kind === "fedimint" ? FedimintPicture : FlashcardPicture}
       style={{ width: pic.width, height: pic.height }}
-      resizeMode="cover"
-      testID="home-card-picture-flashcard"
+      resizeMode="contain"
+      testID={
+        kind === "fedimint" ? "home-card-picture-fedimint" : "home-card-picture-flashcard"
+      }
     />
   )
 }
@@ -65,6 +66,9 @@ export const HomeBalance: React.FC = () => {
   const wallet: WalletKey = wallets.showBitcoin ? chosen : "cash"
   const amount = (wallet === "cash" ? wallets.cashAmount : wallets.bitcoinAmount) ?? ""
   const openWallet = wallet === "cash" ? wallets.openCash : wallets.openBitcoin
+
+  const cardText =
+    hideBalance && wallets.card?.kind !== "fedimint" ? HIDDEN_AMOUNT : wallets.card?.text
 
   const options = [
     {
@@ -113,15 +117,21 @@ export const HomeBalance: React.FC = () => {
       </Pressable>
       {wallets.card && (
         <CardPill
-          picture={<CardPicture kind={wallets.card.kind} />}
-          text={hideBalance ? HIDDEN_AMOUNT : wallets.card.text}
-          accessibilityLabel={`${LL.HomeScreen.flashcard()}, ${
-            hideBalance ? HIDDEN_AMOUNT : wallets.card.text
-          }`}
+          picture={<CardPicture kind={wallets.card.kind} design={wallets.card.design} />}
+          text={cardText ?? ""}
+          accessibilityLabel={
+            wallets.card.kind === "fedimint"
+              ? wallets.card.text
+              : `${LL.HomeScreen.flashcard()}, ${cardText}`
+          }
           onPress={wallets.card.open}
           onLongPress={wallets.card.refresh}
           longPressLabel={LL.HomeScreen.balance()}
-          testID={wallets.card.kind === "cashu" ? "home-cashu-card" : "home-flashcard"}
+          testID={
+            wallets.card.kind === "boltcard"
+              ? "home-flashcard"
+              : `home-${wallets.card.kind}-card`
+          }
         />
       )}
     </HeroSurface>

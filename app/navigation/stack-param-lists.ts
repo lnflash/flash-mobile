@@ -142,6 +142,7 @@ export type RootStackParamList = {
   Card: undefined
   /** The Cashu card screen (ENG-616). Reads the card from FlashcardContext. */
   FlashcardV2: undefined
+  FedimintCard: undefined
   /**
    * Set (a card with no PIN yet) or change the Cashu card's PIN, as its owner
    * (card protocol 2.0, ENG-675). Both end in a tap; the PIN itself never

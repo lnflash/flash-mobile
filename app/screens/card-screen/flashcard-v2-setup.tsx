@@ -73,6 +73,7 @@ import {
   heldByCard,
   isAwaitingHolder,
   newOwnerKey,
+  newSetupDesign,
   newSetupProgress,
   ownerKeyFor,
   saveOwnerKey,
@@ -544,7 +545,13 @@ export const FlashcardV2SetupScreen = () => {
   const sequenceForTap = (): SetupSequence => {
     if (!sequence.current) {
       sequence.current = {
-        intent: freezeSetupIntent({ cardPubkey: cashuCard.pubkey, mint, pin, limits }),
+        intent: freezeSetupIntent({
+          cardPubkey: cashuCard.pubkey,
+          mint,
+          pin,
+          limits,
+          design: newSetupDesign(cashuCard),
+        }),
         progress: newSetupProgress(),
       }
     }
@@ -582,13 +589,16 @@ export const FlashcardV2SetupScreen = () => {
           changesSlots: true,
           // No limits assumed (ENG-827): an already-mine tap wrote none, and
           // a verified one re-reads them; the wallet's own copy is set below.
-          assume: {
+          assume: (result: SetUpOutcome) => ({
             hasOwner: true,
             recordSet: true,
             ...(pin ? { pinState: "set" as const } : {}),
             // GET_CARD's record set flag; the re-read reads the record whole.
-            record: { recordSet: true },
-          },
+            record: {
+              recordSet: true,
+              ...(result === "already-mine" ? {} : { design: current.intent.design }),
+            },
+          }),
           // The payment limit is said only under the grant, and only when
           // this tap verified the card holds it.
           learned: (result: SetUpOutcome) => ({

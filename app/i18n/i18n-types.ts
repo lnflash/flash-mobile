@@ -835,6 +835,10 @@ type RootTranslation = {
 		 */
 		topUpFinish: string
 		/**
+		 * F​i​n​i​s​h​ ​t​o​p​-​u​p
+		 */
+		topUpResume: string
+		/**
 		 * F​l​a​s​h​c​a​r​d​ ​t​o​p​-​u​p
 		 */
 		topUpMemo: string
@@ -9973,6 +9977,10 @@ export type TranslationFunctions = {
 		 * Finish
 		 */
 		topUpFinish: () => LocalizedString
+		/**
+		 * Finish top-up
+		 */
+		topUpResume: () => LocalizedString
 		/**
 		 * Flashcard top-up
 		 */

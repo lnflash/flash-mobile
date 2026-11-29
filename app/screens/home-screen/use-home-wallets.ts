@@ -26,7 +26,8 @@ import type { KnownCard } from "@app/store/redux/slices/flashcardV2Slice"
 
 /** The card the home screen shows: the attached Cashu card, else the older Flashcard. */
 export type HomeCard = {
-  kind: "cashu" | "boltcard"
+  kind: "cashu" | "boltcard" | "fedimint"
+  design?: string | null
   /** What the card holds, or a word when there is no amount to show. */
   text: string
   /** Opens the card: Card for a BoltCard, the Cashu card's own screen or a tap. */
@@ -68,7 +69,7 @@ export const useHomeWallets = (): HomeWallets => {
   const isAuthed = useIsAuthed()
   const { LL } = useI18nContext()
   const { btcWallet } = useBreez()
-  const { lnurl, balanceInSats, cashuCard } = useFlashcard()
+  const { lnurl, balanceInSats, cashuCard, fedimintCard } = useFlashcard()
   // One rule for the card and the Settings row, and every tap routed by what
   // was tapped (ENG-616): see app/hooks/use-tap-flashcard.ts. The BoltCard's
   // refresh reads it again in place; a Cashu card tapped on it opens its own
@@ -190,8 +191,10 @@ export const useHomeWallets = (): HomeWallets => {
   }
 
   // The card read this session opens at once; otherwise a tap reads it.
+  const currentCashuCard =
+    cashuCard?.pubkey === attachedCashuCard?.pubkey ? cashuCard : undefined
   const openCashuCard = () =>
-    cashuCard ? navigation.navigate("FlashcardV2") : tapFlashcard()
+    currentCashuCard ? navigation.navigate("FlashcardV2") : tapFlashcard()
 
   const cashuCardAmount = attachedCashuCard && knownCardAmount(attachedCashuCard)
   const cashuCardInDisplay =
@@ -210,9 +213,20 @@ export const useHomeWallets = (): HomeWallets => {
   // The attached Cashu card takes the place; the older Flashcard shows when no
   // Cashu card is attached. Both stay in Settings.
   let card: HomeCard | undefined
-  if (attachedCashuCard) {
+  if (fedimintCard) {
+    card = {
+      kind: "fedimint",
+      text: "Fedimint Card",
+      open: () => navigation.navigate("FedimintCard"),
+      refresh: tapFlashcard,
+    }
+  } else if (attachedCashuCard) {
     card = {
       kind: "cashu",
+      design:
+        currentCashuCard?.design !== undefined
+          ? currentCashuCard.design
+          : attachedCashuCard.design,
       text:
         (!attachedCashuCard.needsUpdate && cashuCardInDisplay) ||
         cashuCardOwn(attachedCashuCard),

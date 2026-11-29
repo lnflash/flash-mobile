@@ -6,6 +6,7 @@ import { StackScreenProps } from "@react-navigation/stack"
 import { RootStackParamList } from "../../navigation/stack-param-lists"
 
 // components
+import { NEW_FLASHCARD_DESIGN } from "@app/utils/cashu-card-design"
 import { FlashcardV2Art } from "@app/components/flashcard-v2-art"
 import {
   BigAmount,
@@ -251,6 +252,7 @@ export const GetStartedScreen: React.FC<Props> = ({ navigation }) => {
                 importantForAccessibility="no-hide-descendants"
               >
                 <FlashcardV2Art
+                  design={NEW_FLASHCARD_DESIGN}
                   width={firstOpen.cardPictureWidth}
                   accessibilityLabel={LL.FlashcardV2.title()}
                 />
