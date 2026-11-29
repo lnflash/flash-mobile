@@ -1,9 +1,16 @@
 // The name screen: the address forming as typed, Save off under three
 // characters, each of the six errors by symbol and sentence, and the X.
 import React from "react"
-import { StyleSheet } from "react-native"
+import { AccessibilityInfo, StyleSheet } from "react-native"
 import { createTheme, ThemeProvider } from "@rneui/themed"
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native"
+import {
+  fireEvent,
+  isHiddenFromAccessibility,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react-native"
 
 import { i18nObject } from "../../../app/i18n/i18n-util"
 import { loadLocale } from "../../../app/i18n/i18n-util.sync"
@@ -171,6 +178,33 @@ describe("UsernameSet", () => {
     fireEvent.press(screen.getByTestId("name-cancel"))
     expect(mockLogout).toHaveBeenCalled()
     expect(nav.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: "getStarted" }] })
+  })
+
+  it("reads each new error sentence out once, as it appears", () => {
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility")
+    show()
+    type("ma-rc")
+    type("ma-rcd")
+    type("1marcia")
+    expect(announce.mock.calls).toEqual([[E.invalidCharacter()], [E.startsWithNumber()]])
+    announce.mockRestore()
+  })
+
+  it("keeps the round letter away from a screen reader", () => {
+    show()
+    type("marcia")
+    expect(isHiddenFromAccessibility(screen.getByTestId("name-letter"))).toBe(true)
+  })
+
+  it("a request that fails outright shows the unknown error", async () => {
+    mockUpdate.mockRejectedValueOnce(new Error("offline"))
+    show()
+    type("marcia")
+    fireEvent.press(screen.getByTestId("name-save"))
+    expect(await screen.findByLabelText(E.unknownError())).toBeTruthy()
+    expect(screen.getByTestId("name-save").props.accessibilityState.busy).toBe(false)
+    expect(screen.getByTestId("name-input").props.editable).toBe(true)
+    expect(nav.reset).not.toHaveBeenCalled()
   })
 
   it("draws in Obsidian", () => {
