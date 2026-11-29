@@ -1,35 +1,53 @@
 import React, { useEffect, useState } from "react"
-import { Dimensions, Pressable, TouchableOpacity } from "react-native"
-import styled from "styled-components/native"
-import { useTheme } from "@rneui/themed"
-import * as Animatable from "react-native-animatable"
+import { Image, Pressable, StyleSheet, View } from "react-native"
+import LinearGradient from "react-native-linear-gradient"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { StackScreenProps } from "@react-navigation/stack"
 import { RootStackParamList } from "../../navigation/stack-param-lists"
 
 // components
-import { Screen } from "../../components/screen"
-import { PrimaryBtn } from "@app/components/buttons"
+import { FlashcardV2Art } from "@app/components/flashcard-v2-art"
+import {
+  BigAmount,
+  BitcoinCoin,
+  CashCoin,
+  FlashLogo,
+  HeroSurface,
+  PillButton,
+  SgIcon,
+  Surface,
+  TwoWaySwitch,
+} from "@app/components/style-guide"
 import { DeviceAccountFailModal } from "./device-account-fail-modal"
 
 // hooks
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useActivityIndicator, useAppConfig, useTapFlashcard } from "@app/hooks"
 import { useCreateAccount } from "@app/hooks/useCreateAccount"
+import { gradientPoints, useStyleGuide } from "@app/rne-theme/style-guide"
 
 // utils
 import { logGetStartedAction } from "@app/utils/analytics"
 
 // assets
-import AppLogoLightMode from "../../assets/logo/app-logo-light.png"
-import AppLogoDarkMode from "../../assets/logo/app-logo-dark.png"
 import Nfc from "@app/assets/icons/nfc.png"
-
-const width = Dimensions.get("screen").width
 
 type Props = StackScreenProps<RootStackParamList, "getStarted">
 
+type WalletKey = "cash" | "bitcoin"
+
+/** What the balance reads before there is an account: nothing in either wallet. */
+const EMPTY_BALANCE: Record<WalletKey, string> = { cash: "$0.00", bitcoin: "₿0" }
+
+/**
+ * The first screen: the home screen's balance card, of which only the coin
+ * switch works, above a tall frosted sheet that holds the Flash logo, Start,
+ * Login and the card read. Three taps on the logo open the developer screen.
+ */
 export const GetStartedScreen: React.FC<Props> = ({ navigation }) => {
-  const { mode, colors } = useTheme().theme
+  const sg = useStyleGuide()
+  const { firstOpen } = sg
+  const insets = useSafeAreaInsets()
   const { LL } = useI18nContext()
   const { saveToken } = useAppConfig()
   const { toggleActivityIndicator } = useActivityIndicator()
@@ -40,8 +58,7 @@ export const GetStartedScreen: React.FC<Props> = ({ navigation }) => {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(false)
   const [secretMenuCounter, setSecretMenuCounter] = useState(0)
-
-  const AppLogo = mode === "dark" ? AppLogoDarkMode : AppLogoLightMode
+  const [wallet, setWallet] = useState<WalletKey>("cash")
 
   useEffect(() => {
     toggleActivityIndicator(loading || appcheckTokenLoading)
@@ -90,78 +107,204 @@ export const GetStartedScreen: React.FC<Props> = ({ navigation }) => {
 
   const onPressCard = () => tapFlashcard()
 
+  const coinSize = (selected: boolean) =>
+    selected ? sg.size.coinSelected : sg.size.coinIdle
+
+  const options = [
+    {
+      key: "cash" as const,
+      label: LL.HomeScreen.cash(),
+      testID: "get-started-cash",
+      renderIcon: (selected: boolean) => <CashCoin size={coinSize(selected)} />,
+    },
+    {
+      key: "bitcoin" as const,
+      label: LL.HomeScreen.bitcoin(),
+      testID: "get-started-bitcoin",
+      renderIcon: (selected: boolean) => <BitcoinCoin size={coinSize(selected)} />,
+    },
+  ]
+
+  const headerButton = { width: sg.size.headerButton, height: sg.size.headerButton }
+
   return (
-    <Screen>
-      <LogoWrapper>
-        {/* A plain testID: the e2e flows open the developer screen here. */}
-        <Pressable onPress={onPressLogo} testID="get-started-logo">
-          <Image source={AppLogo} />
-        </Pressable>
-      </LogoWrapper>
-      <IconsWrapper>
-        <TouchableOpacity
-          onPress={onPressCard}
-          style={{ padding: 20 }}
-          activeOpacity={0.5}
-          testID="get-started-read-card"
-          accessibilityRole="button"
-          accessibilityLabel={LL.CardScreen.readNfcCard()}
+    <View
+      style={[styles.page, { backgroundColor: sg.color.page, paddingTop: insets.top }]}
+    >
+      <View style={{ paddingHorizontal: sg.space.xl }} testID="get-started-backdrop">
+        <View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={[
+            styles.header,
+            {
+              height: sg.size.headerHeight,
+              paddingHorizontal: sg.space.xs,
+              opacity: firstOpen.backdropOpacity,
+            },
+          ]}
+          testID="get-started-backdrop-header"
         >
-          <Icon
-            source={Nfc}
-            animation="pulse"
-            easing="ease-out"
-            iterationCount="infinite"
-            size={60}
-            color={colors.button01}
+          <Surface
+            look={sg.headerButton}
+            style={headerButton}
+            contentStyle={styles.center}
+          >
+            <SgIcon name="person" size={sg.size.icon.header} look={sg.headerIcon} />
+          </Surface>
+          <Surface
+            look={sg.headerButton}
+            style={headerButton}
+            contentStyle={styles.center}
+          >
+            <SgIcon name="scan" size={sg.size.icon.header} look={sg.headerIcon} />
+          </Surface>
+        </View>
+        <HeroSurface
+          height={firstOpen.heroHeight}
+          contentStyle={[styles.center, { gap: sg.space.xxl }]}
+          testID="get-started-balance"
+        >
+          <View style={{ marginTop: sg.hero.switchLift }}>
+            <TwoWaySwitch
+              options={options}
+              value={wallet}
+              onChange={setWallet}
+              accessibilityLabel={LL.HomeScreen.wallet()}
+            />
+          </View>
+          <View pointerEvents="none" style={styles.stretch}>
+            <BigAmount text={EMPTY_BALANCE[wallet]} testID="get-started-amount" />
+          </View>
+        </HeroSurface>
+      </View>
+      <Surface
+        look={firstOpen.sheet}
+        style={[
+          styles.sheet,
+          { marginTop: firstOpen.sheetGap, marginBottom: -firstOpen.sheet.radius },
+        ]}
+        contentStyle={{
+          paddingHorizontal: sg.space.page,
+          paddingBottom: insets.bottom + firstOpen.sheet.radius + sg.space.xl,
+        }}
+        testID="get-started-sheet"
+      >
+        <View
+          style={[
+            styles.handle,
+            {
+              marginTop: firstOpen.handle.top,
+              width: firstOpen.handle.width,
+              height: firstOpen.handle.height,
+              borderRadius: firstOpen.handle.radius,
+              backgroundColor: firstOpen.handle.color,
+            },
+          ]}
+        />
+        <View style={styles.logoArea}>
+          {/* A plain testID: the e2e flows open the developer screen here. */}
+          <Pressable onPress={onPressLogo} testID="get-started-logo">
+            <FlashLogo width={firstOpen.logoWidth} />
+          </Pressable>
+        </View>
+        <View style={{ gap: sg.space.lg }}>
+          <PillButton
+            variant="primary"
+            label={LL.GetStartedScreen.quickStart()}
+            icon="arrowRight"
+            onPress={handleCreateDeviceAccount}
+            testID="get-started-start"
           />
-        </TouchableOpacity>
-      </IconsWrapper>
-      <BtnsWrapper>
-        <PrimaryBtn
-          label={LL.GetStartedScreen.quickStart()}
-          onPress={handleCreateDeviceAccount}
-          btnStyle={{ marginBottom: 12 }}
-        />
-        <PrimaryBtn
-          type={"outline"}
-          label={LL.GetStartedScreen.restoreWallet()}
-          onPress={onRestoreWallet}
-        />
-      </BtnsWrapper>
+          <PillButton
+            variant="secondary"
+            label={LL.GetStartedScreen.restoreWallet()}
+            icon="login"
+            onPress={onRestoreWallet}
+            testID="get-started-login"
+          />
+          <LinearGradient
+            colors={firstOpen.divider}
+            {...gradientPoints(90)}
+            style={[styles.divider, { marginHorizontal: sg.space.xl }]}
+          />
+          <Pressable
+            onPress={onPressCard}
+            accessibilityRole="button"
+            accessibilityLabel={LL.CardScreen.readNfcCard()}
+            testID="get-started-read-card"
+            style={({ pressed }) => [pressed && { opacity: firstOpen.pressedOpacity }]}
+          >
+            <Surface
+              look={firstOpen.cardRow}
+              style={{ height: firstOpen.cardRowHeight }}
+              contentStyle={[styles.row, { gap: sg.space.xxl }]}
+            >
+              <View
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              >
+                <FlashcardV2Art
+                  width={firstOpen.cardPictureWidth}
+                  accessibilityLabel={LL.FlashcardV2.title()}
+                />
+              </View>
+              <Image
+                source={Nfc}
+                accessibilityElementsHidden
+                style={{
+                  width: firstOpen.nfcIcon,
+                  height: firstOpen.nfcIcon,
+                  tintColor: sg.color.accent,
+                }}
+              />
+            </Surface>
+          </Pressable>
+        </View>
+      </Surface>
       <DeviceAccountFailModal
         isVisible={error}
         closeModal={() => setError(false)}
         navigateToHomeScreen={navigateToHomeScreen}
       />
-    </Screen>
+    </View>
   )
 }
 
-const LogoWrapper = styled.View`
-  flex: 1;
-  justify-content: center;
-`
-
-const Image = styled.Image`
-  width: ${width}px;
-  height: 250px;
-  resize-mode: contain;
-`
-
-const IconsWrapper = styled.View`
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-`
-
-const Icon = styled(Animatable.Image)<{ size?: number; color: string }>`
-  width: ${({ size }) => size || 50}px;
-  height: ${({ size }) => size || 50}px;
-  tint-color: ${({ color }) => color};
-`
-
-const BtnsWrapper = styled.View`
-  margin-vertical: 30px;
-  margin-horizontal: 20px;
-`
+const styles = StyleSheet.create({
+  page: {
+    flex: 1,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  center: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stretch: {
+    alignSelf: "stretch",
+  },
+  sheet: {
+    flex: 1,
+  },
+  handle: {
+    alignSelf: "center",
+  },
+  logoArea: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+})
