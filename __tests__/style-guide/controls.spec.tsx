@@ -1,7 +1,7 @@
 // The style guide's controls: pill buttons, round buttons, the two-way
 // switch, the prompt pill and the card pill.
 import React from "react"
-import { Text } from "react-native"
+import { StyleSheet, Text } from "react-native"
 import { createTheme, ThemeProvider } from "@rneui/themed"
 import { fireEvent, render, screen } from "@testing-library/react-native"
 
@@ -14,6 +14,7 @@ import {
   RoundButton,
   TwoWaySwitch,
 } from "../../app/components/style-guide"
+import { porcelain } from "../../app/rne-theme/style-guide"
 
 const inMode = (mode: "light" | "dark", node: React.ReactElement) =>
   render(<ThemeProvider theme={createTheme({ mode })}>{node}</ThemeProvider>)
@@ -117,6 +118,21 @@ describe("TwoWaySwitch", () => {
       />,
     )
     expect(screen.getAllByRole("tab")).toHaveLength(1)
+  })
+
+  it("keeps its track to one thumb's height, so it cannot stretch the card", () => {
+    inMode(
+      "light",
+      <TwoWaySwitch
+        options={options}
+        value="cash"
+        onChange={jest.fn()}
+        accessibilityLabel="Wallet"
+      />,
+    )
+    const { size } = porcelain
+    const track = StyleSheet.flatten(screen.getByTestId("two-way-switch").props.style)
+    expect(track.height).toBe(size.switchThumbHeight + 2 * size.switchPadding)
   })
 })
 
