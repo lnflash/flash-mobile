@@ -1,13 +1,7 @@
 import { useTheme } from "@rneui/themed"
 import * as React from "react"
 import { useState } from "react"
-import {
-  ActivityIndicator,
-  Text,
-  View,
-  TouchableOpacity,
-  Image,
-} from "react-native"
+import { ActivityIndicator, Text, View, TouchableOpacity, Image } from "react-native"
 import { FlatList } from "react-native-gesture-handler"
 import Icon from "react-native-vector-icons/Ionicons"
 
@@ -136,7 +130,14 @@ export const NIP17Chat: React.FC = () => {
       return () => {
         isMounted = false
       }
-    }, [setSearchedUsers, dataAuthed, isAuthed, skipMismatchCheck, initialized, userPublicKey]),
+    }, [
+      setSearchedUsers,
+      dataAuthed,
+      isAuthed,
+      skipMismatchCheck,
+      initialized,
+      userPublicKey,
+    ]),
   )
 
   // ------------------------
@@ -221,9 +222,7 @@ export const NIP17Chat: React.FC = () => {
                       contentContainerStyle={styles.listContainer}
                       data={searchedUsers}
                       ListEmptyComponent={ListEmptyContent}
-                      renderItem={({ item }) => (
-                        <SearchListItem item={item} />
-                      )}
+                      renderItem={({ item }) => <SearchListItem item={item} />}
                       keyExtractor={(item) => item.id}
                     />
                   ) : (
@@ -233,8 +232,7 @@ export const NIP17Chat: React.FC = () => {
                         <Text style={styles.usernameText}>
                           signed in as:{" "}
                           <Text style={{ color: colors.primary, fontWeight: "bold" }}>
-                            {userData?.username ||
-                              nip19.npubEncode(userPublicKey)}
+                            {userData?.username || nip19.npubEncode(userPublicKey)}
                           </Text>
                         </Text>
                       </View>
@@ -292,8 +290,17 @@ export const NIP17Chat: React.FC = () => {
                           style={styles.groupsHeaderAdd}
                           {...testProps("create-group")}
                         >
-                          <Icon name="add-circle-outline" size={22} color={colors.primary} />
-                          <Text style={[styles.groupsHeaderAddText, { color: colors.primary }]}>
+                          <Icon
+                            name="add-circle-outline"
+                            size={22}
+                            color={colors.primary}
+                          />
+                          <Text
+                            style={[
+                              styles.groupsHeaderAddText,
+                              { color: colors.primary },
+                            ]}
+                          >
                             New
                           </Text>
                         </TouchableOpacity>
@@ -352,10 +359,7 @@ export const NIP17Chat: React.FC = () => {
                           ListEmptyComponent={ListEmptyContent}
                           scrollEnabled={true}
                           renderItem={({ item }) => (
-                            <HistoryListItem
-                              item={item}
-                              groups={groups}
-                            />
+                            <HistoryListItem item={item} groups={groups} />
                           )}
                           keyExtractor={(item) => item}
                         />

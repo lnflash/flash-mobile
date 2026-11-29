@@ -24,13 +24,13 @@ function formatRelativeTime(created_at: number): string {
   if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`
   if (diff < 172800) return "Yesterday"
   if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`
-  return new Date(created_at * 1000).toLocaleDateString([], { month: "short", day: "numeric" })
+  return new Date(created_at * 1000).toLocaleDateString([], {
+    month: "short",
+    day: "numeric",
+  })
 }
 
-export const HistoryListItem: React.FC<HistoryListItemProps> = ({
-  item,
-  groups,
-}) => {
+export const HistoryListItem: React.FC<HistoryListItemProps> = ({ item, groups }) => {
   const { profileMap, addEventToProfiles, userPublicKey } = useChatContext()
   const [hasUnread, setHasUnread] = useState(false)
   const [subscribedPubkeys, setSubscribedPubkeys] = useState<Set<string>>(new Set())
@@ -149,7 +149,9 @@ export const HistoryListItem: React.FC<HistoryListItemProps> = ({
             </View>
           </View>
           {lastRumor && (
-            <Text style={styles.timestamp}>{formatRelativeTime(lastRumor.created_at)}</Text>
+            <Text style={styles.timestamp}>
+              {formatRelativeTime(lastRumor.created_at)}
+            </Text>
           )}
         </View>
 

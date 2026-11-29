@@ -38,9 +38,7 @@ export const SearchListItem: React.FC<SearchListItemProps> = ({ item }) => {
   const isFeaturedProfile = isFeaturedPubkey(item.id)
 
   const getIcon = () => {
-    const itemPubkey = item.groupId
-      .split(",")
-      .filter((p) => p !== userPublicKey)[0]
+    const itemPubkey = item.groupId.split(",").filter((p) => p !== userPublicKey)[0]
     if (contactsEvent)
       return getContactsFromEvent(contactsEvent).filter((c) => c.pubkey! === itemPubkey)
         .length === 0
@@ -54,12 +52,7 @@ export const SearchListItem: React.FC<SearchListItemProps> = ({ item }) => {
     try {
       setIsLoading(true)
       const signer = await getSigner()
-      await addToContactList(
-        signer,
-        item.id,
-        () => Promise.resolve(true),
-        contactsEvent,
-      )
+      await addToContactList(signer, item.id, () => Promise.resolve(true), contactsEvent)
     } catch (error) {
       console.error("Error adding contact:", error)
     } finally {

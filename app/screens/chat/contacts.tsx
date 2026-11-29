@@ -20,7 +20,8 @@ const Contacts: React.FC = () => {
   const styles = useStyles()
   const sg = useStyleGuide()
   const [searchedUsers, setSearchedUsers] = useState<Chat[]>([])
-  const { profileMap, contactsEvent, addEventToProfiles, userPublicKey } = useChatContext()
+  const { profileMap, contactsEvent, addEventToProfiles, userPublicKey } =
+    useChatContext()
   const navigation = useNavigation<StackNavigationProp<ChatStackParamList, "chatList">>()
   const { theme } = useTheme()
   const colors = theme.colors
@@ -60,9 +61,7 @@ const Contacts: React.FC = () => {
     <View style={styles.emptyStateContainer}>
       <Surface look={sg.list.surface}>
         <View style={styles.emptyCardContent}>
-          <Text style={styles.emptyListText}>
-            {LL.Nostr.Contacts.noCantacts()}
-          </Text>
+          <Text style={styles.emptyListText}>{LL.Nostr.Contacts.noCantacts()}</Text>
         </View>
       </Surface>
     </View>
@@ -89,9 +88,7 @@ const Contacts: React.FC = () => {
             contentContainerStyle={styles.listContainer}
             data={searchedUsers}
             ListEmptyComponent={ListEmptyContent}
-            renderItem={({ item }) => (
-              <SearchListItem item={item} />
-            )}
+            renderItem={({ item }) => <SearchListItem item={item} />}
             keyExtractor={(item) => item.id}
           />
         </Surface>
@@ -130,9 +127,7 @@ const Contacts: React.FC = () => {
                 color={colors.primary}
                 style={{ transform: [{ scale: 0.7 }] }}
               />
-              <Text style={styles.loadingText}>
-                {LL.Nostr.Contacts.stillLoading()}
-              </Text>
+              <Text style={styles.loadingText}>{LL.Nostr.Contacts.stillLoading()}</Text>
             </>
           ) : (
             <ActivityIndicator size="large" color={colors.primary} />
