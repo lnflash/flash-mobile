@@ -1,5 +1,5 @@
-import React, { useState } from "react"
-import { StyleSheet, Text, TextInput, View } from "react-native"
+import React, { useEffect, useState } from "react"
+import { AccessibilityInfo, StyleSheet, Text, TextInput, View } from "react-native"
 import { StackScreenProps } from "@react-navigation/stack"
 
 import { Screen } from "@app/components/screen"
@@ -173,6 +173,15 @@ export const UsernameSet: React.FC<Props> = ({ navigation, route }) => {
 
   const error = nameError(lnAddress, savedError)
   const status = statusOf(lnAddress, error)
+  const errorSentence = error ? sentences[error] : undefined
+
+  // A view that appears is not read out on its own (iOS ignores live regions),
+  // so each new error sentence is announced once.
+  useEffect(() => {
+    if (errorSentence) {
+      AccessibilityInfo.announceForAccessibility(errorSentence)
+    }
+  }, [errorSentence])
   const letter = lnAddress.slice(0, 1)
   const ring = {
     empty: { border: nc.field.idleBorder, shadow: nc.field.shadow },
@@ -220,7 +229,10 @@ export const UsernameSet: React.FC<Props> = ({ navigation, route }) => {
             ]}
             testID="name-card"
           >
-            <View>
+            <View
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
               <Surface
                 look={nc.avatar.surface}
                 style={{ width: nc.avatar.size, height: nc.avatar.size }}
@@ -360,8 +372,7 @@ export const UsernameSet: React.FC<Props> = ({ navigation, route }) => {
               <View
                 accessible
                 accessibilityRole="alert"
-                accessibilityLabel={sentences[error]}
-                accessibilityLiveRegion="polite"
+                accessibilityLabel={errorSentence}
                 style={[
                   styles.center,
                   statusBox,
