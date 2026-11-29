@@ -43,6 +43,7 @@ import {
   useSendBitcoinConfirmationScreenQuery,
 } from "@app/graphql/generated"
 import { checkAmountPlusFee } from "./amount-plus-fee"
+import { followOnChainSend } from "@app/live-status/flight-labels"
 import { cashDebitForFixedSats } from "./payment-details"
 import { FeeType } from "./use-fee"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
@@ -311,6 +312,25 @@ const SendBitcoinConfirmationScreen: React.FC<Props> = ({ route, navigation }) =
           ReactNativeHapticFeedback.trigger("notificationSuccess", {
             ignoreAndroidSystemSettings: true,
           })
+          // The lock screen follows an on-chain send to its confirmation
+          // (app/live-status). Best-effort: it never holds up the send, and
+          // nothing it throws reaches this send's error handling below.
+          if (paymentDetail.paymentType === PaymentType.Onchain) {
+            try {
+              followOnChainSend({
+                LL,
+                currency: sendingWalletDescriptor.currency,
+                address: paymentDetail.destination,
+                settlementAmount: settlementAmount.amount,
+                amountText: formatDisplayAndWalletAmount({
+                  displayAmount: convertMoneyAmount(settlementAmount, DisplayCurrency),
+                  walletAmount: settlementAmount,
+                }),
+              })
+            } catch {
+              // Live status is never a payment error.
+            }
+          }
         } else if (status === "ALREADY_PAID") {
           setPaymentError("Invoice is already paid")
           ReactNativeHapticFeedback.trigger("notificationError", {

@@ -2699,6 +2699,27 @@ const en: BaseTranslation = {
     details: "The payment's details are shown below. Check its current status before sending again.",
     limits: "Your account limits are shown below. These alone do not identify why a payment failed.",
   },
+  LiveStatus: {
+    sendSent: "Sent",
+    sendSeen: "Seen by the network",
+    sendInBlock: "In a block",
+    sendConfirmed: "Confirmed",
+    sendFailed: "Payment failed",
+    sendTimedOut: "Not confirmed yet",
+    receiveWaiting: "Waiting for payment",
+    receiveSeen: "Payment detected",
+    receiveInBlock: "In a block",
+    receiveDone: "Received",
+    receiveNeedsAction: "Open Flash to claim it",
+    receiveTimedOut: "Not received yet",
+    stale: "Open Flash for the latest",
+    captionCash: "Bitcoin on-chain · Cash Account",
+    captionBitcoin: "Bitcoin on-chain · Bitcoin Account",
+    follow: "Follow on lock screen",
+    following: "Following this payment on your lock screen.",
+    off: "Live status is off on this phone. The payment will show in your history.",
+    unavailable: "Live status is not available on this phone.",
+  },
 }
 
 export default en
