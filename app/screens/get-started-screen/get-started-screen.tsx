@@ -126,6 +126,9 @@ export const GetStartedScreen: React.FC<Props> = ({ navigation }) => {
   ]
 
   const headerButton = { width: sg.size.headerButton, height: sg.size.headerButton }
+  // The sheet stacks its actions, so each keeps the full drawn height instead
+  // of growing as it would in the home screen's horizontal action row.
+  const stackedAction = { flex: 0, height: sg.size.actionHeight }
 
   return (
     <View
@@ -215,6 +218,7 @@ export const GetStartedScreen: React.FC<Props> = ({ navigation }) => {
             label={LL.GetStartedScreen.quickStart()}
             icon="arrowRight"
             onPress={handleCreateDeviceAccount}
+            style={stackedAction}
             testID="get-started-start"
           />
           <PillButton
@@ -222,6 +226,7 @@ export const GetStartedScreen: React.FC<Props> = ({ navigation }) => {
             label={LL.GetStartedScreen.restoreWallet()}
             icon="login"
             onPress={onRestoreWallet}
+            style={stackedAction}
             testID="get-started-login"
           />
           <LinearGradient
