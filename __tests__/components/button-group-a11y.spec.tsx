@@ -5,8 +5,8 @@ import { ButtonGroup } from "@app/components/button-group/button-group"
 import { light, dark } from "@app/rne-theme/colors"
 import { obsidian, porcelain } from "@app/rne-theme/style-guide"
 
-describe.each(["light", "dark"] as const)("%s choices", (mode) => {
-  it("presents selection once and ignores an already-selected choice", () => {
+for (const mode of ["light", "dark"] as const) {
+  it(`presents the selected choice once in ${mode} mode`, () => {
     const onPress = jest.fn()
     const theme = createTheme({ mode })
     const options = [
@@ -37,4 +37,4 @@ describe.each(["light", "dark"] as const)("%s choices", (mode) => {
     expect(colors.background).toBe(guide.color.page)
     expect(colors.placeholder).toBe(guide.color.textMuted)
   })
-})
+}
