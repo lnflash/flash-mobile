@@ -78,7 +78,7 @@ export const ErrorScreen = ({
       />
       <GaloySecondaryButton
         title={LL.errors.clearAppData()}
-        titleStyle={{ color: sg.color.danger }}
+        titleStyle={{ color: sg.nameCard.danger }}
         onPress={() => resetApp()}
         containerStyle={styles.buttonContainer}
       />
