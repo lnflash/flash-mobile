@@ -23,6 +23,7 @@ import { PrimaryBtn } from "@app/components/buttons"
 import { SuggestionModal } from "./suggestion-modal"
 import { GaloyIcon } from "@app/components/atomic/galoy-icon"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
+import { statusBarTintFor } from "@app/utils/status-bar-tint"
 
 // utils
 import { testProps } from "../../utils/testProps"
@@ -165,6 +166,7 @@ const SendBitcoinSuccessScreen: React.FC<Props> = ({ navigation, route }) => {
     <Screen
       preset="scroll"
       backgroundColor={sg.color.page}
+      statusBar={statusBarTintFor(sg.color.page)}
       style={{ ...paymentLayout.grow1, padding: sg.space.page }}
     >
       <View style={styles.container}>
