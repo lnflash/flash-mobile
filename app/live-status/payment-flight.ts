@@ -167,9 +167,16 @@ export const startFlight = (input: StartFlightInput): Promise<FollowResult> =>
     }
     const allowed = await liveStatusAllowed(input.ask)
     if (allowed !== "following") return allowed
+    const receive = input.kind === "cash-receive" || input.kind === "btc-receive"
+    const flights = await readFlights()
+    // A receive address is followed once: a second follow of the same one
+    // would wait for a payment the first already holds, then time out.
+    const followed = flights.some(
+      (f) => f.kind === input.kind && f.address === input.address,
+    )
+    if (receive && followed) return "following"
     const startedAt = input.now ?? Date.now()
-    const stage: FlightStage =
-      input.kind === "cash-receive" || input.kind === "btc-receive" ? -1 : 0
+    const stage: FlightStage = receive ? -1 : 0
     const flight: Flight = {
       key: flightKey(input.kind, input.address, startedAt),
       kind: input.kind,
@@ -183,7 +190,6 @@ export const startFlight = (input: StartFlightInput): Promise<FollowResult> =>
       outcome: FlightOutcomes.Live,
     }
     if (!(await pushToNative(flight))) return "unavailable"
-    const flights = await readFlights()
     await writeFlights([...flights, flight])
     return "following"
   })

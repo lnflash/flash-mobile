@@ -313,18 +313,23 @@ const SendBitcoinConfirmationScreen: React.FC<Props> = ({ route, navigation }) =
             ignoreAndroidSystemSettings: true,
           })
           // The lock screen follows an on-chain send to its confirmation
-          // (app/live-status). Best-effort: it never holds up the send.
+          // (app/live-status). Best-effort: it never holds up the send, and
+          // nothing it throws reaches this send's error handling below.
           if (paymentDetail.paymentType === PaymentType.Onchain) {
-            followOnChainSend({
-              LL,
-              currency: sendingWalletDescriptor.currency,
-              address: paymentDetail.destination,
-              settlementAmount: settlementAmount.amount,
-              amountText: formatDisplayAndWalletAmount({
-                displayAmount: convertMoneyAmount(settlementAmount, DisplayCurrency),
-                walletAmount: settlementAmount,
-              }),
-            })
+            try {
+              followOnChainSend({
+                LL,
+                currency: sendingWalletDescriptor.currency,
+                address: paymentDetail.destination,
+                settlementAmount: settlementAmount.amount,
+                amountText: formatDisplayAndWalletAmount({
+                  displayAmount: convertMoneyAmount(settlementAmount, DisplayCurrency),
+                  walletAmount: settlementAmount,
+                }),
+              })
+            } catch {
+              // Live status is never a payment error.
+            }
           }
         } else if (status === "ALREADY_PAID") {
           setPaymentError("Invoice is already paid")
