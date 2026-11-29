@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable react/display-name */
 import React, { memo, useMemo } from "react"
-import { useTheme } from "@rneui/themed"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { Marker } from "react-native-maps"
 
 type MarkerItem = {
@@ -46,7 +46,7 @@ const BusinessMarker: React.FC<{
 
 export const CustomMarker: React.FC<Props> = memo(
   ({ blinkData, flashData, onMarkerPress }) => {
-    const { colors } = useTheme().theme
+    const pinColor = useStyleGuide().color.accent
 
     const markerData = useMemo(() => {
       const setServiceDefaults = (item: any) => ({
@@ -84,11 +84,11 @@ export const CustomMarker: React.FC<Props> = memo(
                 key={`${item.username}-${item.mapInfo.title}-${index}`}
                 item={item}
                 index={index}
-                pinColor={colors._orange}
+                pinColor={pinColor}
                 onMarkerPress={onMarkerPress}
               />
             )),
-          [markerData, colors, onMarkerPress],
+          [markerData, pinColor, onMarkerPress],
         )}
       </>
     )

@@ -1,3 +1,4 @@
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import React, { useEffect, useState, useSyncExternalStore } from "react"
 import {
   Alert,
@@ -10,7 +11,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native"
-import { Icon, makeStyles, Text, useTheme } from "@rneui/themed"
+import { Icon, makeStyles, Text } from "@rneui/themed"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import type { TranslationFunctions } from "@app/i18n/i18n-types"
 import { nativeSpeechOutput, OfflineVoice } from "./native-speech-output"
@@ -36,10 +37,10 @@ export const SpeechSettings = ({
   previewing: boolean
   onPreview: (restart?: boolean) => void
 }) => {
-  const styles = useStyles()
+  const guide = useStyleGuide()
+  const styles = useStyles(guide)
   const insets = useSafeAreaInsets()
   const { height, fontScale } = useWindowDimensions()
-  const { colors } = useTheme().theme
   const enabled = useSyncExternalStore(preference.subscribe, preference.get)
   const settings = useSyncExternalStore(preference.subscribe, preference.settings)
   const pack = useVoicePack()
@@ -122,7 +123,7 @@ export const SpeechSettings = ({
           <Text type="p2" bold>
             {title}
           </Text>
-          <Text type="p3" color={colors.grey1}>
+          <Text type="p3" color={guide.color.textMuted}>
             {subtitle}
           </Text>
         </View>
@@ -130,7 +131,7 @@ export const SpeechSettings = ({
           type="ionicon"
           name={selected ? "checkmark-circle" : "ellipse-outline"}
           size={22}
-          color={selected ? colors.primary : colors.grey3}
+          color={selected ? guide.color.accent : guide.color.textMuted}
         />
       </TouchableOpacity>
     )
@@ -172,7 +173,7 @@ export const SpeechSettings = ({
                 <Text type="h2" bold>
                   {LL.AskFlashSpeech.voice()}
                 </Text>
-                <Text type="p3" color={colors.grey1}>
+                <Text type="p3" color={guide.color.textMuted}>
                   {LL.AskFlashSpeech.sampleHint()}
                 </Text>
               </View>
@@ -191,7 +192,7 @@ export const SpeechSettings = ({
                   type="ionicon"
                   name="information-circle-outline"
                   size={22}
-                  color={colors.grey1}
+                  color={guide.color.textMuted}
                 />
               </TouchableOpacity>
               <TouchableOpacity
@@ -201,7 +202,7 @@ export const SpeechSettings = ({
                 style={styles.done}
                 onPress={onClose}
               >
-                <Text type="p3" bold color={colors.primary}>
+                <Text type="p3" bold color={guide.color.accent}>
                   {LL.AskFlashSpeech.done()}
                 </Text>
               </TouchableOpacity>
@@ -212,7 +213,7 @@ export const SpeechSettings = ({
                   <Text type="p3" bold>
                     {LL.AskFlashSpeech.packTitle()}
                   </Text>
-                  <Text type="p3" color={colors.grey1}>
+                  <Text type="p3" color={guide.color.textMuted}>
                     {pack.phase === "ready"
                       ? LL.AskFlashSpeech.packReady()
                       : pack.phase === "downloading"
@@ -272,7 +273,7 @@ export const SpeechSettings = ({
                         : "download-outline"
                     }
                     size={22}
-                    color={colors.primary}
+                    color={guide.color.accent}
                   />
                 </TouchableOpacity>
               </View>
@@ -290,7 +291,7 @@ export const SpeechSettings = ({
                 <Switch
                   accessibilityLabel={LL.AskFlashSpeech.automatic()}
                   value={enabled}
-                  trackColor={{ true: colors.primary }}
+                  trackColor={{ true: guide.color.accent }}
                   onValueChange={(value) => {
                     onChange()
                     preference.set(value)
@@ -367,9 +368,9 @@ export const SpeechSettings = ({
                 type="ionicon"
                 name={previewing ? "stop" : "play"}
                 size={18}
-                color={colors.textInverse}
+                color={guide.color.accentOnFill}
               />
-              <Text type="p3" bold color={colors.textInverse}>
+              <Text type="p3" bold color={guide.color.accentOnFill}>
                 {previewing ? LL.AskFlashSpeech.stop() : LL.AskFlashSpeech.preview()}
               </Text>
             </TouchableOpacity>
@@ -379,7 +380,7 @@ export const SpeechSettings = ({
     </Modal>
   )
 }
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles((_theme, guide: ReturnType<typeof useStyleGuide>) => ({
   overlay: { flex: 1, justifyContent: "flex-end", alignItems: "center" },
   backdrop: {
     position: "absolute",
@@ -393,7 +394,7 @@ const useStyles = makeStyles(({ colors }) => ({
     width: "100%",
     maxWidth: 520,
     minWidth: 0,
-    backgroundColor: colors.layer,
+    backgroundColor: guide.color.page,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     overflow: "hidden",
@@ -402,7 +403,7 @@ const useStyles = makeStyles(({ colors }) => ({
     width: 36,
     height: 4,
     borderRadius: 2,
-    backgroundColor: colors.grey4,
+    backgroundColor: guide.color.divider,
     alignSelf: "center",
     marginTop: 10,
     marginBottom: 6,
@@ -411,7 +412,7 @@ const useStyles = makeStyles(({ colors }) => ({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: colors.grey5,
+    backgroundColor: guide.row.avatarFill,
     borderRadius: 14,
     paddingHorizontal: 12,
     marginBottom: 10,
@@ -431,7 +432,11 @@ const useStyles = makeStyles(({ colors }) => ({
     alignItems: "center",
     justifyContent: "center",
   },
-  controls: { backgroundColor: colors.grey5, borderRadius: 16, paddingHorizontal: 14 },
+  controls: {
+    backgroundColor: guide.row.avatarFill,
+    borderRadius: guide.list.surface.radius,
+    paddingHorizontal: 14,
+  },
   controlRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -439,10 +444,10 @@ const useStyles = makeStyles(({ colors }) => ({
     minHeight: 54,
     paddingVertical: 3,
   },
-  divider: { borderTopWidth: 1, borderTopColor: colors.grey4 },
+  divider: { borderTopWidth: 1, borderTopColor: guide.color.divider },
   segments: {
     flexDirection: "row",
-    backgroundColor: colors.grey4,
+    backgroundColor: guide.color.divider,
     borderRadius: 10,
     padding: 3,
     flexShrink: 1,
@@ -455,13 +460,13 @@ const useStyles = makeStyles(({ colors }) => ({
     justifyContent: "center",
     borderRadius: 8,
   },
-  activeSegment: { backgroundColor: colors.layer },
+  activeSegment: { backgroundColor: guide.color.page },
   scroll: {
     marginTop: 12,
     flex: 1,
     width: "100%",
-    borderRadius: 16,
-    backgroundColor: colors.grey5,
+    borderRadius: guide.list.surface.radius,
+    backgroundColor: guide.row.avatarFill,
   },
   content: { padding: 4 },
   voiceRow: {
@@ -473,11 +478,11 @@ const useStyles = makeStyles(({ colors }) => ({
     gap: 12,
     borderRadius: 12,
   },
-  selectedRow: { backgroundColor: colors.layer },
+  selectedRow: { backgroundColor: guide.color.page },
   notice: { padding: 12, flexShrink: 1 },
   preview: {
     minHeight: 48,
-    backgroundColor: colors.primary,
+    backgroundColor: guide.color.accent,
     borderRadius: 14,
     flexDirection: "row",
     gap: 8,
@@ -485,5 +490,5 @@ const useStyles = makeStyles(({ colors }) => ({
     justifyContent: "center",
     marginTop: 12,
   },
-  disabled: { opacity: 0.5 },
+  disabled: { opacity: guide.disabledOpacity },
 }))
