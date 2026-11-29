@@ -145,8 +145,10 @@ export const MyReferrals: React.FC = () => {
         )}
 
         {referrals && referrals.invites.length > 0 && (
-          <Surface look={sg.list.surface} style={styles.listSurface}>
+          <View style={styles.listSurface}>
+            <Surface look={sg.list.surface} style={StyleSheet.absoluteFill} />
             <FlatList
+              style={styles.listViewport}
               data={referrals.invites}
               keyExtractor={(item) => item.id}
               renderItem={renderRow}
@@ -155,7 +157,7 @@ export const MyReferrals: React.FC = () => {
               contentContainerStyle={styles.list}
               ItemSeparatorComponent={() => <View style={styles.separator} />}
             />
-          </Surface>
+          </View>
         )}
       </View>
     </Screen>
@@ -201,6 +203,10 @@ const useStyles = makeStyles((theme) => {
     listSurface: {
       flexShrink: 1,
       marginBottom: sg.space.page,
+    },
+    listViewport: {
+      borderRadius: sg.list.surface.radius,
+      overflow: "hidden",
     },
     list: {
       paddingVertical: sg.space.sm,

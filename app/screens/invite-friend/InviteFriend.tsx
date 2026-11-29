@@ -191,10 +191,7 @@ const InviteFriend: React.FC<Props> = ({ navigation }) => {
               accessibilityRole="button"
               onPress={() => setShowContactPicker(true)}
             >
-              <Surface
-                look={sg.list.surface}
-                contentStyle={styles.selectContactContent}
-              >
+              <Surface look={sg.list.surface} contentStyle={styles.selectContactContent}>
                 <Surface
                   look={sg.nameCard.avatar.surface}
                   contentStyle={styles.selectContactBadge}

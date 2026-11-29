@@ -1,7 +1,7 @@
 import { gql } from "@apollo/client"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import * as React from "react"
-import { SectionList, Text, View } from "react-native"
+import { SectionList, StyleSheet, Text, View } from "react-native"
 import { TxItem } from "../../components/transaction-item"
 import { toastShow } from "../../utils/toast"
 
@@ -83,8 +83,10 @@ export const ContactTransactions = ({ contactUsername }: Props) => {
   }
 
   return (
-    <Surface look={sg.list.surface} style={styles.screen}>
+    <View style={styles.screen}>
+      <Surface look={sg.list.surface} style={StyleSheet.absoluteFill} />
       <SectionList
+        style={styles.listViewport}
         renderItem={({ item }) => (
           <TxItem key={`txn-${item.id}`} tx={{ source: "ibex", transaction: item }} />
         )}
@@ -108,7 +110,7 @@ export const ContactTransactions = ({ contactUsername }: Props) => {
         onEndReached={fetchNextTransactionsPage}
         onEndReachedThreshold={0.5}
       />
-    </Surface>
+    </View>
   )
 }
 
@@ -131,6 +133,11 @@ const useStyles = makeStyles((theme) => {
 
     screen: {
       flex: 1,
+    },
+
+    listViewport: {
+      borderRadius: sg.list.surface.radius,
+      overflow: "hidden",
     },
 
     sectionHeaderContainer: {

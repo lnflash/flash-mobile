@@ -140,7 +140,7 @@ export const ContactsScreen: React.FC = () => {
             color={styles.icon.color}
             style={styles.clearIcon}
             accessibilityRole="button"
-            accessibilityLabel={LL.common.cancel()}
+            accessibilityLabel={LL.FlashcardV2.pinPadClear()}
           />
         }
       />
@@ -180,12 +180,10 @@ export const ContactsScreen: React.FC = () => {
   return (
     <Screen backgroundColor={sg.color.page}>
       {SearchBarContent}
-      <Surface
-        look={sg.list.surface}
-        style={styles.listSurface}
-        contentStyle={styles.listSurfaceContent}
-      >
+      <View style={styles.listSurface}>
+        <Surface look={sg.list.surface} style={StyleSheet.absoluteFill} />
         <FlatList
+          style={styles.listViewport}
           contentContainerStyle={styles.listContainer}
           data={matchingContacts}
           ListEmptyComponent={ListEmptyContent}
@@ -220,7 +218,7 @@ export const ContactsScreen: React.FC = () => {
           )}
           keyExtractor={(item) => item.username}
         />
-      </Surface>
+      </View>
     </Screen>
   )
 }
@@ -266,8 +264,9 @@ const useStyles = makeStyles((theme) => {
       marginBottom: sg.space.page,
     },
 
-    listSurfaceContent: {
-      paddingVertical: sg.space.sm,
+    listViewport: {
+      borderRadius: sg.list.surface.radius,
+      overflow: "hidden",
     },
 
     item: {
@@ -297,7 +296,7 @@ const useStyles = makeStyles((theme) => {
       marginLeft: sg.space.xl + sg.size.rowAvatar + sg.space.lg,
     },
 
-    listContainer: { flexGrow: 1 },
+    listContainer: { flexGrow: 1, paddingVertical: sg.space.sm },
 
     searchBarContainer: {
       backgroundColor: sg.color.page,
