@@ -13,9 +13,12 @@ import { getContactsFromEvent } from "./utils"
 import ContactCard from "./contactCard"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { nostrRuntime } from "@app/nostr/runtime/NostrRuntime"
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 const Contacts: React.FC = () => {
-  const baseStyles = useStyles()
+  const styles = useStyles()
+  const sg = useStyleGuide()
   const [searchedUsers, setSearchedUsers] = useState<Chat[]>([])
   const { profileMap, contactsEvent, addEventToProfiles, userPublicKey } = useChatContext()
   const navigation = useNavigation<StackNavigationProp<ChatStackParamList, "chatList">>()
@@ -47,23 +50,21 @@ const Contacts: React.FC = () => {
     )
   }, [contactsEvent])
 
-  const styles = {
-    ...baseStyles,
-    container: { flex: 1 },
-    contactCardWrapper: {
-      borderRadius: 8,
-      marginBottom: 10,
-      shadowColor: "#000",
-      shadowOffset: { width: 0, height: 1 },
-      shadowOpacity: 0.1,
-      shadowRadius: 2,
-      elevation: 2,
-    },
-  }
-
   const ListEmptyContent = (
     <View style={styles.activityIndicatorContainer}>
       <ActivityIndicator size="large" color={colors.primary} />
+    </View>
+  )
+
+  const NoContactsContent = (
+    <View style={styles.emptyStateContainer}>
+      <Surface look={sg.list.surface}>
+        <View style={styles.emptyCardContent}>
+          <Text style={styles.emptyListText}>
+            {LL.Nostr.Contacts.noCantacts()}
+          </Text>
+        </View>
+      </Surface>
     </View>
   )
 
@@ -74,40 +75,52 @@ const Contacts: React.FC = () => {
   }
 
   return (
-    <View style={styles.container}>
+    <View style={styles.flex}>
       <UserSearchBar setSearchedUsers={setSearchedUsers} />
 
       {searchedUsers.length !== 0 ? (
-        <FlatList
-          contentContainerStyle={styles.listContainer}
-          data={searchedUsers}
-          ListEmptyComponent={ListEmptyContent}
-          renderItem={({ item }) => (
-            <SearchListItem item={item} />
-          )}
-          keyExtractor={(item) => item.id}
-        />
+        <Surface
+          look={sg.list.surface}
+          style={styles.listCard}
+          contentStyle={styles.listCardContent}
+        >
+          <FlatList
+            style={styles.flex}
+            contentContainerStyle={styles.listContainer}
+            data={searchedUsers}
+            ListEmptyComponent={ListEmptyContent}
+            renderItem={({ item }) => (
+              <SearchListItem item={item} />
+            )}
+            keyExtractor={(item) => item.id}
+          />
+        </Surface>
       ) : contactsEvent ? (
-        <FlatList
-          contentContainerStyle={styles.listContainer}
-          data={getContactsFromEvent(contactsEvent).sort((a, b) => {
-            if (a.pubkey === userPublicKey) return -1
-            if (b.pubkey === userPublicKey) return 1
-            return 0
-          })}
-          ListEmptyComponent={<Text>{LL.Nostr.Contacts.noCantacts()}</Text>}
-          renderItem={({ item }) => (
-            <ContactCard
-              item={item}
-              profileMap={profileMap}
-              containerStyle={styles.itemContainer}
-              style={styles.item}
-              isSelf={item.pubkey === userPublicKey}
-              onPress={() => navigateToContactDetails(item.pubkey)}
-            />
-          )}
-          keyExtractor={(item) => item.pubkey!}
-        />
+        <Surface
+          look={sg.list.surface}
+          style={styles.listCard}
+          contentStyle={styles.listCardContent}
+        >
+          <FlatList
+            style={styles.flex}
+            contentContainerStyle={styles.listContainer}
+            data={getContactsFromEvent(contactsEvent).sort((a, b) => {
+              if (a.pubkey === userPublicKey) return -1
+              if (b.pubkey === userPublicKey) return 1
+              return 0
+            })}
+            ListEmptyComponent={NoContactsContent}
+            renderItem={({ item }) => (
+              <ContactCard
+                item={item}
+                profileMap={profileMap}
+                isSelf={item.pubkey === userPublicKey}
+                onPress={() => navigateToContactDetails(item.pubkey)}
+              />
+            )}
+            keyExtractor={(item) => item.pubkey!}
+          />
+        </Surface>
       ) : (
         <View style={styles.activityIndicatorContainer}>
           {showAltMessage ? (
@@ -117,7 +130,7 @@ const Contacts: React.FC = () => {
                 color={colors.primary}
                 style={{ transform: [{ scale: 0.7 }] }}
               />
-              <Text style={{ margin: 10, textAlign: "center" }}>
+              <Text style={styles.loadingText}>
                 {LL.Nostr.Contacts.stillLoading()}
               </Text>
             </>

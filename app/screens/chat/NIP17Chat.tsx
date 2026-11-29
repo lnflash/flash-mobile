@@ -12,6 +12,7 @@ import { FlatList } from "react-native-gesture-handler"
 import Icon from "react-native-vector-icons/Ionicons"
 
 import { Screen } from "../../components/screen"
+import { Surface } from "@app/components/style-guide/surface"
 import { FocusedStatusBar } from "../../components/themed-status-bar"
 import { testProps } from "../../utils/testProps"
 
@@ -34,6 +35,7 @@ import { CreateGroupModal } from "./GroupChat/CreateGroupModal"
 import { NIP29_DEFAULT_GROUP_ID } from "./GroupChat/constants"
 import { SearchListItem } from "./searchListItem"
 import Contacts from "./contacts"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import {
   createMaterialTopTabNavigator,
   MaterialTopTabBar,
@@ -44,6 +46,7 @@ const Tab = createMaterialTopTabNavigator()
 
 export const NIP17Chat: React.FC = () => {
   const styles = useStyles()
+  const sg = useStyleGuide()
   const {
     theme: { colors },
   } = useTheme()
@@ -146,11 +149,18 @@ export const NIP17Chat: React.FC = () => {
       <ActivityIndicator size="large" color={colors.primary} />
     </View>
   ) : (
-    <View style={styles.emptyListNoContacts}>
-      <Text {...testProps(LL.ChatScreen.noChatsTitle())} style={styles.emptyListTitle}>
-        {LL.ChatScreen.noChatsTitle()}
-      </Text>
-      <Text style={styles.emptyListText}>{LL.ChatScreen.noChatsYet()}</Text>
+    <View style={styles.emptyStateContainer}>
+      <Surface look={sg.list.surface}>
+        <View style={styles.emptyCardContent}>
+          <Text
+            {...testProps(LL.ChatScreen.noChatsTitle())}
+            style={styles.emptyListTitle}
+          >
+            {LL.ChatScreen.noChatsTitle()}
+          </Text>
+          <Text style={styles.emptyListText}>{LL.ChatScreen.noChatsYet()}</Text>
+        </View>
+      </Surface>
     </View>
   )
 
@@ -229,65 +239,49 @@ export const NIP17Chat: React.FC = () => {
                         </Text>
                       </View>
 
-                      <TouchableOpacity
-                        onPress={() =>
-                          RootNavigator.navigate("Nip29GroupChat", {
-                            groupId: NIP29_DEFAULT_GROUP_ID,
-                          })
-                        }
-                        style={styles.item}
+                      <Surface
+                        look={sg.list.surface}
+                        style={styles.groupCard}
+                        contentStyle={styles.groupCardContent}
                       >
-                        <View style={styles.itemContainer}>
-                          <View style={{ flexDirection: "row", marginVertical: 4 }}>
-                            <Image
-                              source={
-                                groupMetadata.picture
-                                  ? { uri: groupMetadata.picture }
-                                  : require("../../assets/images/Flash-Mascot.png")
-                              }
-                              style={styles.communityPicture}
-                            />
-                            <View
-                              style={{
-                                flexDirection: "column",
-                                maxWidth: "80%",
-                                alignItems: "flex-start",
-                              }}
-                            >
-                              <View
-                                style={{ flexDirection: "row", alignItems: "center" }}
-                              >
-                                <Text
-                                  style={{
-                                    ...styles.itemText,
-                                    fontWeight: "bold",
-                                    marginBottom: 4,
-                                    marginTop: 4,
-                                  }}
-                                >
-                                  {groupMetadata.name || "Support Group Chat"}
-                                </Text>
-                                <Icon
-                                  name="checkmark-done-circle-outline"
-                                  size={20}
-                                  style={styles.verifiedIcon}
-                                />
-                              </View>
-                              <Text
-                                style={{
-                                  ...styles.itemText,
-                                  marginTop: 4,
-                                  marginBottom: 5,
-                                }}
-                                numberOfLines={3}
-                                ellipsizeMode="tail"
-                              >
-                                {groupMetadata.about || "..."}
+                        <TouchableOpacity
+                          onPress={() =>
+                            RootNavigator.navigate("Nip29GroupChat", {
+                              groupId: NIP29_DEFAULT_GROUP_ID,
+                            })
+                          }
+                          style={styles.groupRow}
+                          accessibilityRole="button"
+                        >
+                          <Image
+                            source={
+                              groupMetadata.picture
+                                ? { uri: groupMetadata.picture }
+                                : require("../../assets/images/Flash-Mascot.png")
+                            }
+                            style={styles.communityPicture}
+                          />
+                          <View style={styles.groupText}>
+                            <View style={styles.nameRow}>
+                              <Text style={styles.groupName} numberOfLines={2}>
+                                {groupMetadata.name || "Support Group Chat"}
                               </Text>
+                              <Icon
+                                name="checkmark-done-circle-outline"
+                                size={20}
+                                style={styles.verifiedIcon}
+                              />
                             </View>
+                            <Text
+                              style={styles.groupMeta}
+                              numberOfLines={3}
+                              ellipsizeMode="tail"
+                            >
+                              {groupMetadata.about || "..."}
+                            </Text>
                           </View>
-                        </View>
-                      </TouchableOpacity>
+                        </TouchableOpacity>
+                      </Surface>
 
                       {/* My NIP-29 groups (created or joined) */}
                       <View style={styles.groupsHeaderRow}>
@@ -306,57 +300,66 @@ export const NIP17Chat: React.FC = () => {
                       </View>
 
                       {myGroups.map((g) => (
-                        <TouchableOpacity
+                        <Surface
                           key={g.groupId}
-                          onPress={() =>
-                            RootNavigator.navigate("Nip29GroupChat", { groupId: g.groupId })
-                          }
-                          style={styles.item}
+                          look={sg.list.surface}
+                          style={styles.groupCard}
+                          contentStyle={styles.groupCardContent}
                         >
-                          <View style={styles.itemContainer}>
-                            <View style={{ flexDirection: "row", marginVertical: 4, alignItems: "center" }}>
-                              <Image
-                                source={
-                                  g.picture
-                                    ? { uri: g.picture }
-                                    : require("../../assets/images/Flash-Mascot.png")
-                                }
-                                style={styles.communityPicture}
-                              />
-                              <View style={{ flexDirection: "column", maxWidth: "80%", marginLeft: 4 }}>
-                                <Text
-                                  style={{ ...styles.itemText, fontWeight: "bold" }}
-                                  numberOfLines={1}
-                                >
-                                  {g.name || g.groupId}
-                                </Text>
-                                <Text
-                                  style={{ ...styles.itemText, fontSize: 12 }}
-                                  numberOfLines={1}
-                                  ellipsizeMode="tail"
-                                >
-                                  {g.isAdmin ? "Admin" : "Member"}
-                                  {g.about ? ` · ${g.about}` : ""}
-                                </Text>
-                              </View>
+                          <TouchableOpacity
+                            onPress={() =>
+                              RootNavigator.navigate("Nip29GroupChat", {
+                                groupId: g.groupId,
+                              })
+                            }
+                            style={styles.groupRow}
+                            accessibilityRole="button"
+                          >
+                            <Image
+                              source={
+                                g.picture
+                                  ? { uri: g.picture }
+                                  : require("../../assets/images/Flash-Mascot.png")
+                              }
+                              style={styles.communityPicture}
+                            />
+                            <View style={styles.groupText}>
+                              <Text style={styles.groupName} numberOfLines={1}>
+                                {g.name || g.groupId}
+                              </Text>
+                              <Text
+                                style={styles.groupMeta}
+                                numberOfLines={1}
+                                ellipsizeMode="tail"
+                              >
+                                {g.isAdmin ? "Admin" : "Member"}
+                                {g.about ? ` · ${g.about}` : ""}
+                              </Text>
                             </View>
-                          </View>
-                        </TouchableOpacity>
+                          </TouchableOpacity>
+                        </Surface>
                       ))}
 
-                      <FlatList
-                        contentContainerStyle={styles.listContainer}
-                        data={groupIds}
-                        ListEmptyComponent={ListEmptyContent}
-                        scrollEnabled={true}
-                        renderItem={({ item }) => (
-                          <HistoryListItem
-                            item={item}
-                            groups={groups}
-                          />
-                        )}
-                        keyExtractor={(item) => item}
-                      />
+                      <Surface
+                        look={sg.list.surface}
+                        style={styles.listCard}
+                        contentStyle={styles.listCardContent}
+                      >
+                        <FlatList
+                          style={styles.flex}
+                          contentContainerStyle={styles.listContainer}
+                          data={groupIds}
+                          ListEmptyComponent={ListEmptyContent}
+                          scrollEnabled={true}
+                          renderItem={({ item }) => (
+                            <HistoryListItem
+                              item={item}
+                              groups={groups}
+                            />
+                          )}
+                          keyExtractor={(item) => item}
+                        />
+                      </Surface>
                     </View>
                   )}
                 </View>

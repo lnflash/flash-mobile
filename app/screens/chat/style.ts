@@ -1,176 +1,449 @@
-import { color } from "@rneui/base"
 import { makeStyles } from "@rneui/themed"
 
-export const useStyles = makeStyles(({ colors }) => ({
-  flex: {
-    flex: 1,
-  },
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 
-  activityIndicatorContainer: {
-    alignItems: "center",
-    flex: 1,
-    justifyContent: "center",
-  },
+/** The chat screens' shared styles, drawn from the style guide in both modes. */
+export const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
 
-  usernameContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginHorizontal: 20,
-    marginVertical: 10,
-  },
+  return {
+    flex: {
+      flex: 1,
+    },
 
-  usernameText: {
-    fontSize: 16,
-    color: colors.primary3,
-  },
+    screen: {
+      flex: 1,
+      backgroundColor: sg.color.page,
+    },
 
-  emptyListNoContacts: {
-    marginHorizontal: 12,
-    marginTop: 32,
-  },
+    activityIndicatorContainer: {
+      alignItems: "center",
+      flex: 1,
+      justifyContent: "center",
+    },
 
-  emptyListNoMatching: {
-    marginHorizontal: 26,
-    marginTop: 8,
-  },
+    usernameContainer: {
+      flexDirection: "row",
+      alignItems: "center",
+      flexWrap: "wrap",
+      gap: sg.space.xs,
+      marginHorizontal: sg.space.page,
+      marginTop: sg.space.lg,
+      marginBottom: sg.space.sm,
+    },
 
-  emptyListText: {
-    fontSize: 18,
-    marginTop: 30,
-    textAlign: "center",
-    color: colors.black,
-  },
+    usernameText: {
+      color: sg.color.textMuted,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.caption.size,
+      lineHeight: sg.type.caption.lineHeight,
+    },
 
-  emptyListTitle: {
-    color: colors.black,
-    fontSize: 24,
-    fontWeight: "bold",
-    textAlign: "center",
-  },
+    usernameName: {
+      color: sg.color.text,
+      fontFamily: sg.font.semibold,
+    },
 
-  item: {
-    marginHorizontal: 20,
-    marginVertical: 3,
-  },
+    /** The list card: a quiet Surface that holds neutral rows. */
+    listCard: {
+      flex: 1,
+      marginHorizontal: sg.space.page,
+      marginTop: sg.space.sm,
+      marginBottom: sg.space.sm,
+    },
 
-  listItemHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 2,
-  },
+    listCardContent: {
+      flex: 1,
+      paddingVertical: sg.space.tight,
+    },
 
-  timestamp: {
-    fontSize: 11,
-    color: "#888",
-    flexShrink: 0,
-    marginLeft: 8,
-  },
+    listContainer: {
+      flexGrow: 1,
+    },
 
-  unreadItem: {
-    backgroundColor: "#f0f0f0", // or any color to indicate unread status
-  },
+    separator: {
+      height: 1,
+      marginHorizontal: sg.space.lg,
+      backgroundColor: sg.color.divider,
+    },
 
-  unreadIndicator: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: "green", // or any color you prefer
-    position: "absolute",
-    top: 10,
-    right: 10,
-  },
+    emptyStateContainer: {
+      paddingHorizontal: sg.space.page,
+      paddingTop: sg.space.xl,
+    },
 
-  itemContainer: {
-    borderRadius: 12,
-    backgroundColor: colors.grey5,
-    minHeight: 60,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginVertical: 3,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
-  },
+    emptyCardContent: {
+      minHeight: 176,
+      alignItems: "center",
+      justifyContent: "center",
+      gap: sg.space.sm,
+      paddingHorizontal: sg.space.xl,
+      paddingVertical: sg.space.xxl,
+    },
 
-  listContainer: { flexGrow: 1 },
+    emptyListTitle: {
+      color: sg.color.text,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.label.size,
+      textAlign: "center",
+    },
 
-  searchBarContainer: {
-    backgroundColor: colors.grey5,
-    borderBottomColor: colors.grey5,
-    borderTopColor: colors.grey5,
-    marginHorizontal: 20,
-    marginVertical: 8,
-  },
+    emptyListText: {
+      color: sg.color.textMuted,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.caption.size,
+      lineHeight: sg.type.caption.lineHeight + sg.space.xs,
+      textAlign: "center",
+    },
 
-  searchBarInputContainerStyle: {
-    backgroundColor: colors.grey4,
-  },
+    loadingText: {
+      color: sg.color.textMuted,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.label.size,
+      lineHeight: sg.type.caption.lineHeight + sg.space.xs,
+      textAlign: "center",
+      margin: sg.space.md,
+    },
 
-  searchBarRightIconStyle: {
-    padding: 8,
-  },
+    item: {},
 
-  searchBarText: {
-    color: colors.primary3,
-    textDecorationLine: "none",
-  },
+    /** A neutral row: no fill, no shadow, a 56-point floor. */
+    itemContainer: {
+      minHeight: sg.size.rowHeight,
+      paddingHorizontal: sg.space.lg,
+      paddingVertical: sg.space.md,
+      backgroundColor: "transparent",
+      borderRadius: 0,
+    },
 
-  itemText: { color: colors.primary3, flexWrap: "wrap" },
+    itemDivider: {
+      borderTopWidth: 1,
+      borderTopColor: sg.color.divider,
+    },
 
-  icon: {
-    color: colors.primary3,
-  },
-  verifiedIcon: {
-    marginLeft: 7,
-    color: colors.primary,
-  },
-  profilePicture: {
-    width: 50,
-    height: 50,
-    borderRadius: 50,
-    backgroundColor: colors.black,
-  },
-  selfNotePicture: {
-    width: 50,
-    height: 50,
-    borderRadius: 50,
-    backgroundColor: colors.primary,
-  },
-  communityPicture: {
-    width: 50,
-    height: 50,
-    borderRadius: 50,
-    backgroundColor: colors.primary,
-    marginRight: 10,
-    padding: 10,
-    marginLeft: 15,
-    margin: 10,
-  },
-  groupsHeaderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    marginTop: 12,
-    marginBottom: 4,
-  },
-  groupsHeaderText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.grey2,
-    textTransform: "uppercase",
-    letterSpacing: 0.8,
-  },
-  groupsHeaderAdd: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  groupsHeaderAddText: {
-    fontSize: 13,
-    fontWeight: "600",
-  },
-}))
+    pressed: {
+      opacity: 0.85,
+    },
+
+    historyRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: sg.space.lg,
+      minHeight: sg.size.rowHeight,
+      paddingHorizontal: sg.space.lg,
+      paddingVertical: sg.space.md,
+    },
+
+    avatarRow: {
+      flexDirection: "row",
+      gap: sg.space.xs,
+    },
+
+    historyText: {
+      flex: 1,
+      minWidth: 0,
+      gap: sg.space.xs,
+    },
+
+    listItemHeader: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: sg.space.sm,
+    },
+
+    nameColumn: {
+      flex: 1,
+      minWidth: 0,
+    },
+
+    nameRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: sg.space.tight,
+    },
+
+    /** Names lead the row: they shrink and wrap before the date gives way. */
+    itemText: {
+      color: sg.color.text,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.rowTitle.size,
+      lineHeight: sg.type.rowTitle.lineHeight,
+      flexShrink: 1,
+    },
+
+    selfNoteText: {
+      color: sg.color.text,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.rowTitle.size,
+      lineHeight: sg.type.rowTitle.lineHeight,
+    },
+
+    messageText: {
+      color: sg.color.textMuted,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.caption.size,
+      lineHeight: sg.type.caption.lineHeight,
+    },
+
+    /** The date and other metadata stay quiet, with equal-width figures. */
+    timestamp: {
+      color: sg.color.textMuted,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.caption.size,
+      lineHeight: sg.type.caption.lineHeight,
+      flexShrink: 0,
+      marginLeft: sg.space.sm,
+      fontVariant: ["tabular-nums"],
+    },
+
+    unreadIndicator: {
+      width: sg.space.sm,
+      height: sg.space.sm,
+      borderRadius: sg.space.xs,
+      backgroundColor: sg.color.text,
+      marginTop: sg.space.tight,
+    },
+
+    profilePicture: {
+      width: sg.size.rowAvatar,
+      height: sg.size.rowAvatar,
+      borderRadius: sg.size.rowAvatar / 2,
+      backgroundColor: sg.row.avatarFill,
+    },
+
+    selfNotePicture: {
+      width: sg.size.rowAvatar,
+      height: sg.size.rowAvatar,
+      borderRadius: sg.size.rowAvatar / 2,
+      backgroundColor: sg.row.avatarFill,
+    },
+
+    communityPicture: {
+      width: sg.size.rowAvatar + sg.space.sm,
+      height: sg.size.rowAvatar + sg.space.sm,
+      borderRadius: (sg.size.rowAvatar + sg.space.sm) / 2,
+      backgroundColor: sg.row.avatarFill,
+    },
+
+    groupCard: {
+      marginHorizontal: sg.space.page,
+      marginTop: sg.space.sm,
+    },
+
+    groupCardContent: {
+      paddingVertical: sg.space.tight,
+    },
+
+    groupRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: sg.space.md,
+      minHeight: sg.size.rowHeight,
+      paddingHorizontal: sg.space.lg,
+      paddingVertical: sg.space.md,
+    },
+
+    groupText: {
+      flex: 1,
+      minWidth: 0,
+    },
+
+    groupName: {
+      color: sg.color.text,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.rowTitle.size,
+      lineHeight: sg.type.rowTitle.lineHeight,
+    },
+
+    groupMeta: {
+      color: sg.color.textMuted,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.caption.size,
+      lineHeight: sg.type.caption.lineHeight,
+      marginTop: sg.space.xs,
+    },
+
+    verifiedIcon: {
+      marginLeft: sg.space.tight,
+      color: sg.color.textMuted,
+    },
+
+    groupsHeaderRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      minHeight: sg.size.listHeaderHeight,
+      marginHorizontal: sg.space.page,
+      marginTop: sg.space.sm,
+      marginBottom: sg.space.xs,
+    },
+
+    groupsHeaderText: {
+      color: sg.color.textMuted,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.caption.size,
+      letterSpacing: 0.8,
+      textTransform: "uppercase",
+    },
+
+    groupsHeaderAdd: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "flex-end",
+      gap: sg.space.xs,
+      minHeight: sg.size.tabItemHeight,
+      minWidth: sg.size.tabItemHeight,
+    },
+
+    groupsHeaderAddText: {
+      color: sg.color.accentText,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.label.size,
+    },
+
+    searchBarContainer: {
+      backgroundColor: sg.color.page,
+      borderBottomColor: "transparent",
+      borderTopColor: "transparent",
+      marginHorizontal: sg.space.page,
+      marginVertical: sg.space.sm,
+      paddingHorizontal: 0,
+      paddingVertical: 0,
+    },
+
+    searchBarInputContainerStyle: {
+      backgroundColor: sg.row.avatarFill,
+      borderColor: "transparent",
+      borderBottomWidth: 0,
+      borderRadius: sg.size.tabItemHeight / 2,
+      minHeight: sg.size.tabItemHeight,
+      paddingHorizontal: sg.space.md,
+    },
+
+    searchBarRightIconStyle: {
+      padding: sg.space.xs,
+    },
+
+    searchBarText: {
+      color: sg.color.text,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.label.size,
+      textDecorationLine: "none",
+    },
+
+    searchClearButton: {
+      width: sg.size.tabItemHeight,
+      height: sg.size.tabItemHeight,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+
+    icon: {
+      color: sg.color.textMuted,
+    },
+
+    searchRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      minHeight: sg.size.rowHeight,
+      paddingLeft: sg.space.lg,
+      paddingRight: sg.space.xs,
+    },
+
+    searchRowMain: {
+      flex: 1,
+      minWidth: 0,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: sg.space.lg,
+      paddingVertical: sg.space.md,
+    },
+
+    searchRowText: {
+      flex: 1,
+      minWidth: 0,
+    },
+
+    searchAction: {
+      width: sg.size.tabItemHeight,
+      height: sg.size.tabItemHeight,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+
+    avatarContainer: {
+      position: "relative",
+    },
+
+    featuredRow: {
+      borderLeftWidth: 3,
+      borderLeftColor: sg.color.text,
+    },
+
+    featuredBadge: {
+      position: "absolute",
+      right: -2,
+      bottom: -2,
+      width: sg.size.rowBadge,
+      height: sg.size.rowBadge,
+      borderRadius: sg.size.rowBadge / 2,
+      borderWidth: 2,
+      borderColor: sg.row.badgeRing,
+      backgroundColor: sg.row.outBadge,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+
+    featuredTitle: {
+      fontFamily: sg.font.semibold,
+    },
+
+    contactRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: sg.space.lg,
+      minHeight: sg.size.rowHeight,
+      paddingHorizontal: sg.space.lg,
+      paddingVertical: sg.space.md,
+    },
+
+    contactSelfRow: {
+      backgroundColor: sg.row.avatarFill,
+    },
+
+    contactText: {
+      flex: 1,
+      minWidth: 0,
+    },
+
+    contactName: {
+      color: sg.color.text,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.rowTitle.size,
+      lineHeight: sg.type.rowTitle.lineHeight,
+      flexShrink: 1,
+    },
+
+    contactMeta: {
+      color: sg.color.textMuted,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.caption.size,
+      lineHeight: sg.type.caption.lineHeight,
+      marginTop: sg.space.xs,
+    },
+
+    contactSelfBadge: {
+      backgroundColor: sg.row.avatarFill,
+      borderRadius: sg.space.xs,
+      paddingHorizontal: sg.space.tight,
+      paddingVertical: 1,
+      marginLeft: sg.space.sm,
+    },
+
+    contactSelfText: {
+      color: sg.color.text,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.caption.size,
+    },
+  }
+})

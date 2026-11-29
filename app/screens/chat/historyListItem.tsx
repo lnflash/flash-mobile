@@ -1,6 +1,5 @@
-import { ListItem } from "@rneui/themed"
 import { useStyles } from "./style"
-import { Image, Text, View } from "react-native"
+import { Image, Pressable, Text, View } from "react-native"
 import { nip19, Event } from "nostr-tools"
 import { useFocusEffect, useNavigation } from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
@@ -79,97 +78,95 @@ export const HistoryListItem: React.FC<HistoryListItemProps> = ({
   )
 
   return (
-    <ListItem
+    <Pressable
       key={item}
-      style={styles.item}
-      containerStyle={styles.itemContainer}
       onPress={() =>
         navigation.navigate("messages", {
           groupId: item,
         })
       }
+      style={({ pressed }) => [styles.historyRow, pressed && styles.pressed]}
+      accessibilityRole="button"
     >
-      {/* Profile Images */}
-      {item
-        .split(",")
-        .filter((p) => p !== userPublicKeyVal)
-        .map((p) => (
-          <Image
-            key={p}
-            source={{
-              uri:
-                profileMap?.get(p)?.picture ||
-                "https://pfp.nostr.build/520649f789e06c2a3912765c0081584951e91e3b5f3366d2ae08501162a5083b.jpg",
-            }}
-            style={styles.profilePicture}
-          />
-        ))}
+      <View style={styles.avatarRow}>
+        {/* Profile Images */}
+        {item
+          .split(",")
+          .filter((p) => p !== userPublicKeyVal)
+          .map((p) => (
+            <Image
+              key={p}
+              source={{
+                uri:
+                  profileMap?.get(p)?.picture ||
+                  "https://pfp.nostr.build/520649f789e06c2a3912765c0081584951e91e3b5f3366d2ae08501162a5083b.jpg",
+              }}
+              style={styles.profilePicture}
+            />
+          ))}
 
-      {selfNote && (
-        <Image
-          key="self-note-image"
-          source={{
-            uri: "https://cdn.pixabay.com/photo/2016/07/29/21/39/school-1555899_960_720.png",
-          }}
-          style={styles.selfNotePicture}
-        />
-      )}
+        {selfNote && (
+          <Image
+            key="self-note-image"
+            source={{
+              uri: "https://cdn.pixabay.com/photo/2016/07/29/21/39/school-1555899_960_720.png",
+            }}
+            style={styles.selfNotePicture}
+          />
+        )}
+      </View>
 
       {/* Names and last message */}
-      <View style={{ flexDirection: "column", flex: 1 }}>
+      <View style={styles.historyText}>
         <View style={styles.listItemHeader}>
-          <ListItem.Content key="heading">
-            <ListItem.Subtitle style={styles.itemText} key="subheading">
-              {item
-                .split(",")
-                .filter((p) => p !== userPublicKeyVal)
-                .map((pubkey) => {
-                  const profile = profileMap?.get(pubkey)
-                  return (
-                    profile?.nip05 ||
-                    profile?.name ||
-                    profile?.username ||
-                    nip19.npubEncode(pubkey).slice(0, 9) + ".."
-                  )
-                })
-                .join(", ")}
+          <View style={styles.nameColumn}>
+            <View style={styles.nameRow}>
+              <Text style={styles.itemText}>
+                {item
+                  .split(",")
+                  .filter((p) => p !== userPublicKeyVal)
+                  .map((pubkey) => {
+                    const profile = profileMap?.get(pubkey)
+                    return (
+                      profile?.nip05 ||
+                      profile?.name ||
+                      profile?.username ||
+                      nip19.npubEncode(pubkey).slice(0, 9) + ".."
+                    )
+                  })
+                  .join(", ")}
+              </Text>
               {selfNote && (
-                <View style={{ flexDirection: "row", alignItems: "center" }}>
-                  <Text style={{ ...styles.itemText, fontWeight: "bold" }}>
-                    Note to Self
-                  </Text>
+                <>
+                  <Text style={styles.selfNoteText}>Note to Self</Text>
                   <Icon
                     name="checkmark-done-circle-outline"
                     size={20}
                     style={styles.verifiedIcon}
                   />
-                </View>
+                </>
               )}
-            </ListItem.Subtitle>
-          </ListItem.Content>
+            </View>
+          </View>
           {lastRumor && (
             <Text style={styles.timestamp}>{formatRelativeTime(lastRumor.created_at)}</Text>
           )}
         </View>
 
-        <ListItem.Content key="last message">
-          <View style={{ flexWrap: "wrap", flexDirection: "row" }}>
-            {lastRumor && (
-              <Text style={styles.itemText} numberOfLines={1}>
-                {(profileMap?.get(lastRumor.pubkey)?.name ||
-                  profileMap?.get(lastRumor.pubkey)?.nip05 ||
-                  profileMap?.get(lastRumor.pubkey)?.username ||
-                  nip19.npubEncode(lastRumor.pubkey).slice(0, 9)) + ": "}
-                {lastRumor.content.replace(/\s+/g, " ").slice(0, 55)}
-                {lastRumor.content.length > 45 ? "..." : ""}
-              </Text>
-            )}
-          </View>
-        </ListItem.Content>
+        {lastRumor && (
+          <Text style={styles.messageText} numberOfLines={1}>
+            {(profileMap?.get(lastRumor.pubkey)?.name ||
+              profileMap?.get(lastRumor.pubkey)?.nip05 ||
+              profileMap?.get(lastRumor.pubkey)?.username ||
+              nip19.npubEncode(lastRumor.pubkey).slice(0, 9)) + ": "}
+            {lastRumor.content.replace(/\s+/g, " ").slice(0, 55)}
+            {lastRumor.content.length > 45 ? "..." : ""}
+          </Text>
+        )}
       </View>
 
       {/* Unread indicator */}
       {hasUnread && <View style={styles.unreadIndicator} />}
-    </ListItem>
+    </Pressable>
   )
 }

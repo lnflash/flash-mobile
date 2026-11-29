@@ -1,6 +1,5 @@
-import { ListItem, useTheme } from "@rneui/themed"
 import { useStyles } from "./style"
-import { Image, TouchableOpacity, View, StyleSheet } from "react-native"
+import { Image, Pressable, Text, TouchableOpacity, View } from "react-native"
 import { useNavigation, CommonActions } from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
 import { ChatStackParamList } from "@app/navigation/stack-param-lists"
@@ -12,6 +11,7 @@ import { getContactsFromEvent } from "./utils"
 import { useState } from "react"
 import { ActivityIndicator } from "react-native"
 import { getSigner } from "@app/nostr/signer"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // Featured profile detection
 import { isFeaturedPubkey } from "@app/utils/featured-profile"
@@ -31,9 +31,7 @@ export const SearchListItem: React.FC<SearchListItemProps> = ({ item }) => {
   }
 
   const styles = useStyles()
-  const {
-    theme: { colors },
-  } = useTheme()
+  const sg = useStyleGuide()
   const navigation = useNavigation<StackNavigationProp<ChatStackParamList, "chatList">>()
 
   // Is this the featured profile?
@@ -92,72 +90,55 @@ export const SearchListItem: React.FC<SearchListItemProps> = ({ item }) => {
     "https://pfp.nostr.build/520649f789e06c2a3912765c0081584951e91e3b5f3366d2ae08501162a5083b.jpg"
 
   return (
-    <ListItem
+    <Pressable
       key={item.id}
-      style={styles.item}
-      containerStyle={[
-        styles.itemContainer,
-        isFeaturedProfile && localStyles.featuredItemContainer,
-      ]}
       onPress={handlePress}
+      style={({ pressed }) => [
+        styles.searchRow,
+        isFeaturedProfile && styles.featuredRow,
+        pressed && styles.pressed,
+      ]}
+      accessibilityRole="button"
     >
-      {isFeaturedProfile ? (
-        <View style={localStyles.avatarContainer}>
-          <Image source={{ uri: avatarUri }} style={styles.profilePicture} />
-          <View style={localStyles.featuredBadge}>
-            <Icon name="key" size={12} color="#000" />
+      <View style={styles.searchRowMain}>
+        {isFeaturedProfile ? (
+          <View style={styles.avatarContainer}>
+            <Image source={{ uri: avatarUri }} style={styles.profilePicture} />
+            <View style={styles.featuredBadge}>
+              <Icon name="key" size={12} color={sg.row.badgeRing} />
+            </View>
           </View>
+        ) : (
+          <Image source={{ uri: avatarUri }} style={styles.profilePicture} />
+        )}
+        <View style={styles.searchRowText}>
+          <Text
+            style={[styles.itemText, isFeaturedProfile && styles.featuredTitle]}
+            numberOfLines={2}
+          >
+            {item.alias ||
+              item.username ||
+              item.name ||
+              item.lud16 ||
+              nip19.npubEncode(item.id)}
+          </Text>
         </View>
-      ) : (
-        <Image source={{ uri: avatarUri }} style={styles.profilePicture} />
-      )}
-      <ListItem.Content>
-        <ListItem.Title
-          style={[styles.itemText, isFeaturedProfile && localStyles.featuredItemText]}
-        >
-          {item.alias ||
-            item.username ||
-            item.name ||
-            item.lud16 ||
-            nip19.npubEncode(item.id)}
-        </ListItem.Title>
-      </ListItem.Content>
+      </View>
 
       {isFeaturedProfile ? (
-        <Icon name="arrow-forward" size={24} color="#FFD700" />
+        <Icon name="arrow-forward" size={24} color={sg.color.text} />
       ) : isLoading ? (
-        <ActivityIndicator size="small" color={colors.primary} />
+        <ActivityIndicator size="small" color={sg.color.accent} />
       ) : (
-        <TouchableOpacity onPress={handleAddContact}>
-          <Icon name={getIcon()!} size={24} color={colors.primary} />
+        <TouchableOpacity
+          onPress={handleAddContact}
+          style={styles.searchAction}
+          accessibilityRole="button"
+          accessibilityLabel={isUserAdded() ? "Contact added" : "Add contact"}
+        >
+          <Icon name={getIcon()!} size={24} color={sg.color.accent} />
         </TouchableOpacity>
       )}
-    </ListItem>
+    </Pressable>
   )
 }
-
-const localStyles = StyleSheet.create({
-  avatarContainer: {
-    position: "relative",
-  },
-  featuredItemContainer: {
-    borderLeftWidth: 3,
-    borderLeftColor: "#FFD700",
-  },
-  featuredItemText: {
-    fontWeight: "600",
-  },
-  featuredBadge: {
-    position: "absolute",
-    bottom: -2,
-    right: -2,
-    backgroundColor: "#FFD700",
-    borderRadius: 10,
-    width: 20,
-    height: 20,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 2,
-    borderColor: "#FFF",
-  },
-})
