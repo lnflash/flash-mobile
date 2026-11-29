@@ -39,9 +39,14 @@ export function TwoWaySwitch<K extends string>({
     height: sg.size.switchThumbHeight,
   }
   return (
+    // The track's height is set, not left to its content: a surface's fill grows,
+    // so a track with no height of its own takes all the height its column offers
+    // and pushes the balance out of the card.
     <Surface
       look={sg.switchTrack}
+      style={{ height: sg.size.switchThumbHeight + 2 * sg.size.switchPadding }}
       contentStyle={[styles.row, { padding: sg.size.switchPadding }]}
+      testID="two-way-switch"
     >
       <View
         accessibilityRole="tablist"
