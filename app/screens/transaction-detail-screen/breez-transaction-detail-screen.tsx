@@ -201,6 +201,8 @@ export const BreezTransactionDetailScreen: React.FC<Props> = ({ route }) => {
       <View style={styles.closeButtonWrapper}>
         <TouchableOpacity
           style={styles.closeButton}
+          accessibilityLabel={LL.common.close()}
+          accessibilityRole="button"
           onPress={() => navigation.goBack()}
           activeOpacity={0.7}
         >
