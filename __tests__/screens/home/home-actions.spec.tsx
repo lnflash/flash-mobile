@@ -1,0 +1,184 @@
+// Send, Receive and More on the home screen. More holds what the old header
+// and button row offered: Swap in advanced mode, Top up and cash out with an
+// account level and the flag, Price, and Ask Flash with its flag.
+import React from "react"
+import { createTheme, ThemeProvider } from "@rneui/themed"
+import { fireEvent, render, screen } from "@testing-library/react-native"
+
+import { i18nObject } from "../../../app/i18n/i18n-util"
+import { loadLocale } from "../../../app/i18n/i18n-util.sync"
+import { HomeActions } from "../../../app/screens/home-screen/home-actions"
+
+loadLocale("en")
+const LL = i18nObject("en")
+
+const mockNavigate = jest.fn()
+let mockAuthed = true
+let mockAdvanced = false
+let mockLevel = "ONE"
+let mockTransferEnabled = true
+let mockAssistantEnabled = false
+let mockPrompted = false
+
+jest.mock("@react-navigation/native", () => ({
+  ...jest.requireActual("@react-navigation/native"),
+  useNavigation: () => ({ navigate: mockNavigate }),
+}))
+jest.mock("@app/graphql/is-authed-context", () => ({ useIsAuthed: () => mockAuthed }))
+jest.mock("@app/graphql/level-context", () => ({
+  useLevel: () => ({ currentLevel: mockLevel }),
+}))
+jest.mock("@app/store/persistent-state", () => ({
+  usePersistentStateContext: () => ({
+    persistentState: { isAdvanceMode: mockAdvanced },
+    updateState: jest.fn(),
+  }),
+}))
+jest.mock("@app/hooks", () => ({
+  useTransferFlags: () => ({ transferEnabled: mockTransferEnabled }),
+}))
+jest.mock("@app/graphql/generated", () => ({
+  ...jest.requireActual("@app/graphql/generated"),
+  useHasPromptedSetDefaultAccountQuery: () => ({
+    data: { hasPromptedSetDefaultAccount: mockPrompted },
+  }),
+}))
+jest.mock("@app/config/feature-flags-context", () => ({
+  useFeatureFlags: () => ({ assistantEnabled: mockAssistantEnabled }),
+}))
+jest.mock("react-native-safe-area-context", () =>
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  require("../../helpers/safe-area-context-mock").build(),
+)
+jest.mock("@app/i18n/i18n-react", () => ({
+  useI18nContext: () => ({ LL: i18nObject("en") }),
+}))
+
+const setModalVisible = jest.fn()
+const setDefaultAccountModalVisible = jest.fn()
+
+const show = (mode: "light" | "dark" = "light") =>
+  render(
+    <ThemeProvider theme={createTheme({ mode })}>
+      <HomeActions
+        setModalVisible={setModalVisible}
+        setDefaultAccountModalVisible={setDefaultAccountModalVisible}
+      />
+    </ThemeProvider>,
+  )
+
+const openMore = () =>
+  fireEvent.press(screen.getByRole("button", { name: LL.HomeScreen.more() }))
+
+const moreKeys = () =>
+  screen
+    .queryAllByTestId(/^home-more-/)
+    .map((node) => node.props.testID)
+    .filter((id: string) => id !== "home-more-sheet")
+
+beforeEach(() => {
+  jest.clearAllMocks()
+  mockAuthed = true
+  mockAdvanced = false
+  mockLevel = "ONE"
+  mockTransferEnabled = true
+  mockAssistantEnabled = false
+  mockPrompted = false
+})
+
+describe("Send and Receive", () => {
+  it("open their screens for a signed-in user", () => {
+    show()
+    fireEvent.press(screen.getByRole("button", { name: LL.HomeScreen.send() }))
+    expect(mockNavigate).toHaveBeenCalledWith("sendBitcoinDestination")
+    fireEvent.press(screen.getByRole("button", { name: LL.HomeScreen.receive() }))
+    expect(mockNavigate).toHaveBeenCalledWith("receiveBitcoin")
+  })
+
+  it("ask a signed-out user to make an account first", () => {
+    mockAuthed = false
+    show()
+    fireEvent.press(screen.getByRole("button", { name: LL.HomeScreen.send() }))
+    expect(setModalVisible).toHaveBeenCalledWith(true)
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
+  it("ask for the default account before a first Receive in advanced mode", () => {
+    mockAdvanced = true
+    show("dark")
+    fireEvent.press(screen.getByRole("button", { name: LL.HomeScreen.receive() }))
+    expect(setDefaultAccountModalVisible).toHaveBeenCalledWith(true)
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
+  it("carry the page's one glint on Send", () => {
+    show()
+    expect(screen.getAllByTestId("pill-button-glint")).toHaveLength(1)
+  })
+})
+
+describe("More", () => {
+  it("holds Top up and cash out and Price for a level-one user with the flag", () => {
+    show()
+    openMore()
+    expect(moreKeys()).toEqual(["home-more-topup-cashout", "home-more-price"])
+  })
+
+  it("adds Swap in advanced mode and Ask Flash with its flag", () => {
+    mockAdvanced = true
+    mockAssistantEnabled = true
+    show()
+    openMore()
+    expect(moreKeys()).toEqual([
+      "home-more-swap",
+      "home-more-topup-cashout",
+      "home-more-price",
+      "home-more-ask-flash",
+    ])
+  })
+
+  it("leaves out Top up and cash out at level zero or with the flag off", () => {
+    mockLevel = "ZERO"
+    show()
+    openMore()
+    expect(moreKeys()).toEqual(["home-more-price"])
+    screen.unmount()
+    mockLevel = "ONE"
+    mockTransferEnabled = false
+    show()
+    openMore()
+    expect(moreKeys()).toEqual(["home-more-price"])
+  })
+
+  it("opens each screen", () => {
+    mockAdvanced = true
+    mockAssistantEnabled = true
+    mockPrompted = true
+    show()
+    const pick = (id: string) => {
+      openMore()
+      fireEvent.press(screen.getByTestId(id))
+    }
+    pick("home-more-swap")
+    expect(mockNavigate).toHaveBeenLastCalledWith("conversionDetails")
+    pick("home-more-topup-cashout")
+    expect(mockNavigate).toHaveBeenLastCalledWith("TopupCashout")
+    pick("home-more-price")
+    expect(mockNavigate).toHaveBeenLastCalledWith("priceHistory")
+    pick("home-more-ask-flash")
+    expect(mockNavigate).toHaveBeenLastCalledWith("askFlash")
+  })
+
+  it("shows Price to a signed-out user and asks for an account for Ask Flash", () => {
+    mockAuthed = false
+    mockAssistantEnabled = true
+    show()
+    openMore()
+    fireEvent.press(screen.getByTestId("home-more-price"))
+    expect(mockNavigate).toHaveBeenLastCalledWith("priceHistory")
+    openMore()
+    fireEvent.press(screen.getByTestId("home-more-ask-flash"))
+    expect(setModalVisible).toHaveBeenCalledWith(true)
+  })
+})
+
