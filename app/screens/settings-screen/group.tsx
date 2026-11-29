@@ -26,7 +26,6 @@ export const SettingsGroup: React.FC<{
           style={styles.headerContainer}
           accessibilityRole="button"
           accessibilityState={{ expanded: isExpanded }}
-          accessibilityLabel={name}
           {...testProps(name + "-group")}
         >
           <Text style={styles.headerText}>{name}</Text>

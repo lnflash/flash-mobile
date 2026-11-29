@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useState } from "react"
 import { Switch, View } from "react-native"
 import { Text, makeStyles } from "@rneui/themed"
@@ -159,7 +160,7 @@ export const SecurityScreen: React.FC<Props> = ({ route, navigation }) => {
         />
       </View>
       <View style={styles.settingContainer}>
-        <View style={styles.settingContainer}></View>
+        <View />
         <View style={styles.textContainer}>
           <Text type="h1">{LL.SecurityScreen.hideBalanceTitle()}</Text>
           <Text type="p2">{LL.SecurityScreen.hideBalanceDescription()}</Text>
@@ -193,23 +194,35 @@ export const SecurityScreen: React.FC<Props> = ({ route, navigation }) => {
   )
 }
 
-const useStyles = makeStyles(() => ({
-  container: {
-    minHeight: "100%",
-    paddingLeft: 24,
-    paddingRight: 24,
-  },
-  settingContainer: {
-    flexDirection: "row",
-  },
-  switch: {
-    bottom: 18,
-    position: "absolute",
-    right: 0,
-  },
-  textContainer: {
-    marginBottom: 12,
-    marginRight: 60,
-    marginTop: 32,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    container: {
+      backgroundColor: g.color.page,
+      paddingHorizontal: g.space.page,
+      minHeight: "100%",
+      paddingLeft: 24,
+      paddingRight: 24,
+    },
+    settingContainer: {
+      minHeight: g.size.rowHeight,
+      backgroundColor: g.list.surface.fill,
+      borderColor: g.list.surface.borderColor,
+      borderRadius: g.list.surface.radius,
+      paddingHorizontal: g.space.xl,
+      paddingVertical: g.space.lg,
+      flexDirection: "row",
+    },
+    switch: {
+      bottom: 18,
+      position: "absolute",
+      right: 0,
+    },
+    textContainer: {
+      gap: g.space.sm,
+      marginBottom: 12,
+      marginRight: 60,
+      marginTop: 32,
+    },
+  }
+})

@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import { View } from "react-native"
 import { makeStyles } from "@rneui/themed"
 
@@ -29,11 +30,16 @@ export const AccountScreen: React.FC = () => {
   )
 }
 
-const useStyles = makeStyles(() => ({
-  outer: {
-    marginTop: 10,
-    paddingHorizontal: 20,
-    paddingBottom: 20,
-    rowGap: 12,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    outer: {
+      paddingVertical: g.space.xl,
+      gap: g.space.sm,
+      marginTop: 10,
+      paddingHorizontal: g.space.page,
+      paddingBottom: 20,
+      rowGap: 12,
+    },
+  }
+})

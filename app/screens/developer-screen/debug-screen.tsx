@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import { useApolloClient } from "@apollo/client"
 import { GaloyInput } from "@app/components/atomic/galoy-input"
 import { GALOY_INSTANCES, possibleGaloyInstanceNames } from "@app/config"
@@ -399,24 +400,34 @@ export const DeveloperScreen: React.FC = () => {
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  button: {
-    marginVertical: 6,
-  },
-  screenContainer: {
-    marginHorizontal: 12,
-    marginBottom: 40,
-  },
-  textHeader: {
-    fontSize: 18,
-    marginVertical: 12,
-  },
-  selectedInstanceButton: {
-    backgroundColor: colors.grey5,
-    color: colors.white,
-  },
-  notSelectedInstanceButton: {
-    backgroundColor: colors.white,
-    color: colors.grey3,
-  },
-}))
+const useStyles = makeStyles(({ colors, mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    button: {
+      minHeight: g.size.headerButton,
+      marginVertical: 6,
+    },
+    screenContainer: {
+      paddingHorizontal: g.space.page,
+      paddingVertical: g.space.xl,
+      gap: g.space.sm,
+      marginHorizontal: 12,
+      marginBottom: 40,
+    },
+    textHeader: {
+      color: g.color.text,
+      fontFamily: g.font.semibold,
+      fontSize: 18,
+      marginVertical: 12,
+    },
+    selectedInstanceButton: {
+      borderColor: g.color.accent,
+      backgroundColor: g.nameCard.pill.normal.fill,
+      color: colors.white,
+    },
+    notSelectedInstanceButton: {
+      backgroundColor: colors.white,
+      color: colors.grey3,
+    },
+  }
+})
