@@ -132,4 +132,3 @@ export const HomeActivity: React.FC<Props> = (props) => {
     </ActivityCard>
   )
 }
-
