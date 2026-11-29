@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 /**
  * This component is the top banner on the settings screen
  * It shows the user their own username with a people icon
@@ -58,13 +59,22 @@ export const AccountIcon: React.FC<{ size: number }> = ({ size }) => {
   return <GaloyIcon name="user" size={size} backgroundColor={colors.grey4} />
 }
 
-const useStyles = makeStyles(() => ({
-  outer: {
-    height: 70,
-    padding: 4,
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    columnGap: 12,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    outer: {
+      minHeight: g.size.rowHeight,
+      backgroundColor: g.list.surface.fill,
+      borderColor: g.list.surface.borderColor,
+      borderRadius: g.list.surface.radius,
+      paddingHorizontal: g.space.xl,
+      paddingVertical: g.space.lg,
+      height: 70,
+      padding: 4,
+      display: "flex",
+      flexDirection: "row",
+      alignItems: "center",
+      columnGap: 12,
+    },
+  }
+})

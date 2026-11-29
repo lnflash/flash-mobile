@@ -1,3 +1,5 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import * as React from "react"
 import { View } from "react-native"
 
@@ -260,34 +262,45 @@ export const NotificationSettingsScreen: React.FC = () => {
         <Text type="h1">{LL.NotificationSettingsScreen.pushNotifications()}</Text>
       </View>
       {pushNotificationsEnabled && (
-        <View style={styles.settingsBody}>{pushNotificationSettings}</View>
+        <WalletSection style={styles.settingsBody}>
+          {pushNotificationSettings}
+        </WalletSection>
       )}
     </Screen>
   )
 }
 
-const useStyles = makeStyles(() => ({
-  container: {
-    padding: 20,
-    rowGap: 20,
-  },
-  settingsHeader: {
-    flexDirection: "row",
-    justifyContent: "flex-start",
-    columnGap: 10,
-  },
-  settingsBody: {
-    marginLeft: 40,
-    columnGap: 10,
-    rowGap: 20,
-  },
-  settingsRow: {
-    flexDirection: "row",
-    justifyContent: "flex-start",
-    alignItems: "center",
-    columnGap: 10,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    container: {
+      backgroundColor: g.color.page,
+      paddingHorizontal: g.space.page,
+      padding: 20,
+      rowGap: 20,
+    },
+    settingsHeader: {
+      paddingHorizontal: g.space.page,
+      flexDirection: "row",
+      justifyContent: "flex-start",
+      columnGap: 10,
+    },
+    settingsBody: {
+      marginLeft: 40,
+      columnGap: 10,
+      rowGap: 20,
+    },
+    settingsRow: {
+      minHeight: g.size.rowHeight,
+      paddingHorizontal: g.space.xl,
+      paddingVertical: g.space.sm,
+      flexDirection: "row",
+      justifyContent: "flex-start",
+      alignItems: "center",
+      columnGap: 10,
+    },
+  }
+})
 
 const optimisticEnableChannelResponse = ({
   notificationSettings,
