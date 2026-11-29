@@ -1086,8 +1086,8 @@
     "beginnerMode": "Deaktiver Bitcoin konto",
     "advanceMode": "Aktiver Bitcoin Account (Advanced Mode)",
     "keysManagement": "Bankmandskabs sikkerhedskopiering",
-    "showBtcAccount": "Vis Bitcoin konto",
-    "hideBtcAccount": "Hide Bitcoin konto",
+    "showBtcAccount": "Vis Bitcoin",
+    "hideBtcAccount": "Skjul Bitcoin",
     "flashcard": "Flashcard",
     "inviteFriend": "Invite a friend",
     "enableChat": "Enable Chat"

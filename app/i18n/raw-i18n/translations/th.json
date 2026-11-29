@@ -1086,8 +1086,8 @@
     "beginnerMode": "ปิดการใช้งาน Bitcoin Account",
     "advanceMode": "Enable Bitcoin Account (Advanced Mode) ",
     "keysManagement": "การสํารอง Wallet ",
-    "showBtcAccount": "แสดงบัญชี Bitcoin",
-    "hideBtcAccount": "ซ่อนบัญชี Bitcoin",
+    "showBtcAccount": "แสดง Bitcoin",
+    "hideBtcAccount": "ซ่อน Bitcoin",
     "flashcard": "Flashcard",
     "inviteFriend": "Invite a friend",
     "enableChat": "Enable Chat"

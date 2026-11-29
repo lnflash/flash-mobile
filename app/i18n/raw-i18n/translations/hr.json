@@ -1086,8 +1086,8 @@
     "beginnerMode": "Disable Bitcoin Account",
     "advanceMode": "Aktivirajte Bitcoin račun (napredni način)",
     "keysManagement": "Zaštita novčanika ",
-    "showBtcAccount": "Pokažite Bitcoin račun",
-    "hideBtcAccount": "Sakrij račun Bitcoin",
+    "showBtcAccount": "Prikaži Bitcoin",
+    "hideBtcAccount": "Sakrij Bitcoin",
     "flashcard": "Flashcard",
     "inviteFriend": "Invite a friend",
     "enableChat": "Enable Chat"
