@@ -1,6 +1,6 @@
 import * as React from "react"
 import { makeStyles, useTheme } from "@rneui/themed"
-import { View, TextInput } from "react-native"
+import { TextInput } from "react-native"
 import { StackNavigationProp } from "@react-navigation/stack"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { testProps } from "../../utils/testProps"
@@ -8,6 +8,8 @@ import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import CustomModal from "../../components/custom-modal/custom-modal"
 import { useFeedbackSubmitMutation } from "@app/graphql/generated"
 import { gql } from "@apollo/client"
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 gql`
   mutation feedbackSubmit($input: FeedbackSubmitInput!) {
@@ -28,7 +30,8 @@ export const SuggestionModal: React.FC<{
   setShowSuggestionModal: (value: boolean) => void
 }> = ({ navigation, showSuggestionModal, setShowSuggestionModal }) => {
   const { LL } = useI18nContext()
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const {
     theme: { colors },
   } = useTheme()
@@ -58,7 +61,11 @@ export const SuggestionModal: React.FC<{
       primaryButtonOnPress={submitSuggestion}
       primaryButtonDisabled={suggestion === ""}
       body={
-        <View style={styles.field}>
+        <Surface
+          look={sg.list.surface}
+          style={styles.field}
+          contentStyle={styles.fieldContent}
+        >
           <TextInput
             {...testProps(LL.SendBitcoinScreen.suggestionInput())}
             style={styles.noteInput}
@@ -66,13 +73,13 @@ export const SuggestionModal: React.FC<{
               setSuggestion(improvement)
             }
             placeholder={LL.SendBitcoinScreen.suggestionInput()}
-            placeholderTextColor={colors.grey2}
+            placeholderTextColor={sg.color.textMuted ?? colors.grey2}
             value={suggestion}
             multiline={true}
             numberOfLines={3}
             autoFocus
           />
-        </View>
+        </Surface>
       }
       secondaryButtonTitle={LL.AuthenticationScreen.skip()}
       secondaryButtonOnPress={dismissSuggestionModal}
@@ -81,13 +88,18 @@ export const SuggestionModal: React.FC<{
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   noteInput: {
-    color: colors.black,
+    color: sg.color.text,
+    fontFamily: sg.font.regular,
+    fontSize: sg.type.label.size,
+    minHeight: sg.size.rowHeight * 2,
+    textAlignVertical: "top",
   },
   field: {
-    padding: 10,
-    backgroundColor: colors.grey5,
-    borderRadius: 10,
+    width: "100%",
+  },
+  fieldContent: {
+    padding: sg.space.md,
   },
 }))

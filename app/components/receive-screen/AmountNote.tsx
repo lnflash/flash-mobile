@@ -1,6 +1,7 @@
 import React from "react"
-import { View } from "react-native"
 import { makeStyles } from "@rneui/themed"
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // components
 import { AmountInput } from "../amount-input"
@@ -11,11 +12,16 @@ type Props = {
 }
 
 const AmountNote: React.FC<Props> = ({ request }) => {
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
 
   if (request.type === "PayCode") return null
   return (
-    <View style={styles.container}>
+    <Surface
+      look={sg.list.surface}
+      style={styles.container}
+      contentStyle={styles.content}
+    >
       <AmountInput
         unitOfAccountAmount={request.unitOfAccountAmount}
         setAmount={request.setAmount}
@@ -31,20 +37,28 @@ const AmountNote: React.FC<Props> = ({ request }) => {
         onChangeText={request.setMemoChangeText}
         value={request.memoChangeText || ""}
         editable={request.canSetMemo}
-        style={{ marginTop: 10 }}
+        style={styles.note}
         big={false}
         newDesign={true}
       />
-    </View>
+    </Surface>
   )
 }
 
 export default AmountNote
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   container: {
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.border01,
+    alignSelf: "stretch",
+    marginTop: sg.space.lg,
+  },
+  content: {
+    padding: sg.space.sm,
+    gap: sg.space.sm,
+  },
+  note: {
+    marginTop: 0,
+    borderTopWidth: 1,
+    borderTopColor: sg.color.divider,
   },
 }))

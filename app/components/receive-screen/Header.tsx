@@ -4,6 +4,7 @@ import nfcManager from "react-native-nfc-manager"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useNavigation } from "@react-navigation/native"
 import { makeStyles, Text, useTheme } from "@rneui/themed"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // types
 import { Invoice } from "@app/screens/receive-bitcoin-screen/payment/index.types"
@@ -21,7 +22,8 @@ type Props = {
 
 const Header: React.FC<Props> = ({ request, setDisplayReceiveNfc }) => {
   const navigation = useNavigation()
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { colors } = useTheme().theme
   const { LL } = useI18nContext()
   const { persistentState } = usePersistentStateContext()
@@ -53,14 +55,23 @@ const Header: React.FC<Props> = ({ request, setDisplayReceiveNfc }) => {
         navigation.setOptions({ headerRight: () => <></> })
       }
     })()
-  }, [colors, navigation, request?.state, request?.type])
+  }, [colors, sg, navigation, request?.state, request?.type])
 
   const renderHeaderRight = () => (
-    <TouchableOpacity style={styles.nfcIcon} onPress={() => setDisplayReceiveNfc(true)}>
-      <Text type="p2" style={{ marginRight: 3 }}>
+    <TouchableOpacity
+      style={styles.nfcIcon}
+      onPress={() => setDisplayReceiveNfc(true)}
+      accessibilityRole="button"
+      accessibilityLabel={LL.ReceiveScreen.nfc()}
+    >
+      <Text style={styles.nfcText} numberOfLines={1} adjustsFontSizeToFit>
         {LL.ReceiveScreen.nfc()}
       </Text>
-      <NfcSignal color={colors.black} />
+      <NfcSignal
+        color={sg.color.text}
+        width={sg.size.icon.header}
+        height={sg.size.icon.header}
+      />
     </TouchableOpacity>
   )
 
@@ -69,13 +80,20 @@ const Header: React.FC<Props> = ({ request, setDisplayReceiveNfc }) => {
 
 export default Header
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   nfcIcon: {
     flexDirection: "row",
-    borderRadius: 8,
-    backgroundColor: colors.grey5,
-    marginRight: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
+    alignItems: "center",
+    minHeight: sg.size.headerButton,
+    borderRadius: sg.size.headerButton / 2,
+    backgroundColor: sg.switchTrack.fill,
+    marginRight: sg.space.sm,
+    paddingHorizontal: sg.space.md,
+    gap: sg.space.xs,
+  },
+  nfcText: {
+    color: sg.color.text,
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.label.size,
   },
 }))

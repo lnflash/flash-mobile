@@ -1,6 +1,7 @@
 import React from "react"
 import { View } from "react-native"
 import { makeStyles, Text } from "@rneui/themed"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 type Props = {
   paymentError?: string
@@ -11,7 +12,8 @@ const ConfirmationError: React.FC<Props> = ({
   paymentError,
   invalidAmountErrorMessage,
 }) => {
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
 
   const errorMessage = paymentError || invalidAmountErrorMessage
 
@@ -28,13 +30,15 @@ const ConfirmationError: React.FC<Props> = ({
 
 export default ConfirmationError
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors }, sg: ReturnType<typeof useStyleGuide>) => ({
   errorContainer: {
-    marginVertical: 20,
-    flex: 1,
+    marginVertical: sg.space.md,
+    paddingHorizontal: sg.space.page,
   },
   errorText: {
     color: colors.error,
     textAlign: "center",
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.label.size,
   },
 }))

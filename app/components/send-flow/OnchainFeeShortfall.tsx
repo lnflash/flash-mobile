@@ -1,6 +1,7 @@
 import React from "react"
 import { View } from "react-native"
 import { makeStyles, Text } from "@rneui/themed"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // components
 import { GaloyTertiaryButton } from "@app/components/atomic/galoy-tertiary-button"
@@ -20,11 +21,12 @@ type Props = {
 // two ways forward. Kept to a line and a row so the send details screen stays
 // a single screen.
 const OnchainFeeShortfall: React.FC<Props> = ({ message, sendMax, payFromCash }) => {
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
 
   return (
     <View style={styles.container}>
-      <Text testID="onchain-fee-shortfall" type="p3">
+      <Text testID="onchain-fee-shortfall" type="p3" style={styles.message}>
         {message}
       </Text>
       {(sendMax || payFromCash) && (
@@ -55,14 +57,20 @@ const OnchainFeeShortfall: React.FC<Props> = ({ message, sendMax, payFromCash })
 
 export default OnchainFeeShortfall
 
-const useStyles = makeStyles(() => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   container: {
-    marginTop: -5,
-    marginBottom: 10,
+    marginTop: sg.space.xs,
+    marginBottom: sg.space.md,
+    rowGap: sg.space.xs,
+  },
+  message: {
+    color: sg.color.textMuted,
+    fontFamily: sg.font.regular,
+    fontSize: sg.type.caption.size,
   },
   actions: {
     flexDirection: "row",
     flexWrap: "wrap",
-    columnGap: 12,
+    columnGap: sg.space.lg,
   },
 }))

@@ -1,6 +1,8 @@
 import React from "react"
 import { View, TouchableOpacity } from "react-native"
-import { Card, Text, makeStyles } from "@rneui/themed"
+import { Text, makeStyles } from "@rneui/themed"
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import Clipboard from "@react-native-clipboard/clipboard"
 import { TransactionWithSwapDetails } from "@app/types/transaction"
 import { useI18nContext } from "@app/i18n/i18n-react"
@@ -17,7 +19,8 @@ const truncate = (str: string, length: number): string => {
 
 export const SwapDetails: React.FC<SwapDetailsProps> = ({ transaction }) => {
   const { LL } = useI18nContext()
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
 
   const handleCopy = (value: string) => {
     Clipboard.setString(value)
@@ -45,10 +48,8 @@ export const SwapDetails: React.FC<SwapDetailsProps> = ({ transaction }) => {
   )
 
   return (
-    <Card containerStyle={styles.card}>
-      <Text style={styles.title}>
-        {LL.TransactionDetailScreen.swapDetails()}
-      </Text>
+    <Surface look={sg.list.surface} style={styles.card} contentStyle={styles.cardContent}>
+      <Text style={styles.title}>{LL.TransactionDetailScreen.swapDetails()}</Text>
 
       {transaction.initiationVia.__typename === "InitiationViaOnChain" && (
         <CopyableRow
@@ -92,45 +93,41 @@ export const SwapDetails: React.FC<SwapDetailsProps> = ({ transaction }) => {
           value={transaction.bitcoinExpirationBlockheight.toString()}
         />
       )}
-    </Card>
+    </Surface>
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   card: {
-    marginHorizontal: 16,
-    marginBottom: 26,
-    borderRadius: 16,
-    elevation: 2,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    marginHorizontal: sg.space.page,
+    marginBottom: sg.space.xxl,
+  },
+  cardContent: {
+    padding: sg.space.xl,
+    gap: sg.space.lg,
   },
   title: {
-    fontSize: 18,
-    fontWeight: "600",
-    marginBottom: 16,
-    color: colors.black,
+    fontSize: sg.type.label.size,
+    fontFamily: sg.font.semibold,
+    color: sg.color.text,
   },
   row: {
-    marginBottom: 16,
+    gap: sg.space.xs,
+    paddingTop: sg.space.lg,
+    borderTopWidth: 1,
+    borderTopColor: sg.color.divider,
   },
   label: {
-    fontSize: 14,
-    marginBottom: 8,
-    color: colors.grey2,
-    fontWeight: "500",
+    fontSize: sg.type.caption.size,
+    fontFamily: sg.font.medium,
+    color: sg.color.textMuted,
   },
   valueContainer: {
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: colors.grey5,
+    paddingVertical: sg.space.xs,
   },
   value: {
-    fontSize: 15,
-    fontWeight: "500",
-    color: colors.black,
+    fontSize: sg.type.rowTitle.size,
+    fontFamily: sg.font.medium,
+    color: sg.color.text,
   },
 }))

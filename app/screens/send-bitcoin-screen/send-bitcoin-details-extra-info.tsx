@@ -9,6 +9,7 @@ import { useNavigation } from "@react-navigation/native"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { StackNavigationProp } from "@react-navigation/stack"
 import { toSpendableBalance } from "@app/types/amounts"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 export type SendBitcoinDetailsExtraInfoProps = {
   errorMessage?: string
@@ -21,7 +22,8 @@ export const SendBitcoinDetailsExtraInfo = ({
   amountStatus,
   currentLevel,
 }: SendBitcoinDetailsExtraInfoProps) => {
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { LL } = useI18nContext()
   const { formatMoneyAmount } = useDisplayCurrency()
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
@@ -86,10 +88,13 @@ export const SendBitcoinDetailsExtraInfo = ({
   }
 }
 
-const useStyles = makeStyles(() => {
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => {
   return {
     upgradeAccountText: {
-      marginTop: 5,
+      marginTop: sg.space.xs,
+      color: sg.color.accent,
+      fontFamily: sg.font.medium,
+      fontSize: sg.type.caption.size,
       textDecorationLine: "underline",
     },
   }

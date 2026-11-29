@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useReducer, useState } from "react"
 import { View } from "react-native"
 import { makeStyles } from "@rneui/themed"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { StackScreenProps } from "@react-navigation/stack"
 
@@ -59,7 +60,8 @@ type Props = StackScreenProps<RootStackParamList, "sendBitcoinDestination">
 const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) => {
   const { LL } = useI18nContext()
   const isAuthed = useIsAuthed()
-  const styles = usestyles()
+  const sg = useStyleGuide()
+  const styles = usestyles(sg)
   const { appConfig } = useAppConfig()
   const { toggleActivityIndicator } = useActivityIndicator()
   const { persistentState } = usePersistentStateContext()
@@ -316,6 +318,7 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
     <Screen
       preset="scroll"
       style={styles.screenStyle}
+      backgroundColor={sg.color.page}
       keyboardOffset="navigationHeader"
       keyboardShouldPersistTaps="handled"
     >
@@ -354,16 +357,18 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
 
 export default SendBitcoinDestinationScreen
 
-const usestyles = makeStyles(({ colors }) => ({
+const usestyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   screenStyle: {
-    padding: 20,
+    padding: sg.space.page,
     flexGrow: 1,
   },
   sendBitcoinDestinationContainer: {
     flex: 1,
+    gap: sg.space.lg,
   },
   buttonContainer: {
     flex: 1,
     justifyContent: "flex-end",
+    paddingTop: sg.space.xl,
   },
 }))

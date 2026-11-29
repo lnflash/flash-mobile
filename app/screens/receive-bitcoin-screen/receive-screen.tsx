@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react"
 import Clipboard from "@react-native-clipboard/clipboard"
 import { makeStyles } from "@rneui/themed"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // hooks
 import { useNavigation } from "@react-navigation/native"
@@ -40,7 +41,8 @@ import {
 
 const ReceiveScreen = () => {
   const navigation = useNavigation()
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { LL } = useI18nContext()
   const { appConfig } = useAppConfig()
   const { userData } = useAppSelector((state) => state.user)
@@ -129,6 +131,7 @@ const ReceiveScreen = () => {
           preset="scroll"
           keyboardOffset="navigationHeader"
           keyboardShouldPersistTaps="handled"
+          backgroundColor={sg.color.page}
           style={styles.screenStyle}
         >
           <InvoiceInfo request={request} lnurlp={lnurlp} handleCopy={handleCopy} />
@@ -183,11 +186,14 @@ const ReceiveScreen = () => {
   }
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   screenStyle: {
     flexGrow: 1,
-    padding: 20,
+    paddingHorizontal: sg.space.page,
     paddingTop: 0,
+    paddingBottom: sg.space.xxl,
+    rowGap: sg.space.lg,
+    backgroundColor: sg.color.page,
   },
 }))
 

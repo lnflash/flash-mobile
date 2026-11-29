@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef } from "react"
 import { ActivityIndicator, View } from "react-native"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { makeStyles, Text } from "@rneui/themed"
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // hooks
 import useFee, { FeeType } from "@app/screens/send-bitcoin-screen/use-fee"
@@ -52,7 +54,8 @@ const ConfirmationWalletFee: React.FC<Props> = ({
 }) => {
   const { sendingWalletDescriptor, getFee, settlementAmount, paymentType } = paymentDetail
   const { LL } = useI18nContext()
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const isGaloyWalletSend =
     sendingWalletDescriptor.currency === "USD" ||
     sendingWalletDescriptor.currency === "USDT"
@@ -171,7 +174,7 @@ const ConfirmationWalletFee: React.FC<Props> = ({
     <>
       <View style={styles.fieldContainer}>
         <Text style={styles.fieldTitleText}>{LL.common.from()}</Text>
-        <View style={styles.fieldBackground}>
+        <Surface look={sg.list.surface} contentStyle={styles.fieldBackground}>
           <View style={styles.walletSelectorTypeContainer}>
             <CurrencyIcon />
           </View>
@@ -185,39 +188,42 @@ const ConfirmationWalletFee: React.FC<Props> = ({
             </View>
             <View style={styles.walletSelectorBalanceContainer}>
               {sendingWalletDescriptor.currency === WalletCurrency.Btc ? (
-                <Text>{btcWalletText}</Text>
+                <Text style={styles.balanceText}>{btcWalletText}</Text>
               ) : (
-                <Text>{usdWalletText}</Text>
+                <Text style={styles.balanceText}>{usdWalletText}</Text>
               )}
             </View>
-            <View />
           </View>
-        </View>
+        </Surface>
       </View>
       <View style={styles.fieldContainer}>
         <Text style={styles.fieldTitleText}>
           {LL.SendBitcoinConfirmationScreen.flashFeeLabel()}
         </Text>
-        <View style={styles.fieldBackground}>
-          {fee.status === "loading" && <ActivityIndicator />}
+        <Surface look={sg.list.surface} contentStyle={styles.fieldBackground}>
+          {fee.status === "loading" && <ActivityIndicator color={sg.color.accent} />}
           {fee.status === "set" && (
             <Text
               {...testProps("Successful Fee")}
-              style={celebrateZeroFee ? styles.zeroFeeText : undefined}
+              style={celebrateZeroFee ? styles.zeroFeeText : styles.feeText}
             >
               {feeDisplayText}
             </Text>
           )}
           {fee.status === "error" && Boolean(fee.amount) && (
-            <Text>{feeDisplayText} *</Text>
+            <Text style={styles.feeText}>{feeDisplayText} *</Text>
           )}
           {fee.status === "error" && !fee.amount && (
-            <Text>{LL.SendBitcoinConfirmationScreen.feeError()}</Text>
+            <Text style={styles.feeText}>
+              {LL.SendBitcoinConfirmationScreen.feeError()}
+            </Text>
           )}
           {fee.status === "unset" && !fee.amount && (
-            <Text>{LL.SendBitcoinConfirmationScreen.breezFeeText()}</Text>
+            <Text style={styles.feeText}>
+              {LL.SendBitcoinConfirmationScreen.breezFeeText()}
+            </Text>
           )}
-        </View>
+        </Surface>
         {fee.status === "error" && Boolean(fee.amount) && (
           <Text style={styles.maxFeeWarningText}>
             {"*" + LL.SendBitcoinConfirmationScreen.maxFeeSelected()}
@@ -250,54 +256,69 @@ const ConfirmationWalletFee: React.FC<Props> = ({
 
 export default ConfirmationWalletFee
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors }, sg: ReturnType<typeof useStyleGuide>) => ({
   fieldContainer: {
-    marginBottom: 12,
+    marginBottom: sg.space.lg,
   },
   fieldBackground: {
     flexDirection: "row",
-    borderStyle: "solid",
-    overflow: "hidden",
-    backgroundColor: colors.grey5,
-    paddingHorizontal: 14,
-    borderRadius: 10,
     alignItems: "center",
-    height: 60,
+    minHeight: sg.size.rowHeight,
+    paddingHorizontal: sg.space.lg,
+    paddingVertical: sg.space.md,
+    gap: sg.space.md,
   },
   fieldTitleText: {
-    fontWeight: "bold",
-    marginBottom: 4,
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.caption.size,
+    color: sg.color.textMuted,
+    marginBottom: sg.space.tight,
   },
-  walletSelectorTypeContainer: {
-    marginRight: 20,
-  },
+  walletSelectorTypeContainer: {},
   walletSelectorInfoContainer: {
     flex: 1,
     flexDirection: "column",
+    gap: sg.space.xs,
   },
-  walletSelectorTypeTextContainer: {
-    flex: 1,
-    justifyContent: "flex-end",
-  },
+  walletSelectorTypeTextContainer: {},
   walletCurrencyText: {
-    fontWeight: "bold",
-    fontSize: 18,
+    fontFamily: sg.font.semibold,
+    fontSize: sg.type.label.size,
+    color: sg.color.text,
   },
   walletSelectorBalanceContainer: {
-    flex: 1,
     flexDirection: "row",
   },
+  balanceText: {
+    fontFamily: sg.font.regular,
+    fontSize: sg.type.rowTitle.size,
+    color: sg.color.textMuted,
+    fontVariant: ["tabular-nums"],
+  },
+  feeText: {
+    flex: 1,
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.label.size,
+    color: sg.color.text,
+    fontVariant: ["tabular-nums"],
+  },
   zeroFeeText: {
-    color: colors.green,
-    fontWeight: "bold",
+    flex: 1,
+    fontFamily: sg.font.bold,
+    fontSize: sg.type.label.size,
+    color: sg.color.accentText,
+    fontVariant: ["tabular-nums"],
   },
   feeComparisonText: {
-    color: colors.grey3,
-    fontSize: 12,
-    marginTop: 4,
+    fontFamily: sg.font.regular,
+    color: sg.color.textMuted,
+    fontSize: sg.type.caption.size,
+    marginTop: sg.space.xs,
   },
   maxFeeWarningText: {
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.caption.size,
     color: colors.warning,
-    fontWeight: "bold",
+    marginTop: sg.space.xs,
   },
 }))
