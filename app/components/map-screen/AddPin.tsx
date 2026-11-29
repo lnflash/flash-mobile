@@ -22,21 +22,24 @@ export const AddPin: React.FC<Props> = ({ visible }) => {
     return (
       <Surface
         look={sg.prompt.surface}
-        style={styles.addPinContainer}
-        contentStyle={{
-          paddingVertical: sg.space.lg,
-          paddingHorizontal: sg.space.page * 2,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
+        style={[styles.addPinContainer, { backgroundColor: sg.nameCard.field.fill }]}
+        contentStyle={[
+          styles.center,
+          {
+            paddingVertical: sg.space.lg,
+            paddingHorizontal: sg.space.page * 2,
+          },
+        ]}
       >
         <Text
-          style={{
-            color: sg.color.text,
-            fontFamily: sg.font.semibold,
-            fontSize: sg.type.label.size,
-            textAlign: "center",
-          }}
+          style={[
+            styles.label,
+            {
+              color: sg.color.text,
+              fontFamily: sg.font.semibold,
+              fontSize: sg.type.label.size,
+            },
+          ]}
         >
           {LL.MapScreen.addPin()}
         </Text>
@@ -48,6 +51,8 @@ export const AddPin: React.FC<Props> = ({ visible }) => {
 }
 
 const styles = StyleSheet.create({
+  center: { alignItems: "center", justifyContent: "center" },
+  label: { textAlign: "center" },
   addPinContainer: {
     position: "absolute",
     top: 90,

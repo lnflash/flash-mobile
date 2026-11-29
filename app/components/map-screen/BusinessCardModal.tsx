@@ -135,13 +135,16 @@ export const BusinessCardModal: React.FC<Props> = memo(
                 </View>
               </View>
               <Text
-                style={{
-                  color: sg.color.text,
-                  fontFamily: sg.font.bold,
-                  fontSize: sg.type.button.size,
-                  textAlign: "center",
-                  marginBottom: sg.space.xs,
-                }}
+                style={[
+                  styles.centeredText,
+                  {
+                    color: sg.color.text,
+                    fontFamily: sg.font.bold,
+                    fontSize: sg.type.button.size,
+
+                    marginBottom: sg.space.xs,
+                  },
+                ]}
               >
                 {item.mapInfo.title}
               </Text>
@@ -164,14 +167,17 @@ export const BusinessCardModal: React.FC<Props> = memo(
               }}
             >
               <Text
-                style={{
-                  color: sg.color.textMuted,
-                  fontFamily: sg.font.semibold,
-                  fontSize: sg.type.caption.size,
-                  lineHeight: sg.type.caption.lineHeight,
-                  textTransform: "uppercase",
-                  marginBottom: sg.space.sm,
-                }}
+                style={[
+                  styles.sectionLabel,
+                  {
+                    color: sg.color.textMuted,
+                    fontFamily: sg.font.semibold,
+                    fontSize: sg.type.caption.size,
+                    lineHeight: sg.type.caption.lineHeight,
+
+                    marginBottom: sg.space.sm,
+                  },
+                ]}
               >
                 {LL.MapScreen.availableServices()}
               </Text>
@@ -260,6 +266,8 @@ const modalStyles = RNStyleSheet.create({
 })
 
 const styles = RNStyleSheet.create({
+  sectionLabel: { textTransform: "uppercase" },
+  centeredText: { textAlign: "center" },
   card: {
     width: "100%",
   },
