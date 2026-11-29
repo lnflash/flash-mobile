@@ -1,0 +1,174 @@
+package com.lnflash.paymentflight
+
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.os.Build
+import com.facebook.react.bridge.Promise
+import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.bridge.ReactContextBaseJavaModule
+import com.facebook.react.bridge.ReactMethod
+import com.facebook.react.bridge.ReadableMap
+import com.lnflash.R
+
+/**
+ * React Native native module for the live status of on-chain payments
+ * (app/live-status/payment-flight.ts), after Flash POS's PaymentFlightModule:
+ * one ongoing notification per payment, with a four-step progress bar. It
+ * applies the app's rule a second time: an ended status never changes, and a
+ * stage never goes back, so a late or repeated update cannot show a wrong
+ * state. On Android 16 it asks to be promoted to a Live Update.
+ */
+class PaymentFlightModule(private val app: ReactApplicationContext) :
+  ReactContextBaseJavaModule(app) {
+
+  override fun getName(): String = "PaymentFlight"
+
+  @ReactMethod
+  fun isEnabled(promise: Promise) {
+    try {
+      promise.resolve(enabled(app))
+    } catch (e: Exception) {
+      promise.resolve(false)
+    }
+  }
+
+  @ReactMethod
+  fun track(key: String, attributes: ReadableMap, stage: Int, outcome: Int, promise: Promise) {
+    try {
+      publish(app, key, FlightAttributes.from(attributes), stage, outcome)
+      promise.resolve("")
+    } catch (e: Exception) {
+      promise.reject("flight_unavailable", "Lock screen updates are unavailable.", e)
+    }
+  }
+
+  data class FlightAttributes(
+    val direction: Int,
+    val amountText: String,
+    val caption: String,
+    val lines: List<String>,
+    val colors: List<Int>,
+  ) {
+    companion object {
+      private val HEX = Regex("#[0-9A-Fa-f]{6}")
+
+      fun from(map: ReadableMap): FlightAttributes {
+        val lines = map.getArray("lines") ?: throw IllegalArgumentException("lines")
+        val colors = map.getArray("colors") ?: throw IllegalArgumentException("colors")
+        require(lines.size() == 9 && colors.size() == 3)
+        val hexes = (0 until colors.size()).map { colors.getString(it) ?: "" }
+        require(hexes.all { HEX.matches(it) })
+        val direction = map.getInt("direction")
+        require(direction == 0 || direction == 1)
+        return FlightAttributes(
+          direction = direction,
+          amountText = map.getString("amountText") ?: "",
+          caption = map.getString("caption") ?: "",
+          lines = (0 until lines.size()).map { lines.getString(it) ?: "" },
+          colors = hexes.map { Color.parseColor(it) },
+        )
+      }
+    }
+  }
+
+  companion object {
+    private const val CHANNEL = "flash_onchain_live_status"
+    private const val CHANNEL_NAME = "On-chain payments"
+    private const val NOTIFICATION_ID = 42
+    private const val PREFS = "payment-flight-progress"
+    // app/live-status/flight-state.ts: FINISHED_STAYS_S and FOLLOW_TIMEOUT_MS.
+    private const val FINISHED_STAYS_MS = 300_000L
+    private const val FOLLOW_TIMEOUT_MS = 8L * 60 * 60 * 1000
+    // Ended keys are kept this long so a late update cannot restart them.
+    private const val KEEP_MS = 24L * 60 * 60 * 1000
+    private val KEY = Regex("[a-f0-9]{64}")
+
+    fun enabled(ctx: Context): Boolean {
+      if (Build.VERSION.SDK_INT >= 33 &&
+        ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+        PackageManager.PERMISSION_GRANTED
+      ) return false
+      val manager = ctx.getSystemService(NotificationManager::class.java)
+      if (!manager.areNotificationsEnabled()) return false
+      val channel = manager.getNotificationChannel(CHANNEL)
+      return channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
+    @JvmStatic
+    @Synchronized
+    fun publish(ctx: Context, key: String, a: FlightAttributes, stage: Int, outcome: Int) {
+      require(KEY.matches(key) && stage in -1..3 && outcome in 0..3)
+      check(enabled(ctx)) { "Notifications disabled" }
+      val manager = ctx.getSystemService(NotificationManager::class.java)
+      val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+      val now = System.currentTimeMillis()
+      val previous = prefs.getString(key, null)?.split(":")?.mapNotNull { it.toLongOrNull() }
+      if (previous != null && previous.size == 3) {
+        if (previous[1] != 0L || stage < previous[0]) return
+      } else if (outcome != 0) {
+        // Never start a status that has already ended.
+        return
+      }
+
+      manager.createNotificationChannel(
+        NotificationChannel(CHANNEL, CHANNEL_NAME, NotificationManager.IMPORTANCE_DEFAULT).apply {
+          setSound(null, null)
+          enableVibration(false)
+          setShowBadge(false)
+        },
+      )
+
+      val live = outcome == 0
+      val title = if (live) a.lines[stage + 1] else a.lines[4 + outcome]
+      val tint = a.colors[if (outcome == 2) 1 else if (outcome == 3) 2 else 0]
+      val filled = if (outcome == 1) 4 else maxOf(0, stage + 1)
+
+      fun builder(withAmount: Boolean): Notification.Builder {
+        val b = Notification.Builder(ctx, CHANNEL)
+          .setSmallIcon(R.mipmap.ic_notification)
+          .setContentTitle(title)
+          .setContentText(a.caption)
+          .setColor(tint)
+          .setShowWhen(false)
+          .setOnlyAlertOnce(true)
+          .setOngoing(live)
+          .setAutoCancel(!live)
+          .setCategory(Notification.CATEGORY_PROGRESS)
+          .setTimeoutAfter(if (live) FOLLOW_TIMEOUT_MS else FINISHED_STAYS_MS)
+        if (withAmount && a.amountText.isNotEmpty()) b.setSubText(a.amountText)
+        if (live) b.setProgress(4, filled, stage < 0)
+        ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let {
+          b.setContentIntent(
+            PendingIntent.getActivity(
+              ctx, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            ),
+          )
+        }
+        if (live && Build.VERSION.SDK_INT >= 36) {
+          b.extras.putBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING, true)
+        }
+        return b
+      }
+
+      // The amount stays off a locked screen; the steps do not.
+      val notification = builder(withAmount = true)
+        .setVisibility(Notification.VISIBILITY_PRIVATE)
+        .setPublicVersion(builder(withAmount = false).build())
+        .build()
+      manager.notify(key, NOTIFICATION_ID, notification)
+
+      val editor = prefs.edit()
+      prefs.all.forEach { (k, v) ->
+        val at = (v as? String)?.split(":")?.getOrNull(2)?.toLongOrNull() ?: 0L
+        if (k != key && now - at > KEEP_MS) editor.remove(k)
+      }
+      editor.putString(key, "$stage:$outcome:$now").apply()
+    }
+  }
+}
