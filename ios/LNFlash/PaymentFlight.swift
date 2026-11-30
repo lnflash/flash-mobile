@@ -8,7 +8,7 @@
 //  the app's rule a second time: an ended activity never changes, and a
 //  stage never goes back, so a late or repeated update cannot show a wrong
 //  state. No push token is requested: updates come from the app while it
-//  runs. Server pushes are a separate change (see the job's DESIGN.md).
+//  runs. Server pushes are not part of this module.
 //
 
 import ActivityKit
