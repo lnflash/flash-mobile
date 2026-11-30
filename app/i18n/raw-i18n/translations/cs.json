@@ -1225,6 +1225,7 @@
     "done": "                                                                                                                                                                                 "
   },
   "ImportWalletOptions": {
+    "scanOldPhone": "Naskenujte kód ze svého starého telefonu.",
     "loginOptions": "Možnosti přihlašování",
     "importOptions": "Možnosti na importování peněženky",
     "recoveryPhrase": "Phrase Recovery  Recovery Phrase",

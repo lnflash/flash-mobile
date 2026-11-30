@@ -1225,6 +1225,7 @@
     "done": "                                                                                                                                                                                                 "
   },
   "ImportWalletOptions": {
+    "scanOldPhone": "Skena ikhowudi kwifowuni yakho endala.",
     "loginOptions": "Iinketho zokungena ngemvume",
     "importOptions": "Ukungenisa ii-wallet options",
     "recoveryPhrase": "Recovery Phrase  Recovery Phrase",

@@ -1225,6 +1225,7 @@
     "done": "        "
   },
   "ImportWalletOptions": {
+    "scanOldPhone": "Quét mã trên điện thoại cũ của bạn.",
     "loginOptions": "Các tùy chọn đăng nhập",
     "importOptions": "Import wallet options Import wallet options",
     "recoveryPhrase": "Recovery Phrase  Recovery Phrase",

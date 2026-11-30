@@ -147,7 +147,7 @@ export const NavigationContainerWrapper: React.FC<React.PropsWithChildren> = ({
         {...(mode === "dark" ? { theme: DarkTheme } : {})}
         linking={linking}
         onReady={() => {
-          RNBootSplash.hide({ fade: true })
+          RNBootSplash.hide()
           console.log("NavigationContainer onReady")
         }}
         onStateChange={(state) => {

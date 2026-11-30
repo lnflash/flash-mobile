@@ -5482,6 +5482,10 @@ type RootTranslation = {
 	}
 	ImportWalletOptions: {
 		/**
+		 * S​c​a​n​ ​a​ ​c​o​d​e​ ​f​r​o​m​ ​y​o​u​r​ ​o​l​d​ ​p​h​o​n​e​.
+		 */
+		scanOldPhone: string
+		/**
 		 * L​o​g​i​n​ ​o​p​t​i​o​n​s
 		 */
 		loginOptions: string
@@ -14413,6 +14417,10 @@ export type TranslationFunctions = {
 		done: () => LocalizedString
 	}
 	ImportWalletOptions: {
+		/**
+		 * Scan a code from your old phone.
+		 */
+		scanOldPhone: () => LocalizedString
 		/**
 		 * Login options
 		 */

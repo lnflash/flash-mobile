@@ -1225,6 +1225,7 @@
     "done": "                                                    "
   },
   "ImportWalletOptions": {
+    "scanOldPhone": "Սկանավորեք կոդը ձեր հին հեռախոսից։",
     "loginOptions": "Մուտքագրման տարբերակները",
     "importOptions": "Ներմուծել դրամապանակի տարբերակներ",
     "recoveryPhrase": "Recovery Phrase",
