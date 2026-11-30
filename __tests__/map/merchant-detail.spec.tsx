@@ -1,5 +1,3 @@
-import { it } from "@jest/globals"
-
 import React from "react"
 import { createTheme, ThemeProvider } from "@rneui/themed"
 import { render, fireEvent } from "@testing-library/react-native"
@@ -53,9 +51,8 @@ const destinations: Array<["flash" | "blink", string]> = [
   ["flash", "flashapp.me"],
   ["blink", "blink.sv"],
 ]
-it.each(destinations)(
-  "keeps %s merchant actions tied to its account",
-  (source, domain) => {
+for (const [source, domain] of destinations) {
+  it(`keeps ${source} actions tied to its merchant account`, () => {
     const view = openPlace(source)
     expect(view.getByText("merchant@" + domain)).toBeTruthy()
     fireEvent.press(view.getByTestId("merchant-pay"))
@@ -64,5 +61,5 @@ it.each(destinations)(
       fireEvent.press(view.getByTestId("merchant-chat"))
       expect(view.chat).toHaveBeenCalledTimes(1)
     } else expect(view.queryByTestId("merchant-chat")).toBeNull()
-  },
-)
+  })
+}
