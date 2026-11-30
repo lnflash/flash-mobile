@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Area, btcPlaces, distanceKm, Place } from "./map-places"
+import { Area, btcPlaces, Coordinate, distanceKm, Place } from "./map-places"
 
 const ENDPOINT = "https://api.btcmap.org/v4/places/search"
 const FIELDS = "id,lat,lon,name,address,opening_hours"
 const validFor = 5 * 60_000
-const cache = new Map<string, { at: number; places: Place[] }>()
+type Window = Coordinate & { radius: number }
+type Entry = { at: number; places: Place[]; window?: Window }
+const cache = new Map<string, Entry>()
 let retryAfter = 0
 function delayRequests(seconds: number) {
   retryAfter = Math.max(
@@ -28,24 +30,54 @@ export function viewportRequest(area: Area): string {
   return `lat=${lat}&lon=${lon}&radius_km=${radius}`
 }
 
-// A wider area may have been fetched earlier in the same visit. Use its known
-// places immediately, even when a small pan produces a different request key.
-function rememberedViewport(key: string, previous: Place[]) {
+function queryWindow(key: string): Window | undefined {
   const match = /^lat=([-\d.]+)&lon=([-\d.]+)&radius_km=(\d+)$/.exec(key)
-  if (!match) return previous
-  const center = { latitude: Number(match[1]), longitude: Number(match[2]) }
-  const radius = Number(match[3])
+  return match
+    ? {
+        latitude: Number(match[1]),
+        longitude: Number(match[2]),
+        radius: Number(match[3]),
+      }
+    : undefined
+}
+
+function inside(place: Place, window: Window) {
+  return distanceKm(window, place.coordinate) <= window.radius
+}
+
+// Use known nearby businesses while a new region loads. Name searches are independent.
+function rememberedViewport(window: Window, previous: Place[]) {
   const remembered = new Map(previous.map((place) => [place.key, place]))
   const since = Date.now() - validFor
-  for (const [cachedKey, entry] of cache) {
-    if (cachedKey.startsWith("lat=") && entry.at >= since) {
+  for (const entry of cache.values()) {
+    if (entry.window && entry.at >= since) {
       for (const place of entry.places) {
-        if (distanceKm(center, place.coordinate) <= radius)
-          remembered.set(place.key, place)
+        if (inside(place, window)) remembered.set(place.key, place)
       }
     }
   }
   return Array.from(remembered.values())
+}
+
+// A current response replaces older observations within its circle, including removals.
+// Leave records beyond it available for the next zoom out.
+function storeResult(key: string, places: Place[], window?: Window) {
+  cache.delete(key)
+  if (window) {
+    const ids = new Set(places.map((place) => place.key))
+    for (const [otherKey, entry] of cache) {
+      const other = entry.window
+      if (other && distanceKm(window, other) <= window.radius + other.radius) {
+        const outside = entry.places.filter((p) => !ids.has(p.key) && !inside(p, window))
+        cache.set(otherKey, {
+          ...entry,
+          places: outside.concat(places.filter((p) => inside(p, other))),
+        })
+      }
+    }
+  }
+  cache.set(key, { at: Date.now(), places, window })
+  if (cache.size > 24) cache.delete(cache.keys().next().value as string)
 }
 
 type Outcome = { key: string; places: Place[]; failed: boolean; busy: boolean }
@@ -54,10 +86,10 @@ const none: Place[] = []
 export function useBtcPlaces(key: string, refresh: number, enabled: boolean) {
   const [result, setResult] = useState<Outcome>()
   const lastViewport = useRef<Place[]>(none)
-  const geographic = key.startsWith("lat=")
+  const window = useMemo(() => queryWindow(key), [key])
   const fallback = useMemo(
-    () => (enabled && geographic ? rememberedViewport(key, lastViewport.current) : none),
-    [enabled, geographic, key],
+    () => (enabled && window ? rememberedViewport(window, lastViewport.current) : none),
+    [enabled, window],
   )
   const lastRefresh = useRef(refresh)
   useEffect(() => {
@@ -66,7 +98,7 @@ export function useBtcPlaces(key: string, refresh: number, enabled: boolean) {
     const forced = lastRefresh.current !== refresh
     lastRefresh.current = refresh
     if (saved && !forced && Date.now() - saved.at < validFor) {
-      if (geographic) lastViewport.current = saved.places
+      if (window) lastViewport.current = saved.places
       setResult({ key, places: saved.places, failed: false, busy: false })
       return
     }
@@ -92,10 +124,8 @@ export function useBtcPlaces(key: string, refresh: number, enabled: boolean) {
         if (!Array.isArray(payload)) throw new Error("Unexpected place response")
         if (!current) return
         const next = btcPlaces(payload)
-        if (geographic) lastViewport.current = next
-        cache.delete(key)
-        cache.set(key, { at: Date.now(), places: next })
-        if (cache.size > 24) cache.delete(cache.keys().next().value as string)
+        if (window) lastViewport.current = next
+        storeResult(key, next, window)
         setResult({ key, places: next, failed: false, busy: false })
       } catch {
         if (current) setResult({ key, places, failed: true, busy: false })
@@ -103,14 +133,14 @@ export function useBtcPlaces(key: string, refresh: number, enabled: boolean) {
         clearTimeout(deadline)
       }
     }
-    const timer = setTimeout(request, geographic ? 90 : 425)
+    const timer = setTimeout(request, window ? 90 : 425)
     return () => {
       current = false
       clearTimeout(timer)
       clearTimeout(deadline)
       controller.abort()
     }
-  }, [key, refresh, enabled, geographic, fallback])
+  }, [key, refresh, enabled, window, fallback])
   if (!enabled || !key) return { places: none, busy: false, failed: false }
   if (result?.key === key) return result
   return {
