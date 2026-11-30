@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { Area, btcPlaces, Place } from "./map-places"
 
 const ENDPOINT = "https://api.btcmap.org/v4/places/search"
-const FIELDS = "id,lat,lon,name,icon,address,opening_hours,verified_at,osm_id"
+const FIELDS = "id,lat,lon,name,address,opening_hours"
 const validFor = 5 * 60_000
 const cache = new Map<string, { at: number; places: Place[] }>()
 let retryAfter = 0
@@ -23,7 +23,8 @@ export function viewportRadius(area: Area): number {
 export function viewportRequest(area: Area): string {
   const lat = Number(area.latitude.toFixed(1))
   const lon = Number(area.longitude.toFixed(1))
-  const radius = Math.min(500, viewportRadius(area))
+  // Fetch beyond the edges and keep the request stable through nearby zoom levels.
+  const radius = Math.min(500, 2 ** Math.ceil(Math.log2(viewportRadius(area) * 1.5)))
   return `lat=${lat}&lon=${lon}&radius_km=${radius}`
 }
 
@@ -32,6 +33,8 @@ const none: Place[] = []
 
 export function useBtcPlaces(key: string, refresh: number, enabled: boolean) {
   const [result, setResult] = useState<Outcome>()
+  const lastViewport = useRef<Place[]>(none)
+  const geographic = key.startsWith("lat=")
   const lastRefresh = useRef(refresh)
   useEffect(() => {
     if (!enabled || !key) return
@@ -39,10 +42,11 @@ export function useBtcPlaces(key: string, refresh: number, enabled: boolean) {
     const forced = lastRefresh.current !== refresh
     lastRefresh.current = refresh
     if (saved && !forced && Date.now() - saved.at < validFor) {
+      if (geographic) lastViewport.current = saved.places
       setResult({ key, places: saved.places, failed: false, busy: false })
       return
     }
-    const places = saved?.places ?? none
+    const places = saved?.places ?? (geographic ? lastViewport.current : none)
     let current = true
     const controller = new AbortController()
     let deadline: ReturnType<typeof setTimeout>
@@ -64,6 +68,7 @@ export function useBtcPlaces(key: string, refresh: number, enabled: boolean) {
         if (!Array.isArray(payload)) throw new Error("Unexpected place response")
         if (!current) return
         const next = btcPlaces(payload)
+        if (geographic) lastViewport.current = next
         cache.delete(key)
         cache.set(key, { at: Date.now(), places: next })
         if (cache.size > 24) cache.delete(cache.keys().next().value as string)
@@ -74,15 +79,19 @@ export function useBtcPlaces(key: string, refresh: number, enabled: boolean) {
         clearTimeout(deadline)
       }
     }
-    const timer = setTimeout(request, 425)
+    const timer = setTimeout(request, geographic ? 90 : 425)
     return () => {
       current = false
       clearTimeout(timer)
       clearTimeout(deadline)
       controller.abort()
     }
-  }, [key, refresh, enabled])
+  }, [key, refresh, enabled, geographic])
   if (!enabled || !key) return { places: none, busy: false, failed: false }
   if (result?.key === key) return result
-  return { places: cache.get(key)?.places ?? none, busy: true, failed: false }
+  return {
+    places: cache.get(key)?.places ?? (geographic ? lastViewport.current : none),
+    busy: true,
+    failed: false,
+  }
 }

@@ -157,19 +157,37 @@ export const MapScreen = memo(() => {
     ],
     [flashData, blinkData],
   )
-  const places = useMemo(() => {
+  const candidates = useMemo(() => {
     const needle = searchText(term)
-    const results = mergePlaces(merchants, [...nearby.places, ...found.places], filter)
-    return results
-      .filter((p) =>
-        needle
-          ? searchText(
-              [p.name, p.address, p.username].filter(Boolean).join(" "),
-            ).includes(needle)
-          : isInArea(p.coordinate, area),
-      )
-      .sort((a, b) => distanceKm(a.coordinate, area) - distanceKm(b.coordinate, area))
-  }, [merchants, nearby.places, found.places, filter, term, area])
+    const merged = mergePlaces(merchants, [...nearby.places, ...found.places], filter)
+    return needle
+      ? merged.filter((p) =>
+          searchText([p.name, p.address, p.username].filter(Boolean).join(" ")).includes(
+            needle,
+          ),
+        )
+      : merged
+  }, [merchants, nearby.places, found.places, filter, term])
+
+  const { places, pins } = useMemo(() => {
+    // Mount nearby pins ahead of the gesture. The list still describes the visible area.
+    const buffer = {
+      ...area,
+      latitudeDelta: area.latitudeDelta * 3,
+      longitudeDelta: area.longitudeDelta * 3,
+    }
+    const ranked = candidates
+      .filter((p) => term || isInArea(p.coordinate, buffer))
+      .map((place) => ({ place, km: distanceKm(place.coordinate, area) }))
+      .sort((a, b) => a.km - b.km)
+    const visible = ranked
+      .filter(({ place }) => term || isInArea(place.coordinate, area))
+      .map(({ place }) => place)
+    const edge = ranked
+      .filter(({ place }) => !term && !isInArea(place.coordinate, area))
+      .map(({ place }) => place)
+    return { places: visible, pins: visible.concat(edge).slice(0, 160) }
+  }, [candidates, area, term])
 
   const selectPlace = (place: Place) => {
     Keyboard.dismiss()
@@ -310,12 +328,17 @@ export const MapScreen = memo(() => {
         <View style={styles.viewport}>
           <MerchantMapView
             area={area}
-            places={places.slice(0, 160)}
+            places={pins}
             adding={isAddingPin}
             onArea={setArea}
             onMapPress={handleMapPress}
             onPlace={selectPlace}
           />
+          {(places.length > 160 || (showBtc && viewportRadius(area) > 500)) && (
+            <View pointerEvents="none" style={styles.mapNotice}>
+              <Text style={styles.notice}>{LL.MapScreen.zoomForMore()}</Text>
+            </View>
+          )}
           <AddPin visible={isAddingPin} />
           {isAddingPin ? (
             <Pressable
@@ -329,9 +352,6 @@ export const MapScreen = memo(() => {
             <AddButton handleOnPress={setIsAddingPin} />
           )}
         </View>
-      )}
-      {!list && (places.length > 160 || (showBtc && viewportRadius(area) > 500)) && (
-        <Text style={styles.notice}>{LL.MapScreen.zoomForMore()}</Text>
       )}
       {showBtc && <MapAttribution />}
       <MerchantSuggestModal
@@ -360,6 +380,14 @@ const useStyles = makeStyles((theme) => {
   return {
     center: { flex: 1, backgroundColor: sg.color.page },
     viewport: { flex: 1, overflow: "hidden" },
+    mapNotice: {
+      position: "absolute",
+      alignSelf: "center",
+      bottom: 4,
+      backgroundColor: sg.color.page,
+      borderRadius: 10,
+      paddingHorizontal: 8,
+    },
     notice: {
       color: sg.color.textMuted,
       textAlign: "center",

@@ -151,7 +151,15 @@ export default function MapBrowser(props: MapBrowserProps) {
             accessibilityLabel={LL.MapScreen.refresh()}
             style={({ pressed }) => [styles.iconBtn, pressed && styles.iconBtnPressed]}
           >
-            <Ionicons name="refresh" size={22} color={sg.color.text} />
+            {busy ? (
+              <ActivityIndicator
+                accessibilityLabel={LL.MapScreen.refresh()}
+                size="small"
+                color={sg.color.textMuted}
+              />
+            ) : (
+              <Ionicons name="refresh" size={22} color={sg.color.text} />
+            )}
           </Pressable>
         </View>
 
@@ -182,12 +190,6 @@ export default function MapBrowser(props: MapBrowserProps) {
 
         {failed ? (
           <Text style={styles.failedText}>{LL.MapScreen.btcUnavailable()}</Text>
-        ) : null}
-
-        {busy ? (
-          <View style={styles.busyRow}>
-            <ActivityIndicator size="small" color={sg.color.textMuted} />
-          </View>
         ) : null}
       </View>
 
@@ -302,10 +304,6 @@ const useStyles = makeStyles(({ mode }) => {
     failedText: {
       fontSize: 13,
       color: sg.color.textMuted,
-    },
-    busyRow: {
-      paddingVertical: 4,
-      alignItems: "flex-start",
     },
     list: {
       flex: 1,

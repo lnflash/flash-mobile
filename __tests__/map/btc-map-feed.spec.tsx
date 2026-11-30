@@ -69,3 +69,26 @@ it("does not call the API for an inactive screen or an empty search", async () =
   await start()
   expect(fetcher).not.toHaveBeenCalled()
 })
+
+it("keeps the previous viewport pins during a zoom, then replaces them with the new result", async () => {
+  let finish!: (value: unknown) => void
+  fetcher.mockResolvedValueOnce(ok(61)).mockReturnValueOnce(
+    new Promise((r) => {
+      finish = r
+    }),
+  )
+  const { result, rerender } = renderHook(
+    ({ key }: { key: string }) => useBtcPlaces(key, 0, true),
+    { initialProps: { key: "lat=18.1&lon=-77&radius_km=32" } },
+  )
+  await start()
+  rerender({ key: "lat=18.1&lon=-77&radius_km=64" })
+  expect(result.current.places.map((p) => p.btcId)).toEqual([61])
+  await start()
+  expect(result.current.busy).toBe(true)
+  expect(result.current.places.map((p) => p.btcId)).toEqual([61])
+  await act(async () => {
+    finish(ok(62))
+  })
+  expect(result.current.places.map((p) => p.btcId)).toEqual([62])
+})

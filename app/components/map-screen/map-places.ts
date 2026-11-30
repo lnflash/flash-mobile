@@ -163,6 +163,7 @@ export function pointInViewport(
   camera: Area,
   size: { width: number; height: number },
 ) {
+  "worklet"
   if (size.width <= 0 || size.height <= 0 || camera.longitudeDelta <= 0) return undefined
   const worldScale = size.width / camera.longitudeDelta
   const mercator = (lat: number) =>
