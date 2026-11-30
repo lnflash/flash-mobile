@@ -1225,6 +1225,7 @@
     "done": "        "
   },
   "ImportWalletOptions": {
+    "scanOldPhone": "Скенирај код са старог телефона.",
     "loginOptions": "Опције за пријављивање",
     "importOptions": "Импортирајте опције за новчаник",
     "recoveryPhrase": "Фразе за опоравак опоравака",

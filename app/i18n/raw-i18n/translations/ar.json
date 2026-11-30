@@ -1706,6 +1706,7 @@
     "title": "Sign in with a recovery phrase"
   },
   "ImportWalletOptions": {
+    "scanOldPhone": "امسح رمزًا من هاتفك القديم.",
     "done": "Done",
     "email": "Email",
     "importBTCWallet": "Import Bitcoin Wallet using recovery phrase",

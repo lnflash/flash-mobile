@@ -1,6 +1,6 @@
 import { RouteProp, useFocusEffect, useNavigation } from "@react-navigation/native"
 import * as React from "react"
-import { Alert, Image, View } from "react-native"
+import { Alert, View } from "react-native"
 
 import { StackNavigationProp } from "@react-navigation/stack"
 import { Screen } from "../../components/screen"
@@ -11,10 +11,9 @@ import KeyStoreWrapper from "../../utils/storage/secureStorage"
 
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useAuthenticationContext } from "@app/navigation/navigation-container-wrapper"
-import { makeStyles, useTheme } from "@rneui/themed"
+import { makeStyles } from "@rneui/themed"
 import useLogout from "../../hooks/use-logout"
-import AppLogoLightMode from "../../assets/logo/app-logo-light.png"
-import AppLogoDarkMode from "../../assets/logo/app-logo-dark.png"
+import { FlashLogo } from "@app/components/style-guide/flash-logo"
 import { GaloyPrimaryButton } from "@app/components/atomic/galoy-primary-button"
 import { GaloySecondaryButton } from "@app/components/atomic/galoy-secondary-button"
 
@@ -23,11 +22,6 @@ type Props = {
 }
 
 export const AuthenticationScreen: React.FC<Props> = ({ route }) => {
-  const {
-    theme: { mode },
-  } = useTheme()
-  const AppLogo = mode === "dark" ? AppLogoDarkMode : AppLogoLightMode
-
   const navigation =
     useNavigation<StackNavigationProp<RootStackParamList, "authentication">>()
 
@@ -148,7 +142,9 @@ export const AuthenticationScreen: React.FC<Props> = ({ route }) => {
 
   return (
     <Screen>
-      <Image source={AppLogo} style={styles.logo} />
+      <View style={styles.logo}>
+        <FlashLogo width={168} />
+      </View>
       <View style={styles.bottom}>
         <GaloyPrimaryButton
           title={buttonTitle}
@@ -163,8 +159,8 @@ export const AuthenticationScreen: React.FC<Props> = ({ route }) => {
 
 const useStyles = makeStyles(() => ({
   logo: {
-    width: "100%",
-    resizeMode: "contain",
+    alignItems: "center",
+    marginTop: 20,
   },
 
   bottom: {
