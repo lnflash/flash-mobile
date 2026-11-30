@@ -49,8 +49,12 @@ it("keeps the selected directory's payment destination, including when two sourc
   const flash = directoryPlaces("flash", [directory("Corner Shop", "corner")])
   const blink = directoryPlaces("blink", [directory("Corner Shop", "bitcoinshop")])
   const places = btcPlaces([btc(6, "Corner Shop")])
+  expect(mergePlaces([...flash, ...blink], places).map(paymentAddress)).toEqual([
+    "corner@flashapp.me",
+    "bitcoinshop@blink.sv",
+    undefined,
+  ])
   for (const [filter, expected] of [
-    ["all", "corner@flashapp.me"],
     ["flash", "corner@flashapp.me"],
     ["blink", "bitcoinshop@blink.sv"],
   ] as const) {
@@ -65,7 +69,11 @@ it("ignores incomplete and retired locations and retains distinct non-Latin name
     btcPlaces([
       null,
       {},
-      { ...valid, deleted_at: "yesterday" },
+      {
+        ...valid,
+        // eslint-disable-next-line camelcase -- external API field
+        deleted_at: "yesterday",
+      },
       { ...valid, lat: null },
       { ...valid, lon: 181 },
       { ...valid, name: " " },
@@ -84,7 +92,7 @@ it("handles both sides of the date line, limits wide queries and rounds precise 
   }
   expect(isInArea({ latitude: 5, longitude: -179 }, area)).toBe(true)
   expect(isInArea({ latitude: 5, longitude: -175 }, area)).toBe(false)
-  expect(viewportRequest(area)).toMatch(/^lat=5.42&lon=179.93&radius_km=\d+$/)
+  expect(viewportRequest(area)).toMatch(/^lat=5\.4&lon=179\.9&radius_km=\d+$/)
   expect(viewportRequest({ ...area, latitudeDelta: 85, longitudeDelta: 180 })).toContain(
     "radius_km=500",
   )

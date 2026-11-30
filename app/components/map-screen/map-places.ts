@@ -57,11 +57,11 @@ export function directoryPlaces(
   rows: ReadonlyArray<DirectoryRow>,
 ): Place[] {
   const byKey = new Map<string, Place>()
-  for (const row of rows) {
+  rows.forEach((row) => {
     const coordinate = row?.mapInfo?.coordinates
     const name = clean(row?.mapInfo?.title)
     if (!name || !coordinate || !validPoint(coordinate.latitude, coordinate.longitude))
-      continue
+      return
     const username = clean(row.username)
     const key = [
       source,
@@ -71,14 +71,14 @@ export function directoryPlaces(
       name,
     ].join(":")
     byKey.set(key, { key, source, name, coordinate, username })
-  }
+  })
   return Array.from(byKey.values())
 }
 
 export function btcPlaces(raw: unknown): Place[] {
   if (!Array.isArray(raw)) return []
   const byId = new Map<number, Place>()
-  for (const row of raw) {
+  raw.forEach((row) => {
     const name = clean(row?.name)
     if (
       !name ||
@@ -87,7 +87,7 @@ export function btcPlaces(raw: unknown): Place[] {
       row.deleted_at ||
       !validPoint(row.lat, row.lon)
     )
-      continue
+      return
     byId.set(row.id, {
       key: `btcmap:${row.id}`,
       btcId: row.id,
@@ -97,7 +97,7 @@ export function btcPlaces(raw: unknown): Place[] {
       address: clean(row.address),
       hours: clean(row.opening_hours),
     })
-  }
+  })
   return Array.from(byId.values())
 }
 
@@ -120,45 +120,35 @@ export function isInArea(point: Coordinate, area: Area) {
   )
 }
 
-/** Only match across directories. Different named neighbours and same-directory branches survive. */
+/** BTC Map can enrich a listing, but two wallet identities always remain independent. */
 export function mergePlaces(directories: Place[], btc: Place[], filter: Filter = "all") {
+  const merged = directories.map((place) => ({ ...place }))
   const byName = new Map<string, Place[]>()
-  const merged: Place[] = []
-  const add = (place: Place, title: string) => {
-    const copy = { ...place }
+  for (const place of merged) {
+    const title = identity(place.name)
     const group = byName.get(title)
-    if (group) group.push(copy)
-    else byName.set(title, [copy])
-    merged.push(copy)
+    if (group) group.push(place)
+    else byName.set(title, [place])
   }
   const seen = new Set<string>()
-  for (const place of [...directories, ...btc]) {
-    if (seen.has(place.key)) continue
+  btc.forEach((place) => {
+    if (seen.has(place.key)) return
     seen.add(place.key)
-    if (
-      (filter === "flash" || filter === "blink") &&
-      place.source !== filter &&
-      place.source !== "btcmap"
-    )
-      continue
     const title = identity(place.name)
-    let match: Place | undefined
-    let nearest = 0.065
-    for (const candidate of byName.get(title) ?? []) {
-      if (!title || candidate.source === place.source) continue
-      const distance = distanceKm(candidate.coordinate, place.coordinate)
-      if (distance <= nearest && (!match || distance < nearest)) {
-        nearest = distance
-        match = candidate
-      }
+    const nearby = title
+      ? (byName.get(title) ?? []).filter(
+          (candidate) => distanceKm(candidate.coordinate, place.coordinate) <= 0.065,
+        )
+      : []
+    if (nearby.length !== 1 || nearby[0].listedOnBtcMap) {
+      merged.push(place)
+      return
     }
-    if (!match) add(place, title)
-    else if (place.source === "btcmap") {
-      match.listedOnBtcMap = true
-      match.address ??= place.address
-      match.hours ??= place.hours
-    }
-  }
+    const match = nearby[0]
+    match.listedOnBtcMap = true
+    match.address ??= place.address
+    match.hours ??= place.hours
+  })
   return merged.filter(
     (p) =>
       filter === "all" ||

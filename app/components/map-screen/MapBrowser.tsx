@@ -9,8 +9,9 @@ import {
   StyleSheet,
 } from "react-native"
 import Ionicons from "react-native-vector-icons/Ionicons"
-import { useStyleGuide } from "@app/rne-theme/style-guide"
-import type { Place, Source } from "./map-places"
+import { makeStyles } from "@rneui/themed"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
+import { sourceName, type Place, type Source } from "./map-places"
 import { useI18nContext } from "@app/i18n/i18n-react"
 
 type Filter = Source | "all"
@@ -27,12 +28,6 @@ export interface MapBrowserProps {
   failed: boolean
   places: Place[]
   onSelect: (p: Place) => void
-}
-
-const SOURCE_LABEL: Record<Source, string> = {
-  flash: "Flash",
-  blink: "Blink",
-  btcmap: "BTC Map",
 }
 
 export default function MapBrowser(props: MapBrowserProps) {
@@ -59,11 +54,11 @@ export default function MapBrowser(props: MapBrowserProps) {
   ]
 
   const sg = useStyleGuide()
-  const styles = React.useMemo(() => makeStyles(sg), [sg])
+  const styles = useStyles()
 
   const renderItem = useCallback(
     ({ item }: { item: Place }) => {
-      const secondary = item.address || SOURCE_LABEL[item.source]
+      const secondary = item.address || sourceName[item.source]
       return (
         <Pressable
           testID={"place-" + item.key}
@@ -93,7 +88,7 @@ export default function MapBrowser(props: MapBrowserProps) {
         </Pressable>
       )
     },
-    [onSelect, styles, sg.color.textMuted],
+    [onSelect, styles, sg.color.textMuted, sg.color.accentText],
   )
 
   const keyExtractor = useCallback((item: Place) => item.key, [])
@@ -217,8 +212,9 @@ export default function MapBrowser(props: MapBrowserProps) {
   )
 }
 
-const makeStyles = (sg: ReturnType<typeof useStyleGuide>) =>
-  StyleSheet.create({
+const useStyles = makeStyles(({ mode }) => {
+  const sg = styleGuideFor(mode)
+  return {
     container: {
       backgroundColor: sg.color.page,
     },
@@ -245,7 +241,7 @@ const makeStyles = (sg: ReturnType<typeof useStyleGuide>) =>
       borderRadius: 16,
       backgroundColor: sg.nameCard.field.fill,
       borderWidth: 1,
-      borderColor: sg.nameCard.field.borderColor,
+      borderColor: sg.nameCard.field.idleBorder,
     },
     searchIcon: {
       marginRight: 6,
@@ -268,7 +264,7 @@ const makeStyles = (sg: ReturnType<typeof useStyleGuide>) =>
       borderRadius: 16,
       backgroundColor: sg.nameCard.field.fill,
       borderWidth: 1,
-      borderColor: sg.nameCard.field.borderColor,
+      borderColor: sg.nameCard.field.idleBorder,
     },
     iconBtnPressed: {
       opacity: 0.7,
@@ -286,7 +282,7 @@ const makeStyles = (sg: ReturnType<typeof useStyleGuide>) =>
       borderRadius: 22,
       backgroundColor: sg.nameCard.field.fill,
       borderWidth: 1,
-      borderColor: sg.nameCard.field.borderColor,
+      borderColor: sg.nameCard.field.idleBorder,
     },
     chipSelected: {
       backgroundColor: sg.color.accent,
@@ -328,7 +324,7 @@ const makeStyles = (sg: ReturnType<typeof useStyleGuide>) =>
       backgroundColor: sg.color.page,
       marginBottom: 8,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: sg.nameCard.field.borderColor,
+      borderColor: sg.nameCard.field.idleBorder,
     },
     rowPressed: {
       opacity: 0.7,
@@ -362,4 +358,5 @@ const makeStyles = (sg: ReturnType<typeof useStyleGuide>) =>
       textAlign: "center",
       paddingVertical: 24,
     },
-  })
+  }
+})

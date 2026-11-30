@@ -45,7 +45,11 @@ import {
   searchText,
   paymentAddress,
 } from "@app/components/map-screen/map-places"
-import { viewportRequest, useBtcPlaces } from "@app/components/map-screen/use-btc-places"
+import {
+  viewportRequest,
+  viewportRadius,
+  useBtcPlaces,
+} from "@app/components/map-screen/use-btc-places"
 
 // utils
 import { toastShow } from "../../utils/toast"
@@ -188,8 +192,8 @@ export const MapScreen = memo(() => {
   }
   const refreshMap = () => {
     setRefresh((n) => n + 1)
-    void refetch().catch(() => undefined)
-    if (filter === "all" || filter === "blink") void refetchBlink().catch(() => undefined)
+    refetch().catch(() => undefined)
+    if (filter === "all" || filter === "blink") refetchBlink().catch(() => undefined)
   }
   const handlePayBusiness = () => {
     const address = selectedMarker && paymentAddress(selectedMarker)
@@ -202,7 +206,7 @@ export const MapScreen = memo(() => {
     if (!selectedMarker) return
     const { latitude, longitude } = selectedMarker.coordinate
     setSelectedMarker(null)
-    void Linking.openURL(
+    Linking.openURL(
       `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`,
     ).catch(() => toastShow({ message: LL.errors.generic(), type: "error" }))
   }
@@ -359,6 +363,8 @@ export const MapScreen = memo(() => {
               <Marker
                 key={place.key}
                 identifier={place.key}
+                title={place.name}
+                accessibilityLabel={place.name}
                 coordinate={place.coordinate}
                 tracksViewChanges={false}
                 pinColor={
@@ -388,11 +394,9 @@ export const MapScreen = memo(() => {
           )}
         </View>
       )}
-      {!list &&
-        (places.length > 160 ||
-          (showBtc && (area.latitudeDelta > 8 || area.longitudeDelta > 12))) && (
-          <Text style={styles.notice}>{LL.MapScreen.zoomForMore()}</Text>
-        )}
+      {!list && (places.length > 160 || (showBtc && viewportRadius(area) > 500)) && (
+        <Text style={styles.notice}>{LL.MapScreen.zoomForMore()}</Text>
+      )}
       {showBtc && <MapAttribution />}
       <MerchantSuggestModal
         isVisible={modalVisible}

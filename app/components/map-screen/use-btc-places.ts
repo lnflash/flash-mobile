@@ -6,14 +6,24 @@ const FIELDS = "id,lat,lon,name,icon,address,opening_hours,verified_at,osm_id"
 const validFor = 5 * 60_000
 const cache = new Map<string, { at: number; places: Place[] }>()
 let retryAfter = 0
+function delayRequests(seconds: number) {
+  retryAfter = Math.max(
+    retryAfter,
+    Date.now() + (Number.isFinite(seconds) && seconds > 0 ? seconds : 30) * 1000,
+  )
+}
 
 /** Share requests for nearby camera positions without sending precise phone coordinates. */
-export function viewportRequest(area: Area): string {
-  const lat = Number(area.latitude.toFixed(2))
-  const lon = Number(area.longitude.toFixed(2))
+export function viewportRadius(area: Area): number {
   const north = area.latitudeDelta * 55.7
   const east = area.longitudeDelta * 55.7 * Math.cos((area.latitude * Math.PI) / 180)
-  const radius = Math.min(500, Math.max(2, Math.ceil(Math.hypot(north, east)) + 2))
+  return Math.max(10, Math.ceil(Math.hypot(north, east)) + 9)
+}
+
+export function viewportRequest(area: Area): string {
+  const lat = Number(area.latitude.toFixed(1))
+  const lon = Number(area.longitude.toFixed(1))
+  const radius = Math.min(500, viewportRadius(area))
   return `lat=${lat}&lon=${lon}&radius_km=${radius}`
 }
 
@@ -47,7 +57,7 @@ export function useBtcPlaces(key: string, refresh: number, enabled: boolean) {
         })
         if (response.status === 429) {
           const seconds = Number(response.headers.get("Retry-After"))
-          retryAfter = Date.now() + (seconds > 0 ? seconds : 30) * 1000
+          delayRequests(seconds)
         }
         if (!response.ok) throw new Error("Places unavailable")
         const payload: unknown = await response.json()
