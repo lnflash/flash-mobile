@@ -1,6 +1,7 @@
 import React from "react"
 import { StyleProp, StyleSheet, View, ViewStyle } from "react-native"
 import LinearGradient from "react-native-linear-gradient"
+import Svg, { Defs, LinearGradient as SvgGradient, Rect, Stop } from "react-native-svg"
 
 import { gradientPoints, useStyleGuide } from "@app/rne-theme/style-guide"
 
@@ -23,20 +24,7 @@ export const HeroSurface: React.FC<Props> = ({ contentStyle, children, testID })
   const { hero } = sg
   const backdrop = (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <LinearGradient
-        colors={hero.sheen.colors}
-        {...gradientPoints(90)}
-        style={[
-          styles.absolute,
-          {
-            top: hero.sheen.top,
-            left: hero.sheen.left,
-            width: hero.sheen.width,
-            height: hero.sheen.height,
-            transform: [{ rotate: hero.sheen.rotate }],
-          },
-        ]}
-      />
+      <HeroSheen />
       {hero.edgeLine && (
         <LinearGradient
           colors={hero.edgeLine}
@@ -78,6 +66,46 @@ export const HeroSurface: React.FC<Props> = ({ contentStyle, children, testID })
     >
       {children}
     </Surface>
+  )
+}
+
+/** The band's peak alpha, read from the middle colour of the style guide's sheen. */
+const peakAlpha = (colors: readonly string[]): number => {
+  const match = /rgba\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*,\s*([\d.]+)\s*\)/.exec(
+    colors[Math.floor(colors.length / 2)] ?? "",
+  )
+  return match ? Number(match[1]) : 1
+}
+
+/** Paint the rotated band from the Home design in card coordinates, in both
+ * modes. Its sides fade to zero alpha without compositing a rotated rectangular
+ * layer, so the band has no hard diagonal edge. */
+const HeroSheen = () => {
+  const { sheen } = useStyleGuide().hero
+  const peak = peakAlpha(sheen.colors)
+  const radians = (parseFloat(sheen.rotate) * Math.PI) / 180
+  const x = sheen.left + sheen.width / 2
+  const y = sheen.top + sheen.height / 2
+  const dx = (Math.cos(radians) * sheen.width) / 2
+  const dy = (Math.sin(radians) * sheen.width) / 2
+  return (
+    <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} accessible={false}>
+      <Defs>
+        <SvgGradient
+          id="heroSheen"
+          gradientUnits="userSpaceOnUse"
+          x1={x - dx}
+          y1={y - dy}
+          x2={x + dx}
+          y2={y + dy}
+        >
+          <Stop offset={0} stopColor="#fff" stopOpacity={0} />
+          <Stop offset={0.5} stopColor="#fff" stopOpacity={peak} />
+          <Stop offset={1} stopColor="#fff" stopOpacity={0} />
+        </SvgGradient>
+      </Defs>
+      <Rect width="100%" height="100%" fill="url(#heroSheen)" />
+    </Svg>
   )
 }
 
