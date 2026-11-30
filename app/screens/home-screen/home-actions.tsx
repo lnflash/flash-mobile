@@ -1,0 +1,190 @@
+import React, { useRef, useState } from "react"
+import { Alert, StyleSheet, View } from "react-native"
+import { useNavigation } from "@react-navigation/native"
+import { StackNavigationProp } from "@react-navigation/stack"
+
+import { AdvancedModeModal } from "@app/components/advanced-mode-modal"
+import { PillButton, RoundButton } from "@app/components/style-guide"
+import { useFeatureFlags } from "@app/config/feature-flags-context"
+import {
+  AccountLevel,
+  useHasPromptedSetDefaultAccountQuery,
+} from "@app/graphql/generated"
+import { useIsAuthed } from "@app/graphql/is-authed-context"
+import { useLevel } from "@app/graphql/level-context"
+import { useBitcoinWalletMode } from "@app/hooks/use-bitcoin-wallet-mode"
+import { useTransferFlags } from "@app/hooks"
+import { useI18nContext } from "@app/i18n/i18n-react"
+import { RootStackParamList } from "@app/navigation/stack-param-lists"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
+import { usePersistentStateContext } from "@app/store/persistent-state"
+
+import { MoreItem, MoreSheet } from "./more-sheet"
+
+type Props = {
+  /** Opens the account-create sheet, for a signed-out user. */
+  setModalVisible: (val: boolean) => void
+  /** Opens the default-account question before a first Receive in advanced mode. */
+  setDefaultAccountModalVisible: (val: boolean) => void
+}
+
+/**
+ * Send, Receive and More. More holds what the old screen's header and button
+ * row also offered: Swap (advanced mode), Top up and cash out (account level
+ * and flag), Price, and Ask Flash (its flag).
+ */
+export const HomeActions: React.FC<Props> = ({
+  setModalVisible,
+  setDefaultAccountModalVisible,
+}) => {
+  const sg = useStyleGuide()
+  const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
+  const isAuthed = useIsAuthed()
+  const mode = useBitcoinWalletMode()
+  const { LL } = useI18nContext()
+  const { currentLevel } = useLevel()
+  const { persistentState } = usePersistentStateContext()
+  const { data } = useHasPromptedSetDefaultAccountQuery()
+  const { transferEnabled } = useTransferFlags()
+  const { assistantEnabled } = useFeatureFlags()
+  const [moreVisible, setMoreVisible] = useState(false)
+  // What a More item asked for, run once the sheet has hidden: iOS cannot open
+  // the account-create sheet while this one is still closing.
+  const pendingMore = useRef<(() => void) | undefined>(undefined)
+
+  /** Signed out, every way to move money asks for an account first. */
+  const go = (target: keyof RootStackParamList) => {
+    if (!isAuthed) {
+      setModalVisible(true)
+      return
+    }
+    if (
+      target === "receiveBitcoin" &&
+      !data?.hasPromptedSetDefaultAccount &&
+      persistentState.isAdvanceMode
+    ) {
+      setDefaultAccountModalVisible(true)
+      return
+    }
+    navigation.navigate(target as never)
+  }
+
+  /** Closes the sheet; the item acts once the sheet has hidden. */
+  const fromMore = (act: () => void) => () => {
+    pendingMore.current = act
+    setMoreVisible(false)
+  }
+
+  const runPendingMore = () => {
+    const act = pendingMore.current
+    pendingMore.current = undefined
+    act?.()
+  }
+
+  const moreItems: MoreItem[] = [
+    ...(isAuthed && mode.available
+      ? [
+          {
+            key: "bitcoin-mode",
+            icon: "bitcoin" as const,
+            label: mode.enabled
+              ? LL.SettingsScreen.hideBtcAccount()
+              : LL.SettingsScreen.showBtcAccount(),
+            onPress: fromMore(() => {
+              mode
+                .request(!mode.enabled)
+                .catch(() =>
+                  Alert.alert(
+                    LL.common.warning(),
+                    LL.GaloyAddressScreen.somethingWentWrong(),
+                  ),
+                )
+            }),
+          },
+        ]
+      : []),
+    ...(persistentState.isAdvanceMode
+      ? [
+          {
+            key: "swap",
+            icon: "swap" as const,
+            label: LL.ConversionDetailsScreen.title(),
+            onPress: fromMore(() => go("conversionDetails")),
+          },
+        ]
+      : []),
+    ...(currentLevel !== AccountLevel.Zero && transferEnabled
+      ? [
+          {
+            key: "topup-cashout",
+            icon: "topUpCashOut" as const,
+            label: LL.HomeScreen.topUpCashOut(),
+            onPress: fromMore(() => go("TopupCashout")),
+          },
+        ]
+      : []),
+    {
+      key: "price",
+      icon: "price",
+      label: LL.HomeScreen.price(),
+      onPress: fromMore(() => navigation.navigate("priceHistory")),
+    },
+    ...(assistantEnabled
+      ? [
+          {
+            key: "ask-flash",
+            icon: "sparkle" as const,
+            label: LL.HomeScreen.askFlash(),
+            onPress: fromMore(() => go("askFlash")),
+          },
+        ]
+      : []),
+  ]
+
+  return (
+    <View style={[styles.row, { gap: sg.space.md }]} testID="home-buttons">
+      <PillButton
+        variant="primary"
+        label={LL.HomeScreen.send()}
+        icon="send"
+        glint
+        onPress={() => go("sendBitcoinDestination")}
+        testID="home-send"
+      />
+      <PillButton
+        variant="secondary"
+        label={LL.HomeScreen.receive()}
+        icon="receive"
+        onPress={() => go("receiveBitcoin")}
+        testID="home-receive"
+      />
+      <RoundButton
+        size="action"
+        icon="more"
+        accessibilityLabel={LL.HomeScreen.more()}
+        onPress={() => setMoreVisible(true)}
+        testID="home-more"
+      />
+      {mode.setupVisible && (
+        <AdvancedModeModal
+          isVisible={mode.setupVisible}
+          setIsVisible={mode.setSetupVisible}
+          hasRecoveryPhrase={mode.hasRecoveryPhrase}
+        />
+      )}
+      <MoreSheet
+        isVisible={moreVisible}
+        onClose={() => setMoreVisible(false)}
+        items={moreItems}
+        onHidden={runPendingMore}
+      />
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+})

@@ -82,6 +82,14 @@
 		12B10908CC356985504CD9F7 /* PaymentFlightAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08AC64D3DB0877CE38A5DEA4 /* PaymentFlightAttributes.swift */; };
 		DDEB707A744E8C4C33251509 /* PaymentFlightAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08AC64D3DB0877CE38A5DEA4 /* PaymentFlightAttributes.swift */; };
 		9F9490E9B552C09D08BAAFCE /* PaymentFlightWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 740C5EA39C5F53E15C697EF0 /* PaymentFlightWidget.swift */; };
+		C9090B8867DEE2CDC95AF299 /* Inter-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 26BEA9961D5728AD023B605F /* Inter-Bold.ttf */; };
+		9F98AD1B14ABC5B1BDCF2667 /* Inter-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 26BEA9961D5728AD023B605F /* Inter-Bold.ttf */; };
+		AAB9ADEFAF840CF72BF857DB /* Inter-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 68F115AEFE1AC177F0099522 /* Inter-Medium.ttf */; };
+		FE82117DB1F3AF3252F8DB0B /* Inter-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 68F115AEFE1AC177F0099522 /* Inter-Medium.ttf */; };
+		4ACD59B11364343DCDC96596 /* Inter-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 690D357AEF124AC458480B1B /* Inter-Regular.ttf */; };
+		066D42F228CABA8BDABC0403 /* Inter-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 690D357AEF124AC458480B1B /* Inter-Regular.ttf */; };
+		60E86A8C26CAC7BD146D7474 /* Inter-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5966B54281BC7E7FB9283EB9 /* Inter-SemiBold.ttf */; };
+		EC03242607F23794A4C858F2 /* Inter-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5966B54281BC7E7FB9283EB9 /* Inter-SemiBold.ttf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -208,6 +216,10 @@
 		15C6E90F9087D24096AA4342 /* PaymentFlight.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = PaymentFlight.m; path = LNFlash/PaymentFlight.m; sourceTree = "<group>"; };
 		08AC64D3DB0877CE38A5DEA4 /* PaymentFlightAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PaymentFlightAttributes.swift; sourceTree = "<group>"; };
 		740C5EA39C5F53E15C697EF0 /* PaymentFlightWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PaymentFlightWidget.swift; sourceTree = "<group>"; };
+		26BEA9961D5728AD023B605F /* Inter-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Bold.ttf"; path = "../app/assets/fonts/Inter-Bold.ttf"; sourceTree = "<group>"; };
+		68F115AEFE1AC177F0099522 /* Inter-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Medium.ttf"; path = "../app/assets/fonts/Inter-Medium.ttf"; sourceTree = "<group>"; };
+		690D357AEF124AC458480B1B /* Inter-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Regular.ttf"; path = "../app/assets/fonts/Inter-Regular.ttf"; sourceTree = "<group>"; };
+		5966B54281BC7E7FB9283EB9 /* Inter-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-SemiBold.ttf"; path = "../app/assets/fonts/Inter-SemiBold.ttf"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -360,6 +372,10 @@
 			isa = PBXGroup;
 			children = (
 				2E782F00A296471DB427D608 /* Ionicons.ttf */,
+				26BEA9961D5728AD023B605F /* Inter-Bold.ttf */,
+				68F115AEFE1AC177F0099522 /* Inter-Medium.ttf */,
+				690D357AEF124AC458480B1B /* Inter-Regular.ttf */,
+				5966B54281BC7E7FB9283EB9 /* Inter-SemiBold.ttf */,
 			);
 			name = Resources;
 			sourceTree = "<group>";
@@ -647,6 +663,10 @@
 				3152A8AF830F40A7AB689E42 /* BuildFile in Resources */,
 				94D9F3C84EB547D68D41C50F /* BuildFile in Resources */,
 				C426C81D58C8450C878B6086 /* BuildFile in Resources */,
+				C9090B8867DEE2CDC95AF299 /* Inter-Bold.ttf in Resources */,
+				AAB9ADEFAF840CF72BF857DB /* Inter-Medium.ttf in Resources */,
+				4ACD59B11364343DCDC96596 /* Inter-Regular.ttf in Resources */,
+				60E86A8C26CAC7BD146D7474 /* Inter-SemiBold.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -666,6 +686,10 @@
 				8647B9D12DFD831600E2F160 /* BuildFile in Resources */,
 				8647B9D22DFD831600E2F160 /* BuildFile in Resources */,
 				8647B9D32DFD831600E2F160 /* BuildFile in Resources */,
+				9F98AD1B14ABC5B1BDCF2667 /* Inter-Bold.ttf in Resources */,
+				FE82117DB1F3AF3252F8DB0B /* Inter-Medium.ttf in Resources */,
+				066D42F228CABA8BDABC0403 /* Inter-Regular.ttf in Resources */,
+				EC03242607F23794A4C858F2 /* Inter-SemiBold.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

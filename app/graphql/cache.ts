@@ -125,8 +125,9 @@ export const createCache = () =>
           beta: {
             read: (value) => value ?? false,
           },
+          // Until the user picks one, the app follows the phone's light or dark setting.
           colorScheme: {
-            read: (value) => value ?? "light",
+            read: (value) => value ?? "system",
           },
           feedbackModalShown: {
             read: (value) => value ?? false,

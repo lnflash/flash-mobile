@@ -32,7 +32,7 @@ import { PriceHistoryScreen } from "../screens/price/price-history-screen"
 // boundary spec allows this file this specifier, and nothing else.
 import { AskFlashGate } from "@app/assistant/ui"
 import { assistantInThisBuild } from "@app/config/assistant-dev-override"
-import ChatIcon from "@app/assets/icons/chat.svg"
+import { FloatingTabBar, TabSymbol } from "@app/components/style-guide"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import {
@@ -118,11 +118,6 @@ import { View } from "react-native"
 import NotificationBadge from "./notification-badge"
 import EditNostrProfileScreen from "@app/screens/edit-nostr-profile/edit-nostr-profile"
 
-import HomeActive from "@app/assets/icons/home-active.svg"
-import HomeInactive from "@app/assets/icons/home-inactive.svg"
-import MapActive from "@app/assets/icons/map-active.svg"
-import MapInactive from "@app/assets/icons/map-inactive.svg"
-import ScanQR from "@app/assets/icons/scan-qr.svg"
 import { NostrSettingsScreen } from "@app/screens/settings-screen/nostr-settings/nostr-settings-screen"
 import ContactDetailsScreen from "@app/screens/chat/contactDetailsScreen"
 import { SupportGroupChatScreen } from "@app/screens/chat/GroupChat/SupportGroupChat"
@@ -907,6 +902,8 @@ export const PrimaryNavigator = () => {
   return (
     <Tab.Navigator
       initialRouteName="Home"
+      // The style guide's floating tab bar: symbols only (docs/style-guide.md).
+      tabBar={(props) => <FloatingTabBar {...props} />}
       screenOptions={{
         tabBarActiveTintColor: colors.tabActive,
         tabBarInactiveTintColor: colors.tabInactive,
@@ -919,14 +916,12 @@ export const PrimaryNavigator = () => {
         name="Home"
         component={HomeScreen}
         options={{
-          headerTitle: "",
-          headerShadowVisible: false,
-          headerStyle: { backgroundColor: colors.background },
+          // Home draws its own top row: profile, the logo, hide balance.
+          headerShown: false,
           title: LL.HomeScreen.title(),
           tabBarAccessibilityLabel: LL.HomeScreen.title(),
           tabBarTestID: LL.HomeScreen.title(),
-          tabBarIcon: ({ focused, color }) =>
-            focused ? <HomeActive color={color} /> : <HomeInactive color={color} />,
+          tabBarIcon: ({ focused }) => <TabSymbol name="home" focused={focused} />,
         }}
       />
       {/* <Tab.Screen
@@ -953,9 +948,9 @@ export const PrimaryNavigator = () => {
               getFocusedRouteNameFromRoute(route) === "messages"
                 ? { display: "none" }
                 : styles.bottomNavigatorStyle,
-            tabBarIcon: ({ color }) => (
+            tabBarIcon: ({ focused }) => (
               <View>
-                <ChatIcon color={color} />
+                <TabSymbol name="chat" focused={focused} />
                 <NotificationBadge />
               </View>
             ),
@@ -970,8 +965,7 @@ export const PrimaryNavigator = () => {
           headerShown: false,
           tabBarAccessibilityLabel: LL.MapScreen.title(),
           tabBarTestID: LL.MapScreen.title(),
-          tabBarIcon: ({ focused, color }) =>
-            focused ? <MapActive color={color} /> : <MapInactive color={color} />,
+          tabBarIcon: ({ focused }) => <TabSymbol name="map" focused={focused} />,
         }}
       />
       <Tab.Screen
@@ -984,7 +978,7 @@ export const PrimaryNavigator = () => {
           headerStyle: { backgroundColor: "#000" },
           tabBarAccessibilityLabel: LL.ScanningQRCodeScreen.title(),
           tabBarTestID: LL.ScanningQRCodeScreen.title(),
-          tabBarIcon: () => <ScanQR />,
+          tabBarIcon: ({ focused }) => <TabSymbol name="scan" focused={focused} />,
           tabBarStyle: { display: "none" },
         }}
       />

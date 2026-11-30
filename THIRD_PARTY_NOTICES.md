@@ -1,18 +1,18 @@
 # Third-party notices
 
-## Sora (bundled font, `app/assets/fonts/Sora-*.ttf`)
+## Inter (bundled font, `app/assets/fonts/Inter-*.ttf`)
 
-The app bundles Sora 2.000, its interface typeface, in eight weights (Thin
-to ExtraBold). Sora is licensed under the SIL Open Font License, Version
-1.1: its copyright notice and the licence follow.
+The app bundles Inter 4.1, its interface typeface, in four weights (Regular,
+Medium, SemiBold, Bold), from the official release at
+https://github.com/rsms/inter/releases/tag/v4.1. Inter is licensed under the
+SIL Open Font License, Version 1.1: its copyright notice and the licence follow.
 
 ```
-Copyright 2019 The Sora Project Authors (https://github.com/sora-xor/sora-font)
+Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
 http://scripts.sil.org/OFL
-
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
@@ -27,7 +27,7 @@ with others.
 
 The OFL allows the licensed fonts to be used, studied, modified and
 redistributed freely as long as they are not sold by themselves. The
-fonts, including any derivative works, can be bundled, embedded, 
+fonts, including any derivative works, can be bundled, embedded,
 redistributed and/or sold with any software provided that any reserved
 names are not used by derivative works. The fonts and derivatives,
 however, cannot be released under any other type of license. The
@@ -53,7 +53,7 @@ new environment.
 "Author" refers to any designer, engineer, programmer, technical
 writer or other person who contributed to the Font Software.
 
-PERMISSION & CONDITIONS
+PERMISSION AND CONDITIONS
 Permission is hereby granted, free of charge, to any person obtaining
 a copy of the Font Software, to use, study, copy, merge, embed, modify,
 redistribute, and sell modified and unmodified copies of the Font

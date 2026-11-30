@@ -106,7 +106,7 @@ const useStyles = makeStyles(
     },
     input: {
       fontSize: 14,
-      fontFamily: "Sora",
+      fontFamily: "Inter-Regular",
       color: colors.black,
       padding: 20,
     },

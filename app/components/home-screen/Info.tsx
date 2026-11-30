@@ -113,10 +113,8 @@ const Info: React.FC<Props> = ({ refreshTriggered, error }) => {
 export default Info
 
 const useStyles = makeStyles(({ colors }) => ({
-  wrapper: {
-    marginTop: 5,
-    marginHorizontal: 20,
-  },
+  // The home screen spaces and insets its sections.
+  wrapper: {},
   container: {
     padding: 10,
     borderRadius: 10,
