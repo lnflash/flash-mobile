@@ -4,20 +4,10 @@
 /* eslint-disable no-implicit-coercion */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable react/display-name */
-import React, { memo, useCallback, useEffect, useMemo, useState } from "react"
-import {
-  Alert,
-  Keyboard,
-  Linking,
-  PermissionsAndroid,
-  Platform,
-  Pressable,
-  Text,
-  View,
-} from "react-native"
+import React, { memo, useCallback, useMemo, useState } from "react"
+import { Alert, Keyboard, Linking, Pressable, Text, View } from "react-native"
 import { MerchantMapView } from "@app/components/map-screen/MerchantMapView"
 import { makeStyles } from "@rneui/themed"
-import { getCrashlytics } from "@react-native-firebase/crashlytics"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { styleGuideFor } from "@app/rne-theme/style-guide"
 
@@ -247,40 +237,6 @@ export const MapScreen = memo(() => {
       },
     })
   }, [selectedMarker, userPublicKey, navigation, resolveNpub])
-
-  useEffect(() => {
-    requestLocationPermission()
-  }, [])
-
-  const requestLocationPermission = useCallback(() => {
-    if (Platform.OS === "android") {
-      const asyncRequestLocationPermission = async () => {
-        try {
-          const granted = await PermissionsAndroid.request(
-            PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-            {
-              title: LL.MapScreen.locationPermissionTitle(),
-              message: LL.MapScreen.locationPermissionMessage(),
-              buttonNeutral: LL.MapScreen.locationPermissionNeutral(),
-              buttonNegative: LL.MapScreen.locationPermissionNegative(),
-              buttonPositive: LL.MapScreen.locationPermissionPositive(),
-            },
-          )
-          if (granted === PermissionsAndroid.RESULTS.GRANTED) {
-            console.debug("You can use the location")
-          } else {
-            console.debug("Location permission denied")
-          }
-        } catch (err: unknown) {
-          if (err instanceof Error) {
-            getCrashlytics().recordError(err)
-          }
-          console.debug(err)
-        }
-      }
-      asyncRequestLocationPermission()
-    }
-  }, [])
 
   const handleMapPress = (event: any) => {
     if (isAddingPin) {
