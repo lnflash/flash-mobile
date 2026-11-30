@@ -29,6 +29,14 @@ extension PaymentFlight {
         }
     }
 
+    @objc(stopAllUsdt:reject:)
+    func stopAllUsdt(_ resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
+        Task { @MainActor in
+            if #available(iOS 16.2, *) { await UsdtFlightTracker.shared.closeSession() }
+            resolve("")
+        }
+    }
+
     @objc(stopUsdt:resolve:reject:)
     func stopUsdt(_ key: String, resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
         guard isLowerHex(key, 64) else { reject("flight_unavailable", "Invalid payment.", nil); return }
@@ -48,12 +56,23 @@ extension PaymentFlight {
 @MainActor
 private final class UsdtFlightTracker {
     static let shared = UsdtFlightTracker()
+    private var sessionGeneration = 0
+
+    func closeSession() async {
+        sessionGeneration &+= 1
+        let activities = Activity<UsdtFlightAttributes>.activities
+        let keys = Set(UsdtConsentVault.keys()).union(activities.map { $0.attributes.saleKey })
+        for key in keys { UsdtLiveUpdates.shared.withdraw(key, close: true) }
+        for activity in activities { await activity.end(nil, dismissalPolicy: .immediate) }
+    }
+
     /// Flash: show the foreground status, then make sure the activity's push
     /// token is enrolled. Only a newly started activity waits for (and requires)
     /// Flash's acceptance; an existing follow enrols or re-enrols in the background.
     func followUsdt(_ key: String, _ amountMinor: Int, _ stage: Int, _ receiptId: String, _ endpoint: String, _ hideAmount: Bool) async throws {
+        let generation = sessionGeneration
         try await serially(key) {
-            guard ActivityAuthorizationInfo().areActivitiesEnabled else { throw CocoaError(.userCancelled) }
+            guard generation == self.sessionGeneration, ActivityAuthorizationInfo().areActivitiesEnabled else { throw CocoaError(.userCancelled) }
             let live = UsdtLiveUpdates.shared
             guard let standing = live.reconcile(key) else { throw CocoaError(.fileReadNoPermission) }
             // Dismissed by the shopper or the system, or stopped: a later status never brings it back.
@@ -62,9 +81,15 @@ private final class UsdtFlightTracker {
             if !exists, stage < UsdtFlightAttributes.usdtTerminalStage, !UsdtTerminalLedger.contains(key) {
                 guard live.admitStart(key), await live.settle(key) else { throw CocoaError(.userCancelled) }
             }
+            guard generation == self.sessionGeneration else { throw CocoaError(.userCancelled) }
             guard let shown = try await self.showUsdt(key, amountMinor, stage, hideAmount: hideAmount) else {
                 live.withdraw(key, close: true)   // terminal flower already shown
                 return
+            }
+            guard generation == self.sessionGeneration else {
+                live.withdraw(key, close: true)
+                await shown.activity.end(nil, dismissalPolicy: .immediate)
+                throw CocoaError(.userCancelled)
             }
             // Terminal: no further pushes are needed. Idempotent.
             if UsdtTerminalLedger.contains(key) {
@@ -76,7 +101,7 @@ private final class UsdtFlightTracker {
                 return
             }
             guard live.begin(key, receiptId, endpoint, shown.activity),
-                  await live.awaitEnrollment(key, shown.activity.id) else {
+                  await live.awaitEnrollment(key, shown.activity.id), generation == self.sessionGeneration else {
                 await live.abandon(key, shown.activity)
                 throw CocoaError(.userCancelled)
             }

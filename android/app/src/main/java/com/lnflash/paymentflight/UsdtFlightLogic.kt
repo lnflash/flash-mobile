@@ -29,7 +29,6 @@ object UsdtFlightLogic {
         "{ errors { message } checkout { id recipientWalletId address network status amountMinor } } }"
 
     private val KEY = Regex("[a-f0-9]{64}")
-    private val RECEIPT = Regex("[A-Za-z0-9_-]{16,256}")
     private val WALLET = Regex("[A-Za-z0-9_-]{1,128}")
     private val ADDRESS = Regex("0x[0-9a-fA-F]{40}")
     /** USDT checkouts are Ethereum mainnet ERC-20 only. */
@@ -37,7 +36,7 @@ object UsdtFlightLogic {
     private val DIGITS = Regex("[0-9]{1,16}")
 
     fun validKey(key: String) = KEY.matches(key)
-    fun validReceipt(id: String) = RECEIPT.matches(id)
+    fun validReceipt(id: String) = KEY.matches(id)
     fun validAmount(minor: Long) = minor in 1..MAX_MINOR
 
     fun stageOf(status: String): Int? = when (status) {

@@ -104,6 +104,18 @@ class PaymentFlightModule(private val app: ReactApplicationContext) :
     }
 
     @ReactMethod
+    fun stopAllUsdt(promise: Promise) {
+        try {
+            synchronized(UsdtFlightStore.LOCK) {
+                UsdtFlightStore(app).load()?.let { UsdtFlightService.stop(app, it.key) }
+            }
+            promise.resolve("")
+        } catch (error: Exception) {
+            promise.reject("flight_unavailable", "Could not stop lock screen updates.")
+        }
+    }
+
+    @ReactMethod
     fun stopUsdt(key: String, promise: Promise) {
         try {
             require(UsdtFlightLogic.validKey(key))

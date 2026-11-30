@@ -84,6 +84,9 @@ internal class UsdtFlightStore(ctx: Context) {
      *  checkout arrives with a different amount, binding or receipt. */
     fun follow(key: String, amountMinor: Long, stage: Int, capability: String, endpoint: String,
                pin: UsdtFlightLogic.Pin, now: Long): Follow {
+        require(UsdtFlightLogic.validKey(key) && UsdtFlightLogic.endpoint(endpoint) != null &&
+            UsdtFlightLogic.keyFor(endpoint, capability) == key && UsdtFlightLogic.validAmount(amountMinor) &&
+            stage in UsdtFlightLogic.AWAITING..UsdtFlightLogic.PAID)
         require(UsdtFlightLogic.validReceipt(capability) && UsdtFlightLogic.binding(pin.wallet, pin.address, pin.network) == pin)
         val current = load()
         val same = current?.key == key
