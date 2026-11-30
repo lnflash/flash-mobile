@@ -34,6 +34,13 @@ export const noRetryOperations = [
   "onChainUsdTxFee",
   "onChainUsdTxFeeAsBtcDenominated",
 
+  // USDT Send (app/screens/usdt-send). The submit carries an idempotency key,
+  // but the provider's own idempotency is unproven (send-contract.md §6), so
+  // only the Send engine decides when to re-submit, always with the stored
+  // key. A replayed quote would mint a second quote the person never saw.
+  "usdtSendQuote",
+  "usdtSendSubmit",
+
   // Mints a server-side allowance RESERVATION, and the backend subtracts holds
   // from `remaining` the moment they exist. A replayed checkout request
   // therefore holds the amount AGAIN: five attempts at ~300ms backoff all land
