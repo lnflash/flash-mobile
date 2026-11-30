@@ -18,6 +18,7 @@ import { Screen } from "@app/components/screen"
 import { Surface } from "@app/components/style-guide/surface"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { parseAmount, type Entry, type Receiver, type Receipt } from "./usdt-engine"
+import { UsdtReceiptHero, UsdtReceiptDetails } from "./usdt-receipt"
 import { usdtAmount, usdtPaymentURI } from "./usdt-format"
 
 type Props = {
@@ -159,14 +160,11 @@ export function UsdtReceivePanel({
   const minor = parseAmount(amount)
   const showQR =
     state === "AWAITING_PAYMENT" && receipt && verified === receipt.id && !readOnly
-  const statusText =
-    state === "PAID"
-      ? "Paid"
-      : state === "DETECTED"
-      ? "Payment detected"
-      : receipt
-      ? "Awaiting payment"
-      : "Preparing request"
+  const stage =
+    !initializing && !entering && (state === "DETECTED" || state === "PAID")
+      ? state
+      : undefined
+  const statusText = receipt ? "Awaiting payment" : "Preparing request"
 
   return (
     <Screen
@@ -175,10 +173,19 @@ export function UsdtReceivePanel({
       backgroundColor={sg.color.page}
       style={{ padding: sg.space.page, gap: sg.space.lg }}
     >
+      {stage && entry && (
+        <UsdtReceiptHero
+          stage={stage}
+          amountMinor={entry.amountMinor}
+          hidden={hideAmount}
+        />
+      )}
       <Surface look={sg.list.surface} contentStyle={section}>
-        <Text style={{ color: sg.color.accent, fontFamily: sg.font.semibold }}>
-          USDT · Ethereum (ERC-20)
-        </Text>
+        {!stage && (
+          <Text style={{ color: sg.color.accent, fontFamily: sg.font.semibold }}>
+            USDT · Ethereum (ERC-20)
+          </Text>
+        )}
         {initializing ? (
           <ActivityIndicator color={sg.color.accent} />
         ) : entering ? (
@@ -217,17 +224,23 @@ export function UsdtReceivePanel({
           </>
         ) : (
           <>
-            <Text
-              type="h2"
-              accessibilityLiveRegion="polite"
-              testID="usdt-receipt-status"
-              style={{ color: sg.color.text }}
-            >
-              {statusText}
-            </Text>
-            <Text type="h1" style={{ color: sg.color.text }}>
-              {hideAmount ? "••••" : usdtAmount(entry.amountMinor)}
-            </Text>
+            {stage ? (
+              <UsdtReceiptDetails stage={stage} />
+            ) : (
+              <>
+                <Text
+                  type="h2"
+                  accessibilityLiveRegion="polite"
+                  testID="usdt-receipt-status"
+                  style={{ color: sg.color.text }}
+                >
+                  {statusText}
+                </Text>
+                <Text type="h1" style={{ color: sg.color.text }}>
+                  {hideAmount ? "••••" : usdtAmount(entry.amountMinor)}
+                </Text>
+              </>
+            )}
             {showQR && (
               <View
                 style={[layout.qr, { padding: sg.space.xl, borderRadius: sg.space.lg }]}
@@ -273,12 +286,6 @@ export function UsdtReceivePanel({
                   />
                 </View>
               </>
-            )}
-            {state === "DETECTED" && (
-              <Text style={muted}>Waiting for wallet credit.</Text>
-            )}
-            {state === "PAID" && (
-              <Text style={muted}>Credited to your Flash wallet.</Text>
             )}
             {receipt && state !== "PAID" && (
               <PrimaryBtn
