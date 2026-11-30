@@ -9,6 +9,10 @@ import { Glint } from "./glint"
 import { Surface } from "./surface"
 
 type Props = {
+  /** The card's height; the home screen's hero height when left out. */
+  height?: number
+  /** The inner ring's colour; the style guide's ring when left out. */
+  ringColor?: string
   contentStyle?: StyleProp<ViewStyle>
   children: React.ReactNode
   testID?: string
@@ -19,7 +23,13 @@ type Props = {
  * across it, an inner ring, a glint in its corner and, on Obsidian, a bright
  * line along its top edge.
  */
-export const HeroSurface: React.FC<Props> = ({ contentStyle, children, testID }) => {
+export const HeroSurface: React.FC<Props> = ({
+  height,
+  ringColor,
+  contentStyle,
+  children,
+  testID,
+}) => {
   const sg = useStyleGuide()
   const { hero } = sg
   const backdrop = (
@@ -43,7 +53,7 @@ export const HeroSurface: React.FC<Props> = ({ contentStyle, children, testID })
             right: sg.size.heroInset,
             bottom: sg.size.heroInset,
             borderRadius: hero.ring.radius,
-            borderColor: hero.ring.borderColor,
+            borderColor: ringColor ?? hero.ring.borderColor,
           },
           hero.ring.inset ? { boxShadow: hero.ring.inset } : null,
         ]}
@@ -59,7 +69,7 @@ export const HeroSurface: React.FC<Props> = ({ contentStyle, children, testID })
   return (
     <Surface
       look={hero.surface}
-      style={{ height: sg.size.heroHeight }}
+      style={{ height: height ?? sg.size.heroHeight }}
       contentStyle={contentStyle}
       backdrop={backdrop}
       testID={testID}

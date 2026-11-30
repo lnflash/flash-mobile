@@ -43,6 +43,10 @@ const PATHS = {
   edit: ["M4 20h4L19 9l-4-4L4 16z", "M13 7l4 4"],
   login: ["M14 4h5v16h-5", "M3 12h11M10 8l4 4-4 4"],
   at: ["M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-4 7.5"],
+  check: ["M5 12.5l4.5 4.5L19 7.5"],
+  arrowRight: ["M5 12h14", "M13 6l6 6-6 6"],
+  personOff: ["M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6", "M16.5 8.5l4.5 4.5M21 8.5l-4.5 4.5"],
+  alert: ["M12 7.5v5.5", "M12 16.5v0.01"],
 } as const
 
 /** Circles some symbols carry beside their lines: [cx, cy, r]. */
@@ -57,6 +61,8 @@ const CIRCLES: Partial<
   globe: [[12, 12, 9]],
   invite: [[9.5, 8, 3.5]],
   at: [[12, 12, 4]],
+  personOff: [[9, 8, 3.5]],
+  alert: [[12, 12, 9]],
 }
 
 export type SgIconName = keyof typeof PATHS

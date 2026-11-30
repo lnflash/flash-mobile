@@ -1,6 +1,9 @@
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import React from "react"
-import styled from "styled-components/native"
-import { Icon, Text, useTheme } from "@rneui/themed"
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
+
+import { Surface } from "@app/components/style-guide/surface"
+import { SgIcon, SgIconName } from "@app/components/style-guide/sg-icon"
 import { StackScreenProps } from "@react-navigation/stack"
 
 // hooks
@@ -16,7 +19,7 @@ const ImportWalletOptions: React.FC<Props> = ({ navigation, route }) => {
   const insideApp = route.params?.insideApp
 
   const { LL } = useI18nContext()
-  const { colors } = useTheme().theme
+  const guide = useStyleGuide()
   const { isAdvanceMode } = usePersistentStateContext().persistentState
 
   const onImportBTCWallet = () => {
@@ -37,88 +40,130 @@ const ImportWalletOptions: React.FC<Props> = ({ navigation, route }) => {
     navigation.navigate("SignInViaQRCode")
   }
 
+  const options: { icon: SgIconName; label: string; hint: string; press: () => void }[] =
+    []
+  if (insideApp) {
+    if (isAdvanceMode) {
+      options.push({
+        icon: "shield",
+        label: LL.ImportWalletOptions.recoveryPhrase(),
+        hint: LL.ImportWalletOptions.importBTCWallet(),
+        press: onImportBTCWallet,
+      })
+    }
+  } else {
+    options.push(
+      {
+        icon: "chat",
+        label: LL.ImportWalletOptions.phone(),
+        hint: LL.ImportWalletOptions.importUsingPhone(),
+        press: onLoginWithPhone,
+      },
+      {
+        icon: "mail",
+        label: LL.ImportWalletOptions.email(),
+        hint: LL.ImportWalletOptions.importUsingEmail(),
+        press: onLoginWithEmail,
+      },
+      {
+        icon: "scan",
+        label: LL.ScanningQRCodeScreen.title(),
+        hint: LL.ImportWalletOptions.scanOldPhone(),
+        press: onLoginWithQRCode,
+      },
+    )
+  }
+
   return (
-    <Wrapper style={{ backgroundColor: colors.white }}>
-      <Text type="h02" bold style={{ textAlign: "center", marginBottom: 30 }}>
+    <ScrollView
+      style={{ backgroundColor: guide.color.page }}
+      contentContainerStyle={{ padding: guide.space.page }}
+    >
+      <Text
+        accessibilityRole="header"
+        style={[
+          styles.heading,
+          {
+            fontFamily: guide.font.semibold,
+            color: guide.color.text,
+            marginBottom: guide.space.xl,
+          },
+        ]}
+      >
         {insideApp
           ? LL.ImportWalletOptions.importOptions()
           : LL.ImportWalletOptions.loginOptions()}
       </Text>
-
-      {isAdvanceMode && insideApp && (
-        <Btn onPress={onImportBTCWallet}>
-          <Icon type="ionicon" size={40} name={"apps"} color={colors.icon02} />
-          <BtnTextWrapper>
-            <Text type="p1">{LL.ImportWalletOptions.recoveryPhrase()}</Text>
-            <Text type="p3" color={colors.grey2}>
-              {LL.ImportWalletOptions.importBTCWallet()}
-            </Text>
-          </BtnTextWrapper>
-          <Icon type="ionicon" name={"chevron-forward"} size={20} />
-        </Btn>
+      {options.length > 0 && (
+        <Surface
+          look={guide.list.surface}
+          contentStyle={{ paddingHorizontal: guide.space.xl }}
+        >
+          {options.map(({ icon, label, hint, press }, index) => (
+            <Pressable
+              key={icon}
+              onPress={press}
+              accessibilityRole="button"
+              accessibilityLabel={label}
+              accessibilityHint={hint}
+              style={({ pressed }) => [
+                styles.row,
+                {
+                  gap: guide.space.lg,
+                  paddingVertical: guide.space.xl,
+                  borderTopWidth: index ? StyleSheet.hairlineWidth : 0,
+                  borderTopColor: guide.color.divider,
+                  opacity: pressed ? 0.72 : 1,
+                },
+              ]}
+            >
+              <View style={[styles.icon, { backgroundColor: guide.row.avatarFill }]}>
+                <SgIcon name={icon} look={guide.row.glyph} size={guide.size.icon.row} />
+              </View>
+              <View style={[styles.copy, { gap: guide.space.xs }]}>
+                <Text
+                  style={{
+                    color: guide.color.text,
+                    fontFamily: guide.font.semibold,
+                    fontSize: guide.type.button.size,
+                  }}
+                >
+                  {label}
+                </Text>
+                <Text
+                  style={{
+                    color: guide.color.textMuted,
+                    fontFamily: guide.font.medium,
+                    fontSize: guide.type.caption.size,
+                  }}
+                >
+                  {hint}
+                </Text>
+              </View>
+              <SgIcon
+                name="chevron"
+                look={guide.list.headerIcon}
+                size={guide.size.icon.row}
+              />
+            </Pressable>
+          ))}
+        </Surface>
       )}
-      {!insideApp && (
-        <>
-          <Btn onPress={onLoginWithPhone}>
-            <Icon
-              type="ionicon"
-              name={"chatbubbles-outline"}
-              color={colors.icon02}
-              size={40}
-            />
-            <BtnTextWrapper>
-              <Text type="p1">{LL.ImportWalletOptions.phone()}</Text>
-              <Text type="p3" color={colors.grey2}>
-                {LL.ImportWalletOptions.importUsingPhone()}
-              </Text>
-            </BtnTextWrapper>
-            <Icon type="ionicon" name={"chevron-forward"} size={20} />
-          </Btn>
-          <Btn onPress={onLoginWithEmail}>
-            <Icon type="ionicon" name={"at"} color={colors.icon02} size={40} />
-            <BtnTextWrapper>
-              <Text type="p1">{LL.ImportWalletOptions.email()}</Text>
-              <Text type="p3" color={colors.grey2}>
-                {LL.ImportWalletOptions.importUsingEmail()}
-              </Text>
-            </BtnTextWrapper>
-            <Icon type="ionicon" name={"chevron-forward"} size={20} />
-          </Btn>
-          <Btn onPress={onLoginWithQRCode}>
-            <Icon type="ionicon" name={"qr-code"} color={colors.icon02} size={40} />
-            <BtnTextWrapper>
-              <Text type="p1">Sign In with QR code</Text>
-              <Text type="p3" color={colors.grey2}>
-                Import your account by scanning a QR code from your old phone.{" "}
-              </Text>
-            </BtnTextWrapper>
-            <Icon type="ionicon" name={"chevron-forward"} size={20} />
-          </Btn>
-        </>
-      )}
-    </Wrapper>
+    </ScrollView>
   )
 }
 
+const styles = StyleSheet.create({
+  heading: { fontSize: 26 },
+  row: { flexDirection: "row", alignItems: "center" },
+  icon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  copy: { flex: 1 },
+})
+
 export default ImportWalletOptions
-
-const Wrapper = styled.View`
-  flex: 1;
-  padding-horizontal: 20px;
-`
-
-const Btn = styled.TouchableOpacity`
-  flex-direction: row;
-  align-items: center;
-  border-radius: 20px;
-  border: 1px solid #dedede;
-  margin-bottom: 20px;
-  padding-vertical: 20px;
-  padding-horizontal: 20px;
-`
-
-const BtnTextWrapper = styled.View`
-  flex: 1;
-  row-gap: 5px;
-  margin-horizontal: 15px;
-`

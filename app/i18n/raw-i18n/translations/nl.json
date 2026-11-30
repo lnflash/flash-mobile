@@ -1225,6 +1225,7 @@
     "done": "      "
   },
   "ImportWalletOptions": {
+    "scanOldPhone": "Scan een code op je oude telefoon.",
     "loginOptions": "Login opties",
     "importOptions": "Import portemonnee opties",
     "recoveryPhrase": "Recovery Phrase  Recovery Phrase ",
