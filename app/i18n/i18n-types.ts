@@ -3601,6 +3601,16 @@ type RootTranslation = {
 		 */
 		sent: string
 		/**
+		 * S​e​n​t​ ​t​o​ ​@​{​u​s​e​r​n​a​m​e​}
+		 * @param {unknown} username
+		 */
+		sentTo: RequiredParams<'username'>
+		/**
+		 * R​e​c​e​i​v​e​d​ ​f​r​o​m​ ​@​{​u​s​e​r​n​a​m​e​}
+		 * @param {unknown} username
+		 */
+		receivedFrom: RequiredParams<'username'>
+		/**
 		 * P​e​n​d​i​n​g
 		 */
 		pending: string
@@ -5928,6 +5938,14 @@ type RootTranslation = {
 		 * P​a​i​d​ ​t​o​/​f​r​o​m
 		 */
 		paid: string
+		/**
+		 * S​e​n​t​ ​t​o
+		 */
+		sentTo: string
+		/**
+		 * R​e​c​e​i​v​e​d​ ​f​r​o​m
+		 */
+		receivedFrom: string
 		/**
 		 * Y​o​u​ ​r​e​c​e​i​v​e​d
 		 */
@@ -12916,6 +12934,14 @@ export type TranslationFunctions = {
 		 */
 		sent: () => LocalizedString
 		/**
+		 * Sent to @{username}
+		 */
+		sentTo: (arg: { username: unknown }) => LocalizedString
+		/**
+		 * Received from @{username}
+		 */
+		receivedFrom: (arg: { username: unknown }) => LocalizedString
+		/**
 		 * Pending
 		 */
 		pending: () => LocalizedString
@@ -15168,6 +15194,14 @@ export type TranslationFunctions = {
 		 * Paid to/from
 		 */
 		paid: () => LocalizedString
+		/**
+		 * Sent to
+		 */
+		sentTo: () => LocalizedString
+		/**
+		 * Received from
+		 */
+		receivedFrom: () => LocalizedString
 		/**
 		 * You received
 		 */

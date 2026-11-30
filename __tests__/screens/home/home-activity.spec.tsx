@@ -107,11 +107,90 @@ describe("activityTime", () => {
 describe("HomeActivity", () => {
   it("names the counterparty, else says what happened, and signs the amounts", () => {
     show()
-    expect(screen.getByText("tanya")).toBeTruthy()
+    expect(screen.getByText("Received from @tanya")).toBeTruthy()
     expect(screen.getByText("+$2000.00")).toBeTruthy()
     expect(screen.getByText(LL.HomeScreen.sent())).toBeTruthy()
     expect(screen.getByText("−$650.00")).toBeTruthy()
     expect(screen.getByText("26/11")).toBeTruthy()
+  })
+
+  it("says Sent to @username for the sending side of a Flash transfer", () => {
+    mockTransactions = [
+      ibex({
+        id: "out",
+        direction: "SEND",
+        settlementAmount: -500,
+        settlementVia: {
+          __typename: "SettlementViaIntraLedger",
+          counterPartyUsername: "bola",
+        },
+        initiationVia: {
+          __typename: "InitiationViaIntraLedger",
+          counterPartyUsername: null,
+        },
+      }),
+    ]
+    show()
+    expect(screen.getByText("Sent to @bola")).toBeTruthy()
+  })
+
+  it("reads the receiving side from initiation when settlement has no username", () => {
+    mockTransactions = [
+      ibex({
+        settlementVia: {
+          __typename: "SettlementViaIntraLedger",
+          counterPartyUsername: null,
+        },
+        initiationVia: {
+          __typename: "InitiationViaIntraLedger",
+          counterPartyUsername: "ada",
+        },
+      }),
+    ]
+    show()
+    expect(screen.getByText("Received from @ada")).toBeTruthy()
+  })
+
+  it("falls back to the memo, then Sent/Received, when no username is typed", () => {
+    const noName = {
+      settlementVia: { __typename: "SettlementViaIntraLedger" },
+      initiationVia: {
+        __typename: "InitiationViaIntraLedger",
+        counterPartyUsername: "",
+      },
+    }
+    mockTransactions = [
+      ibex({ id: "a", memo: "Rent", ...noName }),
+      ibex({ id: "b", direction: "SEND", settlementAmount: -1, ...noName }),
+      ibex({ id: "c", ...noName }),
+    ]
+    show()
+    expect(screen.getByText("Rent")).toBeTruthy()
+    expect(screen.getByText(LL.HomeScreen.sent())).toBeTruthy()
+    expect(screen.getByText(LL.HomeScreen.received())).toBeTruthy()
+    expect(screen.queryByText(/@/)).toBeNull()
+  })
+
+  it("never shows a username on Lightning or on-chain rows", () => {
+    mockTransactions = [
+      ibex({
+        id: "ln",
+        direction: "SEND",
+        settlementAmount: -1,
+        memo: "Coffee",
+        settlementVia: { __typename: "SettlementViaLn", counterPartyUsername: "x" },
+        initiationVia: { __typename: "InitiationViaLn", paymentHash: "h" },
+      }),
+      ibex({
+        id: "oc",
+        settlementVia: { __typename: "SettlementViaOnChain", transactionHash: "t" },
+        initiationVia: { __typename: "InitiationViaOnChain", address: "bc1" },
+      }),
+    ]
+    show()
+    expect(screen.getByText("Coffee")).toBeTruthy()
+    expect(screen.getByText(LL.HomeScreen.received())).toBeTruthy()
+    expect(screen.queryByText(/@/)).toBeNull()
   })
 
   it("says a payment on its way is pending", () => {
@@ -135,5 +214,6 @@ describe("HomeActivity", () => {
     show()
     expect(screen.queryByText(/2000/)).toBeNull()
     expect(screen.getAllByText("••••")).toHaveLength(2)
+    expect(screen.getByText("Received from @tanya")).toBeTruthy()
   })
 })

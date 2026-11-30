@@ -14,6 +14,7 @@ import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { usePersistentStateContext } from "@app/store/persistent-state"
 import { toBtcMoneyAmount, toWalletAmount } from "@app/types/amounts"
 import {
+  getFlashCounterpartyUsername,
   getTransactionId,
   getTransactionMemo,
   getTransactionTimestamp,
@@ -37,19 +38,6 @@ export const activityTime = (
 ): string => {
   const at = moment.unix(timestamp)
   return at.isSame(now, "day") ? at.format("H:mm") : at.format("DD/MM")
-}
-
-/** Who the payment was with, if the ledger names them. */
-const counterparty = (tx: UnifiedTransaction): string | undefined => {
-  if (!isIbexTransaction(tx)) return undefined
-  const { settlementVia, initiationVia } = tx.transaction
-  if (settlementVia.__typename === "SettlementViaIntraLedger") {
-    return settlementVia.counterPartyUsername ?? undefined
-  }
-  if (initiationVia.__typename === "InitiationViaIntraLedger") {
-    return initiationVia.counterPartyUsername ?? undefined
-  }
-  return undefined
 }
 
 /** The row's symbol: a person for a Flash user, the bolt for Lightning, a chain for on-chain. */
@@ -103,8 +91,16 @@ export const HomeActivity: React.FC<Props> = (props) => {
               amount: Math.abs(tx.transaction.settlementAmount),
               currency: tx.transaction.settlementCurrency,
             })
+        const username = isIbexTransaction(tx)
+          ? getFlashCounterpartyUsername(tx.transaction)
+          : undefined
+        const flashTitle = username
+          ? incoming
+            ? LL.HomeScreen.receivedFrom({ username })
+            : LL.HomeScreen.sentTo({ username })
+          : undefined
         const title =
-          counterparty(tx) ||
+          flashTitle ||
           getTransactionMemo(tx) ||
           (incoming ? LL.HomeScreen.received() : LL.HomeScreen.sent())
         const open = () =>

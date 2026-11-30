@@ -34,24 +34,7 @@ export const HeroSurface: React.FC<Props> = ({
   const { hero } = sg
   const backdrop = (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {sg.mode === "dark" ? (
-        <DarkHeroSheen />
-      ) : (
-        <LinearGradient
-          colors={hero.sheen.colors}
-          {...gradientPoints(90)}
-          style={[
-            styles.absolute,
-            {
-              top: hero.sheen.top,
-              left: hero.sheen.left,
-              width: hero.sheen.width,
-              height: hero.sheen.height,
-              transform: [{ rotate: hero.sheen.rotate }],
-            },
-          ]}
-        />
-      )}
+      <HeroSheen />
       {hero.edgeLine && (
         <LinearGradient
           colors={hero.edgeLine}
@@ -96,10 +79,20 @@ export const HeroSurface: React.FC<Props> = ({
   )
 }
 
-/** Paint the rotated band from the Home design in card coordinates. Its sides
- * fade to zero alpha without compositing a rotated rectangular layer. */
-const DarkHeroSheen = () => {
+/** The band's peak alpha, read from the middle colour of the style guide's sheen. */
+const peakAlpha = (colors: readonly string[]): number => {
+  const match = /rgba\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*,\s*([\d.]+)\s*\)/.exec(
+    colors[Math.floor(colors.length / 2)] ?? "",
+  )
+  return match ? Number(match[1]) : 1
+}
+
+/** Paint the rotated band from the Home design in card coordinates, in both
+ * modes. Its sides fade to zero alpha without compositing a rotated rectangular
+ * layer, so the band has no hard diagonal edge. */
+const HeroSheen = () => {
   const { sheen } = useStyleGuide().hero
+  const peak = peakAlpha(sheen.colors)
   const radians = (parseFloat(sheen.rotate) * Math.PI) / 180
   const x = sheen.left + sheen.width / 2
   const y = sheen.top + sheen.height / 2
@@ -117,7 +110,7 @@ const DarkHeroSheen = () => {
           y2={y + dy}
         >
           <Stop offset={0} stopColor="#fff" stopOpacity={0} />
-          <Stop offset={0.5} stopColor="#fff" stopOpacity={0.12} />
+          <Stop offset={0.5} stopColor="#fff" stopOpacity={peak} />
           <Stop offset={1} stopColor="#fff" stopOpacity={0} />
         </SvgGradient>
       </Defs>

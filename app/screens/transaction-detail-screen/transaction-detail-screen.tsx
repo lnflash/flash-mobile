@@ -23,6 +23,7 @@ import { GaloyInfo } from "@app/components/atomic/galoy-info"
 import { Screen } from "../../components/screen"
 import { SwapDetails } from "./SwapDetails"
 import { hasSwapDetails } from "@app/types/transaction"
+import { getFlashCounterpartyUsername } from "@app/types/transactions"
 
 // hooks
 import { useDisplayCurrency } from "@app/hooks/use-display-currency"
@@ -197,6 +198,8 @@ export const TransactionDetailScreen: React.FC<Props> = ({ route }) => {
     }),
   })
 
+  const flashUsername = getFlashCounterpartyUsername({ settlementVia, initiationVia })
+
   const onChainTxBroadcasted =
     settlementVia?.__typename === "SettlementViaOnChain" &&
     settlementVia?.transactionHash !== null
@@ -350,8 +353,14 @@ export const TransactionDetailScreen: React.FC<Props> = ({ route }) => {
 
           {settlementVia?.__typename === "SettlementViaIntraLedger" && (
             <Row
-              entry={LL.TransactionDetailScreen.paid()}
-              value={settlementVia?.counterPartyUsername || galoyInstance.name}
+              entry={
+                flashUsername
+                  ? isReceive
+                    ? LL.TransactionDetailScreen.receivedFrom()
+                    : LL.TransactionDetailScreen.sentTo()
+                  : LL.TransactionDetailScreen.paid()
+              }
+              value={flashUsername ? `@${flashUsername}` : galoyInstance.name}
             />
           )}
 

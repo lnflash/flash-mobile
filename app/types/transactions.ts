@@ -57,6 +57,27 @@ export const isIbexTransaction = (tx: UnifiedTransaction): tx is IbexTransaction
 }
 
 /**
+ * The typed username of the other Flash user in an intra-ledger transfer, from
+ * whichever intra-ledger side (settlement, then initiation) names them. Other
+ * rails, Breez payments and a missing or empty username give undefined.
+ */
+export const getFlashCounterpartyUsername = (
+  transaction: Pick<TransactionFragment, "settlementVia" | "initiationVia">,
+): string | undefined => {
+  const sides = [transaction.settlementVia, transaction.initiationVia]
+  for (const side of sides) {
+    if (
+      side?.__typename === "SettlementViaIntraLedger" ||
+      side?.__typename === "InitiationViaIntraLedger"
+    ) {
+      const username = side.counterPartyUsername?.trim()
+      if (username) return username
+    }
+  }
+  return undefined
+}
+
+/**
  * Get unique ID from unified transaction
  */
 export const getTransactionId = (tx: UnifiedTransaction): string => {

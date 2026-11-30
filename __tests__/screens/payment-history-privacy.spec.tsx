@@ -6,6 +6,14 @@ import { PaymentStatus, PaymentType } from "@breeztech/breez-sdk-spark-react-nat
 import { TxItem } from "@app/components/transaction-item"
 import type { UnifiedTransaction } from "@app/types/transactions"
 
+import { i18nObject } from "@app/i18n/i18n-util"
+import { loadLocale } from "@app/i18n/i18n-util.sync"
+
+loadLocale("en")
+jest.mock("@app/i18n/i18n-react", () => ({
+  useI18nContext: () => ({ LL: i18nObject("en") }),
+}))
+
 let mockHidden = false
 const mockNavigate = jest.fn()
 jest.mock("@app/graphql/generated", () => ({
@@ -87,3 +95,54 @@ const breez = {
     )
   }),
 )
+
+describe("Flash-to-Flash titles in the activity list", () => {
+  const flash = (direction: "SEND" | "RECEIVE", via: object, init: object = via) =>
+    ({
+      source: "ibex",
+      transaction: {
+        ...(ibex as { transaction: object }).transaction,
+        direction,
+        memo: null,
+        settlementVia: via,
+        initiationVia: init,
+      },
+    }) as unknown as UnifiedTransaction
+  const render1 = (tx: UnifiedTransaction) =>
+    render(
+      <ThemeProvider theme={createTheme({ mode: "light" })}>
+        <TxItem tx={tx} />
+      </ThemeProvider>,
+    )
+  const intra = (counterPartyUsername?: string | null) => ({
+    __typename: "SettlementViaIntraLedger",
+    counterPartyUsername,
+  })
+
+  it("shows Sent to @username and Received from @username", () => {
+    expect(render1(flash("SEND", intra("bola"))).getByText("Sent to @bola")).toBeTruthy()
+    expect(
+      render1(flash("RECEIVE", intra(null), {
+        __typename: "InitiationViaIntraLedger",
+        counterPartyUsername: "ada",
+      })).getByText("Received from @ada"),
+    ).toBeTruthy()
+  })
+
+  it("keeps the rail title with no username, and for Lightning", () => {
+    expect(render1(flash("SEND", intra(undefined))).getByText("Sent USD")).toBeTruthy()
+    const ln = render1(
+      flash("SEND", { __typename: "SettlementViaLn", counterPartyUsername: "x" }),
+    )
+    expect(ln.getByText("Sent USD")).toBeTruthy()
+    expect(ln.queryByText(/@/)).toBeNull()
+  })
+
+  it("still hides amounts and keeps the username when balances are hidden", () => {
+    mockHidden = true
+    const screen = render1(flash("SEND", intra("bola")))
+    expect(screen.getByText("Sent to @bola")).toBeTruthy()
+    expect(screen.queryByText(/fixture amount/)).toBeNull()
+    mockHidden = false
+  })
+})

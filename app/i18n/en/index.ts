@@ -1090,6 +1090,8 @@ const en: BaseTranslation = {
     seeAllActivity: "See all activity",
     received: "Received",
     sent: "Sent",
+    sentTo: "Sent to @{username}",
+    receivedFrom: "Received from @{username}",
     pending: "Pending",
     promptBackUp: "Back up",
     promptUpgrade: "Upgrade",
@@ -1809,6 +1811,8 @@ const en: BaseTranslation = {
   },
   TransactionDetailScreen: {
     paid: "Paid to/from",
+    sentTo: "Sent to",
+    receivedFrom: "Received from",
     received: "You received",
     spent: "You spent",
     receivingAccount: "Receiving Account",

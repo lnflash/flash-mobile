@@ -9,6 +9,7 @@ import { PaymentType, PaymentStatus } from "@breeztech/breez-sdk-spark-react-nat
 import { StyleSheet, View } from "react-native"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { SgIcon } from "@app/components/style-guide/sg-icon"
+import { useI18nContext } from "@app/i18n/i18n-react"
 
 // components
 import HideableArea from "../hideable-area/hideable-area"
@@ -31,6 +32,7 @@ import {
   isIbexTransaction,
   getTransactionTimestamp,
   getTransactionMemo,
+  getFlashCounterpartyUsername,
 } from "@app/types/transactions"
 
 type Props = {
@@ -44,6 +46,7 @@ const label = {
 
 const TxItemComponent: React.FC<Props> = ({ tx }) => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
+  const { LL } = useI18nContext()
   const { colors } = useTheme().theme
   const sg = useStyleGuide()
   const titleStyle = {
@@ -118,6 +121,15 @@ const TxItemComponent: React.FC<Props> = ({ tx }) => {
     }
   }
 
+  const username = isIbexTransaction(tx)
+    ? getFlashCounterpartyUsername(tx.transaction)
+    : undefined
+  const flashTitle = username
+    ? isReceive
+      ? LL.HomeScreen.receivedFrom({ username })
+      : LL.HomeScreen.sentTo({ username })
+    : undefined
+
   const currencyLabel = isBreezTransaction(tx)
     ? "BTC"
     : displayCurrencyCode(tx.transaction.settlementCurrency)
@@ -155,7 +167,7 @@ const TxItemComponent: React.FC<Props> = ({ tx }) => {
       </View>
       <ColumnWrapper>
         <RowWrapper>
-          <Text style={titleStyle}>{`${label[direction]} ${currencyLabel}`}</Text>
+          <Text style={titleStyle}>{flashTitle ?? `${label[direction]} ${currencyLabel}`}</Text>
           {isPending && (
             <Text style={[captionStyle, { color: colors._orange }]}>{`  (Pending)`}</Text>
           )}
