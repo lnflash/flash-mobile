@@ -384,7 +384,7 @@ const TopupDetails: React.FC<Props> = ({ navigation, route }) => {
     // for level 0 (no-daily-limit-for-level), so a level-0 charge would be
     // captured by Fygaro and stranded in manual review — the exact failure
     // this screen's pre-checks exist to prevent. The home screen already
-    // hides the Transfer button for level 0 (home-screen/Buttons.tsx), but
+    // hides Top up and cash out for level 0 (home-screen/home-actions.tsx), but
     // that is a cross-file invariant this screen cannot rely on: refuse here
     // too, so a deep link (or a future un-hiding of that button) hits this
     // gate as well. The guarantee is: whenever the user's level RESOLVES to

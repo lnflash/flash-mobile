@@ -68,12 +68,14 @@ env:
   # Nutshell 0.20.3, the public release nearest forge's 0.20.3.1 (architect's
   # decision 6). It pins a breez-sdk-spark range PyPI no longer has, which
   # FakeWallet never uses: it is installed without its dependencies, and they
-  # are installed beside it with 0.18.0, which publishes Python 3.12 macOS
-  # universal wheels (including the ARM64 GitHub runner).
+  # are installed beside it with 0.21.1, which publishes Python 3.12 macOS
+  # universal wheels (including the ARM64 GitHub runner). FakeWallet only
+  # needs the module to import (sparkl2.py subclasses EventListener at load).
+  # 0.18.0 is no longer on PyPI; 0.21.1 is the oldest release that is.
   # marshmallow and limits are capped because their current majors break its
   # startup.
   NUTSHELL_VERSION: "0.20.3"
-  NUTSHELL_BREEZ_SPARK: "0.18.0"
+  NUTSHELL_BREEZ_SPARK: "0.21.1"
   MAESTRO_VERSION: "2.10.0"
   BRIDGE_URL: http://localhost:9876
   MINT_URL: http://localhost:3338

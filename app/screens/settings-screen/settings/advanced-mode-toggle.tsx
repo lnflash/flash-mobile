@@ -9,27 +9,15 @@ export const AdvancedModeToggle: React.FC = () => {
   const mode = useBitcoinWalletMode()
   if (!mode.available) return null
 
-  const title = mode.hasRecoveryPhrase
-    ? mode.enabled
-      ? LL.SettingsScreen.hideBtcAccount()
-      : LL.SettingsScreen.showBtcAccount()
-    : mode.enabled
-    ? LL.SettingsScreen.beginnerMode()
-    : LL.SettingsScreen.advanceMode()
+  const title = mode.enabled
+    ? LL.SettingsScreen.hideBtcAccount()
+    : LL.SettingsScreen.showBtcAccount()
 
   return (
     <>
       <SettingsRow
         title={title}
-        leftIcon={
-          mode.hasRecoveryPhrase
-            ? mode.enabled
-              ? "eye"
-              : "eye-off"
-            : mode.enabled
-            ? "invert-mode-outline"
-            : "invert-mode"
-        }
+        leftIcon={mode.enabled ? "eye-off" : "eye"}
         action={() => mode.request(!mode.enabled)}
         rightIcon="sync-outline"
       />

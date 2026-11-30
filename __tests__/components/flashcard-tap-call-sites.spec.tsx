@@ -4,9 +4,9 @@
  * two "open my card" entry points go through `useOpenFlashcard`. One spec per
  * call site: a control wired back to a raw `readFlashcard` (the bug this
  * replaces: a Cashu card tapped anywhere but Settings opened nothing) fails
- * here, and so does the Home tile's sync if it stops refreshing a BoltCard in
- * place, and the Home Cashu row's sync if it opens the card read this session
- * instead of asking for a tap. The FlashcardV2 refresh is pinned in
+ * here, and so does the Home card's long press if it stops refreshing a
+ * BoltCard in place, and the Home Cashu card's long press if it opens the card
+ * read this session instead of asking for a tap. The FlashcardV2 refresh is pinned in
  * flashcard-v2.spec.tsx, the routing itself in use-tap-flashcard.spec.tsx.
  */
 import * as React from "react"
@@ -19,7 +19,7 @@ import appTheme from "../../app/rne-theme/theme"
 import type { TapFlashcardOptions } from "../../app/hooks/use-tap-flashcard"
 import type { KnownCard } from "../../app/store/redux/slices/flashcardV2Slice"
 import { EmptyCard, Flashcard } from "../../app/components/card"
-import WalletOverview from "../../app/components/wallet-overview/wallet-overview"
+import { HomeBalance } from "../../app/screens/home-screen/home-balance"
 import { GetStartedScreen } from "../../app/screens/get-started-screen/get-started-screen"
 import { AccountFlashcard } from "../../app/screens/settings-screen/settings/account-flashcard"
 
@@ -40,7 +40,7 @@ let mockSessionCard: { pubkey: string } | undefined
 jest.mock("@app/hooks", () => ({
   useTapFlashcard: (options?: TapFlashcardOptions) => () => mockTapFlashcard(options),
   useOpenFlashcard: () => mockOpenFlashcard,
-  // A linked BoltCard, so the Home tile renders, and no Cashu card read this
+  // A linked BoltCard, so the Home card shows, and no Cashu card read this
   // session unless a test reads one. `readFlashcard` is here only so a call
   // site that still used it would be caught calling it.
   useFlashcard: () => ({
@@ -52,8 +52,8 @@ jest.mock("@app/hooks", () => ({
     resetFlashcard: jest.fn(),
   }),
   useBreez: () => ({ btcWallet: { balance: 0 } }),
-  // No Cashu card attached unless a test attaches one: only the BoltCard tile
-  // renders.
+  // No Cashu card attached unless a test attaches one: only the BoltCard
+  // shows.
   useAttachedCashuCard: () => mockAttachedCard,
   useDisplayCurrency: () => ({ formatMoneyAmount: () => "$1.00" }),
   usePriceConversion: () => ({ convertMoneyAmount: (amount: unknown) => amount }),
@@ -104,39 +104,8 @@ jest.mock("react-native-safe-area-context", () =>
 jest.mock("../../app/screens/get-started-screen/device-account-fail-modal", () => ({
   DeviceAccountFailModal: () => null,
 }))
-// The Home tiles, reduced to their two touch targets so each can be pressed.
 // Keyed on the tile's own test id where it has one: the BoltCard tile and the
 // Cashu card row are both titled Flashcard.
-jest.mock("@app/components/cards", () => {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const ReactActual = require("react")
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { TouchableOpacity } = require("react-native")
-  type TileProps = {
-    title: string
-    testID?: string
-    onPress: () => void
-    onPressRightBtn?: () => void
-  }
-  return {
-    Balance: ({ title, testID, onPress, onPressRightBtn }: TileProps) =>
-      ReactActual.createElement(
-        ReactActual.Fragment,
-        null,
-        ReactActual.createElement(TouchableOpacity, {
-          testID: `${testID ?? title}-tile`,
-          onPress,
-        }),
-        onPressRightBtn
-          ? ReactActual.createElement(TouchableOpacity, {
-              testID: `${testID ?? title}-right`,
-              onPress: onPressRightBtn,
-            })
-          : null,
-      ),
-  }
-})
-
 const renderInTheme = (element: React.ReactElement) =>
   render(
     <ThemeProvider
@@ -224,56 +193,56 @@ describe("card tap call sites", () => {
     expectTapped()
   })
 
-  it("Home: the Flashcard tile's sync refreshes a BoltCard in place, and routes a Cashu card", () => {
-    // On main this re-read the card and updated the tile without leaving
-    // Home; the tile body is what opens Card.
-    renderInTheme(<WalletOverview setIsUnverifiedSeedModalVisible={jest.fn()} />)
+  it("Home: the Flashcard's long press refreshes a BoltCard in place, and routes a Cashu card", () => {
+    // It re-reads the card and updates the amount without leaving Home; a
+    // press is what opens Card.
+    renderInTheme(<HomeBalance />)
 
-    fireEvent.press(screen.getByTestId(`${LL.HomeScreen.flashcard()}-right`))
+    fireEvent(screen.getByTestId("home-flashcard"), "longPress")
 
     expectTapped({ openBoltCard: false })
   })
 
-  it("Home: the Flashcard tile opens by the shared entry-point rule", () => {
-    renderInTheme(<WalletOverview setIsUnverifiedSeedModalVisible={jest.fn()} />)
+  it("Home: the Flashcard opens by the shared entry-point rule", () => {
+    renderInTheme(<HomeBalance />)
 
-    fireEvent.press(screen.getByTestId(`${LL.HomeScreen.flashcard()}-tile`))
+    fireEvent.press(screen.getByTestId("home-flashcard"))
 
     expectOpened()
   })
 
-  // The Cashu card row: with no card read this session, both its controls ask
-  // for a tap that opens the screen for whatever was tapped. A BoltCard tapped
+  // The Cashu card: with no card read this session, its press and its long
+  // press both ask for a tap that opens the screen for whatever was tapped. A BoltCard tapped
   // here opens Card; a refresh-in-place tap would leave the user on Home.
-  it("Home: the Cashu card row, no card read this session, routes the tap from its body", () => {
+  it("Home: the Cashu card, no card read this session, routes the tap from a press", () => {
     attachCashuCard()
-    renderInTheme(<WalletOverview setIsUnverifiedSeedModalVisible={jest.fn()} />)
+    renderInTheme(<HomeBalance />)
 
-    fireEvent.press(screen.getByTestId("home-cashu-card-tile"))
+    fireEvent.press(screen.getByTestId("home-cashu-card"))
 
     expectTapped()
   })
 
-  it("Home: the Cashu card row's sync routes the tap", () => {
+  it("Home: the Cashu card's long press routes the tap", () => {
     attachCashuCard()
-    renderInTheme(<WalletOverview setIsUnverifiedSeedModalVisible={jest.fn()} />)
+    renderInTheme(<HomeBalance />)
 
-    fireEvent.press(screen.getByTestId("home-cashu-card-right"))
+    fireEvent(screen.getByTestId("home-cashu-card"), "longPress")
 
     expectTapped()
   })
 
-  // With a card read this session the two controls part: the body opens that
-  // read without a tap, and the sync still asks for one. Opening the session's
+  // With a card read this session the two part: a press opens that read
+  // without a tap, and a long press still asks for one. Opening the session's
   // read would show the balance it held then, stale after a spend at a till.
-  // The body test also proves the session's read reaches the row, so the sync
-  // test cannot pass for want of one.
-  it("Home: the Cashu card row's body opens the card read this session without a tap", () => {
+  // The press test also proves the session's read reaches the card, so the
+  // long-press test cannot pass for want of one.
+  it("Home: a press on the Cashu card opens the card read this session without a tap", () => {
     attachCashuCard()
     mockSessionCard = { pubkey: cashuPubkey }
-    renderInTheme(<WalletOverview setIsUnverifiedSeedModalVisible={jest.fn()} />)
+    renderInTheme(<HomeBalance />)
 
-    fireEvent.press(screen.getByTestId("home-cashu-card-tile"))
+    fireEvent.press(screen.getByTestId("home-cashu-card"))
 
     expect(mockNavigate).toHaveBeenCalledTimes(1)
     expect(mockNavigate).toHaveBeenCalledWith("FlashcardV2")
@@ -282,17 +251,17 @@ describe("card tap call sites", () => {
     expect(mockReadFlashcard).not.toHaveBeenCalled()
   })
 
-  it("Home: the Cashu card row's sync routes the tap even with a card read this session", () => {
+  it("Home: the Cashu card's long press routes the tap even with a card read this session", () => {
     attachCashuCard()
     mockSessionCard = { pubkey: cashuPubkey }
-    renderInTheme(<WalletOverview setIsUnverifiedSeedModalVisible={jest.fn()} />)
+    renderInTheme(<HomeBalance />)
 
-    fireEvent.press(screen.getByTestId("home-cashu-card-right"))
+    fireEvent(screen.getByTestId("home-cashu-card"), "longPress")
 
     expectTapped()
   })
 
-  it("Settings: the Flashcard row opens by the same rule as the Home tile", () => {
+  it("Settings: the Flashcard row opens by the same rule as the Home card", () => {
     renderInTheme(<AccountFlashcard />)
 
     fireEvent.press(screen.getByTestId(LL.SettingsScreen.flashcard()))
