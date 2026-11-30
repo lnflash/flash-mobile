@@ -9495,6 +9495,11 @@ type RootTranslation = {
 		 */
 		limits: RequiredParams<'max' | 'min'>
 		/**
+		 * S​i​m​u​l​a​t​i​o​n​ ​b​a​l​a​n​c​e​:​ ​{​a​m​o​u​n​t​}
+		 * @param {unknown} amount
+		 */
+		simulatedBalance: RequiredParams<'amount'>
+		/**
 		 * R​e​c​i​p​i​e​n​t​ ​g​e​t​s
 		 */
 		recipientGets: string
@@ -9635,6 +9640,10 @@ type RootTranslation = {
 			 */
 			failed: string
 			/**
+			 * T​h​e​ ​p​r​o​v​i​d​e​r​ ​a​c​c​e​p​t​e​d​ ​t​h​i​s​ ​t​r​a​n​s​f​e​r​,​ ​t​h​e​n​ ​r​e​p​o​r​t​e​d​ ​t​h​a​t​ ​i​t​ ​f​a​i​l​e​d​.
+			 */
+			failedLater: string
+			/**
 			 * T​h​i​s​ ​a​p​p​r​o​v​a​l​ ​w​a​s​ ​r​e​f​u​s​e​d​.​ ​N​o​ ​t​r​a​n​s​f​e​r​ ​w​a​s​ ​m​a​d​e​.
 			 */
 			refused: string
@@ -9693,9 +9702,21 @@ type RootTranslation = {
 		 */
 		simulationSwitch: string
 		/**
-		 * O​n​ ​t​h​i​s​ ​p​h​o​n​e​ ​o​n​l​y​.​ ​N​o​ ​f​u​n​d​s​ ​m​o​v​e​ ​a​n​d​ ​n​o​ ​p​r​o​v​i​d​e​r​ ​i​s​ ​c​a​l​l​e​d​.​ ​A​m​o​u​n​t​ ​c​e​n​t​s​ ​p​i​c​k​ ​t​h​e​ ​o​u​t​c​o​m​e​:​ ​.​1​3​ ​f​a​i​l​e​d​,​ ​.​2​3​ ​l​o​s​t​ ​a​n​s​w​e​r​,​ ​.​3​3​ ​u​n​c​e​r​t​a​i​n​,​ ​.​4​3​ ​s​h​o​r​t​ ​q​u​o​t​e​,​ ​.​5​3​ ​i​n​s​u​f​f​i​c​i​e​n​t​ ​b​a​l​a​n​c​e​;​ ​o​t​h​e​r​s​ ​c​o​m​p​l​e​t​e​ ​a​f​t​e​r​ ​2​0​ ​s​.
+		 * O​n​ ​t​h​i​s​ ​p​h​o​n​e​ ​o​n​l​y​.​ ​N​o​ ​f​u​n​d​s​ ​m​o​v​e​ ​a​n​d​ ​n​o​ ​s​e​r​v​e​r​ ​o​r​ ​p​r​o​v​i​d​e​r​ ​i​s​ ​c​a​l​l​e​d​.​ ​S​t​a​r​t​ ​f​r​o​m​ ​S​e​n​d​ ​w​i​t​h​ ​a​n​ ​E​t​h​e​r​e​u​m​ ​a​d​d​r​e​s​s​.​ ​A​m​o​u​n​t​ ​c​e​n​t​s​ ​p​i​c​k​ ​t​h​e​ ​o​u​t​c​o​m​e​:​ ​.​1​2​ ​n​o​ ​f​e​e​ ​q​u​o​t​e​,​ ​.​1​3​ ​r​e​f​u​s​e​d​,​ ​.​2​3​ ​l​o​s​t​ ​a​n​s​w​e​r​,​ ​.​4​2​ ​c​h​e​c​k​i​n​g​ ​t​h​e​n​ ​s​e​n​t​,​ ​.​4​3​ ​s​h​o​r​t​ ​q​u​o​t​e​,​ ​.​6​6​ ​p​e​n​d​i​n​g​ ​t​h​e​n​ ​f​a​i​l​e​d​,​ ​.​7​7​ ​s​e​n​t​ ​a​f​t​e​r​ ​1​0​ ​s​,​ ​.​9​9​ ​s​t​a​y​s​ ​c​h​e​c​k​i​n​g​;​ ​o​t​h​e​r​s​ ​s​e​n​t​ ​a​f​t​e​r​ ​1​5​ ​s​.
 		 */
 		simulationSwitchNote: string
+		/**
+		 * R​e​f​u​s​e​d​ ​b​y​ ​t​h​e​ ​p​r​o​v​i​d​e​r
+		 */
+		reasonRejected: string
+		/**
+		 * F​a​i​l​e​d​ ​a​t​ ​t​h​e​ ​p​r​o​v​i​d​e​r
+		 */
+		reasonFailed: string
+		/**
+		 * A​n​ ​e​a​r​l​i​e​r​ ​s​e​n​d​ ​o​f​ ​t​h​i​s​ ​a​m​o​u​n​t​ ​t​o​ ​t​h​i​s​ ​a​d​d​r​e​s​s​ ​i​s​ ​s​t​i​l​l​ ​b​e​i​n​g​ ​c​h​e​c​k​e​d​.​ ​O​p​e​n​ ​i​t​ ​i​n​ ​A​c​t​i​v​i​t​y​.​ ​D​o​n​’​t​ ​s​e​n​d​ ​a​g​a​i​n​ ​u​n​t​i​l​ ​i​t​ ​s​e​t​t​l​e​s​.
+		 */
+		unresolvedSend: string
 	}
 }
 
@@ -18954,6 +18975,10 @@ export type TranslationFunctions = {
 		 */
 		limits: (arg: { max: unknown, min: unknown }) => LocalizedString
 		/**
+		 * Simulation balance: {amount}
+		 */
+		simulatedBalance: (arg: { amount: unknown }) => LocalizedString
+		/**
 		 * Recipient gets
 		 */
 		recipientGets: () => LocalizedString
@@ -19093,6 +19118,10 @@ export type TranslationFunctions = {
 			 */
 			failed: () => LocalizedString
 			/**
+			 * The provider accepted this transfer, then reported that it failed.
+			 */
+			failedLater: () => LocalizedString
+			/**
 			 * This approval was refused. No transfer was made.
 			 */
 			refused: () => LocalizedString
@@ -19150,9 +19179,21 @@ export type TranslationFunctions = {
 		 */
 		simulationSwitch: () => LocalizedString
 		/**
-		 * On this phone only. No funds move and no provider is called. Amount cents pick the outcome: .13 failed, .23 lost answer, .33 uncertain, .43 short quote, .53 insufficient balance; others complete after 20 s.
+		 * On this phone only. No funds move and no server or provider is called. Start from Send with an Ethereum address. Amount cents pick the outcome: .12 no fee quote, .13 refused, .23 lost answer, .42 checking then sent, .43 short quote, .66 pending then failed, .77 sent after 10 s, .99 stays checking; others sent after 15 s.
 		 */
 		simulationSwitchNote: () => LocalizedString
+		/**
+		 * Refused by the provider
+		 */
+		reasonRejected: () => LocalizedString
+		/**
+		 * Failed at the provider
+		 */
+		reasonFailed: () => LocalizedString
+		/**
+		 * An earlier send of this amount to this address is still being checked. Open it in Activity. Don’t send again until it settles.
+		 */
+		unresolvedSend: () => LocalizedString
 	}
 }
 

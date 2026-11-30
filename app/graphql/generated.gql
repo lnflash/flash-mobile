@@ -2340,55 +2340,33 @@ query usdtSendAccount {
 }
 
 query usdtSendCapability {
-  me {
-    id
-    defaultAccount {
-      id
-      usdtSendCapability {
-        mode
-        simulated
-        walletId
-        minAmount
-        maxAmount
-        unavailableReason
-        __typename
-      }
-      __typename
-    }
+  usdtSendCapability {
+    mode
+    simulated
+    walletId
+    minAmount
+    maxAmount
+    simulatedBalance
+    unavailableReason
     __typename
   }
 }
 
 query usdtSendList {
-  me {
-    id
-    defaultAccount {
-      id
-      usdtSends(first: 50) {
-        edges {
-          node {
-            ...usdtSendFields
-            __typename
-          }
-          __typename
-        }
-        __typename
-      }
-      __typename
-    }
+  usdtSends(first: 50) {
+    ...usdtSendFields
     __typename
   }
 }
 
 query usdtSendOne($id: ID!) {
-  me {
-    id
-    defaultAccount {
-      id
-      usdtSend(id: $id) {
-        ...usdtSendFields
-        __typename
-      }
+  usdtSend(id: $id) {
+    errors {
+      code
+      __typename
+    }
+    send {
+      ...usdtSendFields
       __typename
     }
     __typename

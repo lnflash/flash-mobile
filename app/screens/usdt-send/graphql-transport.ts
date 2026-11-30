@@ -5,6 +5,14 @@ import {
   UsdtSendListDocument,
   UsdtSendQuoteDocument,
   UsdtSendSubmitDocument,
+  type UsdtSendCapabilityQuery,
+  type UsdtSendListQuery,
+  type UsdtSendOneQuery,
+  type UsdtSendOneQueryVariables,
+  type UsdtSendQuoteMutation,
+  type UsdtSendQuoteMutationVariables,
+  type UsdtSendSubmitMutation,
+  type UsdtSendSubmitMutationVariables,
 } from "@app/graphql/generated"
 import {
   SendRefused,
@@ -108,7 +116,7 @@ export function graphqlSendTransport(
 ): SendTransport {
   return {
     async capability() {
-      const { data } = await client.query({
+      const { data } = await client.query<UsdtSendCapabilityQuery>({
         query: UsdtSendCapabilityDocument,
         fetchPolicy: "no-cache",
       })
@@ -126,7 +134,10 @@ export function graphqlSendTransport(
         : unavailable
     },
     async quote(walletId, address, amount) {
-      const { data } = await client.mutate({
+      const { data } = await client.mutate<
+        UsdtSendQuoteMutation,
+        UsdtSendQuoteMutationVariables
+      >({
         mutation: UsdtSendQuoteDocument,
         variables: { input: { walletId, address, amount } },
         fetchPolicy: "no-cache",
@@ -138,7 +149,10 @@ export function graphqlSendTransport(
       return payload.quote
     },
     async submit(quoteId, idempotencyKey) {
-      const { data } = await client.mutate({
+      const { data } = await client.mutate<
+        UsdtSendSubmitMutation,
+        UsdtSendSubmitMutationVariables
+      >({
         mutation: UsdtSendSubmitDocument,
         variables: { input: { quoteId, idempotencyKey } },
         fetchPolicy: "no-cache",
@@ -151,7 +165,7 @@ export function graphqlSendTransport(
       return payload.send as Send
     },
     async send(id) {
-      const { data } = await client.query({
+      const { data } = await client.query<UsdtSendOneQuery, UsdtSendOneQueryVariables>({
         query: UsdtSendOneDocument,
         variables: { id },
         fetchPolicy: "no-cache",
@@ -165,12 +179,13 @@ export function graphqlSendTransport(
       return payload.send as Send
     },
     async sends() {
-      const { data } = await client.query({
+      const { data } = await client.query<UsdtSendListQuery>({
         query: UsdtSendListDocument,
         fetchPolicy: "no-cache",
       })
       if (!data?.usdtSends) throw new Error("No list")
-      return data.usdtSends as Send[]
+      // Rows are raw: the engine verifies each one (verifySend) before use.
+      return data.usdtSends as unknown as Send[]
     },
   }
 }

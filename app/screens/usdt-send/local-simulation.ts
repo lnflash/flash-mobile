@@ -12,37 +12,66 @@ import {
 /**
  * SIMULATION ON THIS PHONE: NO FUNDS MOVE, NO NETWORK CALLS.
  *
- * Follows build/R/orders/send-contract.md so the screens can be checked on a
- * phone before any server runs USDT_SEND_MODE=simulated. It exists only in
- * builds that honour USDT_SEND_SIMULATION (or __DEV__); store builds refuse
- * that key (scripts/ci/check-store-env.sh). Each account opts in separately
- * from the Developer screen. Every quote and send it makes says
- * `simulated: true`, and the screens label it on every step.
+ * A stand-in for the server simulation (send-contract.md §7) so the screens
+ * can be checked on a phone before a server runs USDT_SEND_MODE=simulated.
+ * The server simulation is the one that exercises the money path; this one
+ * exercises the screens. It exists only in builds that honour
+ * USDT_SEND_SIMULATION (or __DEV__), which store builds refuse
+ * (scripts/ci/check-store-env.sh), and each account opts in separately from
+ * the Developer screen. Every quote and send says `simulated: true`.
  *
- * The cents of the amount pick the outcome, so a tester reaches each one
- * through the normal screens:
+ * The cents of the amount pick the outcome, matching the server's table:
  *
- *   x.13  submit accepted, then FAILED (provider refused, nothing moved)
- *   x.23  submit's answer is lost; the send exists and completes (retry/reopen)
- *   x.33  UNCERTAIN: provider outcome unknown, stays that way
- *   x.43  quote expires 15 s after it is shown (approve late -> new quote)
- *   x.53  quote refused: INSUFFICIENT_BALANCE
- *   other PENDING, then COMPLETED 20 s after approval (no network hash)
+ *   x.12  quote fails: FEE_QUOTE_UNAVAILABLE
+ *   x.13  submit returns FAILED (PROVIDER_REJECTED)
+ *   x.42  UNCERTAIN, then COMPLETED 20 s after approval
+ *   x.66  PENDING, then FAILED (PROVIDER_FAILED) after 10 s
+ *   x.77  PENDING, then COMPLETED after 10 s
+ *   x.99  UNCERTAIN for good
+ *   other PENDING, then COMPLETED after 15 s
+ *
+ * and two that only this simulator can show:
+ *
+ *   x.23  the submit's answer is lost; the send exists (retry/reopen finds it)
+ *   x.43  the quote expires after 15 s instead of 120 s
+ *
+ * It never invents a network hash: the detail screen says "None — simulated".
  */
 export const simulationInThisBuild = (): boolean =>
   (typeof __DEV__ !== "undefined" && __DEV__ === true) || USDT_SEND_SIMULATION === "true"
 
-export const SIM_FEE = "1.50"
+export const SIM_FEE = "1.25"
 export const SIM_MIN = "1.00"
 export const SIM_MAX = "1000.00"
-const QUOTE_MS = 60_000
+const SIM_BALANCE = 500_000_000 // 500.00 USDT in micro-units
+const QUOTE_MS = 120_000
 const SHORT_QUOTE_MS = 15_000
-const COMPLETE_MS = 20_000
+
+type Step = { at: number; status: SendStatus; reason?: string }
+const plans: Record<number, Step[]> = {
+  13: [{ at: 0, status: "FAILED", reason: "PROVIDER_REJECTED" }],
+  42: [
+    { at: 0, status: "UNCERTAIN" },
+    { at: 20_000, status: "COMPLETED" },
+  ],
+  66: [
+    { at: 0, status: "PENDING" },
+    { at: 10_000, status: "FAILED", reason: "PROVIDER_FAILED" },
+  ],
+  77: [
+    { at: 0, status: "PENDING" },
+    { at: 10_000, status: "COMPLETED" },
+  ],
+  99: [{ at: 0, status: "UNCERTAIN" }],
+}
+const usual: Step[] = [
+  { at: 0, status: "PENDING" },
+  { at: 15_000, status: "COMPLETED" },
+]
 
 interface SimSend {
-  send: Omit<Send, "status" | "updatedAt">
+  send: Omit<Send, "status" | "updatedAt" | "failureReason">
   key: string
-  outcome: "complete" | "fail" | "uncertain"
 }
 export interface SimState {
   quotes: Quote[]
@@ -55,7 +84,7 @@ export interface SimFile {
 
 const cents = (amount: string) => ((micro(amount) ?? 0) % 1_000_000) / 10_000
 
-function microToString(n: number) {
+function usdt(n: number) {
   const frac = String(n % 1_000_000)
     .padStart(6, "0")
     .replace(/0{1,4}$/, "")
@@ -74,21 +103,22 @@ export function localSimulation(
 
   function view(s: SimSend): Send {
     const created = Date.parse(s.send.createdAt)
-    let status: SendStatus = "PENDING"
-    let updated = created
-    if (s.outcome === "fail") status = "FAILED"
-    else if (s.outcome === "uncertain") status = "UNCERTAIN"
-    else if (now() >= created + COMPLETE_MS) {
-      status = "COMPLETED"
-      updated = created + COMPLETE_MS
-    }
+    const plan = plans[cents(s.send.amount)] ?? usual
+    const step = plan.filter((p) => now() >= created + p.at).pop() ?? plan[0]
     return {
       ...s.send,
-      status,
-      updatedAt: new Date(updated).toISOString(),
-      failureReason: status === "FAILED" ? "SIMULATED_PROVIDER_REFUSAL" : null,
+      status: step.status,
+      updatedAt: new Date(created + step.at).toISOString(),
+      failureReason: step.reason ?? null,
     }
   }
+
+  /** 500.00 less every simulated send that has not failed. */
+  const balance = (state: SimState) =>
+    state.sends
+      .map(view)
+      .filter((s) => s.status !== "FAILED")
+      .reduce((left, s) => left - (micro(s.total) as number), SIM_BALANCE)
 
   return {
     async capability(): Promise<Capability> {
@@ -98,6 +128,7 @@ export function localSimulation(
         walletId,
         minAmount: SIM_MIN,
         maxAmount: SIM_MAX,
+        simulatedBalance: usdt(Math.max(0, balance(await load()))),
         unavailableReason: null,
       }
     },
@@ -105,8 +136,10 @@ export function localSimulation(
     async quote(wallet, address, amount) {
       if (wallet !== walletId) throw new SendRefused("NOT_YOUR_WALLET")
       const c = cents(amount)
-      if (c === 53) throw new SendRefused("INSUFFICIENT_BALANCE")
+      if (c === 12) throw new SendRefused("FEE_QUOTE_UNAVAILABLE")
+      const state = await load()
       const total = (micro(amount) as number) + (micro(SIM_FEE) as number)
+      if (total > balance(state)) throw new SendRefused("INSUFFICIENT_BALANCE")
       const quote: Quote = {
         id: "simq-" + newId(),
         simulated: true,
@@ -115,10 +148,9 @@ export function localSimulation(
         address: address.toLowerCase(),
         amount,
         fee: SIM_FEE,
-        total: microToString(total),
+        total: usdt(total),
         expiresAt: new Date(now() + (c === 43 ? SHORT_QUOTE_MS : QUOTE_MS)).toISOString(),
       }
-      const state = await load()
       await file.write({ ...state, quotes: [quote, ...state.quotes].slice(0, 50) })
       return quote
     },
@@ -126,17 +158,20 @@ export function localSimulation(
     async submit(quoteId, key) {
       const state = await load()
       const byKey = state.sends.find((s) => s.key === key)
-      if (byKey) return view(byKey) // same key -> same send, always
+      if (byKey) {
+        if (byKey.send.quoteId !== quoteId)
+          throw new SendRefused("IDEMPOTENCY_KEY_REUSED")
+        return view(byKey) // same key -> same send, even after expiry
+      }
       const byQuote = state.sends.find((s) => s.send.quoteId === quoteId)
       if (byQuote) return view(byQuote) // a quote is submitted once
       const quote = state.quotes.find((q) => q.id === quoteId)
       if (!quote) throw new SendRefused("NOT_FOUND")
       if (Date.parse(quote.expiresAt) <= now()) throw new SendRefused("QUOTE_EXPIRED")
-      const c = cents(quote.amount)
-      const at = new Date(now()).toISOString()
+      if ((micro(quote.total) as number) > balance(state))
+        throw new SendRefused("INSUFFICIENT_BALANCE")
       const sim: SimSend = {
         key,
-        outcome: c === 13 ? "fail" : c === 33 ? "uncertain" : "complete",
         send: {
           id: "sims-" + newId(),
           simulated: true,
@@ -147,13 +182,12 @@ export function localSimulation(
           fee: quote.fee,
           total: quote.total,
           quoteId,
-          createdAt: at,
+          createdAt: new Date(now()).toISOString(),
           txHash: null,
-          failureReason: null,
         },
       }
       await file.write({ ...state, sends: [sim, ...state.sends].slice(0, 100) })
-      if (c === 23) throw new Error("Simulated lost response")
+      if (cents(quote.amount) === 23) throw new Error("Simulated lost response")
       return view(sim)
     },
 

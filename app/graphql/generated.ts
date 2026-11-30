@@ -106,9 +106,6 @@ export type Account = {
   readonly realtimePrice: RealtimePrice;
   readonly transactions?: Maybe<TransactionConnection>;
   readonly usdWallet?: Maybe<UsdWallet>;
-  readonly usdtSend?: Maybe<UsdtSend>;
-  readonly usdtSendCapability: UsdtSendCapability;
-  readonly usdtSends: UsdtSendConnection;
   readonly wallets: ReadonlyArray<Wallet>;
 };
 
@@ -124,17 +121,6 @@ export type AccountTransactionsArgs = {
   first?: InputMaybe<Scalars['Int']['input']>;
   last?: InputMaybe<Scalars['Int']['input']>;
   walletIds?: InputMaybe<ReadonlyArray<InputMaybe<Scalars['WalletId']['input']>>>;
-};
-
-
-export type AccountUsdtSendArgs = {
-  id: Scalars['ID']['input'];
-};
-
-
-export type AccountUsdtSendsArgs = {
-  after?: InputMaybe<Scalars['String']['input']>;
-  first?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type AccountCapabilities = {
@@ -895,9 +881,6 @@ export type ConsumerAccount = Account & {
   /** A list of all transactions associated with walletIds optionally passed. */
   readonly transactions?: Maybe<TransactionConnection>;
   readonly usdWallet?: Maybe<UsdWallet>;
-  readonly usdtSend?: Maybe<UsdtSend>;
-  readonly usdtSendCapability: UsdtSendCapability;
-  readonly usdtSends: UsdtSendConnection;
   readonly wallets: ReadonlyArray<Wallet>;
 };
 
@@ -913,17 +896,6 @@ export type ConsumerAccountTransactionsArgs = {
   first?: InputMaybe<Scalars['Int']['input']>;
   last?: InputMaybe<Scalars['Int']['input']>;
   walletIds?: InputMaybe<ReadonlyArray<InputMaybe<Scalars['WalletId']['input']>>>;
-};
-
-
-export type ConsumerAccountUsdtSendArgs = {
-  id: Scalars['ID']['input'];
-};
-
-
-export type ConsumerAccountUsdtSendsArgs = {
-  after?: InputMaybe<Scalars['String']['input']>;
-  first?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type Contact = {
@@ -2464,6 +2436,9 @@ export type Query = {
   readonly searchUsernames: ReadonlyArray<Scalars['Username']['output']>;
   readonly supportedBanks: ReadonlyArray<Bank>;
   readonly transactionDetails: TransactionDetailsPayload;
+  readonly usdtSend?: Maybe<UsdtSendPayload>;
+  readonly usdtSendCapability: UsdtSendCapability;
+  readonly usdtSends: ReadonlyArray<UsdtSend>;
   /** @deprecated will be migrated to AccountDefaultWalletId */
   readonly userDefaultWalletId: Scalars['WalletId']['output'];
   readonly usernameAvailable?: Maybe<Scalars['Boolean']['output']>;
@@ -2568,6 +2543,16 @@ export type QuerySearchUsernamesArgs = {
 
 export type QueryTransactionDetailsArgs = {
   input: TransactionDetailsInput;
+};
+
+
+export type QueryUsdtSendArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryUsdtSendsArgs = {
+  first?: InputMaybe<Scalars['Int']['input']>;
 };
 
 
@@ -2919,7 +2904,6 @@ export type UsdWalletTransactionsByAddressArgs = {
   last?: InputMaybe<Scalars['Int']['input']>;
 };
 
-/** USDT Send (Ethereum ERC-20). Draft v1 contract: build/R/orders/send-contract.md. */
 export type UsdtSend = {
   readonly __typename: 'UsdtSend';
   readonly address: Scalars['String']['output'];
@@ -2947,25 +2931,32 @@ export type UsdtSendCapability = {
   readonly mode: UsdtSendMode;
   readonly network: Scalars['String']['output'];
   readonly simulated: Scalars['Boolean']['output'];
+  readonly simulatedBalance?: Maybe<Scalars['String']['output']>;
   readonly unavailableReason?: Maybe<Scalars['String']['output']>;
-  readonly walletId?: Maybe<Scalars['WalletId']['output']>;
+  readonly walletId?: Maybe<Scalars['String']['output']>;
 };
 
-export type UsdtSendConnection = {
-  readonly __typename: 'UsdtSendConnection';
-  readonly edges: ReadonlyArray<UsdtSendEdge>;
-  readonly pageInfo: PageInfo;
-};
+export const UsdtSendErrorCode = {
+  AboveMaximum: 'ABOVE_MAXIMUM',
+  BelowMinimum: 'BELOW_MINIMUM',
+  FeeQuoteUnavailable: 'FEE_QUOTE_UNAVAILABLE',
+  IdempotencyKeyReused: 'IDEMPOTENCY_KEY_REUSED',
+  InsufficientBalance: 'INSUFFICIENT_BALANCE',
+  InvalidAddress: 'INVALID_ADDRESS',
+  InvalidAmount: 'INVALID_AMOUNT',
+  InvalidIdempotencyKey: 'INVALID_IDEMPOTENCY_KEY',
+  NotFound: 'NOT_FOUND',
+  NotYourWallet: 'NOT_YOUR_WALLET',
+  QuoteExpired: 'QUOTE_EXPIRED',
+  RateLimited: 'RATE_LIMITED',
+  TemporarilyUnavailable: 'TEMPORARILY_UNAVAILABLE',
+  Unavailable: 'UNAVAILABLE'
+} as const;
 
-export type UsdtSendEdge = {
-  readonly __typename: 'UsdtSendEdge';
-  readonly cursor: Scalars['String']['output'];
-  readonly node: UsdtSend;
-};
-
-export type UsdtSendError = {
-  readonly __typename: 'UsdtSendError';
-  readonly code: Scalars['String']['output'];
+export type UsdtSendErrorCode = typeof UsdtSendErrorCode[keyof typeof UsdtSendErrorCode];
+export type UsdtSendIssue = {
+  readonly __typename: 'UsdtSendIssue';
+  readonly code: UsdtSendErrorCode;
   readonly message: Scalars['String']['output'];
 };
 
@@ -2978,7 +2969,7 @@ export const UsdtSendMode = {
 export type UsdtSendMode = typeof UsdtSendMode[keyof typeof UsdtSendMode];
 export type UsdtSendPayload = {
   readonly __typename: 'UsdtSendPayload';
-  readonly errors: ReadonlyArray<UsdtSendError>;
+  readonly errors: ReadonlyArray<UsdtSendIssue>;
   readonly send?: Maybe<UsdtSend>;
 };
 
@@ -3003,7 +2994,7 @@ export type UsdtSendQuoteCreateInput = {
 
 export type UsdtSendQuotePayload = {
   readonly __typename: 'UsdtSendQuotePayload';
-  readonly errors: ReadonlyArray<UsdtSendError>;
+  readonly errors: ReadonlyArray<UsdtSendIssue>;
   readonly quote?: Maybe<UsdtSendQuote>;
 };
 
@@ -4332,33 +4323,33 @@ export type UsdtSendFieldsFragment = { readonly __typename: 'UsdtSend', readonly
 export type UsdtSendCapabilityQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type UsdtSendCapabilityQuery = { readonly __typename: 'Query', readonly me?: { readonly __typename: 'User', readonly id: string, readonly defaultAccount: { readonly __typename: 'ConsumerAccount', readonly id: string, readonly usdtSendCapability: { readonly __typename: 'UsdtSendCapability', readonly mode: UsdtSendMode, readonly simulated: boolean, readonly walletId?: string | null, readonly minAmount?: string | null, readonly maxAmount?: string | null, readonly unavailableReason?: string | null } } } | null };
+export type UsdtSendCapabilityQuery = { readonly __typename: 'Query', readonly usdtSendCapability: { readonly __typename: 'UsdtSendCapability', readonly mode: UsdtSendMode, readonly simulated: boolean, readonly walletId?: string | null, readonly minAmount?: string | null, readonly maxAmount?: string | null, readonly simulatedBalance?: string | null, readonly unavailableReason?: string | null } };
 
 export type UsdtSendQuoteMutationVariables = Exact<{
   input: UsdtSendQuoteCreateInput;
 }>;
 
 
-export type UsdtSendQuoteMutation = { readonly __typename: 'Mutation', readonly usdtSendQuoteCreate: { readonly __typename: 'UsdtSendQuotePayload', readonly errors: ReadonlyArray<{ readonly __typename: 'UsdtSendError', readonly code: string }>, readonly quote?: { readonly __typename: 'UsdtSendQuote', readonly id: string, readonly simulated: boolean, readonly network: string, readonly asset: string, readonly address: string, readonly amount: string, readonly fee: string, readonly total: string, readonly expiresAt: string } | null } };
+export type UsdtSendQuoteMutation = { readonly __typename: 'Mutation', readonly usdtSendQuoteCreate: { readonly __typename: 'UsdtSendQuotePayload', readonly errors: ReadonlyArray<{ readonly __typename: 'UsdtSendIssue', readonly code: UsdtSendErrorCode }>, readonly quote?: { readonly __typename: 'UsdtSendQuote', readonly id: string, readonly simulated: boolean, readonly network: string, readonly asset: string, readonly address: string, readonly amount: string, readonly fee: string, readonly total: string, readonly expiresAt: string } | null } };
 
 export type UsdtSendSubmitMutationVariables = Exact<{
   input: UsdtSendSubmitInput;
 }>;
 
 
-export type UsdtSendSubmitMutation = { readonly __typename: 'Mutation', readonly usdtSendSubmit: { readonly __typename: 'UsdtSendPayload', readonly errors: ReadonlyArray<{ readonly __typename: 'UsdtSendError', readonly code: string }>, readonly send?: { readonly __typename: 'UsdtSend', readonly id: string, readonly simulated: boolean, readonly status: UsdtSendStatus, readonly network: string, readonly asset: string, readonly address: string, readonly amount: string, readonly fee: string, readonly total: string, readonly quoteId: string, readonly createdAt: string, readonly updatedAt: string, readonly txHash?: string | null, readonly failureReason?: string | null } | null } };
+export type UsdtSendSubmitMutation = { readonly __typename: 'Mutation', readonly usdtSendSubmit: { readonly __typename: 'UsdtSendPayload', readonly errors: ReadonlyArray<{ readonly __typename: 'UsdtSendIssue', readonly code: UsdtSendErrorCode }>, readonly send?: { readonly __typename: 'UsdtSend', readonly id: string, readonly simulated: boolean, readonly status: UsdtSendStatus, readonly network: string, readonly asset: string, readonly address: string, readonly amount: string, readonly fee: string, readonly total: string, readonly quoteId: string, readonly createdAt: string, readonly updatedAt: string, readonly txHash?: string | null, readonly failureReason?: string | null } | null } };
 
 export type UsdtSendOneQueryVariables = Exact<{
   id: Scalars['ID']['input'];
 }>;
 
 
-export type UsdtSendOneQuery = { readonly __typename: 'Query', readonly me?: { readonly __typename: 'User', readonly id: string, readonly defaultAccount: { readonly __typename: 'ConsumerAccount', readonly id: string, readonly usdtSend?: { readonly __typename: 'UsdtSend', readonly id: string, readonly simulated: boolean, readonly status: UsdtSendStatus, readonly network: string, readonly asset: string, readonly address: string, readonly amount: string, readonly fee: string, readonly total: string, readonly quoteId: string, readonly createdAt: string, readonly updatedAt: string, readonly txHash?: string | null, readonly failureReason?: string | null } | null } } | null };
+export type UsdtSendOneQuery = { readonly __typename: 'Query', readonly usdtSend?: { readonly __typename: 'UsdtSendPayload', readonly errors: ReadonlyArray<{ readonly __typename: 'UsdtSendIssue', readonly code: UsdtSendErrorCode }>, readonly send?: { readonly __typename: 'UsdtSend', readonly id: string, readonly simulated: boolean, readonly status: UsdtSendStatus, readonly network: string, readonly asset: string, readonly address: string, readonly amount: string, readonly fee: string, readonly total: string, readonly quoteId: string, readonly createdAt: string, readonly updatedAt: string, readonly txHash?: string | null, readonly failureReason?: string | null } | null } | null };
 
 export type UsdtSendListQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type UsdtSendListQuery = { readonly __typename: 'Query', readonly me?: { readonly __typename: 'User', readonly id: string, readonly defaultAccount: { readonly __typename: 'ConsumerAccount', readonly id: string, readonly usdtSends: { readonly __typename: 'UsdtSendConnection', readonly edges: ReadonlyArray<{ readonly __typename: 'UsdtSendEdge', readonly node: { readonly __typename: 'UsdtSend', readonly id: string, readonly simulated: boolean, readonly status: UsdtSendStatus, readonly network: string, readonly asset: string, readonly address: string, readonly amount: string, readonly fee: string, readonly total: string, readonly quoteId: string, readonly createdAt: string, readonly updatedAt: string, readonly txHash?: string | null, readonly failureReason?: string | null } }> } } } | null };
+export type UsdtSendListQuery = { readonly __typename: 'Query', readonly usdtSends: ReadonlyArray<{ readonly __typename: 'UsdtSend', readonly id: string, readonly simulated: boolean, readonly status: UsdtSendStatus, readonly network: string, readonly asset: string, readonly address: string, readonly amount: string, readonly fee: string, readonly total: string, readonly quoteId: string, readonly createdAt: string, readonly updatedAt: string, readonly txHash?: string | null, readonly failureReason?: string | null }> };
 
 export type UsdtSendAccountQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -10550,19 +10541,14 @@ export type ReceiveUsdtStatusLazyQueryHookResult = ReturnType<typeof useReceiveU
 export type ReceiveUsdtStatusQueryResult = Apollo.QueryResult<ReceiveUsdtStatusQuery, ReceiveUsdtStatusQueryVariables>;
 export const UsdtSendCapabilityDocument = gql`
     query usdtSendCapability {
-  me {
-    id
-    defaultAccount {
-      id
-      usdtSendCapability {
-        mode
-        simulated
-        walletId
-        minAmount
-        maxAmount
-        unavailableReason
-      }
-    }
+  usdtSendCapability {
+    mode
+    simulated
+    walletId
+    minAmount
+    maxAmount
+    simulatedBalance
+    unavailableReason
   }
 }
     `;
@@ -10679,13 +10665,12 @@ export type UsdtSendSubmitMutationResult = Apollo.MutationResult<UsdtSendSubmitM
 export type UsdtSendSubmitMutationOptions = Apollo.BaseMutationOptions<UsdtSendSubmitMutation, UsdtSendSubmitMutationVariables>;
 export const UsdtSendOneDocument = gql`
     query usdtSendOne($id: ID!) {
-  me {
-    id
-    defaultAccount {
-      id
-      usdtSend(id: $id) {
-        ...usdtSendFields
-      }
+  usdtSend(id: $id) {
+    errors {
+      code
+    }
+    send {
+      ...usdtSendFields
     }
   }
 }
@@ -10720,18 +10705,8 @@ export type UsdtSendOneLazyQueryHookResult = ReturnType<typeof useUsdtSendOneLaz
 export type UsdtSendOneQueryResult = Apollo.QueryResult<UsdtSendOneQuery, UsdtSendOneQueryVariables>;
 export const UsdtSendListDocument = gql`
     query usdtSendList {
-  me {
-    id
-    defaultAccount {
-      id
-      usdtSends(first: 50) {
-        edges {
-          node {
-            ...usdtSendFields
-          }
-        }
-      }
-    }
+  usdtSends(first: 50) {
+    ...usdtSendFields
   }
 }
     ${UsdtSendFieldsFragmentDoc}`;

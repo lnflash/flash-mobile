@@ -25,25 +25,30 @@ loadLocale("en")
 
 const TO = "0x52908400098527886E0F7030069857D2E4169EE7"
 
-function readyAccess(): {
+function readyAccess(clock: () => number = Date.now): {
   access: Extract<SendAccess, { state: "ready" }>
   sim: ReturnType<typeof localSimulation>
 } {
   let state: SimState | null = null
   let approvals: Approval[] = []
   let n = 0
-  const sim = localSimulation("w", {
-    read: async () => state && JSON.parse(JSON.stringify(state)),
-    write: async (s) => {
-      state = JSON.parse(JSON.stringify(s))
+  const sim = localSimulation(
+    "w",
+    {
+      read: async () => state && JSON.parse(JSON.stringify(state)),
+      write: async (s) => {
+        state = JSON.parse(JSON.stringify(s))
+      },
     },
-  })
+    clock,
+  )
   const capability = {
     mode: "SIMULATED" as const,
     simulated: true,
     walletId: "w",
     minAmount: "1.00",
     maxAmount: "1000.00",
+    simulatedBalance: "500.00",
     unavailableReason: null,
   }
   const sender = makeSender({
@@ -57,6 +62,7 @@ function readyAccess(): {
       },
     },
     newKey: async () => uuidV4(Array.from({ length: 16 }, () => ++n)),
+    now: clock,
   })
   return {
     access: { state: "ready", sender, capability, source: "device", scope: "screen" },
@@ -104,8 +110,8 @@ async function approveThrough(amount: string) {
 test("Send shows address, network, amount, fee and total before approval, and approves once", async () => {
   const { view, approved, sim } = await approveThrough("25.00")
   expect(view.getByTestId("usdt-send-quote-amount").props.children).toBe("25.00 USDT")
-  expect(view.getByTestId("usdt-send-quote-fee").props.children).toBe("1.50 USDT")
-  expect(view.getByTestId("usdt-send-quote-total").props.children).toBe("26.50 USDT")
+  expect(view.getByTestId("usdt-send-quote-fee").props.children).toBe("1.25 USDT")
+  expect(view.getByTestId("usdt-send-quote-total").props.children).toBe("26.25 USDT")
   expect(view.getByTestId("usdt-send-expiry").props.children).toMatch(
     /Quote valid for \d+ s/,
   )
@@ -120,7 +126,7 @@ test("Send shows address, network, amount, fee and total before approval, and ap
 })
 
 test("a refused quote shows the reason and nothing is sent", async () => {
-  const { view, sim } = await approveThrough("9.53")
+  const { view, sim } = await approveThrough("499.00")
   expect(view.getByTestId("usdt-send-error").props.children).toBe(
     "Your Cash balance can’t cover the amount and fee.",
   )
@@ -169,7 +175,7 @@ test("detail after reopening finds a lost answer's send, and Check again never s
 
 test("uncertain and failed sends say so truthfully; hidden balances hide amounts", async () => {
   const { access } = readyAccess()
-  const u = await access.sender.quote(TO, "3.33")
+  const u = await access.sender.quote(TO, "3.99")
   await access.sender.approve(u)
   const uncertain = wrap(
     <UsdtSendDetailView access={access} quoteId={u.id} hideAmount onDone={jest.fn()} />,
@@ -201,6 +207,12 @@ test("uncertain and failed sends say so truthfully; hidden balances hide amounts
     ),
   )
   expect(failed.queryByTestId("usdt-send-check-again")).toBeNull()
+  expect(failed.getByTestId("usdt-send-reason").props.children).toBe(
+    "Refused by the provider",
+  )
+  expect(failed.getByTestId("usdt-send-explain").props.children).toBe(
+    "The provider refused this transfer before any funds moved.",
+  )
   failed.unmount()
 })
 
@@ -215,9 +227,83 @@ test("Activity lists simulated sends in their own labeled section", async () => 
   await waitFor(() => expect(view.getByTestId("usdt-send-activity")).toBeTruthy())
   expect(view.getByText("Ethereum USDT sends")).toBeTruthy()
   expect(view.getAllByText("Simulation")).toHaveLength(2)
-  expect(view.getByText("-11.50 USDT")).toBeTruthy()
-  expect(view.getByText("6.63 USDT")).toBeTruthy() // failed: not shown as money out
+  expect(view.getByText("-11.25 USDT")).toBeTruthy()
+  expect(view.getByText("6.38 USDT")).toBeTruthy() // failed: not shown as money out
   fireEvent.press(view.getAllByText("To 0x5290…9EE7")[0])
   expect(open).toHaveBeenCalledTimes(1)
   view.unmount()
+})
+
+test("the form shows the simulation balance and refuses a repeat of an unresolved send", async () => {
+  const { view, approved, access, sim } = await approveThrough("19.99")
+  await act(async () => {
+    fireEvent.press(view.getByText("Approve and send"))
+  })
+  await waitFor(() => expect(approved).toHaveBeenCalledTimes(1))
+  view.unmount()
+  const again = wrap(
+    <UsdtSendView
+      access={{ ...access, capability: await sim.capability() }}
+      address={TO}
+      onRetryAccess={jest.fn()}
+      onApproved={approved}
+    />,
+  )
+  expect(again.getByTestId("usdt-send-sim-balance").props.children).toBe(
+    "Simulation balance: 478.76 USDT",
+  )
+  fireEvent.changeText(again.getByTestId("usdt-send-amount"), "19.99")
+  await act(async () => {
+    fireEvent.press(again.getByText("Review"))
+  })
+  await act(async () => {
+    fireEvent.press(again.getByText("Approve and send"))
+  })
+  expect(again.getByTestId("usdt-send-error").props.children).toMatch(
+    /still being checked\. Open it in Activity/,
+  )
+  expect(approved).toHaveBeenCalledTimes(1)
+  expect(await sim.submissions()).toBe(1)
+  again.unmount()
+})
+
+test("x.66: pending, then failed after the provider accepted it; truthful wording", async () => {
+  const clock = { t: Date.now() }
+  const { access } = readyAccess(() => clock.t)
+  const q = await access.sender.quote(TO, "3.66")
+  await access.sender.approve(q)
+  const pending = wrap(
+    <UsdtSendDetailView
+      access={access}
+      quoteId={q.id}
+      hideAmount={false}
+      onDone={jest.fn()}
+    />,
+  )
+  await waitFor(() =>
+    expect(pending.getByTestId("usdt-send-status").props.children).toBe("Pending"),
+  )
+  expect(pending.getByTestId("usdt-send-check-again")).toBeTruthy()
+  pending.unmount()
+  clock.t += 10_000
+  const failed = wrap(
+    <UsdtSendDetailView
+      access={access}
+      quoteId={q.id}
+      hideAmount={false}
+      onDone={jest.fn()}
+    />,
+  )
+  await waitFor(() =>
+    expect(failed.getByTestId("usdt-send-status").props.children).toBe(
+      "Failed — not sent",
+    ),
+  )
+  expect(failed.getByTestId("usdt-send-explain").props.children).toBe(
+    "The provider accepted this transfer, then reported that it failed.",
+  )
+  expect(failed.getByTestId("usdt-send-reason").props.children).toBe(
+    "Failed at the provider",
+  )
+  failed.unmount()
 })

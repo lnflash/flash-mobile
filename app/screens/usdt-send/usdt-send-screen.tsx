@@ -226,6 +226,13 @@ function SendForm({
           />
           <Text style={muted}>{LL.UsdtSend.amountHint()}</Text>
           {limits && <Text style={muted}>{limits}</Text>}
+          {capability.simulated && capability.simulatedBalance && (
+            <Text style={muted} testID="usdt-send-sim-balance">
+              {LL.UsdtSend.simulatedBalance({
+                amount: formatUsdt(capability.simulatedBalance),
+              })}
+            </Text>
+          )}
           <PrimaryBtn
             label={LL.UsdtSend.review()}
             onPress={review}

@@ -14,6 +14,7 @@ import {
   type Quote,
   type Send,
   type SendTransport,
+  type Tracked,
 } from "@app/screens/usdt-send/usdt-send-engine"
 import {
   localSimulation,
@@ -76,6 +77,7 @@ function simulatedJourney(store = memoryStore(), file = memoryFile()) {
     walletId: WALLET,
     minAmount: "1.00",
     maxAmount: "1000.00",
+    simulatedBalance: "500.00",
     unavailableReason: null,
   }
   const sender = makeSender({
@@ -88,6 +90,9 @@ function simulatedJourney(store = memoryStore(), file = memoryFile()) {
   })
   return { sender, sim, store, file, clock, capability, now }
 }
+
+const statusOf = (t: Tracked | undefined) =>
+  t?.kind === "send" ? t.send.status : t?.kind
 
 describe("exact amounts", () => {
   test("parse, micro-units and display never use floats", () => {
@@ -136,7 +141,7 @@ describe("Send destination", () => {
   })
 })
 
-describe("simulated journey (contract draft v1)", () => {
+describe("simulated journey (contract v2 §7 table, on this phone)", () => {
   test("the quote is the exact address, network, amount, fee and total", async () => {
     const { sender } = simulatedJourney()
     const q = await sender.quote(TO, "25.00")
@@ -146,9 +151,10 @@ describe("simulated journey (contract draft v1)", () => {
       asset: "USDT",
       address: TO,
       amount: "25.00",
-      fee: "1.50",
-      total: "26.50",
+      fee: "1.25",
+      total: "26.25",
     })
+    expect(Date.parse(q.expiresAt) - T0).toBe(120_000)
   })
 
   test("a quote that differs from the request is never shown", async () => {
@@ -160,7 +166,7 @@ describe("simulated journey (contract draft v1)", () => {
     for (const patch of [
       { address: "0x1111111111111111111111111111111111111111" },
       { amount: "25.01" },
-      { total: "26.49" },
+      { total: "26.24" },
       { network: "tron" },
       { simulated: false },
     ]) {
@@ -186,7 +192,15 @@ describe("simulated journey (contract draft v1)", () => {
     await expect(sender.quote("0x123", "5")).rejects.toEqual(new SendInvalid("ADDRESS"))
   })
 
-  test("success: the key is stored before submit, repeats make no second transfer, completes", async () => {
+  test("x.12: no fee quote, nothing approved", async () => {
+    const { sender, sim } = simulatedJourney()
+    await expect(sender.quote(TO, "8.12")).rejects.toEqual(
+      new SendRefused("FEE_QUOTE_UNAVAILABLE"),
+    )
+    expect(await sim.submissions()).toBe(0)
+  })
+
+  test("success (other cents): key stored before submit, double tap makes one transfer, PENDING then COMPLETED at 15 s", async () => {
     const { sender, sim, store, clock } = simulatedJourney()
     const q = await sender.quote(TO, "10.00")
     const order: string[] = []
@@ -211,14 +225,24 @@ describe("simulated journey (contract draft v1)", () => {
     expect(a.send.status).toBe("PENDING")
     expect(a.approval?.idempotencyKey).toBe(b.approval?.idempotencyKey)
 
-    clock.t += 20_000
+    clock.t += 14_999
+    expect(statusOf(await sender.resume(q.id))).toBe("PENDING")
+    clock.t += 1
     const reopened = await sender.resume(q.id)
-    expect(reopened.kind === "send" && reopened.send.status).toBe("COMPLETED")
+    expect(statusOf(reopened)).toBe("COMPLETED")
     expect(reopened.kind === "send" && reopened.send.txHash).toBeNull()
     expect(await sim.submissions()).toBe(1)
   })
 
-  test("lost answer (x.23): checking, then retry finds the same send without a second transfer", async () => {
+  test("x.13: FAILED at submit (PROVIDER_REJECTED); the simulated balance is unchanged", async () => {
+    const { sender, sim } = simulatedJourney()
+    const t = await sender.approve(await sender.quote(TO, "5.13"))
+    expect(statusOf(t)).toBe("FAILED")
+    expect(t.kind === "send" && t.send.failureReason).toBe("PROVIDER_REJECTED")
+    expect((await sim.capability()).simulatedBalance).toBe("500.00")
+  })
+
+  test("x.23 lost answer: checking, then repeat tap, reopen and Check again find the one send", async () => {
     const { sender, sim } = simulatedJourney()
     const q = await sender.quote(TO, "7.23")
     const first = await sender.approve(q)
@@ -227,46 +251,69 @@ describe("simulated journey (contract draft v1)", () => {
     const again = await sender.approve(q) // repeat tap after the timeout
     const retried = await sender.resume(q.id) // "Check again" / reopen
     expect(again.kind).toBe("send")
-    expect(retried.kind === "send" && retried.send.status).toBe("PENDING")
+    expect(statusOf(retried)).toBe("PENDING")
     expect(await sim.submissions()).toBe(1)
   })
 
-  test("uncertain (x.33) stays uncertain and is never re-submitted", async () => {
+  test("x.42: UNCERTAIN, never re-submitted, COMPLETED at 20 s", async () => {
     const { sender, sim, clock } = simulatedJourney()
-    const q = await sender.quote(TO, "3.33")
-    const t = await sender.approve(q)
-    expect(t.kind === "send" && t.send.status).toBe("UNCERTAIN")
-    clock.t += 600_000
-    for (let i = 0; i < 3; i += 1) {
-      const r = await sender.resume(q.id)
-      expect(r.kind === "send" && r.send.status).toBe("UNCERTAIN")
-    }
+    const q = await sender.quote(TO, "6.42")
+    expect(statusOf(await sender.approve(q))).toBe("UNCERTAIN")
+    clock.t += 19_999
+    expect(statusOf(await sender.resume(q.id))).toBe("UNCERTAIN")
+    clock.t += 1
+    expect(statusOf(await sender.resume(q.id))).toBe("COMPLETED")
     expect(await sim.submissions()).toBe(1)
   })
 
-  test("failed (x.13) is terminal with a user-safe reason", async () => {
-    const { sender } = simulatedJourney()
-    const q = await sender.quote(TO, "5.13")
-    const t = await sender.approve(q)
-    expect(t.kind === "send" && t.send.status).toBe("FAILED")
-    expect(t.kind === "send" && t.send.failureReason).toBe("SIMULATED_PROVIDER_REFUSAL")
-  })
-
-  test("an expired quote is never submitted; a fresh quote needs a fresh approval", async () => {
+  test("x.43: the quote lasts 15 s; a late approval is refused before any submit", async () => {
     const { sender, sim, clock } = simulatedJourney()
     const q = await sender.quote(TO, "4.43")
+    expect(Date.parse(q.expiresAt) - T0).toBe(15_000)
     clock.t += 15_000
     await expect(sender.approve(q)).rejects.toEqual(new SendRefused("QUOTE_EXPIRED"))
     expect(await sim.submissions()).toBe(0)
     const fresh = await sender.quote(TO, "4.43")
-    const t = await sender.approve(fresh)
-    expect(t.kind).toBe("send")
+    expect((await sender.approve(fresh)).kind).toBe("send")
     expect(await sim.submissions()).toBe(1)
   })
 
-  test("insufficient balance (x.53) is refused at the quote", async () => {
+  test("x.66: PENDING, then FAILED (PROVIDER_FAILED) at 10 s; the reserve is released", async () => {
+    const { sender, sim, clock } = simulatedJourney()
+    const q = await sender.quote(TO, "3.66")
+    expect(statusOf(await sender.approve(q))).toBe("PENDING")
+    expect((await sim.capability()).simulatedBalance).toBe("495.09")
+    clock.t += 10_000
+    const t = await sender.resume(q.id)
+    expect(statusOf(t)).toBe("FAILED")
+    expect(t.kind === "send" && t.send.failureReason).toBe("PROVIDER_FAILED")
+    expect((await sim.capability()).simulatedBalance).toBe("500.00")
+  })
+
+  test("x.77: PENDING, then COMPLETED with no hash at 10 s", async () => {
+    const { sender, clock } = simulatedJourney()
+    const q = await sender.quote(TO, "2.77")
+    expect(statusOf(await sender.approve(q))).toBe("PENDING")
+    clock.t += 10_000
+    const t = await sender.resume(q.id)
+    expect(statusOf(t)).toBe("COMPLETED")
+    expect(t.kind === "send" && t.send.txHash).toBeNull()
+  })
+
+  test("x.99: UNCERTAIN for good, never re-submitted", async () => {
+    const { sender, sim, clock } = simulatedJourney()
+    const q = await sender.quote(TO, "3.99")
+    expect(statusOf(await sender.approve(q))).toBe("UNCERTAIN")
+    clock.t += 3_600_000
+    for (let i = 0; i < 3; i += 1)
+      expect(statusOf(await sender.resume(q.id))).toBe("UNCERTAIN")
+    expect(await sim.submissions()).toBe(1)
+  })
+
+  test("insufficient balance: more than 500.00 less the fee is refused at the quote", async () => {
     const { sender } = simulatedJourney()
-    await expect(sender.quote(TO, "9.53")).rejects.toEqual(
+    expect((await sender.quote(TO, "498.75")).total).toBe("500.00")
+    await expect(sender.quote(TO, "498.76")).rejects.toEqual(
       new SendRefused("INSUFFICIENT_BALANCE"),
     )
   })
@@ -282,11 +329,150 @@ describe("simulated journey (contract draft v1)", () => {
     later.clock.t = T0 + 30_000
     const list = await later.sender.list()
     expect(list).toHaveLength(2)
-    expect(list.map((t) => (t.kind === "send" ? t.send.status : t.kind)).sort()).toEqual([
-      "COMPLETED",
-      "COMPLETED",
-    ])
+    expect(list.map(statusOf).sort()).toEqual(["COMPLETED", "COMPLETED"])
     expect(await later.sim.submissions()).toBe(2)
+  })
+})
+
+describe("duplicate approvals and process death", () => {
+  test("two screens (two senders, one account) approving the same quote at once make one transfer", async () => {
+    const store = memoryStore()
+    const file = memoryFile()
+    const one = simulatedJourney(store, file)
+    const two = simulatedJourney(store, file)
+    const q = await one.sender.quote(TO, "11.00")
+    const results = await Promise.all([
+      one.sender.approve(q),
+      two.sender.approve(q),
+      one.sender.approve(q),
+      two.sender.resume(q.id).catch(() => undefined),
+    ])
+    expect(await one.sim.submissions()).toBe(1)
+    const ids = new Set(
+      results
+        .filter((r) => r?.kind === "send")
+        .map((r) => r?.kind === "send" && r.send.id),
+    )
+    expect(ids.size).toBe(1)
+    expect(new Set(store.puts.map((p) => p.idempotencyKey)).size).toBe(1)
+  })
+
+  test("killed after the key was stored but before submit: reopen submits once with that key", async () => {
+    const store = memoryStore()
+    const file = memoryFile()
+    const first = simulatedJourney(store, file)
+    const q = await first.sender.quote(TO, "12.00")
+    first.sim.submit = async () => {
+      throw new Error("process died") // the request never left the phone
+    }
+    expect((await first.sender.approve(q)).kind).toBe("checking")
+    expect(await first.sim.submissions()).toBe(0)
+    const key = store.puts[0].idempotencyKey
+
+    const reopened = simulatedJourney(store, file) // new process
+    reopened.clock.t = T0 + 5_000
+    const spy = jest.spyOn(reopened.sim, "submit")
+    const t = await reopened.sender.resume(q.id)
+    expect(statusOf(t)).toBe("PENDING")
+    expect(spy).toHaveBeenCalledWith(q.id, key)
+    expect(await reopened.sim.submissions()).toBe(1)
+    await reopened.sender.resume(q.id)
+    expect(spy).toHaveBeenCalledTimes(1)
+  })
+
+  test("killed after submit reached the provider but before the answer: reopen finds it, no second submit", async () => {
+    const store = memoryStore()
+    const file = memoryFile()
+    const first = simulatedJourney(store, file)
+    const q = await first.sender.quote(TO, "9.23") // the answer is lost
+    expect((await first.sender.approve(q)).kind).toBe("checking")
+    const reopened = simulatedJourney(store, file)
+    const spy = jest.spyOn(reopened.sim, "submit")
+    const listed = await reopened.sender.list()
+    expect(listed.map(statusOf)).toEqual(["PENDING"])
+    expect(statusOf(await reopened.sender.resume(q.id))).toBe("PENDING")
+    expect(spy).not.toHaveBeenCalled()
+    expect(await reopened.sim.submissions()).toBe(1)
+  })
+
+  test("killed after the key was stored with an expired quote: reopen says not sent", async () => {
+    const store = memoryStore()
+    const file = memoryFile()
+    const first = simulatedJourney(store, file)
+    const q = await first.sender.quote(TO, "13.00")
+    first.sim.submit = async () => {
+      throw new Error("process died")
+    }
+    await first.sender.approve(q)
+    const reopened = simulatedJourney(store, file)
+    reopened.clock.t = T0 + 121_000
+    expect(await reopened.sender.resume(q.id)).toMatchObject({
+      kind: "refused",
+      code: "QUOTE_EXPIRED",
+    })
+    expect(await reopened.sim.submissions()).toBe(0)
+  })
+
+  test("a second approval of the same amount to the same address waits for the first to settle", async () => {
+    const { sender, sim, clock } = simulatedJourney()
+    const first = await sender.quote(TO, "14.99") // UNCERTAIN for good
+    await sender.approve(first)
+    const second = await sender.quote(TO.toLowerCase(), "14.99")
+    await expect(sender.approve(second)).rejects.toEqual(
+      new SendRefused("UNRESOLVED_SEND"),
+    )
+    expect(await sim.submissions()).toBe(1)
+    // A different amount is a different payment.
+    expect((await sender.approve(await sender.quote(TO, "15.00"))).kind).toBe("send")
+    // Once the earlier one has completed, the same payment can be made again.
+    const done = await sender.quote(TO, "16.00")
+    await sender.approve(done)
+    clock.t += 15_000
+    expect((await sender.approve(await sender.quote(TO, "16.00"))).kind).toBe("send")
+    expect(await sim.submissions()).toBe(4)
+  })
+
+  test("a lost-answer approval also blocks a repeat until it is found", async () => {
+    const { sender, sim } = simulatedJourney()
+    await sender.approve(await sender.quote(TO, "17.23"))
+    // The lost answer is found by the read, PENDING: still unresolved.
+    await expect(sender.approve(await sender.quote(TO, "17.23"))).rejects.toEqual(
+      new SendRefused("UNRESOLVED_SEND"),
+    )
+    expect(await sim.submissions()).toBe(1)
+  })
+})
+
+describe("simulated and real approvals never mix", () => {
+  test("a simulated quote is refused by a real sender; a real approval is invisible to a simulated one", async () => {
+    const store = memoryStore()
+    const sim = simulatedJourney(store)
+    const q = await sim.sender.quote(TO, "18.00")
+    const live: SendTransport = {
+      capability: async () => ({ ...sim.capability, mode: "LIVE", simulated: false }),
+      quote: jest.fn(),
+      submit: jest.fn(),
+      send: jest.fn(),
+      sends: jest.fn(async () => []),
+    }
+    const real = makeSender({
+      scope: "a",
+      capability: {
+        ...sim.capability,
+        mode: "LIVE",
+        simulated: false,
+        simulatedBalance: null,
+      },
+      store,
+      transport: live,
+      newKey,
+    })
+    await expect(real.approve(q)).rejects.toEqual(new SendInvalid("QUOTE"))
+    await sim.sender.approve(q)
+    // Even sharing one store, the real sender never resumes the simulated approval.
+    await expect(real.resume(q.id)).rejects.toEqual(new SendInvalid("NOT_FOUND"))
+    expect(await real.list()).toEqual([])
+    expect(live.submit).not.toHaveBeenCalled()
   })
 })
 
@@ -297,6 +483,7 @@ describe("server outcomes the simulator does not cover", () => {
     walletId: WALLET,
     minAmount: null,
     maxAmount: null,
+    simulatedBalance: null,
     unavailableReason: null,
   }
   const quote: Quote = {
@@ -460,10 +647,12 @@ describe("account scope, sign-out and logs", () => {
       jest.spyOn(console, m).mockImplementation(() => undefined),
     )
     const { sender } = simulatedJourney()
-    for (const amount of ["10.00", "2.13", "2.23", "2.33"])
+    for (const amount of ["10.00", "2.13", "2.23", "2.42", "2.99"])
       await sender.approve(await sender.quote(TO, amount))
     const errors = await Promise.all(
-      ["0.10", "9.53"].map((amount) => sender.quote(TO, amount).catch((e: Error) => e)),
+      ["0.10", "1.12", "499.00"].map((amount) =>
+        sender.quote(TO, amount).catch((e: Error) => e),
+      ),
     )
     for (const spy of spies) expect(spy).not.toHaveBeenCalled()
     for (const e of errors) {

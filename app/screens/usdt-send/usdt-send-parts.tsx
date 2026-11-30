@@ -102,6 +102,13 @@ export function statusKey(t: Tracked): StatusKey {
   return t.send.status.toLowerCase() as StatusKey
 }
 
+/** The provider's failure code in words; an unknown code is shown as given. */
+export function failureText(LL: TranslationFunctions, reason: string) {
+  if (reason === "PROVIDER_REJECTED") return LL.UsdtSend.reasonRejected()
+  if (reason === "PROVIDER_FAILED") return LL.UsdtSend.reasonFailed()
+  return reason
+}
+
 /** A person-facing message for a quote or approval error, by code only. */
 export function sendErrorText(LL: TranslationFunctions, err: unknown, approving = false) {
   const U = LL.UsdtSend
@@ -130,6 +137,8 @@ export function sendErrorText(LL: TranslationFunctions, err: unknown, approving 
         return U.rateLimited()
       case "UNAVAILABLE":
         return U.unavailable()
+      case "UNRESOLVED_SEND":
+        return U.unresolvedSend()
     }
   }
   return approving ? U.approveFailed() : U.quoteFailed()

@@ -2549,6 +2549,7 @@
         "amount": "Amount",
         "amountHint": "Amount the recipient receives, in USDT",
         "limits": "Between {min} and {max}",
+        "simulatedBalance": "Simulation balance: {amount}",
         "recipientGets": "Recipient gets",
         "fee": "Network and Flash fee",
         "total": "Total from your Cash account",
@@ -2586,6 +2587,7 @@
             "uncertain": "The provider hasn’t confirmed what happened. Funds may have moved. Don’t send again: Flash is checking.",
             "completed": "The provider reports this transfer completed.",
             "failed": "The provider refused this transfer before any funds moved.",
+            "failedLater": "The provider accepted this transfer, then reported that it failed.",
             "refused": "This approval was refused. No transfer was made."
         },
         "reason": "Reason",
@@ -2601,6 +2603,9 @@
         "activityTitle": "Ethereum USDT sends",
         "activityRow": "To {address}",
         "simulationSwitch": "USDT Send simulation (this account)",
-        "simulationSwitchNote": "On this phone only. No funds move and no provider is called. Amount cents pick the outcome: .13 failed, .23 lost answer, .33 uncertain, .43 short quote, .53 insufficient balance; others complete after 20 s."
+        "simulationSwitchNote": "On this phone only. No funds move and no server or provider is called. Start from Send with an Ethereum address. Amount cents pick the outcome: .12 no fee quote, .13 refused, .23 lost answer, .42 checking then sent, .43 short quote, .66 pending then failed, .77 sent after 10 s, .99 stays checking; others sent after 15 s.",
+        "reasonRejected": "Refused by the provider",
+        "reasonFailed": "Failed at the provider",
+        "unresolvedSend": "An earlier send of this amount to this address is still being checked. Open it in Activity. Don’t send again until it settles."
     }
 }

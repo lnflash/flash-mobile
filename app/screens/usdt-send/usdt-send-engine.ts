@@ -1,6 +1,6 @@
 /**
  * USDT Send (Ethereum ERC-20): quote, approve exactly that quote, and track
- * the one send it makes. Follows build/R/orders/send-contract.md (draft v1).
+ * the one send it makes. Follows build/R/orders/send-contract.md (v2).
  *
  * One approval is one idempotency key, stored on the phone before the submit
  * call leaves it. Every repeat, reopen and retry reuses that key, so it can
@@ -316,8 +316,17 @@ export function makeSender({
   const walletId = capability.walletId
   const simulated = capability.simulated
 
+  /**
+   * Approvals made under the other mode (simulated vs real) are never read,
+   * shown or re-submitted here: a simulated quote must never reach a LIVE
+   * server, and a real approval is never answered by a simulation.
+   */
+  const sameMode = (a: Approval) => a.quote.simulated === simulated
+  async function approvals() {
+    return (await store.list()).filter(sameMode)
+  }
   async function find(quoteId: string) {
-    return (await store.list()).find((a) => a.quoteId === quoteId)
+    return (await approvals()).find((a) => a.quoteId === quoteId)
   }
 
   /** Submit with the stored key. A refusal is final; any other error is "checking". */
@@ -350,6 +359,33 @@ export function makeSender({
     return { kind: "send", approval: saved, send }
   }
 
+  /**
+   * A second approval of the same amount to the same address is refused while
+   * an earlier one is still unresolved (never answered, submitting, pending or
+   * uncertain): if the first did move funds, the second would pay twice. It is
+   * allowed again once the earlier one has completed, failed or been refused.
+   * Only reads here; nothing is re-submitted.
+   */
+  async function refuseWhileUnresolved(quote: Quote) {
+    const earlier = (await approvals())
+      .filter(
+        (a) =>
+          !a.refused &&
+          a.quote.address.toLowerCase() === quote.address.toLowerCase() &&
+          micro(a.quote.amount) === micro(quote.amount),
+      )
+      .slice(0, 3)
+    for (const approval of earlier) {
+      let state: Tracked
+      try {
+        state = await track(approval, false)
+      } catch {
+        throw new SendRefused("UNRESOLVED_SEND") // cannot tell: assume unresolved
+      }
+      if (!isSettled(state)) throw new SendRefused("UNRESOLVED_SEND")
+    }
+  }
+
   async function track(approval: Approval, resubmit: boolean): Promise<Tracked> {
     if (approval.refused) return { kind: "refused", approval, code: approval.refused }
     if (approval.sendId) {
@@ -379,9 +415,11 @@ export function makeSender({
 
     approve(quote) {
       return serialize(scope, async () => {
+        if (quote.simulated !== simulated) throw new SendInvalid("QUOTE")
         const existing = await find(quote.id)
         if (existing) return track(existing, true) // duplicate tap or re-entry
         if (Date.parse(quote.expiresAt) <= now()) throw new SendRefused("QUOTE_EXPIRED")
+        await refuseWhileUnresolved(quote)
         const key = await newKey()
         if (!UUID_V4.test(key)) throw new SendInvalid("KEY")
         const approval: Approval = {
@@ -405,7 +443,7 @@ export function makeSender({
 
     list() {
       return serialize(scope, async () => {
-        const approvals = await store.list()
+        const mine = await approvals()
         let server: Send[] | undefined
         try {
           server = await transport.sends()
@@ -413,7 +451,7 @@ export function makeSender({
           server = undefined
         }
         const out: Tracked[] = []
-        for (const approval of approvals) {
+        for (const approval of mine) {
           if (approval.refused) {
             out.push({ kind: "refused", approval, code: approval.refused })
             continue
@@ -428,7 +466,8 @@ export function makeSender({
           }
         }
         for (const send of server ?? []) {
-          if (approvals.some((a) => a.quoteId === send.quoteId)) continue
+          if (mine.some((a) => a.quoteId === send.quoteId)) continue
+          if (send.simulated !== simulated) continue
           try {
             out.push({ kind: "send", send: verifySend(send) })
           } catch {
@@ -441,11 +480,13 @@ export function makeSender({
 
     open(sendId) {
       return serialize(scope, async () => {
-        const local = (await store.list()).find((a) => a.sendId === sendId)
+        const local = (await approvals()).find((a) => a.sendId === sendId)
         if (local) return track(local, false)
         const raw = await transport.send(sendId)
         if (!raw) throw new SendInvalid("NOT_FOUND")
-        return { kind: "send" as const, send: verifySend(raw) }
+        const send = verifySend(raw)
+        if (send.simulated !== simulated) throw new SendInvalid("SEND")
+        return { kind: "send" as const, send }
       })
     },
   }

@@ -12,7 +12,7 @@ import type { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { useUsdtSend, type SendAccess } from "./usdt-send-access"
 import { formatUsdt, isSettled, type Tracked } from "./usdt-send-engine"
-import { DetailRow, SimulationBanner, statusKey } from "./usdt-send-parts"
+import { DetailRow, SimulationBanner, failureText, statusKey } from "./usdt-send-parts"
 
 type Props = StackScreenProps<RootStackParamList, "usdtSendDetail">
 
@@ -149,10 +149,17 @@ export function UsdtSendDetailView({
           {LL.UsdtSend.status[key]()}
         </Text>
         <Text style={muted} testID="usdt-send-explain">
-          {LL.UsdtSend.explain[key]()}
+          {key === "failed" && send?.failureReason !== "PROVIDER_REJECTED"
+            ? LL.UsdtSend.explain.failedLater()
+            : LL.UsdtSend.explain[key]()}
         </Text>
         {send?.failureReason && (
-          <DetailRow first label={LL.UsdtSend.reason()} value={send.failureReason} />
+          <DetailRow
+            first
+            label={LL.UsdtSend.reason()}
+            value={failureText(LL, send.failureReason)}
+            testID="usdt-send-reason"
+          />
         )}
       </Surface>
       <Surface look={sg.list.surface} contentStyle={section}>

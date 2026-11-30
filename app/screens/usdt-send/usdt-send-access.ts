@@ -11,6 +11,7 @@ import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { useAppConfig } from "@app/hooks/use-app-config"
 import { graphqlSendTransport } from "./graphql-transport"
 import { localSimulation, simulationInThisBuild } from "./local-simulation"
+import { serverSupportsUsdtSend, type SendSupportProbe } from "./server-support"
 import {
   approvalStore,
   secureJson,
@@ -42,6 +43,14 @@ gql`
     }
   }
 `
+
+/**
+ * Production gate. IBEX has not shown that it binds the total debit or
+ * recovers a transfer whose answer was lost (send-contract.md §6), so this
+ * app refuses a server's LIVE capability. Turning it on is a production
+ * decision for the owner, made in code review, not by a server flag.
+ */
+export const LIVE_SENDS_ENABLED = false
 
 /** Where a send goes: the server's contract, or the simulator on this phone. */
 export type SendSource = "server" | "device"
@@ -85,29 +94,46 @@ export async function accountScope(
  * Decide, for the signed-in account, whether Send can reach USDT on Ethereum.
  * The on-device simulation wins when this build carries it and this account
  * opted in, so a simulating tester can never reach a LIVE server path by
- * accident. Otherwise the server's capability decides; any doubt is
- * "unavailable".
+ * accident: no GraphQL transport is even made. Otherwise the server's
+ * capability decides, asked only of a server whose schema has the field; any
+ * doubt is "unavailable".
+ *
+ * Approvals are stored per source. The device simulation and the server keep
+ * separate approval lists, so a simulated quote can never be re-submitted to
+ * a server, and a server approval is never resumed by the simulator.
  */
 export async function resolveUsdtSend(
   client: ApolloClient<NormalizedCacheObject>,
   endpoint: string,
+  probe?: SendSupportProbe,
 ): Promise<SendAccess> {
   const me = await accountScope(client, endpoint)
   if (!me) return { state: "unavailable", signedIn: true }
   let transport: SendTransport
   let source: SendSource
-  let scope = me.scope
   if (simulationInThisBuild() && (await simulationOptedIn(me.scope))) {
     transport = localSimulation(me.wallet, secureJson<SimState>("simulator." + me.scope))
     source = "device"
   } else {
+    if (!(await serverSupportsUsdtSend(endpoint, probe)))
+      return { state: "unavailable", signedIn: true }
     transport = graphqlSendTransport(client)
     source = "server"
   }
   const capability = await transport.capability().catch(() => undefined)
   if (!capability || capability.mode === "UNAVAILABLE" || !capability.walletId)
     return { state: "unavailable", signedIn: true }
-  if (source === "server") scope = sendScope(endpoint, me.account.id, capability.walletId)
+  // Live sends stay off in this app until a separate production decision,
+  // whatever a server says: only simulated sends can be approved.
+  if (capability.mode === "LIVE" && !LIVE_SENDS_ENABLED)
+    return { state: "unavailable", signedIn: true }
+  // The device simulation only ever answers SIMULATED; anything else is a bug.
+  if (source === "device" && (capability.mode !== "SIMULATED" || !capability.simulated))
+    return { state: "unavailable", signedIn: true }
+  const scope =
+    source === "device"
+      ? "device." + me.scope
+      : "server." + sendScope(endpoint, me.account.id, capability.walletId)
   const sender = makeSender({
     scope,
     capability,
