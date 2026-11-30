@@ -19,6 +19,7 @@ import ErrorBoundary from "react-native-error-boundary"
 import { RootSiblingParent } from "react-native-root-siblings"
 import { GaloyToast } from "./components/galoy-toast"
 import { PushNotificationComponent } from "./components/push-notification"
+import { startDirectoryRefresh } from "./components/map-screen/world-directory"
 import { PaymentFlightWatcher } from "./live-status/flight-watcher"
 import { ThemedStatusBar } from "./components/themed-status-bar"
 import { GaloyClient } from "./graphql/client"
@@ -77,7 +78,7 @@ const CardTopUpMinter = () => {
  * This is the root component of our app.
  */
 export const App = () => {
-  /* eslint-disable-next-line react-native/no-inline-styles */
+  useEffect(startDirectoryRefresh, [])
 
   useEffect(() => {
     nostrRuntime.start()
@@ -101,6 +102,7 @@ export const App = () => {
 
   return (
     <SafeAreaProvider>
+      {/* eslint-disable-next-line react-native/no-inline-styles */}
       <GestureHandlerRootView style={{ flex: 1 }}>
         <PolyfillCrypto />
         <Provider store={store}>

@@ -1,16 +1,42 @@
 import React, { useEffect, useRef, useState } from "react"
 import { Alert, Linking, PermissionsAndroid, Pressable, StyleSheet } from "react-native"
-import MapView, { Marker } from "react-native-maps"
+import MapView, { Marker, type MapMarker } from "react-native-maps"
 import Ionicons from "react-native-vector-icons/Ionicons"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { pinColor, type MerchantMapProps } from "./merchant-map-props"
 
+import { ClusterBadge } from "./ClusterBadge"
+import type { Cluster } from "./world-pins"
+
+function ClusterMarker({ pin, onPress }: { pin: Cluster; onPress: () => void }) {
+  const marker = useRef<MapMarker>(null)
+  return (
+    <Marker
+      ref={marker}
+      identifier={pin.key}
+      coordinate={pin.coordinate}
+      anchor={{ x: 0.5, y: 0.5 }}
+      title={String(pin.members.length)}
+      tracksViewChanges={false}
+      onPress={onPress}
+    >
+      <ClusterBadge
+        count={pin.members.length}
+        onLayout={() => marker.current?.redraw()}
+      />
+    </Marker>
+  )
+}
 export function MerchantMapView(props: MerchantMapProps) {
   const { LL } = useI18nContext()
   const sg = useStyleGuide()
   const [located, setLocated] = useState(false)
   const map = useRef<MapView>(null)
+  const { target } = props
+  useEffect(() => {
+    if (target) map.current?.animateToRegion(target, 320)
+  }, [target])
   const centerOnFix = useRef(false)
   const permission = PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION
   useEffect(() => {
@@ -69,24 +95,35 @@ export function MerchantMapView(props: MerchantMapProps) {
             300,
           )
         }}
+        moveOnMarkerPress={false}
         initialRegion={props.area}
         onRegionChangeComplete={props.onArea}
         onPress={props.onMapPress}
       >
-        {props.places.map((place) => (
-          <Marker
-            key={place.key}
-            identifier={place.key}
-            title={place.name}
-            accessibilityLabel={place.name}
-            coordinate={place.coordinate}
-            tracksViewChanges={false}
-            pinColor={pinColor[place.source]}
-            onPress={() => {
-              if (!props.adding) props.onPlace(place)
-            }}
-          />
-        ))}
+        {props.places.map((place) =>
+          "members" in place ? (
+            <ClusterMarker
+              key={place.key}
+              pin={place}
+              onPress={() => {
+                if (!props.adding) props.onPlace(place)
+              }}
+            />
+          ) : (
+            <Marker
+              key={place.key}
+              identifier={place.key}
+              title={place.name}
+              accessibilityLabel={place.name}
+              coordinate={place.coordinate}
+              tracksViewChanges={false}
+              pinColor={pinColor[place.source]}
+              onPress={() => {
+                if (!props.adding) props.onPlace(place)
+              }}
+            />
+          ),
+        )}
       </MapView>
       {!located && (
         <Pressable

@@ -8,7 +8,6 @@ import {
   pointInViewport,
   searchText,
 } from "../../app/components/map-screen/map-places"
-import { viewportRequest } from "../../app/components/map-screen/use-btc-places"
 
 const site = { latitude: 18.0328222, longitude: -76.8068043 }
 const directory = (title: string, username = "shop") => ({
@@ -84,7 +83,7 @@ it("ignores incomplete and retired locations and retains distinct non-Latin name
   expect(searchText("  CAFÉ ")).toBe("cafe")
   expect(searchText("茶店")).toBe("茶店")
 })
-it("handles both sides of the date line, limits wide queries and rounds precise coordinates", () => {
+it("handles both sides of the date line", () => {
   const area = {
     latitude: 5.421321,
     longitude: 179.932125,
@@ -93,10 +92,6 @@ it("handles both sides of the date line, limits wide queries and rounds precise 
   }
   expect(isInArea({ latitude: 5, longitude: -179 }, area)).toBe(true)
   expect(isInArea({ latitude: 5, longitude: -175 }, area)).toBe(false)
-  expect(viewportRequest(area)).toMatch(/^lat=5\.4&lon=179\.9&radius_km=\d+$/)
-  expect(viewportRequest({ ...area, latitudeDelta: 85, longitudeDelta: 180 })).toContain(
-    "radius_km=500",
-  )
 })
 
 it("places a pin on a north-up map across the date line and excludes offscreen points", () => {

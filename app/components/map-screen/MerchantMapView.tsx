@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
 import MapView from "react-native-maps"
 import Animated, {
@@ -9,8 +9,11 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated"
 import Ionicons from "react-native-vector-icons/Ionicons"
-import { pointInViewport, type Area, type Place } from "./map-places"
+import { pointInViewport, type Area } from "./map-places"
 import { pinColor, type MerchantMapProps } from "./merchant-map-props"
+
+import { ClusterBadge } from "./ClusterBadge"
+import type { MapPin } from "./world-pins"
 
 const AnimatedMap = Animated.createAnimatedComponent(MapView)
 type MapSize = { width: number; height: number }
@@ -21,18 +24,19 @@ function MerchantPin({
   size,
   onPlace,
 }: {
-  place: Place
+  place: MapPin
   camera: SharedValue<Area>
   size: MapSize
-  onPlace: (p: Place) => void
+  onPlace: (p: MapPin) => void
 }) {
   const coordinate = place.coordinate
+  const count = "members" in place ? place.members.length : 0
   const style = useAnimatedStyle(() => {
     const point = pointInViewport(coordinate, camera.value, size)
     return {
       transform: [
         { translateX: point ? point.x - 18 : -72 },
-        { translateY: point ? point.y - 34 : -72 },
+        { translateY: point ? point.y - (count ? 19 : 34) : -72 },
       ],
     }
   })
@@ -40,13 +44,19 @@ function MerchantPin({
     <Animated.View pointerEvents="box-none" style={[styles.position, style]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={place.name}
+        accessibilityLabel={"members" in place ? String(count) : place.name}
         testID={`pin-${place.key}`}
         onPress={() => onPlace(place)}
         style={styles.pin}
       >
-        <Ionicons name="location" size={34} color="#FFFFFF" style={styles.outline} />
-        <Ionicons name="location" size={28} color={pinColor[place.source]} />
+        {"members" in place ? (
+          <ClusterBadge count={count} />
+        ) : (
+          <>
+            <Ionicons name="location" size={34} color="#FFFFFF" style={styles.outline} />
+            <Ionicons name="location" size={28} color={pinColor[place.source]} />
+          </>
+        )}
       </Pressable>
     </Animated.View>
   )
@@ -58,10 +68,15 @@ export function MerchantMapView({
   area,
   places,
   adding,
+  target,
   onArea,
   onMapPress,
   onPlace,
 }: MerchantMapProps) {
+  const map = useRef<MapView>(null)
+  useEffect(() => {
+    if (target) map.current?.animateToRegion(target, 320)
+  }, [target])
   const initial = useRef(area).current
   const camera = useSharedValue(initial)
   const [size, setSize] = useState({ width: 0, height: 0 })
@@ -87,6 +102,7 @@ export function MerchantMapView({
     >
       <AnimatedMap
         {...{ onChange }}
+        ref={map}
         style={StyleSheet.absoluteFill}
         showsUserLocation
         initialRegion={initial}

@@ -5,7 +5,15 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable react/display-name */
 import React, { memo, useCallback, useMemo, useState } from "react"
-import { Alert, Keyboard, Linking, Pressable, Text, View } from "react-native"
+import {
+  Alert,
+  Keyboard,
+  Linking,
+  Pressable,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native"
 import { MerchantMapView } from "@app/components/map-screen/MerchantMapView"
 import { makeStyles } from "@rneui/themed"
 import { useI18nContext } from "@app/i18n/i18n-react"
@@ -30,15 +38,14 @@ import {
   directoryPlaces,
   mergePlaces,
   distanceKm,
-  isInArea,
   searchText,
   paymentAddress,
 } from "@app/components/map-screen/map-places"
 import {
-  viewportRequest,
-  viewportRadius,
-  useBtcPlaces,
-} from "@app/components/map-screen/use-btc-places"
+  useWorldDirectory,
+  refreshDirectory,
+} from "@app/components/map-screen/world-directory"
+import { buildPinIndex, type MapPin } from "@app/components/map-screen/world-pins"
 
 // utils
 import { toastShow } from "../../utils/toast"
@@ -112,17 +119,13 @@ export const MapScreen = memo(() => {
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<Filter>("all")
   const [list, setList] = useState(false)
-  const [refresh, setRefresh] = useState(0)
+  const directory = useWorldDirectory()
+  const { width } = useWindowDimensions()
+  const [target, setTarget] = useState<Area>()
+  const [group, setGroup] = useState<Place[]>()
   const focused = useIsFocused()
   const term = query.trim()
   const showBtc = focused && (filter === "all" || filter === "btcmap")
-  const nearby = useBtcPlaces(viewportRequest(area), refresh, showBtc)
-  const found = useBtcPlaces(
-    term.length > 1 ? `name=${encodeURIComponent(term)}` : "",
-    refresh,
-    showBtc,
-  )
-
   const isAuthed = useIsAuthed()
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
   const { persistentState } = usePersistentStateContext()
@@ -157,41 +160,66 @@ export const MapScreen = memo(() => {
     ],
     [flashData, blinkData],
   )
-  const candidates = useMemo(() => {
+  const merged = useMemo(
+    () => mergePlaces(merchants, directory.places, filter),
+    [merchants, directory.places, filter],
+  )
+  const names = useMemo(
+    () =>
+      merged.map((p) =>
+        searchText([p.name, p.address, p.username].filter(Boolean).join(" ")),
+      ),
+    [merged],
+  )
+  const matches = useMemo(() => {
     const needle = searchText(term)
-    const merged = mergePlaces(merchants, [...nearby.places, ...found.places], filter)
-    return needle
-      ? merged.filter((p) =>
-          searchText([p.name, p.address, p.username].filter(Boolean).join(" ")).includes(
-            needle,
-          ),
-        )
-      : merged
-  }, [merchants, nearby.places, found.places, filter, term])
-
-  const { places, pins } = useMemo(() => {
-    // Mount nearby pins ahead of the gesture. The list still describes the visible area.
-    const buffer = {
-      ...area,
-      latitudeDelta: area.latitudeDelta * 3,
-      longitudeDelta: area.longitudeDelta * 3,
+    return needle ? merged.filter((_, i) => names[i].includes(needle)) : merged
+  }, [term, merged, names])
+  const index = useMemo(() => buildPinIndex(merged), [merged])
+  const pins = useMemo(() => {
+    if (list) return []
+    return (term ? buildPinIndex(matches) : index).query(area, width)
+  }, [index, area, width, term, matches, list])
+  const places = useMemo(() => {
+    if (!list) return []
+    return (group ?? (term ? matches : index.inArea(area)))
+      .map((place) => ({ place, distance: distanceKm(place.coordinate, area) }))
+      .sort((a, b) => a.distance - b.distance)
+      .map((v) => v.place)
+  }, [group, list, term, matches, index, area])
+  const selectPin = (pin: MapPin) => {
+    if (!("members" in pin)) {
+      setSelectedMarker(pin)
+      return
     }
-    const ranked = candidates
-      .filter((p) => term || isInArea(p.coordinate, buffer))
-      .map((place) => ({ place, km: distanceKm(place.coordinate, area) }))
-      .sort((a, b) => a.km - b.km)
-    const visible = ranked
-      .filter(({ place }) => term || isInArea(place.coordinate, area))
-      .map(({ place }) => place)
-    const edge = ranked
-      .filter(({ place }) => !term && !isInArea(place.coordinate, area))
-      .map(({ place }) => place)
-    return { places: visible, pins: visible.concat(edge).slice(0, 160) }
-  }, [candidates, area, term])
-
+    if (area.longitudeDelta < 0.001) {
+      setGroup(pin.members)
+      setList(true)
+      return
+    }
+    let halfLon = 0,
+      halfLat = 0
+    for (const { coordinate } of pin.members) {
+      halfLon = Math.max(
+        halfLon,
+        Math.abs(((coordinate.longitude - pin.coordinate.longitude + 540) % 360) - 180),
+      )
+      halfLat = Math.max(halfLat, Math.abs(coordinate.latitude - pin.coordinate.latitude))
+    }
+    setTarget({
+      ...pin.coordinate,
+      latitudeDelta: Math.max(0.0007, Math.min(area.latitudeDelta * 0.45, halfLat * 2.8)),
+      longitudeDelta: Math.max(
+        0.0007,
+        Math.min(area.longitudeDelta * 0.45, halfLon * 2.8),
+      ),
+    })
+  }
   const selectPlace = (place: Place) => {
     Keyboard.dismiss()
     if (list) {
+      setTarget(undefined)
+      setGroup(undefined)
       setArea({ ...place.coordinate, latitudeDelta: 0.022, longitudeDelta: 0.022 })
       setList(false)
       setQuery("")
@@ -199,7 +227,7 @@ export const MapScreen = memo(() => {
     setSelectedMarker(place)
   }
   const refreshMap = () => {
-    setRefresh((n) => n + 1)
+    refreshDirectory(true)
     refetch().catch(() => undefined)
     if (filter === "all" || filter === "blink") refetchBlink().catch(() => undefined)
   }
@@ -300,18 +328,24 @@ export const MapScreen = memo(() => {
         <MapBrowser
           query={query}
           onQuery={(value) => {
+            setGroup(undefined)
             setQuery(value)
             setList(true)
           }}
           filter={filter}
-          onFilter={setFilter}
+          onFilter={(value) => {
+            setGroup(undefined)
+            setFilter(value)
+          }}
           list={list}
           onList={() => {
             Keyboard.dismiss()
+            setGroup(undefined)
+            setTarget(undefined)
             setList((v) => !v)
           }}
-          busy={nearby.busy || found.busy || (filter === "flash" && flashLoading)}
-          failed={nearby.failed || found.failed}
+          busy={(showBtc && directory.busy) || (filter === "flash" && flashLoading)}
+          failed={showBtc && directory.failed}
           onRefresh={refreshMap}
           places={places}
           onSelect={selectPlace}
@@ -329,16 +363,12 @@ export const MapScreen = memo(() => {
           <MerchantMapView
             area={area}
             places={pins}
+            target={target}
             adding={isAddingPin}
             onArea={setArea}
             onMapPress={handleMapPress}
-            onPlace={selectPlace}
+            onPlace={selectPin}
           />
-          {(places.length > 160 || (showBtc && viewportRadius(area) > 500)) && (
-            <View pointerEvents="none" style={styles.mapNotice}>
-              <Text style={styles.notice}>{LL.MapScreen.zoomForMore()}</Text>
-            </View>
-          )}
           <AddPin visible={isAddingPin} />
           {isAddingPin ? (
             <Pressable
@@ -380,14 +410,6 @@ const useStyles = makeStyles((theme) => {
   return {
     center: { flex: 1, backgroundColor: sg.color.page },
     viewport: { flex: 1, overflow: "hidden" },
-    mapNotice: {
-      position: "absolute",
-      alignSelf: "center",
-      bottom: 4,
-      backgroundColor: sg.color.page,
-      borderRadius: 10,
-      paddingHorizontal: 8,
-    },
     notice: {
       color: sg.color.textMuted,
       textAlign: "center",
