@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react"
-import { ActivityIndicator, View } from "react-native"
+import { ActivityIndicator, StyleSheet, View } from "react-native"
 import { Text } from "@rneui/themed"
 import { ApolloClient, type NormalizedCacheObject, useApolloClient } from "@apollo/client"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
@@ -79,23 +79,24 @@ export default function UsdtReceiveScreen() {
   const failed = Boolean(error) || support?.error
   return (
     <View
-      style={{
-        flex: 1,
-        backgroundColor: sg.color.page,
-        padding: sg.space.page,
-        justifyContent: "center",
-        gap: sg.space.lg,
-      }}
+      style={[
+        layout.center,
+        {
+          backgroundColor: sg.color.page,
+          padding: sg.space.page,
+          gap: sg.space.lg,
+        },
+      ]}
     >
       {checking ? (
         <ActivityIndicator color={sg.color.accent} />
       ) : (
-        <Text style={{ color: sg.color.text, textAlign: "center" }}>
-          {!authed
-            ? "Sign in to receive USDT."
-            : failed
-            ? "Couldn’t check your receiving wallet."
-            : "USDT is unavailable for this wallet."}
+        <Text style={[layout.text, { color: sg.color.text }]}>
+          {authed
+            ? failed
+              ? "Couldn’t check your receiving wallet."
+              : "USDT is unavailable for this wallet."
+            : "Sign in to receive USDT."}
         </Text>
       )}
       {failed && !checking && (
@@ -103,10 +104,15 @@ export default function UsdtReceiveScreen() {
           label="Try again"
           onPress={() => {
             if (wallet) setAttempt((n) => n + 1)
-            else void refetch().catch(() => {})
+            else refetch().catch(() => {})
           }}
         />
       )}
     </View>
   )
 }
+
+const layout = StyleSheet.create({
+  center: { flex: 1, justifyContent: "center" },
+  text: { textAlign: "center" },
+})

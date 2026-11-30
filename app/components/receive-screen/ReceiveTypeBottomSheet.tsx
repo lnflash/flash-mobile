@@ -53,7 +53,7 @@ const ReceiveTypeBottomSheet: React.FC<Props> = ({
     },
   ]
 
-  if (onUsdt && currency !== "BTC")
+  if (onUsdt)
     receivingTypes.push({
       key: "USDT",
       title: "USDT",

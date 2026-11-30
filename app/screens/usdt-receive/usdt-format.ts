@@ -1,4 +1,6 @@
-import { keccak_256 } from "@noble/hashes/sha3"
+// eslint-disable-next-line import/no-extraneous-dependencies -- use the existing lockfile-pinned noble Keccak implementation
+import { keccak_256 as keccak256 } from "@noble/hashes/sha3"
+// eslint-disable-next-line import/no-extraneous-dependencies -- matching utilities from the same pinned package
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils"
 
 /** Tether USD (USDT) ERC-20 on Ethereum mainnet. Six decimals. */
@@ -11,9 +13,9 @@ export const validMinor = (value: unknown): value is number =>
 
 export function checksumAddress(address: string) {
   const lower = address.slice(2).toLowerCase()
-  const hash = bytesToHex(keccak_256(utf8ToBytes(lower)))
+  const hash = bytesToHex(keccak256(utf8ToBytes(lower)))
   let out = "0x"
-  for (let i = 0; i < lower.length; i++) {
+  for (let i = 0; i < lower.length; i += 1) {
     out += parseInt(hash[i], 16) >= 8 ? lower[i].toUpperCase() : lower[i]
   }
   return out

@@ -1,4 +1,5 @@
 import { gql, type ApolloClient, type NormalizedCacheObject } from "@apollo/client"
+import AsyncStorage from "@react-native-async-storage/async-storage"
 import * as Keychain from "react-native-keychain"
 import { sha256 } from "js-sha256"
 import { generateSecureRandom } from "react-native-securerandom"
@@ -81,17 +82,46 @@ export function checkoutTransport(
   }
 }
 
+const storagePrefix = "flash.mobile.usdt.receive."
+let sessionGeneration = 0
+let storageOperations = Promise.resolve()
+function serializeStorage<T>(op: () => Promise<T>): Promise<T> {
+  const current = storageOperations.then(op)
+  storageOperations = current.then(
+    () => undefined,
+    () => undefined,
+  )
+  return current
+}
+
+/** Forget personal receipt capabilities when the account is deliberately signed out. */
+export function clearUsdtReceiptsOnLogout() {
+  sessionGeneration += 1
+  return serializeStorage(async () => {
+    const servers = (await AsyncStorage.getAllKeys()).filter((key) =>
+      key.startsWith(storagePrefix),
+    )
+    for (const server of servers) {
+      await Keychain.resetInternetCredentials({ server })
+      await AsyncStorage.removeItem(server)
+    }
+  })
+}
+
+// eslint-disable-next-line max-params -- isolated stores can bind to the same authenticated consent endpoint
 export function walletReceiver(
   wallet: string,
   endpoint: string,
   transport: Transport,
   consentEndpoint = endpoint,
 ) {
-  const server = "flash.mobile.usdt.receive." + sha256(endpoint + "\n" + wallet)
+  const server = storagePrefix + sha256(endpoint + "\n" + wallet)
+  const generation = sessionGeneration
   return makeReceiver(
     wallet,
     {
       async read() {
+        if (generation !== sessionGeneration) throw new Error("Wallet changed")
         const stored = await Keychain.getInternetCredentials(server)
         if (!stored) return null
         if (stored.username !== "request") throw new Error("Could not read this request")
@@ -104,15 +134,18 @@ export function walletReceiver(
           return { ...entry, following: false }
         return entry
       },
-      async write(entry) {
-        const saved = await Keychain.setInternetCredentials(
-          server,
-          "request",
-          JSON.stringify(entry),
-          { accessible: Keychain.ACCESSIBLE.WHEN_UNLOCKED_THIS_DEVICE_ONLY },
-        )
-        if (!saved) throw new Error("Could not save this request")
-      },
+      write: (entry) =>
+        serializeStorage(async () => {
+          if (generation !== sessionGeneration) throw new Error("Wallet changed")
+          await AsyncStorage.setItem(server, "1")
+          const saved = await Keychain.setInternetCredentials(
+            server,
+            "request",
+            JSON.stringify(entry),
+            { accessible: Keychain.ACCESSIBLE.WHEN_UNLOCKED_THIS_DEVICE_ONLY },
+          )
+          if (!saved) throw new Error("Could not save this request")
+        }),
     },
     transport,
     async () =>

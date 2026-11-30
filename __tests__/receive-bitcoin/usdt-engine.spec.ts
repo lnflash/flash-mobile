@@ -58,7 +58,12 @@ function memTransport(opts: { supported?: boolean; failCreateOnce?: boolean } = 
       return r
     },
   }
-  return { t, receipts, createCalls }
+  const byId = (id: string) => {
+    const receipt = receipts.get(id)
+    if (!receipt) throw new Error("Missing fixture")
+    return receipt
+  }
+  return { t, receipts, createCalls, byId }
 }
 
 describe("usdt-engine", () => {
@@ -106,17 +111,17 @@ describe("usdt-engine", () => {
 
   test("wrong binding fields and malformed address fail", async () => {
     const store = memStore()
-    const { t, receipts } = memTransport()
+    const { t, receipts, byId } = memTransport()
     const r = makeReceiver(WALLET, store, t, () => hex64(4))
     const e = await r.create(125)
     const bad = {
-      ...receipts.get(e.requestId)!,
+      ...byId(e.requestId),
       recipientWalletId: "0x" + "9".repeat(40),
     }
     receipts.set(e.requestId, bad)
     await expect(r.refresh()).rejects.toThrow()
     const badAddr = {
-      ...receipts.get(e.requestId)!,
+      ...byId(e.requestId),
       recipientWalletId: WALLET,
       address: "0x1234",
     }
@@ -126,10 +131,10 @@ describe("usdt-engine", () => {
 
   test("confirmed wallet credit remains terminal across repeat reads", async () => {
     const store = memStore()
-    const { t, receipts } = memTransport()
+    const { t, receipts, byId } = memTransport()
     const receiver = makeReceiver(WALLET, store, t, () => hex64(7))
     const e = await receiver.create(125)
-    const initial = receipts.get(e.requestId)!
+    const initial = byId(e.requestId)
     receipts.set(e.requestId, { ...initial, status: "DETECTED" })
     expect((await receiver.refresh())?.receipt?.status).toBe("DETECTED")
     receipts.set(e.requestId, { ...initial, status: "PAID" })
@@ -139,6 +144,17 @@ describe("usdt-engine", () => {
     expect((await receiver.refresh())?.receipt?.status).toBe("PAID")
     expect(store.entries).toHaveLength(writes)
   })
+  test("a newly detected transfer prevents replacing an awaiting request", async () => {
+    const store = memStore()
+    const { t, receipts, byId } = memTransport()
+    const first = hex64(9)
+    const receiver = makeReceiver(WALLET, store, t, () => first)
+    await receiver.create(125)
+    receipts.set(first, { ...byId(first), status: "DETECTED" })
+    await expect(receiver.newRequest(first, 200)).rejects.toThrow()
+    expect((await receiver.restore())?.receipt?.status).toBe("DETECTED")
+  })
+
   test("amount parsing preserves cents and rejects excess precision", () => {
     expect(parseAmount("1.25")).toBe(125)
     expect(parseAmount("0.01")).toBe(1)

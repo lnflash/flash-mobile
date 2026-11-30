@@ -30,6 +30,7 @@ export const hasUsdtConsent = (endpoint: string, id: string) =>
 export const followKey = (endpoint: string, id: string) =>
   sha256("flash.pos.usdt-flight.v1\n" + endpoint + "\n" + id)
 
+// eslint-disable-next-line max-params -- the opt-in flag and amount privacy are independent
 export async function updateUsdtLockScreen(
   endpoint: string,
   receipt: Receipt,
@@ -45,7 +46,7 @@ export async function updateUsdtLockScreen(
   const session = generation
   await cleanup
   if (generation !== session) throw new Error("Wallet changed")
-  if (ask && (await liveStatusAllowed(true)) !== "following")
+  if ((await liveStatusAllowed(ask)) !== "following")
     throw new Error("Tracking unavailable")
   const native = flight()
   if (!native?.followUsdt) throw new Error("Tracking unavailable")
@@ -69,7 +70,14 @@ export async function updateUsdtLockScreen(
     await native.stopUsdt(key)
     throw new Error("Wallet changed")
   }
-  if (ask) await AsyncStorage.setItem(registry + key, "1")
+  if (ask) {
+    await AsyncStorage.setItem(registry + key, "1")
+    if (session !== generation) {
+      await AsyncStorage.removeItem(registry + key)
+      await native.stopUsdt(key)
+      throw new Error("Wallet changed")
+    }
+  }
 }
 
 export async function stopUsdtLockScreen(endpoint: string, id: string) {

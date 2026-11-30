@@ -4,6 +4,7 @@ import {
   AppState,
   Keyboard,
   Share,
+  StyleSheet,
   TextInput,
   useWindowDimensions,
   View,
@@ -44,6 +45,7 @@ export function UsdtReceivePanel({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [copied, setCopied] = useState(false)
+  const [verified, setVerified] = useState<string>()
   const active = useRef(true)
   const lastNative = useRef("")
   const locked = useRef(false)
@@ -55,6 +57,7 @@ export function UsdtReceivePanel({
     }
   }, [])
   useEffect(() => {
+    setVerified(undefined)
     if (!isFocused) return
     let alive = true
     let polling = false
@@ -71,21 +74,26 @@ export function UsdtReceivePanel({
             : saved
         if (alive) {
           setEntry(next)
+          setVerified(next?.receipt?.id)
           setError("")
         }
       } catch {
-        if (alive) setError("Couldn’t refresh this request.")
+        if (alive) {
+          setVerified(undefined)
+          setError("Couldn’t refresh this request.")
+        }
       } finally {
         if (alive) setInitializing(false)
+        // eslint-disable-next-line require-atomic-updates -- only the in-flight refresh can release its guard
         polling = false
       }
     }
     retryPoll.current = () => {
-      void refresh()
+      refresh()
     }
-    void refresh()
+    refresh()
     const sub = AppState.addEventListener("change", (state) => {
-      if (state === "active") void refresh()
+      if (state === "active") refresh()
     })
     const timer = setInterval(refresh, 8000)
     return () => {
@@ -102,7 +110,7 @@ export function UsdtReceivePanel({
     const revision = [receipt.id, receipt.status, hideAmount].join("/")
     if (lastNative.current === revision) return
     lastNative.current = revision
-    void onFollow(receipt, hideAmount, false).catch(() => {
+    onFollow(receipt, hideAmount, false).catch(() => {
       if (lastNative.current === revision) lastNative.current = ""
     })
   }, [entry?.following, receipt, hideAmount, isFocused, onFollow])
@@ -117,6 +125,7 @@ export function UsdtReceivePanel({
     } catch {
       if (active.current) setError("Couldn’t finish. Try again.")
     } finally {
+      // eslint-disable-next-line require-atomic-updates -- concurrent taps return before acquiring the guard
       locked.current = false
       if (active.current) setBusy(false)
     }
@@ -130,6 +139,7 @@ export function UsdtReceivePanel({
           : await receiver.create(value)
       if (active.current) {
         setEntry(next)
+        setVerified(next.receipt?.id)
         setEditing(false)
         setCopied(false)
       }
@@ -147,7 +157,8 @@ export function UsdtReceivePanel({
   const muted = { color: sg.color.textMuted, fontFamily: sg.font.medium }
   const entering = !entry || editing
   const minor = parseAmount(amount)
-  const showQR = state === "AWAITING_PAYMENT" && receipt && !readOnly
+  const showQR =
+    state === "AWAITING_PAYMENT" && receipt && verified === receipt.id && !readOnly
   const statusText =
     state === "PAID"
       ? "Paid"
@@ -192,7 +203,7 @@ export function UsdtReceivePanel({
             />
             <PrimaryBtn
               label="Show QR"
-              onPress={() => minor && void request(minor)}
+              onPress={() => minor && request(minor)}
               disabled={!minor || busy}
               loading={busy}
             />
@@ -219,12 +230,7 @@ export function UsdtReceivePanel({
             </Text>
             {showQR && (
               <View
-                style={{
-                  alignSelf: "center",
-                  backgroundColor: "white",
-                  padding: sg.space.xl,
-                  borderRadius: sg.space.lg,
-                }}
+                style={[layout.qr, { padding: sg.space.xl, borderRadius: sg.space.lg }]}
                 accessible
                 accessibilityLabel="Ethereum USDT payment QR"
               >
@@ -245,11 +251,11 @@ export function UsdtReceivePanel({
                 <Text selectable style={muted}>
                   {receipt.address}
                 </Text>
-                <View style={{ flexDirection: "row", gap: sg.space.sm }}>
+                <View style={[layout.row, { gap: sg.space.sm }]}>
                   <PrimaryBtn
                     type="outline"
                     label={copied ? "Copied" : "Copy address"}
-                    btnStyle={{ flex: 1 }}
+                    btnStyle={layout.flex}
                     onPress={() => {
                       Clipboard.setString(receipt.address)
                       setCopied(true)
@@ -258,9 +264,9 @@ export function UsdtReceivePanel({
                   <PrimaryBtn
                     type="outline"
                     label="Share address"
-                    btnStyle={{ flex: 1 }}
+                    btnStyle={layout.flex}
                     onPress={() =>
-                      void perform(async () => {
+                      perform(async () => {
                         await Share.share({ message: receipt.address })
                       })
                     }
@@ -286,11 +292,11 @@ export function UsdtReceivePanel({
             {!receipt && (
               <PrimaryBtn
                 label="Try again"
-                onPress={() => void request(entry.amountMinor)}
+                onPress={() => request(entry.amountMinor)}
                 disabled={busy}
               />
             )}
-            {!readOnly && state !== "DETECTED" && receipt && (
+            {!readOnly && state !== "DETECTED" && (
               <PrimaryBtn
                 label="New request"
                 type="clear"
@@ -320,3 +326,10 @@ export function UsdtReceivePanel({
     </Screen>
   )
 }
+
+const layout = StyleSheet.create({
+  // eslint-disable-next-line react-native/no-color-literals -- a QR quiet zone must stay white in both themes
+  qr: { alignSelf: "center", backgroundColor: "white" },
+  row: { flexDirection: "row" },
+  flex: { flex: 1 },
+})

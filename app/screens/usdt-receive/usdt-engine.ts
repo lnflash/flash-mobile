@@ -135,12 +135,13 @@ function serialize<T>(scope: string, fn: () => Promise<T>): Promise<T> {
     () => undefined,
   )
   queues.set(scope, tail)
-  void tail.then(() => {
+  tail.then(() => {
     if (queues.get(scope) === tail) queues.delete(scope)
   })
   return run
 }
 
+// eslint-disable-next-line max-params -- explicit wallet, storage, transport and cryptographic id source
 export function makeReceiver(
   wallet: string,
   store: Store,
@@ -189,6 +190,33 @@ export function makeReceiver(
       throw new ReceiveError("INVALID_AMOUNT", "Invalid amount")
   }
 
+  async function loadStatus(existing: Entry): Promise<Entry> {
+    const original = existing.receipt
+    if (!original) return existing
+    if (original.status === "PAID") return existing // terminal
+
+    // Transport errors propagate; stored state is left untouched.
+    const next = validateReceipt(
+      await transport.status(original.id),
+      wallet,
+      existing.amountMinor,
+    )
+    if (
+      next.id !== original.id ||
+      next.recipientWalletId !== original.recipientWalletId ||
+      next.amountMinor !== original.amountMinor ||
+      next.address !== original.address ||
+      next.network !== original.network
+    ) {
+      throw new ReceiveError("INVALID_RECEIPT", "Status receipt does not match original")
+    }
+    // Server is authoritative: DETECTED -> AWAITING_PAYMENT is accepted (reorg).
+    if (next.status === original.status) return existing
+    const entry: Entry = { ...existing, receipt: next }
+    await store.write(entry)
+    return entry
+  }
+
   return {
     restore() {
       return serialize(scope, readStrict)
@@ -220,7 +248,8 @@ export function makeReceiver(
             "Current request does not match expected id",
           )
         }
-        if (existing.receipt?.status === "DETECTED") {
+        const verified = existing.receipt ? await loadStatus(existing) : existing
+        if (verified.receipt?.status === "DETECTED") {
           throw new ReceiveError(
             "ACTIVE_REQUEST",
             "A payment is in flight on the current request",
@@ -232,34 +261,8 @@ export function makeReceiver(
 
     refresh() {
       return serialize(scope, async () => {
-        const existing = await readStrict()
-        if (!existing || !existing.receipt) return existing
-        const original = existing.receipt
-        if (original.status === "PAID") return existing // terminal
-
-        // Transport errors propagate; stored state is left untouched.
-        const next = validateReceipt(
-          await transport.status(original.id),
-          wallet,
-          existing.amountMinor,
-        )
-        if (
-          next.id !== original.id ||
-          next.recipientWalletId !== original.recipientWalletId ||
-          next.amountMinor !== original.amountMinor ||
-          next.address !== original.address ||
-          next.network !== original.network
-        ) {
-          throw new ReceiveError(
-            "INVALID_RECEIPT",
-            "Status receipt does not match original",
-          )
-        }
-        // Server is authoritative: DETECTED -> AWAITING_PAYMENT is accepted (reorg).
-        if (next.status === original.status) return existing
-        const entry: Entry = { ...existing, receipt: next }
-        await store.write(entry)
-        return entry
+        const entry = await readStrict()
+        return entry ? loadStatus(entry) : null
       })
     },
 
