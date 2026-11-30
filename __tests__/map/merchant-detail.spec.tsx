@@ -1,3 +1,5 @@
+import { it } from "@jest/globals"
+
 import React from "react"
 import { createTheme, ThemeProvider } from "@rneui/themed"
 import { render, fireEvent } from "@testing-library/react-native"
@@ -47,16 +49,20 @@ it("offers directions and credits the map source for a community place", () => {
   fireEvent.press(view.getByTestId("merchant-directions"))
   expect(view.directions).toHaveBeenCalledTimes(1)
 })
-it.each([
+const destinations: Array<["flash" | "blink", string]> = [
   ["flash", "flashapp.me"],
   ["blink", "blink.sv"],
-] as const)("keeps %s merchant actions tied to its account", (source, domain) => {
-  const view = openPlace(source)
-  expect(view.getByText("merchant@" + domain)).toBeTruthy()
-  fireEvent.press(view.getByTestId("merchant-pay"))
-  expect(view.pay).toHaveBeenCalledTimes(1)
-  if (source === "flash") {
-    fireEvent.press(view.getByTestId("merchant-chat"))
-    expect(view.chat).toHaveBeenCalledTimes(1)
-  } else expect(view.queryByTestId("merchant-chat")).toBeNull()
-})
+]
+it.each(destinations)(
+  "keeps %s merchant actions tied to its account",
+  (source, domain) => {
+    const view = openPlace(source)
+    expect(view.getByText("merchant@" + domain)).toBeTruthy()
+    fireEvent.press(view.getByTestId("merchant-pay"))
+    expect(view.pay).toHaveBeenCalledTimes(1)
+    if (source === "flash") {
+      fireEvent.press(view.getByTestId("merchant-chat"))
+      expect(view.chat).toHaveBeenCalledTimes(1)
+    } else expect(view.queryByTestId("merchant-chat")).toBeNull()
+  },
+)

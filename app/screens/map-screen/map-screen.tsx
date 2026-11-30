@@ -359,9 +359,10 @@ export const MapScreen = memo(() => {
             onRegionChangeComplete={setArea}
             onPress={handleMapPress}
           >
-            {places.slice(0, 160).map((place) => (
+            {places.slice(0, 160).map((place, index) => (
               <Marker
-                key={place.key}
+                // The iOS map bridge applies insertions before removals. Keep annotation slots stable.
+                key={Platform.OS === "ios" ? index : place.key}
                 identifier={place.key}
                 title={place.name}
                 accessibilityLabel={place.name}
