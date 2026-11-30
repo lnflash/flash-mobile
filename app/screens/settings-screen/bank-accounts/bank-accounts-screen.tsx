@@ -164,7 +164,12 @@ const ReceiveCard = ({ account }: { account: BankAccountVM }) => {
       <Text type="p3" color={colors.grey1} style={styles.cardHint}>
         {LL.BankAccountsScreen.receiveCardHint()}
       </Text>
-      <Pressable style={styles.secondaryButton} onPress={copyAll}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={LL.BankAccountsScreen.copyAllDetails()}
+        style={styles.secondaryButton}
+        onPress={copyAll}
+      >
         <Icon name="copy-outline" type="ionicon" size={18} color={colors.primary} />
         <Text type="p2" bold color={colors.primary}>
           {LL.BankAccountsScreen.copyAllDetails()}
@@ -178,21 +183,25 @@ const ReceiveCard = ({ account }: { account: BankAccountVM }) => {
 // Shared bits
 // ---------------------------------------------------------------------------
 
+const statusLabels = {
+  verified: "verified",
+  pending: "pending",
+  actionRequired: "actionNeeded",
+  unknown: "unknownStatus",
+} as const
+
 const StatusPill = ({ status }: { status: BankAccountStatus }) => {
   const styles = useStyles()
   const { colors } = useTheme().theme
   const { LL } = useI18nContext()
 
-  const map: Record<BankAccountStatus, { label: string; color: string }> = {
-    verified: { label: LL.BankAccountsScreen.verified(), color: colors.green },
-    pending: { label: LL.BankAccountsScreen.pending(), color: colors.warning },
-    actionRequired: {
-      label: LL.BankAccountsScreen.actionNeeded(),
-      color: colors.error,
-    },
-    unknown: { label: LL.BankAccountsScreen.unknownStatus(), color: colors.grey3 },
-  }
-  const { label, color } = map[status]
+  const color = {
+    verified: colors.green,
+    pending: colors.warning,
+    actionRequired: colors.error,
+    unknown: colors.grey3,
+  }[status]
+  const label = LL.BankAccountsScreen[statusLabels[status]]()
 
   return (
     <View style={[styles.pill, { borderColor: color }]}>
@@ -286,7 +295,9 @@ const WithdrawRow = ({
         testID={`bank-account-radio-${account.key}`}
         accessibilityLabel={`${account.bankName} · ${LL.BankAccountsScreen.accountEnding({
           last4: account.last4,
-        })} · ${displayCurrencyCode(account.currency)}`}
+        })} · ${displayCurrencyCode(account.currency)} · ${LL.BankAccountsScreen[
+          statusLabels[account.status]
+        ]()}`}
       >
         <Icon
           name={account.isDefault ? "radio-button-on" : "radio-button-off"}
@@ -501,7 +512,12 @@ export const BankAccountsScreen: React.FC = () => {
               <Text type="p3" color={colors.grey1} style={styles.lockedDesc}>
                 {LL.BankAccountsScreen.verifyIdentityDescription()}
               </Text>
-              <Pressable style={styles.upgradeButton} onPress={onVerifyIdentity}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={LL.BankAccountsScreen.upgradeYourAccount()}
+                style={styles.upgradeButton}
+                onPress={onVerifyIdentity}
+              >
                 <Icon
                   name="shield-checkmark-outline"
                   type="ionicon"
@@ -605,6 +621,9 @@ export const BankAccountsScreen: React.FC = () => {
             !kycApproved && styles.primaryButtonNoManual,
             !kycApproved && styles.disabled,
           ]}
+          accessibilityRole="button"
+          accessibilityLabel={LL.BankAccountsScreen.addBankAccount()}
+          accessibilityState={{ disabled: !kycApproved }}
           disabled={!kycApproved}
           onPress={linkBankAccount}
         >
@@ -621,6 +640,7 @@ export const BankAccountsScreen: React.FC = () => {
           path in — not just the BRIDGE_PLAID_NOT_AVAILABLE fallback. */}
       {kycApproved && (
         <Pressable
+          accessibilityRole="button"
           style={styles.manualEntryButton}
           onPress={() =>
             navigation.navigate("BridgeAddExternalAccount", { returnTo: "BankAccounts" })
@@ -634,6 +654,7 @@ export const BankAccountsScreen: React.FC = () => {
       )}
 
       <Pressable
+        accessibilityRole="button"
         style={styles.supportButton}
         onPress={() => openWhatsAppUrl(WHATSAPP_SUPPORT_URL)}
       >
@@ -744,8 +765,7 @@ const useStyles = makeStyles(({ colors, mode }) => {
     },
     iconButton: {
       minHeight: g.size.headerButton,
-      width: 40,
-      height: 40,
+      minWidth: g.size.headerButton,
       borderRadius: 20,
       alignItems: "center",
       justifyContent: "center",

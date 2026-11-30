@@ -118,7 +118,7 @@ export const DisplayCurrencyScreen: React.FC = () => {
           returnKeyType="search"
           style={styles.searchInput}
         />
-        {!!searchText && (
+        {Boolean(searchText) && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={LL.DisplayCurrencyScreen.clearSearch()}

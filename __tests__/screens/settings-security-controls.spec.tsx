@@ -41,8 +41,15 @@ jest.mock("@app/utils/storage/secureStorage", () => ({
 }))
 jest.mock("@app/components/custom-modal/custom-modal", () => {
   const { Text } = jest.requireActual("react-native")
-  return ({ isVisible, title }: { isVisible: boolean; title: string }) =>
-    isVisible ? <Text>{title}</Text> : null
+  return function MockBackupPrompt({
+    isVisible,
+    title,
+  }: {
+    isVisible: boolean
+    title: string
+  }) {
+    return isVisible ? <Text>{title}</Text> : null
+  }
 })
 
 loadLocale("en")

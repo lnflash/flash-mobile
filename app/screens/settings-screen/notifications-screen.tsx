@@ -236,7 +236,7 @@ export const NotificationSettingsScreen: React.FC = () => {
       <WalletSection style={styles.section}>
         <SettingsSwitchRow
           label={LL.NotificationSettingsScreen.pushNotifications()}
-          value={!!pushNotificationsEnabled}
+          value={Boolean(pushNotificationsEnabled)}
           disabled={pushNotificationsEnabled === undefined}
           onValueChange={async (enabled) => {
             if (enabled) {

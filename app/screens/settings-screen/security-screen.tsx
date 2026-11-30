@@ -148,7 +148,7 @@ export const SecurityScreen: React.FC<Props> = ({ route, navigation }) => {
         <SettingsSwitchRow
           label={LL.SecurityScreen.hideBalanceTitle()}
           description={LL.SecurityScreen.hideBalanceDescription()}
-          value={!!isHideBalanceEnabled}
+          value={Boolean(isHideBalanceEnabled)}
           onValueChange={onHideBalanceValueChanged}
         />
       </WalletSection>
