@@ -43,6 +43,7 @@ type ReceiveRowProps = {
 const ReceiveRow = ({ label, value, masked, onCopy }: ReceiveRowProps) => {
   const styles = useStyles()
   const { colors } = useTheme().theme
+  const { LL } = useI18nContext()
   const [revealed, setRevealed] = useState(!masked)
 
   const shown = revealed ? value : value ? `••••${String(value).slice(-4)}` : "-"
@@ -59,7 +60,16 @@ const ReceiveRow = ({ label, value, masked, onCopy }: ReceiveRowProps) => {
       </View>
       <View style={styles.rowActions}>
         {masked && Boolean(value) && (
-          <Pressable style={styles.iconButton} onPress={() => setRevealed((r) => !r)}>
+          <Pressable
+            style={styles.iconButton}
+            accessibilityRole="button"
+            accessibilityLabel={
+              revealed
+                ? LL.BankAccountsScreen.hideAccountNumber()
+                : LL.BankAccountsScreen.showAccountNumber()
+            }
+            onPress={() => setRevealed((r) => !r)}
+          >
             <Icon
               name={revealed ? "eye-off-outline" : "eye-outline"}
               type="ionicon"
@@ -69,7 +79,12 @@ const ReceiveRow = ({ label, value, masked, onCopy }: ReceiveRowProps) => {
           </Pressable>
         )}
         {Boolean(value) && (
-          <Pressable style={styles.iconButton} onPress={onCopy}>
+          <Pressable
+            style={styles.iconButton}
+            accessibilityRole="button"
+            accessibilityLabel={`${LL.AccountScreen.copy()} · ${label}`}
+            onPress={onCopy}
+          >
             <Icon name="copy-outline" type="ionicon" size={20} color={colors.black} />
           </Pressable>
         )}
@@ -261,11 +276,17 @@ const WithdrawRow = ({
     <View style={styles.detailRow}>
       <Pressable
         style={styles.radioTap}
-        disabled={busy}
-        onPress={account.canSetDefault ? onSetDefault : undefined}
+        disabled={busy || !account.canSetDefault}
+        onPress={onSetDefault}
         accessibilityRole="radio"
-        accessibilityState={{ checked: account.isDefault, disabled: busy }}
-        {...testProps(`bank-account-radio-${account.key}`)}
+        accessibilityState={{
+          checked: account.isDefault,
+          disabled: busy || !account.canSetDefault,
+        }}
+        testID={`bank-account-radio-${account.key}`}
+        accessibilityLabel={`${account.bankName} · ${LL.BankAccountsScreen.accountEnding({
+          last4: account.last4,
+        })} · ${displayCurrencyCode(account.currency)}`}
       >
         <Icon
           name={account.isDefault ? "radio-button-on" : "radio-button-off"}
@@ -302,7 +323,11 @@ const WithdrawRow = ({
         <Pressable
           style={styles.iconButton}
           onPress={openActions}
-          {...testProps(`bank-account-actions-${account.key}`)}
+          testID={`bank-account-actions-${account.key}`}
+          accessibilityRole="button"
+          accessibilityLabel={`${LL.HomeScreen.more()} · ${
+            account.bankName
+          } · ${LL.BankAccountsScreen.accountEnding({ last4: account.last4 })}`}
         >
           <Icon
             name="ellipsis-horizontal"
@@ -557,6 +582,8 @@ export const BankAccountsScreen: React.FC = () => {
         ]}
         onPress={onAddLocalAccount}
         {...testProps("add-jamaican-bank-account")}
+        accessibilityRole="button"
+        accessibilityLabel={LL.BankAccountsScreen.addJamaicanAccount()}
       >
         <Icon
           name="add"
@@ -630,8 +657,8 @@ const useStyles = makeStyles(({ colors, mode }) => {
   return {
     container: {
       flexGrow: 1,
-      paddingHorizontal: 20,
-      paddingBottom: 24,
+      paddingHorizontal: g.space.page,
+      paddingBottom: g.space.page,
     },
     centered: {
       flex: 1,
@@ -654,10 +681,7 @@ const useStyles = makeStyles(({ colors, mode }) => {
       marginBottom: 12,
     },
     card: {
-      borderRadius: 12,
-      padding: 16,
-      rowGap: 8,
-      backgroundColor: colors.grey5,
+      rowGap: g.space.sm,
     },
     cardHeader: {
       gap: g.space.sm,
@@ -673,10 +697,7 @@ const useStyles = makeStyles(({ colors, mode }) => {
       marginBottom: 4,
     },
     lockedCard: {
-      borderRadius: 20,
-      borderWidth: 1,
-      borderColor: colors.black,
-      padding: 20,
+      padding: g.space.page,
       alignItems: "center",
       rowGap: 8,
     },
@@ -730,7 +751,7 @@ const useStyles = makeStyles(({ colors, mode }) => {
       justifyContent: "center",
     },
     secondaryButton: {
-      minHeight: 44,
+      minHeight: g.size.headerButton,
       borderRadius: 10,
       marginTop: 4,
       alignItems: "center",
@@ -752,10 +773,7 @@ const useStyles = makeStyles(({ colors, mode }) => {
       fontFamily: g.font.semibold,
       marginBottom: 6,
     },
-    groupBody: {
-      borderTopWidth: 1,
-      borderTopColor: colors.grey4,
-    },
+    groupBody: { paddingVertical: g.space.xs },
     radioTap: {
       minHeight: g.size.headerButton,
       flex: 1,
@@ -805,7 +823,7 @@ const useStyles = makeStyles(({ colors, mode }) => {
       borderColor: colors.primary,
     },
     manualEntryButton: {
-      minHeight: 44,
+      minHeight: g.size.headerButton,
       borderRadius: 12,
       marginBottom: 24,
       alignItems: "center",

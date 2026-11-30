@@ -12,7 +12,7 @@ export const NotificationSetting: React.FC = () => {
   return (
     <SettingsRow
       title={LL.common.notifications()}
-      leftIcon="notifications-outline"
+      leftIcon="bell"
       action={() => navigate("notificationSettingsScreen")}
     />
   )

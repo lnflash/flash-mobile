@@ -1,8 +1,8 @@
-import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React from "react"
-import { TouchableOpacity, View } from "react-native"
-import { makeStyles, Text } from "@rneui/themed"
+import { Pressable, StyleSheet, Text, View } from "react-native"
 import { useI18nContext } from "@app/i18n/i18n-react"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
+import { Surface } from "@app/components/style-guide/surface"
 
 type Props = {
   setAmountToBalancePercentage: (val: number) => void
@@ -10,26 +10,57 @@ type Props = {
 
 const CashoutPercentage: React.FC<Props> = ({ setAmountToBalancePercentage }) => {
   const { LL } = useI18nContext()
-  const styles = useStyles()
+  const sg = useStyleGuide()
 
   return (
-    <View style={styles.fieldContainer}>
-      <Text type="bl" bold>
+    <View>
+      <Text
+        style={{
+          fontFamily: sg.font.semibold,
+          fontSize: sg.type.rowTitle.size,
+          color: sg.color.text,
+        }}
+      >
         {LL.Cashout.percentageToCashout()}
       </Text>
-      <View style={styles.percentageFieldContainer}>
-        <TouchableOpacity
-          style={{ ...styles.percentageField, marginRight: 20 }}
-          onPress={() => setAmountToBalancePercentage(50)}
-        >
-          <Text>50%</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.percentageField}
-          onPress={() => setAmountToBalancePercentage(100)}
-        >
-          <Text>100%</Text>
-        </TouchableOpacity>
+      <View
+        style={{
+          ...styles.row,
+          gap: sg.space.sm,
+          marginTop: sg.space.sm,
+        }}
+      >
+        {[50, 100].map((pct) => (
+          <Pressable
+            key={pct}
+            accessibilityRole="button"
+            accessibilityLabel={`${pct}%`}
+            onPress={() => setAmountToBalancePercentage(pct)}
+            style={({ pressed }) => ({
+              flex: 1,
+              opacity: pressed ? sg.disabledOpacity : 1,
+            })}
+          >
+            <Surface
+              look={sg.secondaryButton.surface}
+              contentStyle={{
+                minHeight: sg.size.headerButton,
+                ...styles.center,
+                padding: sg.space.sm,
+              }}
+            >
+              <Text
+                style={{
+                  fontFamily: sg.font.medium,
+                  fontSize: sg.type.label.size,
+                  color: sg.color.text,
+                }}
+              >
+                {`${pct}%`}
+              </Text>
+            </Surface>
+          </Pressable>
+        ))}
       </View>
     </View>
   )
@@ -37,30 +68,7 @@ const CashoutPercentage: React.FC<Props> = ({ setAmountToBalancePercentage }) =>
 
 export default CashoutPercentage
 
-const useStyles = makeStyles(({ mode }) => {
-  const g = styleGuideFor(mode)
-  return {
-    fieldContainer: {
-      marginBottom: g.space.xl,
-      marginVertical: 15,
-    },
-    percentageFieldContainer: {
-      flex: 1,
-      flexDirection: "row",
-      justifyContent: "space-between",
-      marginTop: 5,
-    },
-    percentageField: {
-      minHeight: g.size.headerButton,
-      borderColor: g.nameCard.field.idleBorder,
-      borderWidth: g.nameCard.field.border,
-      paddingHorizontal: g.space.lg,
-      flex: 1,
-      alignItems: "center",
-      borderRadius: g.space.lg,
-      minWidth: 80,
-      padding: 10,
-      backgroundColor: g.nameCard.field.fill,
-    },
-  }
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", flexWrap: "wrap" },
+  center: { alignItems: "center", justifyContent: "center" },
 })

@@ -339,18 +339,26 @@
         "setUpFieldRecord": "its record"
     },
     "Cashout": {
-        "title": "Settle",
-        "percentageToCashout": "% to settle",
+        "notProvided": "Not provided",
+        "quoteUnavailable": "A complete quote is unavailable. Go back for a new quote.",
+        "internationalPending": "Your request was submitted. Your bank will process the payout.",
+        "estimatedPayout": "Estimated bank payout",
+        "validUntil": "Valid until {time: string}",
+        "offerExpired": "This quote has expired. Go back for a new quote.",
+        "unknownResult": "We couldn’t confirm the result. Check your activity before starting another cash out.",
+        "reviewTitle": "Review cash out",
+        "title": "Cash out",
+        "percentageToCashout": "Use balance",
         "valid": "Valid for {time: string}",
-        "exchangeRate": "Exchange Rate",
+        "exchangeRate": "Exchange rate",
         "settlementRate": "Settlement rate: US$1 = {rate: string}",
         "estimatedReceive": "You'll receive about {amount: string} in your bank account",
         "estimatedReceiveNote": "Final amount is confirmed on the next screen",
-        "sendAmount": "Send Amount",
-        "receiveAmount": "Receive Amount",
+        "sendAmount": "You pay",
+        "receiveAmount": "Bank receives",
         "fee": "Fee",
-        "success": "Settlement request initiated successfully.",
-        "disclaimer": "Please Note: Bank transfers are usually confirmed on the same-day, but may take longer if submitted during the following times:\n\n- Weekdays after 2:00pm\n- Fridays & weekends\n\nTransactions completed  after 2:00 pm on weekdays are not confirmed by the bank until the following business day. Please contact us if you do not see your funds within 2-3 business days.\n",
+        "success": "Cash out requested",
+        "disclaimer": "Bank transfers usually arrive the same business day. After 2 pm, on Fridays or on weekends, they can take longer. Contact support if yours hasn’t arrived in 2–3 business days.",
         "withdrawTo": "Withdraw to",
         "bankName": "Bank Name",
         "bankBranch": "Bank Branch",
@@ -364,6 +372,8 @@
         "noExternalAccountFound": "No external account found. Please add an external account first."
     },
     "BankAccountsScreen": {
+        "hideAccountNumber": "Hide account number",
+        "showAccountNumber": "Show account number",
         "title": "Bank accounts",
         "settingsSubtitle": "Receive & withdraw by bank transfer",
         "receiveMoney": "RECEIVE MONEY",
@@ -977,13 +987,13 @@
     },
     "TopUpScreen": {
         "title": "Top Up",
-        "bankTransfer": "Bank Transfer",
+        "bankTransfer": "Local bank transfer",
         "bankTransferDesc": "Transfer funds from your bank",
-        "debitCreditCard": "Debit/Credit Card",
+        "debitCreditCard": "Debit or credit card",
         "debitCreditCardDesc": "Pay with your debit or credit card"
     },
     "TopupDetails": {
-        "title": "Card Payment",
+        "title": "Card top-up",
         "cannotTopUp": "Can't top up this amount",
         "checkoutProblemTitle": "Couldn't start your payment",
         "checkoutTimedOut": "We couldn't reach Flash to set up your payment. Nothing has been charged — please check your connection and try again.",
@@ -1004,8 +1014,8 @@
         "amount": "Amount (USD)",
         "amountPlaceholder": "Enter amount",
         "continue": "Continue",
-        "usdWallet": "USD Wallet",
-        "btcWallet": "BTC Wallet",
+        "usdWallet": "Cash (USD)",
+        "btcWallet": "Bitcoin (BTC)",
         "invalidEmail": "Please enter a valid email address",
         "invalidAmount": "Please enter a valid amount",
         "minimumAmount": "Minimum amount is {amount: string}",
@@ -1013,7 +1023,7 @@
         "dailyLimitInfo": "Daily card top-up limit: {amount: string}",
         "upgradeRequired": "Card top-ups are not available for your account level. Upgrade your account to enable them.",
         "youllReceive": "You'll receive {amount: string}",
-        "feeNote": "After card and processing fees",
+        "feeNote": "Estimated fees",
         "usdOnlyNotice": "Card payments top up your USD wallet"
     },
     "BridgeKyc": {
@@ -1045,6 +1055,10 @@
         "paymentFailedMessage": "Your payment was not completed. Please try again."
     },
     "BankTransfer": {
+        "detailsUnavailable": "Bank details are unavailable. Try again before sending any money.",
+        "transferToAccount": "Send the total to the account below.",
+        "chatOnWhatsapp": "Chat on WhatsApp",
+        "localSupport": "Ask Flash support for the bank details to top up your wallet.",
         "title": "Bank Transfer",
         "achMinimumNotice": "The minimum deposit is US$20 when topping up via ACH bank transfer",
         "desc1": "Your order has been created. To complete the order, please transfer ${amount: number} USD to the bank details provided below.",
@@ -1067,6 +1081,7 @@
         "routingNumber": "Routing Number"
     },
     "PaymentSuccessScreen": {
+        "enteredAmount": "Payment amount",
         "title": "Top-up Complete",
         "successMessage": "Your payment has been credited to your wallet",
         "checkingTitle": "Confirming your top-up",
@@ -1311,6 +1326,8 @@
         "feeFetchFailed": "Could not calculate the network fee. Please try again."
     },
     "SettingsScreen": {
+        "paymentsHeading": "Payments",
+        "helpAndCommunity": "Help and community",
         "flashcard": "Flashcard",
         "staticQr": "Printable Static QR Code",
         "staticQrCopied": "Your static QR code link has been copied",
@@ -1539,14 +1556,14 @@
     },
     "DefaultWalletScreen": {
         "title": "Default Account",
-        "info": "Pick which account to set as default for receiving and sending. You can adjust the send and receive account for individual payments in the mobile app. Payments received through the cash register or your Lightning address will always go to the Cash (USD) account.\n\nTo avoid Bitcoin's volatility, choose Cash. This allows you to maintain a stable amount of money while still being able to send and receive payments.\n\nYou can change this setting at any time, and it won't affect your current balance."
+        "info": "Choose the default account for sending and receiving. You can change it for an individual payment. Cash register and Lightning address payments always go to Cash (USD)."
     },
     "ThemeScreen": {
         "title": "Theme",
-        "info": "Pick your preferred theme for using Flash, or choose to keep it synced with your system settings.",
-        "system": "Use System setting",
-        "light": "Use Light Mode",
-        "dark": "Use Dark Mode",
+        "info": "Match device follows your phone’s appearance.",
+        "system": "Match device",
+        "light": "Light",
+        "dark": "Dark",
         "setToDark": "Dark Mode",
         "setToLight": "Light Mode"
     },
@@ -1636,19 +1653,21 @@
         "transactionHistoryTitle": "Transaction History"
     },
     "TransferScreen": {
+        "upgradeForBank": "Upgrade your account to use bank transfers.",
+        "noMethods": "No transfer methods available right now.",
         "title": "Transfer",
         "percentageToConvert": "% to convert",
-        "topUp": "Top Up",
+        "topUp": "Top up",
         "topUpDesc": "Add funds to your wallet",
-        "settle": "Settle",
+        "settle": "Cash out",
         "settleDesc": "Cashout funds from your wallet",
         "selectSettleMethod": "Settle to",
         "selectTopUpMethod": "Top up via",
-        "jmdBankAccount": "JMD Bank Account",
+        "jmdBankAccount": "Local bank account",
         "jmdBankAccountDesc": "Withdraw to your Jamaican bank account",
-        "internationalBankAccount": "International Bank Account",
+        "internationalBankAccount": "International bank account",
         "internationalBankAccountDesc": "Withdraw to your international bank account",
-        "internationalBankTransfer": "International Bank Transfer",
+        "internationalBankTransfer": "International bank transfer",
         "internationalBankTransferDesc": "Transfer from your international bank account"
     },
     "UpgradeAccountModal": {
@@ -1944,6 +1963,8 @@
         "viewPrintable": "View Printable Version"
     },
     "DisplayCurrencyScreen": {
+        "clearSearch": "Clear search",
+        "noMatches": "No matching currencies",
         "errorLoading": "Error loading list of currencies"
     },
     "AmountInputScreen": {

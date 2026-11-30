@@ -65,7 +65,7 @@ const needHelpTree = ({ chatEnabled, updateState = jest.fn() }: RenderOptions) =
 const openAppChatRow = async () => {
   await act(async () => {})
   // The settings group renders collapsed; expand it first.
-  fireEvent.press(screen.getByText("Need help? Contact us."))
+  fireEvent.press(screen.getByRole("button", { name: "Help and community" }))
   fireEvent.press(screen.getByText("App chat"))
   await act(async () => {})
 }
@@ -81,7 +81,7 @@ describe("NeedHelpSetting", () => {
     await act(async () => {})
 
     // The settings group renders collapsed; expand it first.
-    fireEvent.press(screen.getByText("Need help? Contact us."))
+    fireEvent.press(screen.getByRole("button", { name: "Help and community" }))
 
     expect(screen.getByText("App chat")).toBeTruthy()
     expect(screen.getByText("Discord")).toBeTruthy()

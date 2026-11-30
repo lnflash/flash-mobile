@@ -74,11 +74,9 @@ export const TransactionLimitsScreen = () => {
     return (
       <Screen>
         <View style={styles.errorWrapper}>
-          <Text adjustsFontSizeToFit style={styles.errorText}>
-            {LL.TransactionLimitsScreen.error()}
-          </Text>
+          <Text style={styles.errorText}>{LL.TransactionLimitsScreen.error()}</Text>
           <Button
-            title="reload"
+            title={LL.common.tryAgain()}
             disabled={loading}
             color={colors.error}
             onPress={() => refetch()}
@@ -96,31 +94,23 @@ export const TransactionLimitsScreen = () => {
     )
   }
   return (
-    <Screen preset="scroll">
+    <Screen preset="scroll" style={styles.list}>
       <WalletSection style={styles.limitWrapper}>
-        <Text adjustsFontSizeToFit style={styles.valueFieldType}>
-          {LL.TransactionLimitsScreen.receive()}
+        <Text style={styles.valueFieldType}>{LL.TransactionLimitsScreen.receive()}</Text>
+        <Text style={styles.valueRemaining}>
+          {LL.TransactionLimitsScreen.unlimited()}
         </Text>
-        <View>
-          <View style={styles.contentTextBox}>
-            <Text adjustsFontSizeToFit style={styles.valueRemaining}>
-              {LL.TransactionLimitsScreen.unlimited()}
-            </Text>
-          </View>
-        </View>
       </WalletSection>
-      <View style={styles.divider}></View>
+
       <WalletSection style={styles.limitWrapper}>
-        <Text adjustsFontSizeToFit style={styles.valueFieldType}>
-          {LL.TransactionLimitsScreen.withdraw()}
-        </Text>
+        <Text style={styles.valueFieldType}>{LL.TransactionLimitsScreen.withdraw()}</Text>
         {data?.me?.defaultAccount.limits?.withdrawal.map((data, index: number) => (
           <TransactionLimitsPeriod key={index} {...data} />
         ))}
       </WalletSection>
-      <View style={styles.divider}></View>
+
       <WalletSection style={styles.limitWrapper}>
-        <Text adjustsFontSizeToFit style={styles.valueFieldType}>
+        <Text style={styles.valueFieldType}>
           {LL.TransactionLimitsScreen.internalSend({ bankName })}
         </Text>
         {data?.me?.defaultAccount.limits?.internalSend.map((data, index: number) => (
@@ -129,9 +119,8 @@ export const TransactionLimitsScreen = () => {
       </WalletSection>
       {(data?.me?.defaultAccount.limits?.convert?.length ?? 0) > 0 && (
         <>
-          <View style={styles.divider}></View>
           <WalletSection style={styles.limitWrapper}>
-            <Text adjustsFontSizeToFit style={styles.valueFieldType}>
+            <Text style={styles.valueFieldType}>
               {LL.TransactionLimitsScreen.stablesatTransfers()}
             </Text>
             {data?.me?.defaultAccount.limits?.convert.map((data, index: number) => (
@@ -142,9 +131,8 @@ export const TransactionLimitsScreen = () => {
       )}
       {dailyLimit !== undefined && (
         <>
-          <View style={styles.divider}></View>
           <WalletSection style={styles.limitWrapper}>
-            <Text adjustsFontSizeToFit style={styles.valueFieldType}>
+            <Text style={styles.valueFieldType}>
               {LL.TransactionLimitsScreen.cardTopup()}
             </Text>
             <TransactionLimitsPeriod
@@ -163,16 +151,15 @@ export const TransactionLimitsScreen = () => {
       )}
       {bridgeEnabled && (
         <>
-          <View style={styles.divider}></View>
           <WalletSection style={styles.limitWrapper}>
-            <Text adjustsFontSizeToFit style={styles.valueFieldType}>
+            <Text style={styles.valueFieldType}>
               {LL.TransactionLimitsScreen.bankTransferAch()}
             </Text>
             <Text style={styles.limitNote}>{LL.BankTransfer.achMinimumNotice()}</Text>
           </WalletSection>
         </>
       )}
-      <View style={styles.divider}></View>
+
       <View style={styles.infoWrapper}>
         <View style={styles.infoTitleWrapper}>
           <GaloyIcon name={"info"} size={20} color={colors.grey0} />
@@ -191,39 +178,24 @@ export const TransactionLimitsScreen = () => {
 const useStyles = makeStyles(({ colors, mode }) => {
   const g = styleGuideFor(mode)
   return {
-    limitWrapper: {
-      padding: 20,
-      backgroundColor: colors.white,
-    },
-    contentTextBox: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      marginBottom: 5,
-    },
+    list: { padding: g.space.page, rowGap: g.space.lg },
+    limitWrapper: { rowGap: g.space.sm },
     valueFieldType: {
       color: g.color.text,
       fontFamily: g.font.semibold,
-      fontWeight: "bold",
-      fontSize: 15,
-      paddingBottom: 8,
+      fontSize: g.type.button.size,
     },
     valueRemaining: {
       fontFamily: g.font.semibold,
       fontVariant: ["tabular-nums"] as "tabular-nums"[],
       fontWeight: "bold",
       color: g.color.text,
-      maxWidth: "50%",
     },
     limitNote: {
-      fontSize: 14,
-      color: colors.grey1,
-      marginTop: 4,
-    },
-    divider: {
-      backgroundColor: g.color.divider,
-      marginVertical: 0,
-      borderWidth: 1,
-      borderColor: colors.grey4,
+      fontFamily: g.font.regular,
+      fontSize: g.type.label.size,
+      color: g.color.textMuted,
+      marginTop: g.space.xs,
     },
     errorWrapper: {
       justifyContent: "center",
@@ -244,22 +216,23 @@ const useStyles = makeStyles(({ colors, mode }) => {
       marginBottom: "50%",
     },
     infoWrapper: {
-      marginTop: 20,
-      marginHorizontal: 20,
+      paddingVertical: g.space.md,
     },
     infoTitleWrapper: {
       flexDirection: "row",
       alignItems: "center",
-      marginBottom: 10,
+      marginBottom: g.space.md,
     },
     infoTitle: {
-      fontSize: 16,
-      marginLeft: 5,
-      color: colors.grey0,
+      fontSize: g.type.button.size,
+      fontFamily: g.font.semibold,
+      marginLeft: g.space.sm,
+      color: g.color.text,
     },
     infoDescription: {
-      fontSize: 14,
-      color: colors.grey1,
+      fontFamily: g.font.regular,
+      fontSize: g.type.label.size,
+      color: g.color.textMuted,
     },
   }
 })

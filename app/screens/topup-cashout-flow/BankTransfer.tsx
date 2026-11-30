@@ -1,6 +1,6 @@
 import React from "react"
-import { View, Linking, TouchableOpacity } from "react-native"
-import { Icon, makeStyles, Text } from "@rneui/themed"
+import { ActivityIndicator, View, Linking, TouchableOpacity } from "react-native"
+import { makeStyles, Text } from "@rneui/themed"
 import { StackScreenProps } from "@react-navigation/stack"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 
@@ -12,7 +12,8 @@ import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 // components
 import { Screen } from "@app/components/screen"
 import { PrimaryBtn } from "@app/components/buttons"
-import { Surface } from "@app/components/style-guide"
+import { SgIcon, Surface } from "@app/components/style-guide"
+import CashoutCard from "@app/components/topup-cashout-flow/CashoutCard"
 
 // config
 import { WHATSAPP_SUPPORT_URL } from "@app/config"
@@ -32,55 +33,68 @@ const BankTransfer: React.FC<Props> = ({ navigation, route }) => {
     [bottom, styles.backHomeButton],
   )
 
-  const { data } = useBridgeVirtualAccountQuery()
-
   const { amount, paymentType } = route.params
-  const fee = amount * 0.02
-
+  const { data, loading, refetch } = useBridgeVirtualAccountQuery({
+    skip: paymentType !== "bridge",
+  })
+  const account = data?.bridgeVirtualAccount
+  const ready = Boolean(
+    !account?.pending && account?.accountNumber && account?.routingNumber,
+  )
   if (paymentType === "bridge") {
     return (
       <Screen preset="scroll" style={styles.container}>
-        <Text type="h02" bold style={styles.title}>
-          {LL.BankTransfer.virtualBankTransfer()}
+        <Text type="h02" bold accessibilityRole="header" style={styles.title}>
+          {LL.TransferScreen.internationalBankTransfer()}
         </Text>
-        <Text type="p1" style={styles.desc}>
-          {LL.BankTransfer.desc1({ amount: amount + fee })}
-        </Text>
-        <Text type="p3" style={styles.achNote}>
-          {LL.BankTransfer.achMinimumNotice()}
-        </Text>
-        <Surface
-          look={guide.list.surface}
-          style={styles.details}
-          contentStyle={styles.detailsContent}
-        >
-          <View style={styles.fieldContainer}>
-            <Text type="bl" style={styles.fieldLabel}>
-              {LL.BankTransfer.bankName()}
+        {loading && !ready ? (
+          <ActivityIndicator color={guide.color.textMuted} />
+        ) : ready && account ? (
+          <>
+            <Surface
+              look={guide.list.surface}
+              style={styles.details}
+              contentStyle={styles.detailsContent}
+            >
+              <CashoutCard
+                title={LL.TopupDetails.amount()}
+                detail={`US$${amount.toFixed(2)}`}
+              />
+              {account.bankName && (
+                <CashoutCard
+                  title={LL.BankTransfer.bankName()}
+                  detail={account.bankName}
+                />
+              )}
+              <CashoutCard
+                title={LL.BankTransfer.accountNumber()}
+                detail={account.accountNumber ?? ""}
+              />
+              <CashoutCard
+                title={LL.BankTransfer.routingNumber()}
+                detail={account.routingNumber ?? ""}
+              />
+            </Surface>
+            <Text type="p3" style={styles.achNote}>
+              {LL.BankTransfer.achMinimumNotice()}
             </Text>
-            <Text type="p1" bold style={styles.fieldValue}>
-              {data?.bridgeVirtualAccount?.bankName}
+          </>
+        ) : (
+          <>
+            <Text accessibilityRole="alert" style={styles.messageText}>
+              {account?.pending
+                ? account.message || LL.BankAccountsScreen.receivingNotReady()
+                : LL.BankTransfer.detailsUnavailable()}
             </Text>
-          </View>
-          <View style={styles.divider} />
-          <View style={styles.fieldContainer}>
-            <Text type="bl" style={styles.fieldLabel}>
-              {LL.BankTransfer.accountNumber()}
-            </Text>
-            <Text type="p1" bold style={[styles.fieldValue, styles.digits]}>
-              {data?.bridgeVirtualAccount?.accountNumber}
-            </Text>
-          </View>
-          <View style={styles.divider} />
-          <View style={styles.fieldContainer}>
-            <Text type="bl" style={styles.fieldLabel}>
-              {LL.BankTransfer.routingNumber()}
-            </Text>
-            <Text type="p1" bold style={[styles.fieldValue, styles.digits]}>
-              {data?.bridgeVirtualAccount?.routingNumber}
-            </Text>
-          </View>
-        </Surface>
+            <PrimaryBtn
+              type="outline"
+              label={LL.common.tryAgain()}
+              onPress={() => {
+                refetch().catch(() => undefined)
+              }}
+            />
+          </>
+        )}
         <PrimaryBtn
           label={LL.BankTransfer.backHome()}
           onPress={() => navigation.reset({ index: 0, routes: [{ name: "Primary" }] })}
@@ -93,38 +107,29 @@ const BankTransfer: React.FC<Props> = ({ navigation, route }) => {
   return (
     <Screen preset="scroll" style={styles.container}>
       <Text type="h02" bold style={styles.title}>
-        Bank Transfer
+        {LL.TopUpScreen.bankTransfer()}
       </Text>
       <View style={styles.messageContainer}>
         <Text type="p1" style={styles.messageText}>
-          Contact Support for Banking Information to Top up
+          {LL.BankTransfer.localSupport()}
         </Text>
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={LL.BankTransfer.chatOnWhatsapp()}
           style={styles.whatsappButton}
           onPress={() => Linking.openURL(WHATSAPP_SUPPORT_URL)}
           activeOpacity={0.86}
         >
           <Surface look={guide.list.surface} contentStyle={styles.whatsappContent}>
             <View style={styles.whatsappIcon}>
-              <Icon
-                type="ionicon"
-                name="logo-whatsapp"
-                size={22}
-                color={guide.row.glyph.color}
-              />
+              <SgIcon name="chat" size={guide.size.icon.header} look={guide.row.glyph} />
             </View>
             <View style={styles.whatsappCopy}>
-              <Text style={styles.whatsappButtonText}>Chat on WhatsApp</Text>
-              <Text style={styles.whatsappButtonSubtext}>
-                Flash support will send the details
+              <Text style={styles.whatsappButtonText}>
+                {LL.BankTransfer.chatOnWhatsapp()}
               </Text>
             </View>
-            <Icon
-              type="ionicon"
-              name="chevron-forward"
-              size={18}
-              color={guide.color.textMuted}
-            />
+            <SgIcon name="chevron" size={guide.size.icon.seeAll} look={guide.row.glyph} />
           </Surface>
         </TouchableOpacity>
       </View>
@@ -143,36 +148,24 @@ const useStyles = makeStyles(({ mode }) => {
   const sg = styleGuideFor(mode)
   return {
     container: {
-      flex: 1,
+      flexGrow: 1,
       paddingHorizontal: sg.space.page,
+      paddingVertical: sg.space.sm,
     },
     title: {
-      textAlign: "center",
-      marginBottom: sg.space.page + sg.space.md,
+      marginBottom: sg.space.page,
       color: sg.color.text,
       fontFamily: sg.font.bold,
-    },
-    // The amount to send sits in this sentence, so it reads at label size.
-    desc: {
-      marginBottom: sg.space.xl,
-      color: sg.color.text,
-      fontFamily: sg.font.semibold,
-      fontSize: sg.type.label.size,
-      fontVariant: ["tabular-nums" as const],
     },
     achNote: {
       marginBottom: sg.space.xl,
       color: sg.color.textMuted,
     },
     messageContainer: {
-      flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
-      paddingVertical: 40,
+      gap: sg.space.lg,
     },
     messageText: {
-      textAlign: "center",
-      marginBottom: sg.space.page + sg.space.xs,
+      marginBottom: sg.space.xl,
       color: sg.color.text,
     },
     whatsappButton: {
@@ -181,7 +174,7 @@ const useStyles = makeStyles(({ mode }) => {
     whatsappContent: {
       alignItems: "center",
       flexDirection: "row",
-      minHeight: 58,
+      minHeight: sg.size.rowHeight,
       paddingHorizontal: sg.space.xl,
       paddingVertical: sg.space.md,
     },
@@ -202,45 +195,12 @@ const useStyles = makeStyles(({ mode }) => {
       fontSize: sg.type.label.size,
       fontFamily: sg.font.semibold,
     },
-    whatsappButtonSubtext: {
-      color: sg.color.textMuted,
-      fontSize: sg.type.caption.size,
-      lineHeight: sg.type.caption.lineHeight,
-      marginTop: 2,
-    },
     details: {
       marginBottom: sg.space.xl,
     },
     detailsContent: {
       paddingHorizontal: sg.space.page,
       paddingVertical: sg.space.xs,
-    },
-    fieldContainer: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      columnGap: sg.space.lg,
-      minHeight: sg.size.rowHeight,
-      paddingVertical: sg.space.lg,
-    },
-    fieldLabel: {
-      color: sg.color.textMuted,
-    },
-    // Destination details are the point of this screen: full weight, and free
-    // to wrap rather than run off a narrow phone.
-    fieldValue: {
-      flexShrink: 1,
-      textAlign: "right",
-      color: sg.color.text,
-      fontFamily: sg.font.semibold,
-      fontSize: sg.type.label.size,
-    },
-    digits: {
-      fontVariant: ["tabular-nums" as const],
-    },
-    divider: {
-      height: 1,
-      backgroundColor: sg.color.divider,
     },
     backHomeButton: {
       marginTop: sg.space.page,

@@ -1,6 +1,6 @@
 import { WalletSection } from "@app/components/wallet-flow/wallet-section"
 import { styleGuideFor } from "@app/rne-theme/style-guide"
-import React, { useState } from "react"
+import React, { useRef, useState } from "react"
 import { makeStyles, Text, useTheme } from "@rneui/themed"
 import { ScrollView } from "react-native-gesture-handler"
 import { StackScreenProps } from "@react-navigation/stack"
@@ -66,6 +66,8 @@ const CashoutDetails = ({ navigation, route }: Props) => {
   const { type } = route.params
   const isBridge = type === "bridge"
 
+  const requesting = useRef(false)
+  const [busy, setBusy] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string>()
   // The account picked in "Withdraw to" for this cashout. Unset means the
   // server default (Settings → Bank accounts) applies.
@@ -131,6 +133,21 @@ const CashoutDetails = ({ navigation, route }: Props) => {
     !accountsLoading
 
   const onNext = async () => {
+    if (!isValidAmount || requesting.current) return
+    requesting.current = true
+    setBusy(true)
+    try {
+      await requestQuote()
+    } catch {
+      setErrorMsg(LL.BridgeKyc.genericError())
+    } finally {
+      // eslint-disable-next-line require-atomic-updates -- the only writer is the request that acquired this lock
+      requesting.current = false
+      setBusy(false)
+    }
+  }
+
+  const requestQuote = async () => {
     setErrorMsg(undefined)
 
     if (!usdWallet) {
@@ -168,6 +185,12 @@ const CashoutDetails = ({ navigation, route }: Props) => {
         navigation.navigate("CashoutConfirmation", {
           offer: res.data.requestCashout.offer,
           bankAccountId: defaultBankAccount.id,
+          bankAccountLabel:
+            defaultBankAccount.bankName && defaultBankAccount.accountNumber
+              ? `${defaultBankAccount.bankName} ••${String(
+                  defaultBankAccount.accountNumber,
+                ).slice(-4)}`
+              : undefined,
         })
       } else {
         setErrorMsg(res.data?.requestCashout.errors[0]?.message ?? LL.common.error())
@@ -215,7 +238,9 @@ const CashoutDetails = ({ navigation, route }: Props) => {
       // confirms (bridgeInitiateWithdrawal) on the confirmation screen.
       navigation.navigate("CashoutConfirmation", {
         bridgeWithdrawalId: withdrawalId,
-        bridgeAccountLabel: `${externalAccount.bankName} ••${externalAccount.accountNumberLast4}`,
+        bridgeAccountLabel: `${
+          externalAccount.bankName
+        } ••${externalAccount.accountNumberLast4.slice(-4)}`,
       })
     } finally {
       toggleActivityIndicator(false)
@@ -235,9 +260,12 @@ const CashoutDetails = ({ navigation, route }: Props) => {
 
   return (
     <Screen>
-      <ScrollView style={styles.scrollViewContainer}>
+      <ScrollView
+        contentContainerStyle={styles.scrollViewContainer}
+        keyboardShouldPersistTaps="handled"
+      >
         <CashoutFromWallet usdBalance={usdBalance} />
-        <View>
+        <WalletSection>
           <Text type="bl" bold style={styles.amountLabel}>
             {LL.SendBitcoinScreen.amount()}
           </Text>
@@ -253,7 +281,7 @@ const CashoutDetails = ({ navigation, route }: Props) => {
               currencyCode: "USD",
             }}
           />
-        </View>
+        </WalletSection>
         <CashoutPercentage setAmountToBalancePercentage={setAmountToBalancePercentage} />
         <View style={styles.withdrawTo}>
           <CashoutWithdrawTo
@@ -280,7 +308,7 @@ const CashoutDetails = ({ navigation, route }: Props) => {
           </WalletSection>
         )}
         {Boolean(errorMsg) && (
-          <Text type="bm" color={colors.red}>
+          <Text accessibilityRole="alert" type="bm" color={colors.error}>
             {errorMsg}
           </Text>
         )}
@@ -288,7 +316,7 @@ const CashoutDetails = ({ navigation, route }: Props) => {
       <PrimaryBtn
         label={LL.common.next()}
         btnStyle={nextButtonStyle}
-        disabled={!isValidAmount}
+        disabled={!isValidAmount || busy}
         onPress={onNext}
       />
       {/* Sibling of the ScrollView, directly under <Screen>: the sheet renders
@@ -312,24 +340,23 @@ const useStyles = makeStyles(({ mode }) => {
   const g = styleGuideFor(mode)
   return {
     scrollViewContainer: {
-      flex: 1,
-      flexDirection: "column",
-      margin: 20,
+      padding: g.space.page,
+      gap: g.space.xl,
     },
     amountLabel: {
       color: g.color.text,
       fontFamily: g.font.semibold,
       fontVariant: ["tabular-nums"] as "tabular-nums"[],
-      marginBottom: 5,
+      marginBottom: g.space.sm,
     },
     withdrawTo: {
-      marginTop: 16,
+      gap: g.space.sm,
     },
     rateInfo: {
-      gap: 2,
+      gap: g.space.xs,
     },
     nextButton: {
-      marginHorizontal: 20,
+      marginHorizontal: g.space.page,
     },
   }
 })

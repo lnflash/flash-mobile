@@ -1239,6 +1239,8 @@ query BridgeWithdrawalRequest($id: ID!) {
     amount
     createdAt
     currency
+    estimatedCustomerFee
+    finalAmount
     externalAccountId
     failureReason
     id

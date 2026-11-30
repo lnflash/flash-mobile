@@ -1,43 +1,45 @@
-import { WalletSection } from "@app/components/wallet-flow/wallet-section"
-import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React from "react"
-import { View } from "react-native"
-import { makeStyles, Text } from "@rneui/themed"
+import { Text, View } from "react-native"
+import { makeStyles } from "@rneui/themed"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 
-type Props = {
-  title: string
-  detail?: string | number
-}
+type Props = { title: string; detail: string }
 
-const CashoutCard: React.FC<Props> = ({ title, detail }) => {
-  const styles = useStyles()
-
+export default function CashoutCard({ title, detail }: Props) {
+  const s = useStyles()
   return (
-    <View>
-      <Text type="bl" bold>
-        {title}
+    <View style={s.row}>
+      <Text style={s.label}>{title}</Text>
+      <Text selectable style={s.value}>
+        {detail}
       </Text>
-      <WalletSection style={styles.card}>
-        <Text type="bl">{detail}</Text>
-      </WalletSection>
     </View>
   )
 }
-
-export default CashoutCard
-
-const useStyles = makeStyles(({ colors, mode }) => {
+const useStyles = makeStyles(({ mode }) => {
   const g = styleGuideFor(mode)
   return {
-    card: {
-      paddingHorizontal: g.space.page,
+    row: {
       flexDirection: "row",
+      flexWrap: "wrap",
       alignItems: "center",
-      borderRadius: 10,
-      marginTop: 5,
-      marginBottom: 15,
-      padding: 15,
-      backgroundColor: colors.grey5,
+      justifyContent: "space-between",
+      columnGap: g.space.lg,
+      paddingVertical: g.space.sm,
+    },
+    label: {
+      flexGrow: 1,
+      color: g.color.textMuted,
+      fontFamily: g.font.regular,
+      fontSize: g.type.rowTitle.size,
+    },
+    value: {
+      flexShrink: 1,
+      textAlign: "right",
+      color: g.color.text,
+      fontFamily: g.font.semibold,
+      fontSize: g.type.label.size,
+      fontVariant: ["tabular-nums" as const],
     },
   }
 })

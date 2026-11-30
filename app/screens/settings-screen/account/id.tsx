@@ -1,8 +1,8 @@
 import { styleGuideFor } from "@app/rne-theme/style-guide"
 import { useCallback } from "react"
-import { View } from "react-native"
+import { Pressable, View } from "react-native"
 
-import { GaloyIconButton } from "@app/components/atomic/galoy-icon-button"
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
 import { useSettingsScreenQuery } from "@app/graphql/generated"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { toastShow } from "@app/utils/toast"
@@ -30,82 +30,61 @@ export const AccountId: React.FC = () => {
   }, [LL, accountId])
 
   return (
-    <View>
-      <Text type="p2" bold>
-        {LL.AccountScreen.accountId()}
-      </Text>
-      {loading ? (
-        <Skeleton style={styles.wrapper} />
-      ) : (
-        <View style={[styles.wrapper, styles.spacing]}>
-          <View style={styles.accIdWrapper}>
-            <View style={styles.accIdXs}>
-              {Array(20)
-                .fill(null)
-                .map((_, i) => (
-                  <View style={styles.circle} key={i} />
-                ))}
-            </View>
-            <Text type="p3" style={styles.accIdText}>
-              {last6digitsOfAccountId}
-            </Text>
-          </View>
-          <GaloyIconButton
-            name="copy-paste"
-            size="medium"
-            iconOnly
-            onPress={copyToClipboard}
-          />
-        </View>
+    <WalletSection style={styles.row}>
+      <View style={styles.identity}>
+        <Text style={styles.label}>{LL.AccountScreen.accountId()}</Text>
+        {loading ? (
+          <Skeleton style={styles.skeleton} />
+        ) : (
+          <Text style={styles.suffix}>•••• {last6digitsOfAccountId}</Text>
+        )}
+      </View>
+      {Boolean(accountId) && !loading && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${LL.AccountScreen.copy()} · ${LL.AccountScreen.accountId()}`}
+          style={styles.copy}
+          onPress={copyToClipboard}
+        >
+          <Text style={styles.copyText}>{LL.AccountScreen.copy()}</Text>
+        </Pressable>
       )}
-    </View>
+    </WalletSection>
   )
 }
 
 const useStyles = makeStyles(({ mode }) => {
   const g = styleGuideFor(mode)
   return {
-    circle: {
-      height: 4,
-      width: 4,
-      borderRadius: 2,
-      backgroundColor: g.color.text,
-    },
-    spacing: {
-      paddingHorizontal: 10,
-      paddingVertical: 6,
-    },
-    wrapper: {
-      minHeight: g.size.rowHeight,
-      borderColor: g.list.surface.borderColor,
-      paddingHorizontal: g.space.xl,
-      paddingVertical: g.space.lg,
-      marginTop: 5,
-      display: "flex",
+    row: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      backgroundColor: g.list.surface.fill,
-      borderRadius: g.list.surface.radius,
-      marginBottom: 10,
-      height: 48,
+      columnGap: g.space.md,
     },
-    accIdWrapper: {
-      display: "flex",
-      flexDirection: "row",
-      columnGap: 3,
+    identity: { flex: 1, gap: g.space.xs },
+    label: {
+      color: g.color.textMuted,
+      fontFamily: g.font.medium,
+      fontSize: g.type.caption.size,
     },
-    accIdText: {
+    skeleton: { height: g.size.icon.row, width: g.size.actionHeight },
+    suffix: {
       color: g.color.text,
       fontFamily: g.font.semibold,
+      fontSize: g.type.label.size,
       fontVariant: ["tabular-nums"] as "tabular-nums"[],
     },
-    accIdXs: {
-      display: "flex",
-      flexDirection: "row",
+    copy: {
+      minWidth: g.size.headerButton,
+      minHeight: g.size.headerButton,
       alignItems: "center",
       justifyContent: "center",
-      columnGap: 3,
+    },
+    copyText: {
+      color: g.color.text,
+      fontFamily: g.font.semibold,
+      fontSize: g.type.label.size,
     },
   }
 })

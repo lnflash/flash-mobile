@@ -22,14 +22,12 @@ import { ThemeSetting } from "./settings/preferences-theme"
 import { OnDeviceSecuritySetting } from "./settings/sp-security"
 import { NeedHelpSetting } from "./settings/community-need-help"
 import { NotificationSetting } from "./settings/sp-notifications"
-import { JoinCommunitySetting } from "./settings/community-join"
-import { InviteFriendSetting } from "./settings/invite-friend"
 import { NostrSecret } from "./settings/nostr-secret"
 import { BackupWallet } from "./settings/backup-wallet"
 import { ImportWallet } from "./settings/import-wallet"
 import { AdvancedModeToggle } from "./settings/advanced-mode-toggle"
 import { ExportCsvSetting } from "./settings/advanced-export-csv"
-import { GenerateReportsSetting } from "./settings/generate-reports"
+import { GenerateReportsSetting, SettingsReportSheet } from "./settings/generate-reports"
 import { ExportSparkLogsSetting } from "./settings/export-spark-logs"
 import { SettingsGroup } from "./group"
 import { EmailSetting } from "./account/settings/email"
@@ -61,79 +59,77 @@ gql`
   }
 `
 
-const items = {
-  account: [AccountLevelSetting, TxLimits],
-  loginMethods: [EmailSetting, PhoneSetting],
-  waysToGetPaid: [
-    AccountLNAddress,
-    BankAccountsSetting,
-    AccountPOS,
-    AccountStaticQR,
-    AccountFlashcard,
-  ],
-  reports: [GenerateReportsSetting],
-  wallet: [BackupWallet, ImportWallet],
-  preferences: [
-    NotificationSetting,
-    DefaultWallet,
-    LanguageSetting,
-    CurrencySetting,
-    ThemeSetting,
-  ],
-  experimental: [NostrSecret],
-  securityAndPrivacy: [
-    // TotpSetting,
-    OnDeviceSecuritySetting,
-  ],
-  advanced: [
-    AdvancedModeToggle,
-    ExportCsvSetting,
-    ExportSparkLogsSetting,
-    //  ApiAccessSetting
-  ],
-  community: [JoinCommunitySetting, InviteFriendSetting],
-}
-
 export const SettingsScreen: React.FC = () => {
   const styles = useStyles()
   const sg = useStyleGuide()
   const { LL } = useI18nContext()
-  const { isAtLeastLevelOne } = useLevel()
-  const { currentLevel } = useLevel()
+  const { currentLevel, isAtLeastLevelOne } = useLevel()
+
+  const canGenerateReports =
+    currentLevel === AccountLevel.Two || currentLevel === AccountLevel.Three
+
+  const [reportOpen, setReportOpen] = React.useState(false)
+  React.useEffect(() => {
+    if (!canGenerateReports) setReportOpen(false)
+  }, [canGenerateReports])
 
   return (
-    <Screen
-      preset="scroll"
-      keyboardShouldPersistTaps="handled"
-      style={styles.outer}
-      backgroundColor={sg.color.page}
-    >
-      <NeedHelpSetting />
-      <SettingsGroup name={LL.common.account()} items={items.account} />
-      {isAtLeastLevelOne && (
-        <SettingsGroup
-          name={LL.AccountScreen.loginMethods()}
-          items={items.loginMethods}
-        />
+    <>
+      <Screen
+        preset="scroll"
+        keyboardShouldPersistTaps="handled"
+        style={styles.outer}
+        backgroundColor={sg.color.page}
+      >
+        <SettingsGroup name={LL.HomeScreen.wallet()}>
+          <AccountLevelSetting />
+          <BackupWallet />
+          <OnDeviceSecuritySetting />
+          <AccountFlashcard />
+        </SettingsGroup>
+
+        <SettingsGroup name={LL.common.preferences()}>
+          <CurrencySetting />
+          <ThemeSetting />
+          <LanguageSetting />
+          <NotificationSetting />
+          <NostrSecret />
+        </SettingsGroup>
+
+        <SettingsGroup name={LL.SettingsScreen.paymentsHeading()}>
+          <BankAccountsSetting />
+          <TxLimits />
+          <AccountLNAddress />
+          <AccountPOS />
+          <AccountStaticQR />
+          {canGenerateReports && (
+            <GenerateReportsSetting onPress={() => setReportOpen(true)} />
+          )}
+        </SettingsGroup>
+
+        {isAtLeastLevelOne && (
+          <SettingsGroup name={LL.AccountScreen.loginMethods()} collapsible>
+            <EmailSetting />
+            <PhoneSetting />
+          </SettingsGroup>
+        )}
+
+        <SettingsGroup name={LL.common.advanced()} collapsible>
+          <AdvancedModeToggle />
+          <DefaultWallet />
+          <ImportWallet />
+          <ExportCsvSetting />
+          <ExportSparkLogsSetting />
+        </SettingsGroup>
+
+        <NeedHelpSetting />
+
+        <VersionComponent />
+      </Screen>
+      {canGenerateReports && reportOpen && (
+        <SettingsReportSheet close={() => setReportOpen(false)} />
       )}
-      <SettingsGroup
-        name={LL.SettingsScreen.addressScreen()}
-        items={items.waysToGetPaid}
-      />
-      {(currentLevel === AccountLevel.Two || currentLevel === AccountLevel.Three) && (
-        <SettingsGroup name="Reports" items={items.reports} />
-      )}
-      <SettingsGroup name="Chat" items={items.experimental} />
-      <SettingsGroup name={LL.SettingsScreen.keysManagement()} items={items.wallet} />
-      <SettingsGroup name={LL.common.preferences()} items={items.preferences} />
-      <SettingsGroup
-        name={LL.common.securityAndPrivacy()}
-        items={items.securityAndPrivacy}
-      />
-      <SettingsGroup name={LL.common.advanced()} items={items.advanced} />
-      <SettingsGroup name={LL.common.community()} items={items.community} />
-      <VersionComponent />
-    </Screen>
+    </>
   )
 }
 
@@ -142,7 +138,7 @@ const useStyles = makeStyles(({ mode }) => {
 
   return {
     outer: {
-      marginTop: sg.space.xl,
+      paddingTop: sg.space.xl,
       paddingHorizontal: sg.space.page,
       paddingBottom: sg.space.page,
       rowGap: sg.space.page,

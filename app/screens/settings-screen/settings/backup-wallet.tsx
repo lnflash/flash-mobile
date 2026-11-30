@@ -11,8 +11,8 @@ export const BackupWallet: React.FC = () => {
 
   return (
     <SettingsRow
-      title={LL.SettingsScreen.backup()}
-      leftIcon="apps-outline"
+      title={LL.HomeScreen.promptBackUp()}
+      leftIcon="backup"
       action={() => navigate("BackupOptions")}
     />
   )

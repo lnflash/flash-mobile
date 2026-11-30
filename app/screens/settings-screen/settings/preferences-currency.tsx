@@ -16,7 +16,7 @@ export const CurrencySetting: React.FC = () => {
     <SettingsRow
       title={LL.common.currency()}
       subtitle={displayCurrency}
-      leftIcon="cash-outline"
+      leftIcon="currency"
       action={() => navigate("currency")}
     />
   )

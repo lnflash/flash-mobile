@@ -31,7 +31,7 @@ export const AccountLevelSetting: React.FC = () => {
     <SettingsRow
       title={LL.common.account()}
       subtitle={subtitle}
-      leftIcon="people"
+      leftIcon="person"
       action={() => {
         navigate("accountScreen")
       }}

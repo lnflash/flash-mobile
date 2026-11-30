@@ -1,11 +1,11 @@
 import { WalletSection } from "@app/components/wallet-flow/wallet-section"
-import { styleGuideFor } from "@app/rne-theme/style-guide"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import React from "react"
 import { View } from "react-native"
 import { makeStyles, Text } from "@rneui/themed"
 
 // assets
-import Cash from "@app/assets/icons/cash.svg"
+import { CashCoin } from "@app/components/style-guide/coins"
 
 // hooks
 import { useI18nContext } from "@app/i18n/i18n-react"
@@ -20,6 +20,7 @@ type Props = {
 
 const CashoutFromWallet: React.FC<Props> = ({ usdBalance }) => {
   const styles = useStyles()
+  const g = useStyleGuide()
   const { LL } = useI18nContext()
   const { convertMoneyAmount } = usePriceConversion()
   const { formatDisplayAndWalletAmount } = useDisplayCurrency()
@@ -35,17 +36,19 @@ const CashoutFromWallet: React.FC<Props> = ({ usdBalance }) => {
   })
 
   return (
-    <View>
+    <View style={styles.container}>
       <Text type="bl" bold>
         {LL.common.from()}
       </Text>
       <WalletSection style={styles.wallet}>
-        <Cash />
+        <CashCoin size={g.size.rowAvatar} />
         <View style={styles.details}>
-          <Text type="h01" bold>
+          <Text type="p1" bold style={styles.walletName}>
             {LL.common.usdAccount()}
           </Text>
-          <Text type="bl">{formattedUsdBalance}</Text>
+          <Text type="bl" style={styles.balance}>
+            {formattedUsdBalance}
+          </Text>
         </View>
       </WalletSection>
     </View>
@@ -54,21 +57,29 @@ const CashoutFromWallet: React.FC<Props> = ({ usdBalance }) => {
 
 export default CashoutFromWallet
 
-const useStyles = makeStyles(({ colors, mode }) => {
+const useStyles = makeStyles(({ mode }) => {
   const g = styleGuideFor(mode)
   return {
+    container: {
+      gap: g.space.tight,
+    },
     wallet: {
       flexDirection: "row",
       alignItems: "center",
-      borderRadius: 10,
-      marginTop: 5,
-      marginBottom: 15,
-      padding: 15,
-      backgroundColor: colors.grey5,
+      padding: g.space.md,
+      gap: g.space.sm,
     },
     details: {
-      gap: g.space.sm,
-      marginLeft: 10,
+      flex: 1,
+      gap: g.space.xs,
+    },
+    walletName: {
+      color: g.color.text,
+      fontFamily: g.font.semibold,
+    },
+    balance: {
+      color: g.color.textMuted,
+      fontVariant: ["tabular-nums" as const],
     },
   }
 })

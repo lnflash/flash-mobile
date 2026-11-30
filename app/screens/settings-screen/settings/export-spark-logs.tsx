@@ -42,7 +42,7 @@ export const ExportSparkLogsSetting: React.FC = () => {
     <SettingsRow
       spinner={spinner}
       title={LL.common.exportSparkLogs()}
-      leftIcon="bug-outline"
+      leftIcon="document"
       rightIcon={null}
       action={exportLogs}
     />

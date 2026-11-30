@@ -17,7 +17,7 @@ export const InviteFriendSetting: React.FC = () => {
   return (
     <SettingsRow
       title={LL.SettingsScreen.inviteFriend()}
-      leftIcon="person-add-outline"
+      leftIcon="invite"
       action={onNavigate}
     />
   )

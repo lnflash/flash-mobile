@@ -12,7 +12,6 @@ import { useI18nContext } from "@app/i18n/i18n-react"
 import { getCrashlytics } from "@react-native-firebase/crashlytics"
 
 import { SettingsRow } from "../row"
-import { useBreez } from "@app/hooks"
 
 gql`
   query ExportCsvSetting($walletIds: [WalletId!]!) {
@@ -28,11 +27,9 @@ gql`
 
 export const ExportCsvSetting: React.FC = () => {
   const { LL } = useI18nContext()
-  const { btcWallet } = useBreez()
   const { data, loading } = useSettingsScreenQuery()
 
   const usdWallet = getCashWallet(data?.me?.defaultAccount?.wallets)
-  const btcWalletId = btcWallet?.id
   const usdWalletId = usdWallet?.id
 
   const [fetchCsvTransactionsQuery, { loading: spinner }] =
@@ -64,7 +61,6 @@ export const ExportCsvSetting: React.FC = () => {
 
   const fetchCsvTransactions = async () => {
     const walletIds: string[] = []
-    // if (btcWalletId) walletIds.push(btcWalletId)
     if (usdWalletId) walletIds.push(usdWalletId)
 
     const { data } = await fetchCsvTransactionsQuery({
@@ -112,7 +108,7 @@ export const ExportCsvSetting: React.FC = () => {
       loading={loading}
       spinner={spinner}
       title={LL.common.csvExport()}
-      leftIcon="download-outline"
+      leftIcon="document"
       rightIcon={null}
       action={fetchCsvTransactions}
     />

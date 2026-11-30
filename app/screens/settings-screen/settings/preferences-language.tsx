@@ -21,10 +21,10 @@ export const LanguageSetting: React.FC = () => {
       title={LL.common.language()}
       subtitle={
         language === "DEFAULT"
-          ? LL.SettingsScreen.setByOs()
+          ? LL.Languages.DEFAULT()
           : LocaleToTranslateLanguageSelector[language]
       }
-      leftIcon="language"
+      leftIcon="globe"
       action={() => navigate("language")}
     />
   )

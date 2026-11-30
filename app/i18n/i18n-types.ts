@@ -1401,11 +1401,44 @@ type RootTranslation = {
 	}
 	Cashout: {
 		/**
-		 * S​e​t​t​l​e
+		 * N​o​t​ ​p​r​o​v​i​d​e​d
+		 */
+		notProvided: string
+		/**
+		 * A​ ​c​o​m​p​l​e​t​e​ ​q​u​o​t​e​ ​i​s​ ​u​n​a​v​a​i​l​a​b​l​e​.​ ​G​o​ ​b​a​c​k​ ​f​o​r​ ​a​ ​n​e​w​ ​q​u​o​t​e​.
+		 */
+		quoteUnavailable: string
+		/**
+		 * Y​o​u​r​ ​r​e​q​u​e​s​t​ ​w​a​s​ ​s​u​b​m​i​t​t​e​d​.​ ​Y​o​u​r​ ​b​a​n​k​ ​w​i​l​l​ ​p​r​o​c​e​s​s​ ​t​h​e​ ​p​a​y​o​u​t​.
+		 */
+		internationalPending: string
+		/**
+		 * E​s​t​i​m​a​t​e​d​ ​b​a​n​k​ ​p​a​y​o​u​t
+		 */
+		estimatedPayout: string
+		/**
+		 * V​a​l​i​d​ ​u​n​t​i​l​ ​{​t​i​m​e​}
+		 * @param {string} time
+		 */
+		validUntil: RequiredParams<'time'>
+		/**
+		 * T​h​i​s​ ​q​u​o​t​e​ ​h​a​s​ ​e​x​p​i​r​e​d​.​ ​G​o​ ​b​a​c​k​ ​f​o​r​ ​a​ ​n​e​w​ ​q​u​o​t​e​.
+		 */
+		offerExpired: string
+		/**
+		 * W​e​ ​c​o​u​l​d​n​’​t​ ​c​o​n​f​i​r​m​ ​t​h​e​ ​r​e​s​u​l​t​.​ ​C​h​e​c​k​ ​y​o​u​r​ ​a​c​t​i​v​i​t​y​ ​b​e​f​o​r​e​ ​s​t​a​r​t​i​n​g​ ​a​n​o​t​h​e​r​ ​c​a​s​h​ ​o​u​t​.
+		 */
+		unknownResult: string
+		/**
+		 * R​e​v​i​e​w​ ​c​a​s​h​ ​o​u​t
+		 */
+		reviewTitle: string
+		/**
+		 * C​a​s​h​ ​o​u​t
 		 */
 		title: string
 		/**
-		 * %​ ​t​o​ ​s​e​t​t​l​e
+		 * U​s​e​ ​b​a​l​a​n​c​e
 		 */
 		percentageToCashout: string
 		/**
@@ -1414,7 +1447,7 @@ type RootTranslation = {
 		 */
 		valid: RequiredParams<'time'>
 		/**
-		 * E​x​c​h​a​n​g​e​ ​R​a​t​e
+		 * E​x​c​h​a​n​g​e​ ​r​a​t​e
 		 */
 		exchangeRate: string
 		/**
@@ -1432,11 +1465,11 @@ type RootTranslation = {
 		 */
 		estimatedReceiveNote: string
 		/**
-		 * S​e​n​d​ ​A​m​o​u​n​t
+		 * Y​o​u​ ​p​a​y
 		 */
 		sendAmount: string
 		/**
-		 * R​e​c​e​i​v​e​ ​A​m​o​u​n​t
+		 * B​a​n​k​ ​r​e​c​e​i​v​e​s
 		 */
 		receiveAmount: string
 		/**
@@ -1444,17 +1477,11 @@ type RootTranslation = {
 		 */
 		fee: string
 		/**
-		 * S​e​t​t​l​e​m​e​n​t​ ​r​e​q​u​e​s​t​ ​i​n​i​t​i​a​t​e​d​ ​s​u​c​c​e​s​s​f​u​l​l​y​.
+		 * C​a​s​h​ ​o​u​t​ ​r​e​q​u​e​s​t​e​d
 		 */
 		success: string
 		/**
-		 * P​l​e​a​s​e​ ​N​o​t​e​:​ ​B​a​n​k​ ​t​r​a​n​s​f​e​r​s​ ​a​r​e​ ​u​s​u​a​l​l​y​ ​c​o​n​f​i​r​m​e​d​ ​o​n​ ​t​h​e​ ​s​a​m​e​-​d​a​y​,​ ​b​u​t​ ​m​a​y​ ​t​a​k​e​ ​l​o​n​g​e​r​ ​i​f​ ​s​u​b​m​i​t​t​e​d​ ​d​u​r​i​n​g​ ​t​h​e​ ​f​o​l​l​o​w​i​n​g​ ​t​i​m​e​s​:​
-	​
-	​-​ ​W​e​e​k​d​a​y​s​ ​a​f​t​e​r​ ​2​:​0​0​p​m​
-	​-​ ​F​r​i​d​a​y​s​ ​&​ ​w​e​e​k​e​n​d​s​
-	​
-	​T​r​a​n​s​a​c​t​i​o​n​s​ ​c​o​m​p​l​e​t​e​d​ ​ ​a​f​t​e​r​ ​2​:​0​0​ ​p​m​ ​o​n​ ​w​e​e​k​d​a​y​s​ ​a​r​e​ ​n​o​t​ ​c​o​n​f​i​r​m​e​d​ ​b​y​ ​t​h​e​ ​b​a​n​k​ ​u​n​t​i​l​ ​t​h​e​ ​f​o​l​l​o​w​i​n​g​ ​b​u​s​i​n​e​s​s​ ​d​a​y​.​ ​P​l​e​a​s​e​ ​c​o​n​t​a​c​t​ ​u​s​ ​i​f​ ​y​o​u​ ​d​o​ ​n​o​t​ ​s​e​e​ ​y​o​u​r​ ​f​u​n​d​s​ ​w​i​t​h​i​n​ ​2​-​3​ ​b​u​s​i​n​e​s​s​ ​d​a​y​s​.​
-
+		 * B​a​n​k​ ​t​r​a​n​s​f​e​r​s​ ​u​s​u​a​l​l​y​ ​a​r​r​i​v​e​ ​t​h​e​ ​s​a​m​e​ ​b​u​s​i​n​e​s​s​ ​d​a​y​.​ ​A​f​t​e​r​ ​2​ ​p​m​,​ ​o​n​ ​F​r​i​d​a​y​s​ ​o​r​ ​o​n​ ​w​e​e​k​e​n​d​s​,​ ​t​h​e​y​ ​c​a​n​ ​t​a​k​e​ ​l​o​n​g​e​r​.​ ​C​o​n​t​a​c​t​ ​s​u​p​p​o​r​t​ ​i​f​ ​y​o​u​r​s​ ​h​a​s​n​’​t​ ​a​r​r​i​v​e​d​ ​i​n​ ​2​–​3​ ​b​u​s​i​n​e​s​s​ ​d​a​y​s​.
 		 */
 		disclaimer: string
 		/**
@@ -1503,6 +1530,14 @@ type RootTranslation = {
 		noExternalAccountFound: string
 	}
 	BankAccountsScreen: {
+		/**
+		 * H​i​d​e​ ​a​c​c​o​u​n​t​ ​n​u​m​b​e​r
+		 */
+		hideAccountNumber: string
+		/**
+		 * S​h​o​w​ ​a​c​c​o​u​n​t​ ​n​u​m​b​e​r
+		 */
+		showAccountNumber: string
 		/**
 		 * B​a​n​k​ ​a​c​c​o​u​n​t​s
 		 */
@@ -3583,7 +3618,7 @@ type RootTranslation = {
 		 */
 		title: string
 		/**
-		 * B​a​n​k​ ​T​r​a​n​s​f​e​r
+		 * L​o​c​a​l​ ​b​a​n​k​ ​t​r​a​n​s​f​e​r
 		 */
 		bankTransfer: string
 		/**
@@ -3591,7 +3626,7 @@ type RootTranslation = {
 		 */
 		bankTransferDesc: string
 		/**
-		 * D​e​b​i​t​/​C​r​e​d​i​t​ ​C​a​r​d
+		 * D​e​b​i​t​ ​o​r​ ​c​r​e​d​i​t​ ​c​a​r​d
 		 */
 		debitCreditCard: string
 		/**
@@ -3601,7 +3636,7 @@ type RootTranslation = {
 	}
 	TopupDetails: {
 		/**
-		 * C​a​r​d​ ​P​a​y​m​e​n​t
+		 * C​a​r​d​ ​t​o​p​-​u​p
 		 */
 		title: string
 		/**
@@ -3690,11 +3725,11 @@ type RootTranslation = {
 		 */
 		'continue': string
 		/**
-		 * U​S​D​ ​W​a​l​l​e​t
+		 * C​a​s​h​ ​(​U​S​D​)
 		 */
 		usdWallet: string
 		/**
-		 * B​T​C​ ​W​a​l​l​e​t
+		 * B​i​t​c​o​i​n​ ​(​B​T​C​)
 		 */
 		btcWallet: string
 		/**
@@ -3730,7 +3765,7 @@ type RootTranslation = {
 		 */
 		youllReceive: RequiredParams<'amount'>
 		/**
-		 * A​f​t​e​r​ ​c​a​r​d​ ​a​n​d​ ​p​r​o​c​e​s​s​i​n​g​ ​f​e​e​s
+		 * E​s​t​i​m​a​t​e​d​ ​f​e​e​s
 		 */
 		feeNote: string
 		/**
@@ -3840,6 +3875,22 @@ type RootTranslation = {
 	}
 	BankTransfer: {
 		/**
+		 * B​a​n​k​ ​d​e​t​a​i​l​s​ ​a​r​e​ ​u​n​a​v​a​i​l​a​b​l​e​.​ ​T​r​y​ ​a​g​a​i​n​ ​b​e​f​o​r​e​ ​s​e​n​d​i​n​g​ ​a​n​y​ ​m​o​n​e​y​.
+		 */
+		detailsUnavailable: string
+		/**
+		 * S​e​n​d​ ​t​h​e​ ​t​o​t​a​l​ ​t​o​ ​t​h​e​ ​a​c​c​o​u​n​t​ ​b​e​l​o​w​.
+		 */
+		transferToAccount: string
+		/**
+		 * C​h​a​t​ ​o​n​ ​W​h​a​t​s​A​p​p
+		 */
+		chatOnWhatsapp: string
+		/**
+		 * A​s​k​ ​F​l​a​s​h​ ​s​u​p​p​o​r​t​ ​f​o​r​ ​t​h​e​ ​b​a​n​k​ ​d​e​t​a​i​l​s​ ​t​o​ ​t​o​p​ ​u​p​ ​y​o​u​r​ ​w​a​l​l​e​t​.
+		 */
+		localSupport: string
+		/**
 		 * B​a​n​k​ ​T​r​a​n​s​f​e​r
 		 */
 		title: string
@@ -3926,6 +3977,10 @@ type RootTranslation = {
 		routingNumber: string
 	}
 	PaymentSuccessScreen: {
+		/**
+		 * P​a​y​m​e​n​t​ ​a​m​o​u​n​t
+		 */
+		enteredAmount: string
 		/**
 		 * T​o​p​-​u​p​ ​C​o​m​p​l​e​t​e
 		 */
@@ -4897,6 +4952,14 @@ type RootTranslation = {
 	}
 	SettingsScreen: {
 		/**
+		 * P​a​y​m​e​n​t​s
+		 */
+		paymentsHeading: string
+		/**
+		 * H​e​l​p​ ​a​n​d​ ​c​o​m​m​u​n​i​t​y
+		 */
+		helpAndCommunity: string
+		/**
 		 * F​l​a​s​h​c​a​r​d
 		 */
 		flashcard: string
@@ -5683,11 +5746,7 @@ type RootTranslation = {
 		 */
 		title: string
 		/**
-		 * P​i​c​k​ ​w​h​i​c​h​ ​a​c​c​o​u​n​t​ ​t​o​ ​s​e​t​ ​a​s​ ​d​e​f​a​u​l​t​ ​f​o​r​ ​r​e​c​e​i​v​i​n​g​ ​a​n​d​ ​s​e​n​d​i​n​g​.​ ​Y​o​u​ ​c​a​n​ ​a​d​j​u​s​t​ ​t​h​e​ ​s​e​n​d​ ​a​n​d​ ​r​e​c​e​i​v​e​ ​a​c​c​o​u​n​t​ ​f​o​r​ ​i​n​d​i​v​i​d​u​a​l​ ​p​a​y​m​e​n​t​s​ ​i​n​ ​t​h​e​ ​m​o​b​i​l​e​ ​a​p​p​.​ ​P​a​y​m​e​n​t​s​ ​r​e​c​e​i​v​e​d​ ​t​h​r​o​u​g​h​ ​t​h​e​ ​c​a​s​h​ ​r​e​g​i​s​t​e​r​ ​o​r​ ​y​o​u​r​ ​L​i​g​h​t​n​i​n​g​ ​a​d​d​r​e​s​s​ ​w​i​l​l​ ​a​l​w​a​y​s​ ​g​o​ ​t​o​ ​t​h​e​ ​C​a​s​h​ ​(​U​S​D​)​ ​a​c​c​o​u​n​t​.​
-	​
-	​T​o​ ​a​v​o​i​d​ ​B​i​t​c​o​i​n​'​s​ ​v​o​l​a​t​i​l​i​t​y​,​ ​c​h​o​o​s​e​ ​C​a​s​h​.​ ​T​h​i​s​ ​a​l​l​o​w​s​ ​y​o​u​ ​t​o​ ​m​a​i​n​t​a​i​n​ ​a​ ​s​t​a​b​l​e​ ​a​m​o​u​n​t​ ​o​f​ ​m​o​n​e​y​ ​w​h​i​l​e​ ​s​t​i​l​l​ ​b​e​i​n​g​ ​a​b​l​e​ ​t​o​ ​s​e​n​d​ ​a​n​d​ ​r​e​c​e​i​v​e​ ​p​a​y​m​e​n​t​s​.​
-	​
-	​Y​o​u​ ​c​a​n​ ​c​h​a​n​g​e​ ​t​h​i​s​ ​s​e​t​t​i​n​g​ ​a​t​ ​a​n​y​ ​t​i​m​e​,​ ​a​n​d​ ​i​t​ ​w​o​n​'​t​ ​a​f​f​e​c​t​ ​y​o​u​r​ ​c​u​r​r​e​n​t​ ​b​a​l​a​n​c​e​.
+		 * C​h​o​o​s​e​ ​t​h​e​ ​d​e​f​a​u​l​t​ ​a​c​c​o​u​n​t​ ​f​o​r​ ​s​e​n​d​i​n​g​ ​a​n​d​ ​r​e​c​e​i​v​i​n​g​.​ ​Y​o​u​ ​c​a​n​ ​c​h​a​n​g​e​ ​i​t​ ​f​o​r​ ​a​n​ ​i​n​d​i​v​i​d​u​a​l​ ​p​a​y​m​e​n​t​.​ ​C​a​s​h​ ​r​e​g​i​s​t​e​r​ ​a​n​d​ ​L​i​g​h​t​n​i​n​g​ ​a​d​d​r​e​s​s​ ​p​a​y​m​e​n​t​s​ ​a​l​w​a​y​s​ ​g​o​ ​t​o​ ​C​a​s​h​ ​(​U​S​D​)​.
 		 */
 		info: string
 	}
@@ -5697,19 +5756,19 @@ type RootTranslation = {
 		 */
 		title: string
 		/**
-		 * P​i​c​k​ ​y​o​u​r​ ​p​r​e​f​e​r​r​e​d​ ​t​h​e​m​e​ ​f​o​r​ ​u​s​i​n​g​ ​F​l​a​s​h​,​ ​o​r​ ​c​h​o​o​s​e​ ​t​o​ ​k​e​e​p​ ​i​t​ ​s​y​n​c​e​d​ ​w​i​t​h​ ​y​o​u​r​ ​s​y​s​t​e​m​ ​s​e​t​t​i​n​g​s​.
+		 * M​a​t​c​h​ ​d​e​v​i​c​e​ ​f​o​l​l​o​w​s​ ​y​o​u​r​ ​p​h​o​n​e​’​s​ ​a​p​p​e​a​r​a​n​c​e​.
 		 */
 		info: string
 		/**
-		 * U​s​e​ ​S​y​s​t​e​m​ ​s​e​t​t​i​n​g
+		 * M​a​t​c​h​ ​d​e​v​i​c​e
 		 */
 		system: string
 		/**
-		 * U​s​e​ ​L​i​g​h​t​ ​M​o​d​e
+		 * L​i​g​h​t
 		 */
 		light: string
 		/**
-		 * U​s​e​ ​D​a​r​k​ ​M​o​d​e
+		 * D​a​r​k
 		 */
 		dark: string
 		/**
@@ -6023,6 +6082,14 @@ type RootTranslation = {
 	}
 	TransferScreen: {
 		/**
+		 * U​p​g​r​a​d​e​ ​y​o​u​r​ ​a​c​c​o​u​n​t​ ​t​o​ ​u​s​e​ ​b​a​n​k​ ​t​r​a​n​s​f​e​r​s​.
+		 */
+		upgradeForBank: string
+		/**
+		 * N​o​ ​t​r​a​n​s​f​e​r​ ​m​e​t​h​o​d​s​ ​a​v​a​i​l​a​b​l​e​ ​r​i​g​h​t​ ​n​o​w​.
+		 */
+		noMethods: string
+		/**
 		 * T​r​a​n​s​f​e​r
 		 */
 		title: string
@@ -6031,7 +6098,7 @@ type RootTranslation = {
 		 */
 		percentageToConvert: string
 		/**
-		 * T​o​p​ ​U​p
+		 * T​o​p​ ​u​p
 		 */
 		topUp: string
 		/**
@@ -6039,7 +6106,7 @@ type RootTranslation = {
 		 */
 		topUpDesc: string
 		/**
-		 * S​e​t​t​l​e
+		 * C​a​s​h​ ​o​u​t
 		 */
 		settle: string
 		/**
@@ -6055,7 +6122,7 @@ type RootTranslation = {
 		 */
 		selectTopUpMethod: string
 		/**
-		 * J​M​D​ ​B​a​n​k​ ​A​c​c​o​u​n​t
+		 * L​o​c​a​l​ ​b​a​n​k​ ​a​c​c​o​u​n​t
 		 */
 		jmdBankAccount: string
 		/**
@@ -6063,7 +6130,7 @@ type RootTranslation = {
 		 */
 		jmdBankAccountDesc: string
 		/**
-		 * I​n​t​e​r​n​a​t​i​o​n​a​l​ ​B​a​n​k​ ​A​c​c​o​u​n​t
+		 * I​n​t​e​r​n​a​t​i​o​n​a​l​ ​b​a​n​k​ ​a​c​c​o​u​n​t
 		 */
 		internationalBankAccount: string
 		/**
@@ -6071,7 +6138,7 @@ type RootTranslation = {
 		 */
 		internationalBankAccountDesc: string
 		/**
-		 * I​n​t​e​r​n​a​t​i​o​n​a​l​ ​B​a​n​k​ ​T​r​a​n​s​f​e​r
+		 * I​n​t​e​r​n​a​t​i​o​n​a​l​ ​b​a​n​k​ ​t​r​a​n​s​f​e​r
 		 */
 		internationalBankTransfer: string
 		/**
@@ -7149,6 +7216,14 @@ type RootTranslation = {
 		viewPrintable: string
 	}
 	DisplayCurrencyScreen: {
+		/**
+		 * C​l​e​a​r​ ​s​e​a​r​c​h
+		 */
+		clearSearch: string
+		/**
+		 * N​o​ ​m​a​t​c​h​i​n​g​ ​c​u​r​r​e​n​c​i​e​s
+		 */
+		noMatches: string
 		/**
 		 * E​r​r​o​r​ ​l​o​a​d​i​n​g​ ​l​i​s​t​ ​o​f​ ​c​u​r​r​e​n​c​i​e​s
 		 */
@@ -10614,11 +10689,43 @@ export type TranslationFunctions = {
 	}
 	Cashout: {
 		/**
-		 * Settle
+		 * Not provided
+		 */
+		notProvided: () => LocalizedString
+		/**
+		 * A complete quote is unavailable. Go back for a new quote.
+		 */
+		quoteUnavailable: () => LocalizedString
+		/**
+		 * Your request was submitted. Your bank will process the payout.
+		 */
+		internationalPending: () => LocalizedString
+		/**
+		 * Estimated bank payout
+		 */
+		estimatedPayout: () => LocalizedString
+		/**
+		 * Valid until {time}
+		 */
+		validUntil: (arg: { time: string }) => LocalizedString
+		/**
+		 * This quote has expired. Go back for a new quote.
+		 */
+		offerExpired: () => LocalizedString
+		/**
+		 * We couldn’t confirm the result. Check your activity before starting another cash out.
+		 */
+		unknownResult: () => LocalizedString
+		/**
+		 * Review cash out
+		 */
+		reviewTitle: () => LocalizedString
+		/**
+		 * Cash out
 		 */
 		title: () => LocalizedString
 		/**
-		 * % to settle
+		 * Use balance
 		 */
 		percentageToCashout: () => LocalizedString
 		/**
@@ -10626,7 +10733,7 @@ export type TranslationFunctions = {
 		 */
 		valid: (arg: { time: string }) => LocalizedString
 		/**
-		 * Exchange Rate
+		 * Exchange rate
 		 */
 		exchangeRate: () => LocalizedString
 		/**
@@ -10642,11 +10749,11 @@ export type TranslationFunctions = {
 		 */
 		estimatedReceiveNote: () => LocalizedString
 		/**
-		 * Send Amount
+		 * You pay
 		 */
 		sendAmount: () => LocalizedString
 		/**
-		 * Receive Amount
+		 * Bank receives
 		 */
 		receiveAmount: () => LocalizedString
 		/**
@@ -10654,17 +10761,11 @@ export type TranslationFunctions = {
 		 */
 		fee: () => LocalizedString
 		/**
-		 * Settlement request initiated successfully.
+		 * Cash out requested
 		 */
 		success: () => LocalizedString
 		/**
-		 * Please Note: Bank transfers are usually confirmed on the same-day, but may take longer if submitted during the following times:
-
-	- Weekdays after 2:00pm
-	- Fridays & weekends
-
-	Transactions completed  after 2:00 pm on weekdays are not confirmed by the bank until the following business day. Please contact us if you do not see your funds within 2-3 business days.
-
+		 * Bank transfers usually arrive the same business day. After 2 pm, on Fridays or on weekends, they can take longer. Contact support if yours hasn’t arrived in 2–3 business days.
 		 */
 		disclaimer: () => LocalizedString
 		/**
@@ -10713,6 +10814,14 @@ export type TranslationFunctions = {
 		noExternalAccountFound: () => LocalizedString
 	}
 	BankAccountsScreen: {
+		/**
+		 * Hide account number
+		 */
+		hideAccountNumber: () => LocalizedString
+		/**
+		 * Show account number
+		 */
+		showAccountNumber: () => LocalizedString
 		/**
 		 * Bank accounts
 		 */
@@ -12784,7 +12893,7 @@ export type TranslationFunctions = {
 		 */
 		title: () => LocalizedString
 		/**
-		 * Bank Transfer
+		 * Local bank transfer
 		 */
 		bankTransfer: () => LocalizedString
 		/**
@@ -12792,7 +12901,7 @@ export type TranslationFunctions = {
 		 */
 		bankTransferDesc: () => LocalizedString
 		/**
-		 * Debit/Credit Card
+		 * Debit or credit card
 		 */
 		debitCreditCard: () => LocalizedString
 		/**
@@ -12802,7 +12911,7 @@ export type TranslationFunctions = {
 	}
 	TopupDetails: {
 		/**
-		 * Card Payment
+		 * Card top-up
 		 */
 		title: () => LocalizedString
 		/**
@@ -12886,11 +12995,11 @@ export type TranslationFunctions = {
 		 */
 		'continue': () => LocalizedString
 		/**
-		 * USD Wallet
+		 * Cash (USD)
 		 */
 		usdWallet: () => LocalizedString
 		/**
-		 * BTC Wallet
+		 * Bitcoin (BTC)
 		 */
 		btcWallet: () => LocalizedString
 		/**
@@ -12922,7 +13031,7 @@ export type TranslationFunctions = {
 		 */
 		youllReceive: (arg: { amount: string }) => LocalizedString
 		/**
-		 * After card and processing fees
+		 * Estimated fees
 		 */
 		feeNote: () => LocalizedString
 		/**
@@ -13032,6 +13141,22 @@ export type TranslationFunctions = {
 	}
 	BankTransfer: {
 		/**
+		 * Bank details are unavailable. Try again before sending any money.
+		 */
+		detailsUnavailable: () => LocalizedString
+		/**
+		 * Send the total to the account below.
+		 */
+		transferToAccount: () => LocalizedString
+		/**
+		 * Chat on WhatsApp
+		 */
+		chatOnWhatsapp: () => LocalizedString
+		/**
+		 * Ask Flash support for the bank details to top up your wallet.
+		 */
+		localSupport: () => LocalizedString
+		/**
 		 * Bank Transfer
 		 */
 		title: () => LocalizedString
@@ -13113,6 +13238,10 @@ export type TranslationFunctions = {
 		routingNumber: () => LocalizedString
 	}
 	PaymentSuccessScreen: {
+		/**
+		 * Payment amount
+		 */
+		enteredAmount: () => LocalizedString
 		/**
 		 * Top-up Complete
 		 */
@@ -14034,6 +14163,14 @@ export type TranslationFunctions = {
 	}
 	SettingsScreen: {
 		/**
+		 * Payments
+		 */
+		paymentsHeading: () => LocalizedString
+		/**
+		 * Help and community
+		 */
+		helpAndCommunity: () => LocalizedString
+		/**
 		 * Flashcard
 		 */
 		flashcard: () => LocalizedString
@@ -14809,11 +14946,7 @@ export type TranslationFunctions = {
 		 */
 		title: () => LocalizedString
 		/**
-		 * Pick which account to set as default for receiving and sending. You can adjust the send and receive account for individual payments in the mobile app. Payments received through the cash register or your Lightning address will always go to the Cash (USD) account.
-
-	To avoid Bitcoin's volatility, choose Cash. This allows you to maintain a stable amount of money while still being able to send and receive payments.
-
-	You can change this setting at any time, and it won't affect your current balance.
+		 * Choose the default account for sending and receiving. You can change it for an individual payment. Cash register and Lightning address payments always go to Cash (USD).
 		 */
 		info: () => LocalizedString
 	}
@@ -14823,19 +14956,19 @@ export type TranslationFunctions = {
 		 */
 		title: () => LocalizedString
 		/**
-		 * Pick your preferred theme for using Flash, or choose to keep it synced with your system settings.
+		 * Match device follows your phone’s appearance.
 		 */
 		info: () => LocalizedString
 		/**
-		 * Use System setting
+		 * Match device
 		 */
 		system: () => LocalizedString
 		/**
-		 * Use Light Mode
+		 * Light
 		 */
 		light: () => LocalizedString
 		/**
-		 * Use Dark Mode
+		 * Dark
 		 */
 		dark: () => LocalizedString
 		/**
@@ -15145,6 +15278,14 @@ export type TranslationFunctions = {
 	}
 	TransferScreen: {
 		/**
+		 * Upgrade your account to use bank transfers.
+		 */
+		upgradeForBank: () => LocalizedString
+		/**
+		 * No transfer methods available right now.
+		 */
+		noMethods: () => LocalizedString
+		/**
 		 * Transfer
 		 */
 		title: () => LocalizedString
@@ -15153,7 +15294,7 @@ export type TranslationFunctions = {
 		 */
 		percentageToConvert: () => LocalizedString
 		/**
-		 * Top Up
+		 * Top up
 		 */
 		topUp: () => LocalizedString
 		/**
@@ -15161,7 +15302,7 @@ export type TranslationFunctions = {
 		 */
 		topUpDesc: () => LocalizedString
 		/**
-		 * Settle
+		 * Cash out
 		 */
 		settle: () => LocalizedString
 		/**
@@ -15177,7 +15318,7 @@ export type TranslationFunctions = {
 		 */
 		selectTopUpMethod: () => LocalizedString
 		/**
-		 * JMD Bank Account
+		 * Local bank account
 		 */
 		jmdBankAccount: () => LocalizedString
 		/**
@@ -15185,7 +15326,7 @@ export type TranslationFunctions = {
 		 */
 		jmdBankAccountDesc: () => LocalizedString
 		/**
-		 * International Bank Account
+		 * International bank account
 		 */
 		internationalBankAccount: () => LocalizedString
 		/**
@@ -15193,7 +15334,7 @@ export type TranslationFunctions = {
 		 */
 		internationalBankAccountDesc: () => LocalizedString
 		/**
-		 * International Bank Transfer
+		 * International bank transfer
 		 */
 		internationalBankTransfer: () => LocalizedString
 		/**
@@ -16248,6 +16389,14 @@ export type TranslationFunctions = {
 		viewPrintable: () => LocalizedString
 	}
 	DisplayCurrencyScreen: {
+		/**
+		 * Clear search
+		 */
+		clearSearch: () => LocalizedString
+		/**
+		 * No matching currencies
+		 */
+		noMatches: () => LocalizedString
 		/**
 		 * Error loading list of currencies
 		 */

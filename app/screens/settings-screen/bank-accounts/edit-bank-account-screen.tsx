@@ -247,6 +247,8 @@ export const EditBankAccountScreen: React.FC<Props> = ({ route, navigation }) =>
               hitSlop={12}
               onPress={retryBanks}
               {...testProps("supported-banks-retry")}
+              accessibilityRole="button"
+              accessibilityLabel={LL.BankAccountsScreen.banksLoadRetry()}
             >
               <Text type="caption" bold color={colors.primary}>
                 {LL.BankAccountsScreen.banksLoadRetry()}
@@ -309,6 +311,10 @@ export const EditBankAccountScreen: React.FC<Props> = ({ route, navigation }) =>
             </View>
             <Switch
               {...testProps("bank-account-set-default")}
+              accessibilityRole="switch"
+              accessibilityLabel={LL.BankAccountsScreen.setAsDefault()}
+              accessibilityHint={LL.BankAccountsScreen.setAsDefaultHint()}
+              accessibilityState={{ checked: makeDefault }}
               value={makeDefault}
               onValueChange={setMakeDefault}
             />
@@ -336,16 +342,16 @@ const useStyles = makeStyles(({ mode }) => {
     container: {
       backgroundColor: g.color.page,
       flex: 1,
-      paddingVertical: 10,
-      paddingHorizontal: 20,
+      paddingVertical: g.space.md,
+      paddingHorizontal: g.space.page,
     },
     content: {
-      paddingBottom: 32,
+      paddingBottom: g.space.page,
     },
     subtitle: {
       color: g.color.textMuted,
       fontFamily: g.font.regular,
-      marginBottom: 16,
+      marginBottom: g.space.xl,
     },
     banksError: {
       flexDirection: "row",
@@ -375,8 +381,8 @@ const useStyles = makeStyles(({ mode }) => {
       rowGap: 2,
     },
     btn: {
-      marginVertical: 10,
-      marginHorizontal: 20,
+      marginVertical: g.space.md,
+      marginHorizontal: g.space.page,
     },
   }
 })

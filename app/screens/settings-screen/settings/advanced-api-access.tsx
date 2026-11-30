@@ -1,6 +1,5 @@
 import { Linking } from "react-native"
 
-import { GaloyIcon } from "@app/components/atomic/galoy-icon"
 import { useI18nContext } from "@app/i18n/i18n-react"
 
 import { SettingsRow } from "../row"
@@ -15,8 +14,8 @@ export const ApiAccessSetting: React.FC = () => {
       title={LL.SettingsScreen.apiAcess()}
       subtitle={DASHBOARD_LINK}
       subtitleShorter={true}
-      leftIcon="code"
-      rightIcon={<GaloyIcon name="link" size={24} />}
+      leftIcon="chain"
+      rightIcon="external"
       action={() => {
         Linking.openURL(DASHBOARD_LINK)
       }}

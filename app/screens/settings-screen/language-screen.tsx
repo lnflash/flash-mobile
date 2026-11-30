@@ -50,21 +50,23 @@ export const LanguageScreen: React.FC = () => {
 
   const handleUpdateLanguage = async (language: string) => {
     if (loading) return
-    await updateLanguage({ variables: { input: { language } } })
-    setNewLanguage(language)
+    const { data: result } = await updateLanguage({ variables: { input: { language } } })
+    const saved = result?.userUpdateLanguage
+    if (!saved?.user || saved.errors.length)
+      throw new Error("Language preference was not saved")
+    setNewLanguage(getLanguageFromString(saved.user.language))
   }
 
+  const selection = newLanguage || languageFromServer
+  const choices = [
+    ...Languages.filter((language) => language === selection),
+    ...Languages.filter((language) => language !== selection),
+  ]
+
   return (
-    <Screen
-      preset="scroll"
-      backgroundColor={sg.color.page}
-      style={styles.container}
-    >
-      <MenuSelect
-        value={newLanguage || languageFromServer}
-        onChange={handleUpdateLanguage}
-      >
-        {Languages.map((language) => {
+    <Screen preset="scroll" backgroundColor={sg.color.page} style={styles.container}>
+      <MenuSelect value={selection} onChange={handleUpdateLanguage}>
+        {choices.map((language) => {
           let languageTranslated: string
           if (language === "DEFAULT") {
             languageTranslated = LL.Languages[language]()

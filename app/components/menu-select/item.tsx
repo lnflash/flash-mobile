@@ -4,7 +4,8 @@ import { ActivityIndicator, View } from "react-native"
 import { ListItem, ListItemProps, makeStyles } from "@rneui/themed"
 import { SgIcon } from "@app/components/style-guide/sg-icon"
 import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
-import { testProps } from "@app/utils/testProps"
+import { useI18nContext } from "@app/i18n/i18n-react"
+import { toastShow } from "@app/utils/toast"
 
 export type ItemProps = {
   children: React.ReactNode
@@ -26,6 +27,7 @@ export const Item: React.FC<ItemProps> = ({
   setLoading,
   ...props
 }) => {
+  const { LL } = useI18nContext()
   const sg = useStyleGuide()
   const styles = useStyles()
 
@@ -39,6 +41,8 @@ export const Item: React.FC<ItemProps> = ({
 
     try {
       await onChange(value)
+    } catch {
+      toastShow({ message: (ll) => ll.errors.generic(), currentTranslation: LL })
     } finally {
       setLoading(false)
       setShowActivityIndicator(false)
@@ -51,9 +55,18 @@ export const Item: React.FC<ItemProps> = ({
       key={value}
       onPress={onPress}
       containerStyle={[styles.row, selected && styles.selected]}
+      testID={testPropId ?? props.testID}
+      accessible
       accessibilityRole="radio"
-      accessibilityState={{ selected, disabled: loading }}
+      disabled={loading}
+      accessibilityState={{
+        checked: selected,
+        selected,
+        disabled: loading,
+        busy: showActivityIndicator,
+      }}
     >
+      <ListItem.Title style={styles.title}>{children}</ListItem.Title>
       <View style={styles.iconContainer}>
         {showActivityIndicator && (
           <ActivityIndicator color={sg.color.textMuted} size="small" />
@@ -66,12 +79,6 @@ export const Item: React.FC<ItemProps> = ({
           />
         )}
       </View>
-      <ListItem.Title
-        {...(testPropId ? testProps(testPropId) : {})}
-        style={styles.title}
-      >
-        {children}
-      </ListItem.Title>
     </ListItem>
   )
 }
@@ -91,9 +98,10 @@ const useStyles = makeStyles(({ mode }) => {
     },
     iconContainer: {
       width: sg.size.icon.row,
-      marginRight: sg.space.md,
+      alignItems: "center",
     },
     title: {
+      flex: 1,
       fontFamily: sg.font.medium,
       fontSize: sg.type.label.size,
       color: sg.color.text,

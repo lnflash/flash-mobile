@@ -371,7 +371,7 @@ export const RootStack = () => {
         name="NostrSettingsScreen"
         component={NostrSettingsScreen}
         options={{
-          title: "Social Settings",
+          title: LL.SettingsScreen.showNostrSecret() || "Chat Settings",
           headerBackTitleVisible: false,
         }}
       />
@@ -698,7 +698,7 @@ export const RootStack = () => {
       <RootNavigator.Screen
         name="CashoutConfirmation"
         component={CashoutConfirmation}
-        options={{ title: LL.Cashout.title() }}
+        options={{ title: LL.Cashout.reviewTitle() }}
       />
       <RootNavigator.Screen
         name="CashoutSuccess"

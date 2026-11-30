@@ -15,9 +15,9 @@ export const NostrSecret: React.FC = () => {
   return (
     <>
       <SettingsRow
-        title={LL.SettingsScreen.showNostrSecret() || "Nostr Account"}
-        leftIcon="globe-outline"
-        rightIcon="chevron-forward"
+        title={LL.SettingsScreen.showNostrSecret() || "Chat Settings"}
+        leftIcon="chat"
+        rightIcon="chevron"
         action={handleNavigateToNostrScreen}
       />
     </>

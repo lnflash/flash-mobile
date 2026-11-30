@@ -24,7 +24,7 @@ export const BankAccountsSetting: React.FC = () => {
     <SettingsRow
       title={LL.BankAccountsScreen.title()}
       subtitle={LL.BankAccountsScreen.settingsSubtitle()}
-      leftIcon="business-outline"
+      leftIcon="bank"
       action={() => navigation.navigate("BankAccounts")}
     />
   )

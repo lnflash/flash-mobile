@@ -49,6 +49,16 @@ const PATHS = {
   at: ["M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-4 7.5"],
   check: ["M5 12.5l4.5 4.5L19 7.5"],
   arrowRight: ["M5 12h14", "M13 6l6 6-6 6"],
+  wallet: ["M4 8V6l13-3v5", "M4 8h16v12H4z", "M20 12h-5v4h5"],
+  backup: ["M4 13v6h16v-6", "M12 15V4M8 8l4-4 4 4"],
+  currency: ["M3 6h18v12H3z", "M3 10a4 4 0 0 0 4-4M17 18a4 4 0 0 1 4-4"],
+  theme: ["M20 14A8 8 0 0 1 10 4a8.5 8.5 0 1 0 10 10z"],
+  bell: ["M5 16l2-3V9a5 5 0 0 1 10 0v4l2 3H5z", "M10 19a2.2 2.2 0 0 0 4 0"],
+  copy: ["M8 8h12v13H8z", "M5 16H3V3h12v2"],
+  document: ["M5 3h9l5 5v13H5z", "M14 3v5h5M8 12h8M8 16h6"],
+  phone: ["M7 3l3 4-2 3a13 13 0 0 0 6 6l3-2 4 3-2 4C10 21 3 14 3 5z"],
+  download: ["M12 3v12m-4-4 4 4 4-4", "M4 15v5h16v-5"],
+  external: ["M14 3h7v7M12 12l8-8", "M10 5H4v15h15v-6"],
   personOff: ["M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6", "M16.5 8.5l4.5 4.5M21 8.5l-4.5 4.5"],
   alert: ["M12 7.5v5.5", "M12 16.5v0.01"],
 } as const
@@ -67,6 +77,7 @@ const CIRCLES: Partial<
   at: [[12, 12, 4]],
   personOff: [[9, 8, 3.5]],
   alert: [[12, 12, 9]],
+  currency: [[12, 12, 2.5]],
 }
 
 export type SgIconName = keyof typeof PATHS

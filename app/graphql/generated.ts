@@ -3668,7 +3668,7 @@ export type BridgeWithdrawalRequestQueryVariables = Exact<{
 }>;
 
 
-export type BridgeWithdrawalRequestQuery = { readonly __typename: 'Query', readonly bridgeWithdrawalRequest?: { readonly __typename: 'BridgeWithdrawal', readonly amount: string, readonly createdAt: string, readonly currency: string, readonly externalAccountId?: string | null, readonly failureReason?: string | null, readonly id: string, readonly status: string } | null };
+export type BridgeWithdrawalRequestQuery = { readonly __typename: 'Query', readonly bridgeWithdrawalRequest?: { readonly __typename: 'BridgeWithdrawal', readonly amount: string, readonly createdAt: string, readonly currency: string, readonly estimatedCustomerFee?: string | null, readonly finalAmount?: string | null, readonly externalAccountId?: string | null, readonly failureReason?: string | null, readonly id: string, readonly status: string } | null };
 
 export type CashWalletCutoverQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -7303,6 +7303,8 @@ export const BridgeWithdrawalRequestDocument = gql`
     amount
     createdAt
     currency
+    estimatedCustomerFee
+    finalAmount
     externalAccountId
     failureReason
     id

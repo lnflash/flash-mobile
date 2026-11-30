@@ -1,7 +1,7 @@
 import { Alert } from "react-native"
 
 import { gql } from "@apollo/client"
-import { GaloyIconButton } from "@app/components/atomic/galoy-icon-button"
+import { RoundButton } from "@app/components/style-guide/round-button"
 import { useUserPhoneDeleteMutation } from "@app/graphql/generated"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
@@ -77,16 +77,21 @@ export const PhoneSetting: React.FC = () => {
           : LL.AccountScreen.tapToAddPhoneNumber()
       }
       subtitle={phone || undefined}
-      leftIcon="call-outline"
+      leftIcon="phone"
       action={phoneVerified ? null : () => navigate("phoneRegistrationInitiate")}
       spinner={phoneDeleteLoading}
       rightIcon={
         phoneVerified ? (
           emailVerified ? (
-            <GaloyIconButton name="close" size="medium" onPress={deletePhonePrompt} />
+            <RoundButton
+              icon="close"
+              size="header"
+              accessibilityLabel={LL.AccountScreen.deletePhonePromptTitle()}
+              onPress={deletePhonePrompt}
+            />
           ) : null
         ) : (
-          "chevron-forward"
+          "chevron"
         )
       }
     />

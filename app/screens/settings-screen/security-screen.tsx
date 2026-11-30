@@ -1,6 +1,5 @@
 import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useState } from "react"
-import { Switch, View } from "react-native"
 import { Text, makeStyles } from "@rneui/themed"
 import { StackScreenProps } from "@react-navigation/stack"
 import type { RootStackParamList } from "../../navigation/stack-param-lists"
@@ -14,6 +13,8 @@ import { useHideBalanceQuery } from "@app/graphql/generated"
 
 // components
 import { Screen } from "../../components/screen"
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
+import { SettingsSwitchRow } from "./settings-switch-row"
 import { GaloyIcon } from "@app/components/atomic/galoy-icon"
 import CustomModal from "@app/components/custom-modal/custom-modal"
 import { GaloyTertiaryButton } from "@app/components/atomic/galoy-tertiary-button"
@@ -131,46 +132,32 @@ export const SecurityScreen: React.FC<Props> = ({ route, navigation }) => {
 
   return (
     <Screen style={styles.container} preset="scroll">
-      <View style={styles.settingContainer}>
-        <View style={styles.textContainer}>
-          <Text type="h1">{LL.SecurityScreen.biometricTitle()}</Text>
-          <Text type="p2">{LL.SecurityScreen.biometricDescription()}</Text>
-        </View>
-        <Switch
-          style={styles.switch}
+      <WalletSection style={styles.section}>
+        <SettingsSwitchRow
+          label={LL.SecurityScreen.biometricTitle()}
+          description={LL.SecurityScreen.biometricDescription()}
           value={isBiometricsEnabled}
           onValueChange={onBiometricsValueChanged}
         />
-      </View>
-      <View style={styles.settingContainer}>
-        <View style={styles.textContainer}>
-          <Text type="h1">{LL.SecurityScreen.pinTitle()}</Text>
-          <Text type="p2">{LL.SecurityScreen.pinDescription()}</Text>
-        </View>
-        <Switch
-          style={styles.switch}
+        <SettingsSwitchRow
+          label={LL.SecurityScreen.pinTitle()}
+          description={LL.SecurityScreen.pinDescription()}
           value={isPinEnabled}
           onValueChange={onPinValueChanged}
         />
-      </View>
-      <View style={styles.settingContainer}>
+        <SettingsSwitchRow
+          label={LL.SecurityScreen.hideBalanceTitle()}
+          description={LL.SecurityScreen.hideBalanceDescription()}
+          value={!!isHideBalanceEnabled}
+          onValueChange={onHideBalanceValueChanged}
+        />
+      </WalletSection>
+      <WalletSection style={styles.section}>
         <GaloyTertiaryButton
           title={LL.SecurityScreen.setPin()}
           onPress={navigateToPinScreen}
         />
-      </View>
-      <View style={styles.settingContainer}>
-        <View />
-        <View style={styles.textContainer}>
-          <Text type="h1">{LL.SecurityScreen.hideBalanceTitle()}</Text>
-          <Text type="p2">{LL.SecurityScreen.hideBalanceDescription()}</Text>
-        </View>
-        <Switch
-          style={styles.switch}
-          value={isHideBalanceEnabled}
-          onValueChange={onHideBalanceValueChanged}
-        />
-      </View>
+      </WalletSection>
       <CustomModal
         isVisible={backupVisible}
         toggleModal={() => setBackupVisible(!backupVisible)}
@@ -201,28 +188,10 @@ const useStyles = makeStyles(({ mode }) => {
       backgroundColor: g.color.page,
       paddingHorizontal: g.space.page,
       minHeight: "100%",
-      paddingLeft: 24,
-      paddingRight: 24,
+      paddingVertical: g.space.md,
     },
-    settingContainer: {
-      minHeight: g.size.rowHeight,
-      backgroundColor: g.list.surface.fill,
-      borderColor: g.list.surface.borderColor,
-      borderRadius: g.list.surface.radius,
-      paddingHorizontal: g.space.xl,
-      paddingVertical: g.space.lg,
-      flexDirection: "row",
-    },
-    switch: {
-      bottom: 18,
-      position: "absolute",
-      right: 0,
-    },
-    textContainer: {
-      gap: g.space.sm,
-      marginBottom: 12,
-      marginRight: 60,
-      marginTop: 32,
+    section: {
+      marginBottom: g.space.xl,
     },
   }
 })

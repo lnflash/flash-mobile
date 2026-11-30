@@ -7,7 +7,7 @@ import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { Text, makeStyles } from "@rneui/themed"
 import * as React from "react"
-import { View } from "react-native"
+import { ActivityIndicator, Pressable, View } from "react-native"
 import { Screen } from "../../components/screen"
 import { testProps } from "../../utils/testProps"
 import { GaloyInfo } from "@app/components/atomic/galoy-info"
@@ -76,26 +76,26 @@ export const DefaultWalletScreen: React.FC = () => {
   const defaultWalletId = persistentState.defaultWallet?.id || usdWalletId
 
   if (!usdWalletId) {
-    return <Text style={styles.loadingText}>{"Loading default account..."}</Text>
+    return <ActivityIndicator style={styles.loadingText} color={sg.color.textMuted} />
   }
 
   if (!btcWalletId) {
-    if (externalWalletError) {
-      return (
-        <Text style={styles.errorText} onPress={retryExternalWalletRegistration}>
-          {externalWalletError}
-        </Text>
-      )
+    if (!externalWalletError && (breezLoading || externalWalletLoading)) {
+      return <ActivityIndicator style={styles.loadingText} color={sg.color.textMuted} />
     }
-
-    if (breezLoading || externalWalletLoading) {
-      return <Text style={styles.loadingText}>{"Loading BTC account..."}</Text>
-    }
-
     return (
-      <Text style={styles.loadingText} onPress={retryExternalWalletRegistration}>
-        {"Tap to retry BTC account setup"}
-      </Text>
+      <View style={styles.container}>
+        {externalWalletError ? (
+          <Text style={styles.errorText}>{externalWalletError}</Text>
+        ) : null}
+        <Pressable
+          accessibilityRole="button"
+          style={styles.retry}
+          onPress={retryExternalWalletRegistration}
+        >
+          <Text style={styles.retryText}>{LL.common.tryAgain()}</Text>
+        </Pressable>
+      </View>
     )
   }
 
@@ -106,10 +106,13 @@ export const DefaultWalletScreen: React.FC = () => {
       defaultWallet = btcWallet
     }
 
-    if (defaultWallet.id) {
-      await updateDefaultWalletId({
-        variables: { input: { walletId: defaultWallet.id } },
-      })
+    if (!defaultWallet?.id) return
+    const { data: result } = await updateDefaultWalletId({
+      variables: { input: { walletId: defaultWallet.id } },
+    })
+    const saved = result?.accountUpdateDefaultWalletId
+    if (!saved?.account || saved.errors.length || saved.account.defaultWalletId !== id) {
+      throw new Error("Default wallet preference was not saved")
     }
 
     updateState((state: any) => {
@@ -124,22 +127,17 @@ export const DefaultWalletScreen: React.FC = () => {
 
   const Wallets = [
     {
-      // TODO: translation
-      name: "Bitcoin",
+      name: LL.common.bitcoin(),
       id: btcWalletId,
     },
     {
-      name: "Cash (USD)",
+      name: LL.common.stablesatsUsd(),
       id: usdWalletId,
     },
   ] as const
 
   return (
-    <Screen
-      preset="scroll"
-      backgroundColor={sg.color.page}
-      style={styles.container}
-    >
+    <Screen preset="scroll" backgroundColor={sg.color.page} style={styles.container}>
       <MenuSelect value={defaultWalletId || ""} onChange={handleSetDefaultWallet}>
         {Wallets.map(({ name, id }) => (
           <MenuSelectItem key={id} value={id} {...testProps(name)}>
@@ -170,6 +168,12 @@ const useStyles = makeStyles(({ mode }) => {
       fontFamily: sg.font.regular,
       fontSize: sg.type.label.size,
       color: sg.color.text,
+    },
+    retry: { minHeight: sg.size.headerButton, justifyContent: "center" },
+    retryText: {
+      color: sg.color.text,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.label.size,
     },
     errorText: {
       padding: sg.space.page,

@@ -5,8 +5,7 @@ import { styleGuideFor } from "@app/rne-theme/style-guide"
  * If the user isn't logged in, it shows Login or Create Account
  * Later on, this will support switching between accounts
  */
-import { View } from "react-native"
-import { TouchableWithoutFeedback } from "react-native-gesture-handler"
+import { Pressable, View } from "react-native"
 
 import { GaloyIcon } from "@app/components/atomic/galoy-icon"
 import { useSettingsScreenQuery } from "@app/graphql/generated"
@@ -32,23 +31,24 @@ export const AccountBanner = () => {
 
   if (loading) return <Skeleton style={styles.outer} animation="pulse" />
 
+  const profile = (
+    <View style={styles.outer}>
+      <AccountIcon size={30} />
+      <Text style={styles.name}>
+        {isUserLoggedIn ? usernameTitle : LL.SettingsScreen.logInOrCreateAccount()}
+      </Text>
+    </View>
+  )
+  if (isUserLoggedIn) return profile
+
   return (
-    <TouchableWithoutFeedback
-      onPress={() =>
-        !isUserLoggedIn &&
-        navigation.reset({
-          index: 0,
-          routes: [{ name: "getStarted" }],
-        })
-      }
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={LL.SettingsScreen.logInOrCreateAccount()}
+      onPress={() => navigation.reset({ index: 0, routes: [{ name: "getStarted" }] })}
     >
-      <View style={styles.outer}>
-        <AccountIcon size={30} />
-        <Text type="p2">
-          {isUserLoggedIn ? usernameTitle : LL.SettingsScreen.logInOrCreateAccount()}
-        </Text>
-      </View>
-    </TouchableWithoutFeedback>
+      {profile}
+    </Pressable>
   )
 }
 
@@ -62,6 +62,12 @@ export const AccountIcon: React.FC<{ size: number }> = ({ size }) => {
 const useStyles = makeStyles(({ mode }) => {
   const g = styleGuideFor(mode)
   return {
+    name: {
+      flex: 1,
+      fontFamily: g.font.semibold,
+      color: g.color.text,
+      fontSize: g.type.button.size,
+    },
     outer: {
       minHeight: g.size.rowHeight,
       backgroundColor: g.list.surface.fill,
@@ -69,12 +75,9 @@ const useStyles = makeStyles(({ mode }) => {
       borderRadius: g.list.surface.radius,
       paddingHorizontal: g.space.xl,
       paddingVertical: g.space.lg,
-      height: 70,
-      padding: 4,
-      display: "flex",
       flexDirection: "row",
       alignItems: "center",
-      columnGap: 12,
+      columnGap: g.space.lg,
     },
   }
 })

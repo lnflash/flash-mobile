@@ -14,6 +14,4 @@ export {
   CashWalletCutoverModal,
 }
 
-export { default as TransferOptionModal } from "./TransferOptionModal"
-export type { TransferOption } from "./TransferOptionModal"
 export { default as BridgeKycModal } from "./BridgeKycModal"

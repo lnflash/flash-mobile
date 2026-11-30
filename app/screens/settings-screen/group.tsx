@@ -1,53 +1,51 @@
 import { useState } from "react"
-import { TouchableOpacity, View } from "react-native"
-import { makeStyles, Text, Divider } from "@rneui/themed"
+import { Text, TouchableOpacity, View } from "react-native"
+import { makeStyles } from "@rneui/themed"
 import { SgIcon } from "@app/components/style-guide/sg-icon"
 import { Surface } from "@app/components/style-guide/surface"
 import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
-import { testProps } from "@app/utils/testProps"
 
-export const SettingsGroup: React.FC<{
-  name?: string
-  items: React.FC[]
-  initiallyExpanded?: boolean
-}> = ({ name, items, initiallyExpanded = false }) => {
+type Props = {
+  name: string
+  children: React.ReactNode
+  collapsible?: boolean
+}
+
+export const SettingsGroup: React.FC<Props> = ({
+  name,
+  children,
+  collapsible = false,
+}) => {
   const styles = useStyles()
   const sg = useStyleGuide()
 
-  const [isExpanded, setIsExpanded] = useState(initiallyExpanded)
-
-  const filteredItems = items.filter((x) => x({}) !== null)
+  const [isExpanded, setIsExpanded] = useState(false)
+  const isOpen = !collapsible || isExpanded
 
   return (
-    <View style={styles.container}>
-      {name && (
+    <View>
+      {collapsible ? (
         <TouchableOpacity
-          onPress={() => setIsExpanded(!isExpanded)}
-          style={styles.headerContainer}
+          onPress={() => setIsExpanded((expanded) => !expanded)}
+          style={styles.headerButton}
           accessibilityRole="button"
           accessibilityState={{ expanded: isExpanded }}
-          {...testProps(name + "-group")}
+          accessibilityLabel={name}
+          testID={name + "-group"}
         >
           <Text style={styles.headerText}>{name}</Text>
           <View style={[styles.disclosure, isExpanded && styles.disclosureOpen]}>
             <SgIcon name="chevron" size={sg.size.icon.row} look={sg.list.headerIcon} />
           </View>
         </TouchableOpacity>
+      ) : (
+        <Text accessibilityRole="header" style={styles.staticHeaderText}>
+          {name}
+        </Text>
       )}
-      {isExpanded && (
-        <Surface
-          look={sg.list.surface}
-          style={styles.groupCard}
-          contentStyle={styles.groupContent}
-        >
-          {filteredItems.map((Element, index) => (
-            <View key={index}>
-              <Element />
-              {index < filteredItems.length - 1 && (
-                <Divider color={sg.color.divider} style={styles.divider} />
-              )}
-            </View>
-          ))}
+      {isOpen && (
+        <Surface look={sg.list.surface} contentStyle={styles.surfaceContent}>
+          {children}
         </Surface>
       )}
     </View>
@@ -58,15 +56,20 @@ const useStyles = makeStyles(({ mode }) => {
   const sg = styleGuideFor(mode)
 
   return {
-    container: {
-      marginBottom: sg.space.xs,
-    },
-    headerContainer: {
+    headerButton: {
       flexDirection: "row",
       justifyContent: "space-between",
       alignItems: "center",
       minHeight: sg.size.listHeaderHeight,
       paddingLeft: sg.space.md,
+      marginBottom: sg.space.sm,
+    },
+    staticHeaderText: {
+      paddingLeft: sg.space.md,
+      marginBottom: sg.space.xs,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.label.size,
+      color: sg.color.text,
     },
     headerText: {
       flex: 1,
@@ -83,14 +86,8 @@ const useStyles = makeStyles(({ mode }) => {
     disclosureOpen: {
       transform: [{ rotate: "90deg" }],
     },
-    groupCard: {
-      marginTop: sg.space.sm,
-    },
-    groupContent: {
+    surfaceContent: {
       paddingVertical: sg.space.xs,
-    },
-    divider: {
-      marginHorizontal: sg.space.xl,
     },
   }
 })

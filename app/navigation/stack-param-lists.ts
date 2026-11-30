@@ -185,12 +185,20 @@ export type RootStackParamList = {
   RefundDeposit: { deposit: DepositInfo }
   CashoutDetails: { type: "local" | "bridge" }
   CashoutConfirmation: // bankAccountId: the account the offer was requested for ("Withdraw to").
-  | { offer: CashoutOffer; bankAccountId?: string }
+  | { offer: CashoutOffer; bankAccountId?: string; bankAccountLabel?: string }
     | {
         bridgeWithdrawalId: string
         bridgeAccountLabel?: string
       }
-  CashoutSuccess: undefined
+  CashoutSuccess:
+    | {
+        total: string
+        fee?: string
+        payout?: string
+        estimated?: boolean
+        accountLabel?: string
+      }
+    | undefined
   EditNostrProfile: undefined
   NostrSettingsScreen: undefined
   Contacts: undefined

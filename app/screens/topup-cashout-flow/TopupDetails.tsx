@@ -22,6 +22,8 @@ import {
   Keyboard,
   TouchableOpacity,
   Platform,
+  ScrollView,
+  Pressable,
 } from "react-native"
 import { Text, makeStyles } from "@rneui/themed"
 import { StackScreenProps } from "@react-navigation/stack"
@@ -31,8 +33,8 @@ import { RootStackParamList } from "@app/navigation/stack-param-lists"
 // components
 import { Screen } from "@app/components/screen"
 import { PrimaryBtn } from "@app/components/buttons"
-import { ButtonGroup } from "@app/components/button-group"
-import { Surface } from "@app/components/style-guide"
+import CashoutCard from "@app/components/topup-cashout-flow/CashoutCard"
+import { BitcoinCoin, CashCoin, SgIcon, Surface } from "@app/components/style-guide"
 import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
 // hooks
@@ -45,10 +47,6 @@ import { AccountLevel } from "@app/graphql/level-context"
 
 // utils
 import { estimateTopupNet } from "./topup-fee-estimate"
-
-// assets
-import Cash from "@app/assets/icons/cash.svg"
-import Bitcoin from "@app/assets/icons/bitcoin.svg"
 
 // Card top-ups are gated to at least $10 unless the backend overrides it. Used
 // when Globals.fygaroTopup is null (settings unavailable) so the floor never
@@ -282,15 +280,14 @@ const TopupDetails: React.FC<Props> = ({ navigation, route }) => {
 
   const dailyLimit = isCard ? levelDailyLimit : undefined
 
-  /**
-   * Validates the entered amount against the active minimum. Micro-transactions
-   * are unprofitable once processing fees are applied, so card top-ups enforce
-   * the backend-provided floor.
-   */
-  const validateAmount = (amount: string): boolean => {
-    const numAmount = parseFloat(amount)
-    return !isNaN(numAmount) && numAmount >= minimumAmount
-  }
+  // Decimal keyboards may supply either separator. The value that reaches the
+  // provider must be exactly the cents the customer sees in the quote.
+  const normalized = amount.trim().replace(",", ".")
+  const grossAmount = /^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(normalized)
+    ? Number(normalized)
+    : NaN
+  const validAmount =
+    Number.isSafeInteger(Math.round(grossAmount * 100)) && grossAmount >= minimumAmount
 
   /**
    * Whether this amount is more than the account may still top up today.
@@ -336,12 +333,10 @@ const TopupDetails: React.FC<Props> = ({ navigation, route }) => {
         })
   }
 
-  const exceedsDailyLimit = (amount: string): boolean => {
-    const numAmount = parseFloat(amount)
-    if (isNaN(numAmount)) return false
-    if (isCard && usableAllowance) return numAmount > usableAllowance.remainingCents / 100
-    return dailyLimit !== undefined && numAmount > dailyLimit
-  }
+  const exceedsDailyLimit =
+    isCard && usableAllowance
+      ? grossAmount > usableAllowance.remainingCents / 100
+      : dailyLimit !== undefined && grossAmount > dailyLimit
 
   // "You'll receive" net preview — only for card top-ups, only when the fee
   // params are available, and only once the amount clears the enforced minimum.
@@ -350,16 +345,14 @@ const TopupDetails: React.FC<Props> = ({ navigation, route }) => {
   // card top-up Continue refuses outright) and a still-resolving level (which
   // may yet turn out to be 0), so we never promise a concrete receive figure
   // for a gross that Continue will refuse.
-  const grossAmount = parseFloat(amount)
   const netAmount =
     isCard &&
     !cardBlockedForLevel &&
     !cardLevelPending &&
     !cardAllowancePending &&
     fygaroTopup &&
-    !isNaN(grossAmount) &&
-    grossAmount >= minimumAmount &&
-    !exceedsDailyLimit(amount)
+    validAmount &&
+    !exceedsDailyLimit
       ? estimateTopupNet(grossAmount, fygaroTopup)
       : null
 
@@ -405,7 +398,7 @@ const TopupDetails: React.FC<Props> = ({ navigation, route }) => {
       return
     }
 
-    if (!validateAmount(amount)) {
+    if (!validAmount) {
       Alert.alert(
         LL.TopupDetails.invalidAmountTitle(),
         LL.TopupDetails.minimumAmount({ amount: `$${minimumAmount.toFixed(2)}` }),
@@ -413,7 +406,7 @@ const TopupDetails: React.FC<Props> = ({ navigation, route }) => {
       return
     }
 
-    if (exceedsDailyLimit(amount)) {
+    if (exceedsDailyLimit) {
       // Name the number the customer can act on. When the allowance is known
       // that is what is LEFT, not the flat cap — telling someone with $25 left
       // that their limit is $125 is how they retry the same amount and fail
@@ -439,7 +432,7 @@ const TopupDetails: React.FC<Props> = ({ navigation, route }) => {
         route.params.paymentType === "bridge"
       ) {
         navigation.navigate("BankTransfer", {
-          amount: parseFloat(amount),
+          amount: grossAmount,
           wallet: selectedWallet,
           paymentType: route.params.paymentType,
         })
@@ -449,7 +442,7 @@ const TopupDetails: React.FC<Props> = ({ navigation, route }) => {
         // offered for card payments, and the wallet is pinned here so the
         // Fygaro record (client_note) can never claim otherwise.
         navigation.navigate("CardPayment", {
-          amount: parseFloat(amount),
+          amount: grossAmount,
           wallet: "USD",
         })
       }
@@ -470,70 +463,36 @@ const TopupDetails: React.FC<Props> = ({ navigation, route }) => {
    * The selected wallet type is passed through the payment flow
    * and included in the webhook metadata to ensure correct crediting.
    */
-  const walletButtons = [
-    {
-      id: "USD",
-      text: LL.TopupDetails.usdWallet(),
-      icon: {
-        selected: <Cash width={30} height={30} />,
-        normal: <Cash width={30} height={30} />,
-      },
-    },
-  ]
-
-  // Card top-ups are USD-only: Fygaro payments are recorded and credited in
-  // USD, so the BTC wallet option is only offered for bank-transfer flows.
-  if (persistentState.isAdvanceMode && route.params.paymentType !== "card") {
-    walletButtons.push({
-      id: "BTC",
-      text: LL.TopupDetails.btcWallet(),
-      icon: {
-        selected: <Bitcoin width={30} height={30} />,
-        normal: <Bitcoin width={30} height={30} />,
-      },
-    })
-  }
-
+  const wallets =
+    persistentState.isAdvanceMode && !isCard
+      ? (["USD", "BTC"] as const)
+      : (["USD"] as const)
   return (
-    <Screen keyboardShouldPersistTaps="handled">
-      <View style={styles.container}>
-        <Text type="h02" bold style={styles.title}>
-          {route.params.paymentType === "card"
+    <Screen>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.container}
+      >
+        <Text type="h02" accessibilityRole="header" bold style={styles.title}>
+          {isCard
             ? LL.TopupDetails.title()
             : route.params.paymentType === "bridge"
-            ? LL.BankTransfer.virtualBankTransfer()
-            : LL.TopupDetails.bankTransfer()}
+            ? LL.TransferScreen.internationalBankTransfer()
+            : LL.TopUpScreen.bankTransfer()}
         </Text>
-
-        <View style={styles.fieldContainer}>
-          <Text type="p1" bold style={styles.fieldLabel}>
-            {LL.TopupDetails.wallet()}
-          </Text>
-          <ButtonGroup
-            buttons={walletButtons}
-            selectedId={selectedWallet}
-            onPress={setSelectedWallet}
-            style={styles.buttonGroup}
-          />
-          {route.params.paymentType === "card" && (
-            <Text type="p3" style={styles.usdOnlyNote}>
-              {LL.TopupDetails.usdOnlyNotice()}
-            </Text>
-          )}
-        </View>
-
         <View style={styles.fieldContainer}>
           <Text type="p1" bold style={styles.fieldLabel}>
             {LL.TopupDetails.amount()}
           </Text>
           <Surface look={guide.nameCard.pill.normal} style={styles.inputSurface}>
             <TextInput
+              accessibilityLabel={LL.TopupDetails.amount()}
               style={styles.input}
               placeholder={LL.TopupDetails.amountPlaceholder()}
               placeholderTextColor={guide.nameCard.field.placeholder}
               value={amount}
               onChangeText={setAmount}
-              keyboardType="numeric"
+              keyboardType="decimal-pad"
               inputAccessoryViewID="topupAmountAccessory"
             />
           </Surface>
@@ -541,7 +500,7 @@ const TopupDetails: React.FC<Props> = ({ navigation, route }) => {
             <InputAccessoryView nativeID="topupAmountAccessory">
               <View style={styles.keyboardAccessory}>
                 <TouchableOpacity onPress={Keyboard.dismiss}>
-                  <Text style={styles.doneButton}>Done</Text>
+                  <Text style={styles.doneButton}>{LL.PaymentSuccessScreen.done()}</Text>
                 </TouchableOpacity>
               </View>
             </InputAccessoryView>
@@ -589,16 +548,73 @@ const TopupDetails: React.FC<Props> = ({ navigation, route }) => {
               style={styles.receiveInfo}
               contentStyle={styles.receiveContent}
             >
+              <CashoutCard
+                title={LL.common.total()}
+                detail={`US$${grossAmount.toFixed(2)}`}
+              />
+              <CashoutCard
+                title={LL.TopupDetails.feeNote()}
+                detail={`US$${(
+                  (Math.round(grossAmount * 100) - Math.round(netAmount * 100)) /
+                  100
+                ).toFixed(2)}`}
+              />
               <Text type="p1" bold style={styles.receiveAmount}>
                 {LL.TopupDetails.youllReceive({ amount: `$${netAmount.toFixed(2)}` })}
-              </Text>
-              <Text type="p3" style={styles.receiveNote}>
-                {LL.TopupDetails.feeNote()}
               </Text>
             </Surface>
           )}
         </View>
-      </View>
+        <View style={styles.fieldContainer}>
+          <Text type="p1" bold style={styles.fieldLabel}>
+            {LL.TopupDetails.wallet()}
+          </Text>
+          <View style={styles.wallets}>
+            {wallets.map((wallet) => {
+              const selected = selectedWallet === wallet
+              const label =
+                wallet === "USD"
+                  ? LL.TopupDetails.usdWallet()
+                  : LL.TopupDetails.btcWallet()
+              const Coin = wallet === "USD" ? CashCoin : BitcoinCoin
+              const content = (
+                <Surface
+                  look={selected ? guide.switchThumb : guide.list.surface}
+                  contentStyle={styles.walletChoice}
+                >
+                  <Coin size={guide.size.icon.header} />
+                  <Text style={styles.walletLabel}>{label}</Text>
+                  {selected && (
+                    <SgIcon
+                      name="check"
+                      look={guide.row.glyph}
+                      size={guide.size.icon.seeAll}
+                    />
+                  )}
+                </Surface>
+              )
+              return wallets.length === 1 ? (
+                <View key={wallet}>{content}</View>
+              ) : (
+                <Pressable
+                  key={wallet}
+                  accessibilityRole="radio"
+                  accessibilityLabel={label}
+                  accessibilityState={{ checked: selected }}
+                  onPress={() => setSelectedWallet(wallet)}
+                >
+                  {content}
+                </Pressable>
+              )
+            })}
+          </View>
+          {isCard && (
+            <Text type="p3" style={styles.usdOnlyNote}>
+              {LL.TopupDetails.usdOnlyNotice()}
+            </Text>
+          )}
+        </View>
+      </ScrollView>
       <PrimaryBtn
         label={LL.TopupDetails.continue()}
         onPress={handleContinue}
@@ -630,12 +646,11 @@ const useStyles = makeStyles(({ mode }) => {
       paddingVertical: sg.space.xs,
     },
     container: {
-      flex: 1,
       paddingHorizontal: sg.space.page,
+      paddingTop: sg.space.sm,
     },
     title: {
-      textAlign: "center" as const,
-      marginBottom: sg.space.page + sg.space.md,
+      marginBottom: sg.space.page,
       color: sg.color.text,
       fontFamily: sg.font.bold,
     },
@@ -655,14 +670,24 @@ const useStyles = makeStyles(({ mode }) => {
       minHeight: sg.nameCard.pill.height,
       paddingHorizontal: sg.space.xxl,
       paddingVertical: sg.space.lg,
-      fontSize: sg.nameCard.field.text,
+      fontSize: sg.type.balanceFraction.size,
       fontFamily: sg.font.semibold,
       fontVariant: ["tabular-nums" as const],
       color: sg.color.text,
     },
-    buttonGroup: {
+    wallets: {
+      gap: sg.space.sm,
       marginTop: sg.space.sm,
     },
+    walletChoice: {
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      gap: sg.space.lg,
+      paddingHorizontal: sg.space.xl,
+      paddingVertical: sg.space.sm,
+      minHeight: sg.size.headerButton,
+    },
+    walletLabel: { flex: 1, color: sg.color.text, fontFamily: sg.font.medium },
     usdOnlyNote: {
       marginTop: sg.space.sm,
       color: sg.color.textMuted,
@@ -686,12 +711,9 @@ const useStyles = makeStyles(({ mode }) => {
       fontSize: sg.type.label.size,
       fontVariant: ["tabular-nums" as const],
     },
-    receiveNote: {
-      color: sg.color.textMuted,
-    },
     primaryButton: {
       marginHorizontal: sg.space.page,
-      marginBottom: Math.max(20, props.bottom),
+      marginBottom: Math.max(sg.space.sm, props.bottom),
     },
   })
 })
