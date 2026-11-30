@@ -4,6 +4,10 @@ import { Icon, makeStyles, Text } from "@rneui/themed"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // components
+import { useNavigation } from "@react-navigation/native"
+import type { StackNavigationProp } from "@react-navigation/stack"
+import type { RootStackParamList } from "@app/navigation/stack-param-lists"
+import { useIsAuthed } from "@app/graphql/is-authed-context"
 import WalletBottomSheet from "./WalletBottomSheet"
 import ReceiveTypeBottomSheet from "./ReceiveTypeBottomSheet"
 
@@ -23,6 +27,9 @@ type Props = {
 }
 
 const WalletReceiveTypeTabs: React.FC<Props> = ({ request }) => {
+  const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
+  const authed = useIsAuthed()
+  const openUsdt = () => navigation.navigate("receiveUsdt")
   const sg = useStyleGuide()
   const styles = useStyles(sg)
   const { LL } = useI18nContext()
@@ -53,48 +60,63 @@ const WalletReceiveTypeTabs: React.FC<Props> = ({ request }) => {
           type={request.type}
           disabled={request.state === PaymentRequestState.Loading}
           onChange={onChangeReceiveType}
+          onUsdt={authed ? openUsdt : undefined}
         />
       </View>
     )
-  } else {
-    return (
-      <View style={styles.wrapper}>
-        <TouchableOpacity
-          style={[styles.btn, request.type === "Lightning" ? styles.btnActive : {}]}
-          onPress={() => onChangeReceiveType("Lightning")}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: request.type === "Lightning" }}
-        >
-          <Icon name={"flash"} color={"#F0C243"} size={25} type="ionicon" />
-          <Text
-            type="bl"
-            style={[styles.label, request.type === "Lightning" ? styles.labelActive : {}]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-          >
-            {LL.ReceiveScreen.lightning()}
-          </Text>
-        </TouchableOpacity>
-        <View style={{ width: sg.space.sm }} />
-        <TouchableOpacity
-          style={[styles.btn, request.type === "OnChain" ? styles.btnActive : {}]}
-          onPress={() => onChangeReceiveType("OnChain")}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: request.type === "OnChain" }}
-        >
-          <Icon name={"logo-bitcoin"} color={"#41AC48"} size={25} type="ionicon" />
-          <Text
-            type="bl"
-            style={[styles.label, request.type === "OnChain" ? styles.labelActive : {}]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-          >
-            {LL.ReceiveScreen.onchain()}
-          </Text>
-        </TouchableOpacity>
-      </View>
-    )
   }
+  return (
+    <View style={styles.wrapper}>
+      <TouchableOpacity
+        style={[styles.btn, request.type === "Lightning" ? styles.btnActive : {}]}
+        onPress={() => onChangeReceiveType("Lightning")}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: request.type === "Lightning" }}
+      >
+        <Icon name={"flash"} color={"#F0C243"} size={25} type="ionicon" />
+        <Text
+          type="bl"
+          style={[styles.label, request.type === "Lightning" ? styles.labelActive : {}]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        >
+          {LL.ReceiveScreen.lightning()}
+        </Text>
+      </TouchableOpacity>
+      <View style={{ width: sg.space.sm }} />
+      <TouchableOpacity
+        style={[styles.btn, request.type === "OnChain" ? styles.btnActive : {}]}
+        onPress={() => onChangeReceiveType("OnChain")}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: request.type === "OnChain" }}
+      >
+        <Icon name={"logo-bitcoin"} color={"#41AC48"} size={25} type="ionicon" />
+        <Text
+          type="bl"
+          style={[styles.label, request.type === "OnChain" ? styles.labelActive : {}]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        >
+          {LL.ReceiveScreen.onchain()}
+        </Text>
+      </TouchableOpacity>
+      {authed && (
+        <TouchableOpacity
+          style={[styles.btn, { marginLeft: sg.space.sm }]}
+          onPress={openUsdt}
+          accessibilityLabel="Receive USDT"
+          accessibilityRole="button"
+        >
+          <Text type="bl" style={[styles.label, { color: sg.color.accent }]}>
+            ₮
+          </Text>
+          <Text type="bl" style={styles.label}>
+            USDT
+          </Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  )
 }
 
 export default WalletReceiveTypeTabs

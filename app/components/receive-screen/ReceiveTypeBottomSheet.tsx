@@ -13,6 +13,7 @@ type Props = {
   currency: CurrencyType
   type: InvoiceType
   disabled: boolean
+  onUsdt?: () => void
   onChange: (type: InvoiceType) => void
 }
 
@@ -21,6 +22,7 @@ const ReceiveTypeBottomSheet: React.FC<Props> = ({
   type,
   disabled,
   onChange,
+  onUsdt,
 }) => {
   const { LL } = useI18nContext()
   const { mode } = useTheme().theme
@@ -30,11 +32,12 @@ const ReceiveTypeBottomSheet: React.FC<Props> = ({
   const bottom = useSafeAreaInsets().bottom
 
   const onChangeType = (type: string) => {
-    onChange(type as InvoiceType)
+    if (type === "USDT") onUsdt?.()
+    else onChange(type as InvoiceType)
     setModalVisible(false)
   }
 
-  let receivingTypes = [
+  let receivingTypes: { key: string; title: string; icon: string; color: string }[] = [
     {
       key: "Lightning",
       title: LL.ReceiveScreen.lightning(),
@@ -49,6 +52,14 @@ const ReceiveTypeBottomSheet: React.FC<Props> = ({
       color: "#41AC48",
     },
   ]
+
+  if (onUsdt && currency !== "BTC")
+    receivingTypes.push({
+      key: "USDT",
+      title: "USDT",
+      icon: "logo-usd",
+      color: sg.color.accent,
+    })
 
   if (currency === "BTC") {
     receivingTypes = receivingTypes.filter((el) => el.key !== "PayCode")

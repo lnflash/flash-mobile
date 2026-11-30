@@ -68,7 +68,9 @@ const ReceiveScreen = () => {
       request?.state === PaymentRequestState.Paid ||
       updatedPaymentState === PaymentRequestState.Paid
     ) {
-      const id = setTimeout(() => navigation.goBack(), 5000)
+      const id = setTimeout(() => {
+        if (navigation.isFocused()) navigation.goBack()
+      }, 5000)
       return () => clearTimeout(id)
     }
   }, [request?.state, updatedPaymentState, navigation])

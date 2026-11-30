@@ -1688,6 +1688,7 @@ type MobileVersions {
 }
 
 type Mutation {
+  posUsdtCheckoutCreate(input: PosUsdtCheckoutCreateInput!): PosUsdtCheckoutPayload!
   accountCapabilityUpgradeRequest(input: AccountCapabilityUpgradeRequestInput!): AccountCapabilityUpgradeRequestPayload!
   accountDelete: AccountDeletePayload!
   accountDisableNotificationCategory(input: AccountDisableNotificationCategoryInput!): AccountUpdateNotificationSettingsPayload!
@@ -2146,7 +2147,43 @@ type PublicWallet {
   walletCurrency: WalletCurrency!
 }
 
+type PosUsdtCheckout {
+  address: String!
+  amountMinor: Int!
+  id: String!
+  network: PosUsdtNetwork!
+  recipientWalletId: WalletId!
+  status: PosUsdtPaymentStatus!
+}
+
+input PosUsdtCheckoutCreateInput {
+  amountMinor: Int!
+  recipientWalletId: WalletId!
+  requestId: String!
+}
+
+type PosUsdtCheckoutError {
+  message: String!
+}
+
+type PosUsdtCheckoutPayload {
+  checkout: PosUsdtCheckout
+  errors: [PosUsdtCheckoutError!]!
+}
+
+enum PosUsdtNetwork {
+  ETHEREUM
+}
+
+enum PosUsdtPaymentStatus {
+  AWAITING_PAYMENT
+  DETECTED
+  PAID
+}
+
 type Query {
+  posUsdtCheckoutStatus(id: String!): PosUsdtCheckoutPayload!
+  posUsdtCheckoutSupported(recipientWalletId: WalletId!): Boolean!
   """
   Up to five similar public Flash usernames, including people outside your contacts. Requires 3–50 letters, digits or underscores after removing spaces. Uses bounded prefix and spelling searches; results require recipient verification and selection.
   """

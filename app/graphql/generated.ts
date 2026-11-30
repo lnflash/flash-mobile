@@ -1655,6 +1655,7 @@ export type Mutation = {
   readonly onChainPaymentSendAll: PaymentSendPayload;
   readonly onChainUsdPaymentSend: PaymentSendPayload;
   readonly onChainUsdPaymentSendAsBtcDenominated: PaymentSendPayload;
+  readonly posUsdtCheckoutCreate: PosUsdtCheckoutPayload;
   readonly quizCompleted: QuizCompletedPayload;
   readonly redeemInvite: RedeemInvitePayload;
   /**
@@ -1974,6 +1975,11 @@ export type MutationOnChainUsdPaymentSendAsBtcDenominatedArgs = {
 };
 
 
+export type MutationPosUsdtCheckoutCreateArgs = {
+  input: PosUsdtCheckoutCreateInput;
+};
+
+
 export type MutationQuizCompletedArgs = {
   input: QuizCompletedInput;
 };
@@ -2244,6 +2250,45 @@ export const PhoneCodeChannelType = {
 } as const;
 
 export type PhoneCodeChannelType = typeof PhoneCodeChannelType[keyof typeof PhoneCodeChannelType];
+export type PosUsdtCheckout = {
+  readonly __typename: 'PosUsdtCheckout';
+  readonly address: Scalars['String']['output'];
+  readonly amountMinor: Scalars['Int']['output'];
+  readonly id: Scalars['String']['output'];
+  readonly network: PosUsdtNetwork;
+  readonly recipientWalletId: Scalars['WalletId']['output'];
+  readonly status: PosUsdtPaymentStatus;
+};
+
+export type PosUsdtCheckoutCreateInput = {
+  readonly amountMinor: Scalars['Int']['input'];
+  readonly recipientWalletId: Scalars['WalletId']['input'];
+  readonly requestId: Scalars['String']['input'];
+};
+
+export type PosUsdtCheckoutError = {
+  readonly __typename: 'PosUsdtCheckoutError';
+  readonly message: Scalars['String']['output'];
+};
+
+export type PosUsdtCheckoutPayload = {
+  readonly __typename: 'PosUsdtCheckoutPayload';
+  readonly checkout?: Maybe<PosUsdtCheckout>;
+  readonly errors: ReadonlyArray<PosUsdtCheckoutError>;
+};
+
+export const PosUsdtNetwork = {
+  Ethereum: 'ETHEREUM'
+} as const;
+
+export type PosUsdtNetwork = typeof PosUsdtNetwork[keyof typeof PosUsdtNetwork];
+export const PosUsdtPaymentStatus = {
+  AwaitingPayment: 'AWAITING_PAYMENT',
+  Detected: 'DETECTED',
+  Paid: 'PAID'
+} as const;
+
+export type PosUsdtPaymentStatus = typeof PosUsdtPaymentStatus[keyof typeof PosUsdtPaymentStatus];
 /** Price amount expressed in base/offset. To calculate, use: `base / 10^offset` */
 export type Price = {
   readonly __typename: 'Price';
@@ -2368,6 +2413,8 @@ export type Query = {
   readonly onChainTxFee: OnChainTxFee;
   readonly onChainUsdTxFee: OnChainUsdTxFee;
   readonly onChainUsdTxFeeAsBtcDenominated: OnChainUsdTxFee;
+  readonly posUsdtCheckoutStatus: PosUsdtCheckoutPayload;
+  readonly posUsdtCheckoutSupported: Scalars['Boolean']['output'];
   readonly price?: Maybe<Scalars['String']['output']>;
   /** @deprecated TODO: remove. we don't need a non authenticated version of this query. the users can only do the query while authenticated */
   readonly quizQuestions?: Maybe<ReadonlyArray<Maybe<QuizQuestion>>>;
@@ -2456,6 +2503,16 @@ export type QueryOnChainUsdTxFeeAsBtcDenominatedArgs = {
   amount: Scalars['SatAmount']['input'];
   speed?: InputMaybe<PayoutSpeed>;
   walletId: Scalars['WalletId']['input'];
+};
+
+
+export type QueryPosUsdtCheckoutStatusArgs = {
+  id: Scalars['String']['input'];
+};
+
+
+export type QueryPosUsdtCheckoutSupportedArgs = {
+  recipientWalletId: Scalars['WalletId']['input'];
 };
 
 
@@ -4098,6 +4155,29 @@ export type UserTotpRegistrationValidateMutationVariables = Exact<{
 
 export type UserTotpRegistrationValidateMutation = { readonly __typename: 'Mutation', readonly userTotpRegistrationValidate: { readonly __typename: 'UserTotpRegistrationValidatePayload', readonly errors: ReadonlyArray<{ readonly __typename: 'GraphQLApplicationError', readonly message: string }>, readonly me?: { readonly __typename: 'User', readonly totpEnabled: boolean, readonly phone?: string | null, readonly email?: { readonly __typename: 'Email', readonly address?: string | null, readonly verified?: boolean | null } | null } | null } };
 
+export type ReceiveUsdtSupportedQueryVariables = Exact<{
+  wallet: Scalars['WalletId']['input'];
+}>;
+
+
+export type ReceiveUsdtSupportedQuery = { readonly __typename: 'Query', readonly posUsdtCheckoutSupported: boolean };
+
+export type ReceiveUsdtReceiptFragment = { readonly __typename: 'PosUsdtCheckout', readonly id: string, readonly recipientWalletId: string, readonly amountMinor: number, readonly address: string, readonly network: PosUsdtNetwork, readonly status: PosUsdtPaymentStatus };
+
+export type ReceiveUsdtCreateMutationVariables = Exact<{
+  input: PosUsdtCheckoutCreateInput;
+}>;
+
+
+export type ReceiveUsdtCreateMutation = { readonly __typename: 'Mutation', readonly posUsdtCheckoutCreate: { readonly __typename: 'PosUsdtCheckoutPayload', readonly checkout?: { readonly __typename: 'PosUsdtCheckout', readonly id: string, readonly recipientWalletId: string, readonly amountMinor: number, readonly address: string, readonly network: PosUsdtNetwork, readonly status: PosUsdtPaymentStatus } | null, readonly errors: ReadonlyArray<{ readonly __typename: 'PosUsdtCheckoutError', readonly message: string }> } };
+
+export type ReceiveUsdtStatusQueryVariables = Exact<{
+  id: Scalars['String']['input'];
+}>;
+
+
+export type ReceiveUsdtStatusQuery = { readonly __typename: 'Query', readonly posUsdtCheckoutStatus: { readonly __typename: 'PosUsdtCheckoutPayload', readonly checkout?: { readonly __typename: 'PosUsdtCheckout', readonly id: string, readonly recipientWalletId: string, readonly amountMinor: number, readonly address: string, readonly network: PosUsdtNetwork, readonly status: PosUsdtPaymentStatus } | null, readonly errors: ReadonlyArray<{ readonly __typename: 'PosUsdtCheckoutError', readonly message: string }> } };
+
 export type DeviceNotificationTokenCreateMutationVariables = Exact<{
   input: DeviceNotificationTokenCreateInput;
 }>;
@@ -4182,6 +4262,16 @@ export const TransactionListFragmentDoc = gql`
   }
 }
     ${TransactionFragmentDoc}`;
+export const ReceiveUsdtReceiptFragmentDoc = gql`
+    fragment receiveUsdtReceipt on PosUsdtCheckout {
+  id
+  recipientWalletId
+  amountMinor
+  address
+  network
+  status
+}
+    `;
 export const AssistantUsernameDocument = gql`
     query assistantUsername {
   me {
@@ -10103,6 +10193,117 @@ export function useUserTotpRegistrationValidateMutation(baseOptions?: Apollo.Mut
 export type UserTotpRegistrationValidateMutationHookResult = ReturnType<typeof useUserTotpRegistrationValidateMutation>;
 export type UserTotpRegistrationValidateMutationResult = Apollo.MutationResult<UserTotpRegistrationValidateMutation>;
 export type UserTotpRegistrationValidateMutationOptions = Apollo.BaseMutationOptions<UserTotpRegistrationValidateMutation, UserTotpRegistrationValidateMutationVariables>;
+export const ReceiveUsdtSupportedDocument = gql`
+    query receiveUsdtSupported($wallet: WalletId!) {
+  posUsdtCheckoutSupported(recipientWalletId: $wallet)
+}
+    `;
+
+/**
+ * __useReceiveUsdtSupportedQuery__
+ *
+ * To run a query within a React component, call `useReceiveUsdtSupportedQuery` and pass it any options that fit your needs.
+ * When your component renders, `useReceiveUsdtSupportedQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useReceiveUsdtSupportedQuery({
+ *   variables: {
+ *      wallet: // value for 'wallet'
+ *   },
+ * });
+ */
+export function useReceiveUsdtSupportedQuery(baseOptions: Apollo.QueryHookOptions<ReceiveUsdtSupportedQuery, ReceiveUsdtSupportedQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<ReceiveUsdtSupportedQuery, ReceiveUsdtSupportedQueryVariables>(ReceiveUsdtSupportedDocument, options);
+      }
+export function useReceiveUsdtSupportedLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<ReceiveUsdtSupportedQuery, ReceiveUsdtSupportedQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<ReceiveUsdtSupportedQuery, ReceiveUsdtSupportedQueryVariables>(ReceiveUsdtSupportedDocument, options);
+        }
+export type ReceiveUsdtSupportedQueryHookResult = ReturnType<typeof useReceiveUsdtSupportedQuery>;
+export type ReceiveUsdtSupportedLazyQueryHookResult = ReturnType<typeof useReceiveUsdtSupportedLazyQuery>;
+export type ReceiveUsdtSupportedQueryResult = Apollo.QueryResult<ReceiveUsdtSupportedQuery, ReceiveUsdtSupportedQueryVariables>;
+export const ReceiveUsdtCreateDocument = gql`
+    mutation receiveUsdtCreate($input: PosUsdtCheckoutCreateInput!) {
+  posUsdtCheckoutCreate(input: $input) {
+    checkout {
+      ...receiveUsdtReceipt
+    }
+    errors {
+      message
+    }
+  }
+}
+    ${ReceiveUsdtReceiptFragmentDoc}`;
+export type ReceiveUsdtCreateMutationFn = Apollo.MutationFunction<ReceiveUsdtCreateMutation, ReceiveUsdtCreateMutationVariables>;
+
+/**
+ * __useReceiveUsdtCreateMutation__
+ *
+ * To run a mutation, you first call `useReceiveUsdtCreateMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useReceiveUsdtCreateMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [receiveUsdtCreateMutation, { data, loading, error }] = useReceiveUsdtCreateMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useReceiveUsdtCreateMutation(baseOptions?: Apollo.MutationHookOptions<ReceiveUsdtCreateMutation, ReceiveUsdtCreateMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<ReceiveUsdtCreateMutation, ReceiveUsdtCreateMutationVariables>(ReceiveUsdtCreateDocument, options);
+      }
+export type ReceiveUsdtCreateMutationHookResult = ReturnType<typeof useReceiveUsdtCreateMutation>;
+export type ReceiveUsdtCreateMutationResult = Apollo.MutationResult<ReceiveUsdtCreateMutation>;
+export type ReceiveUsdtCreateMutationOptions = Apollo.BaseMutationOptions<ReceiveUsdtCreateMutation, ReceiveUsdtCreateMutationVariables>;
+export const ReceiveUsdtStatusDocument = gql`
+    query receiveUsdtStatus($id: String!) {
+  posUsdtCheckoutStatus(id: $id) {
+    checkout {
+      ...receiveUsdtReceipt
+    }
+    errors {
+      message
+    }
+  }
+}
+    ${ReceiveUsdtReceiptFragmentDoc}`;
+
+/**
+ * __useReceiveUsdtStatusQuery__
+ *
+ * To run a query within a React component, call `useReceiveUsdtStatusQuery` and pass it any options that fit your needs.
+ * When your component renders, `useReceiveUsdtStatusQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useReceiveUsdtStatusQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useReceiveUsdtStatusQuery(baseOptions: Apollo.QueryHookOptions<ReceiveUsdtStatusQuery, ReceiveUsdtStatusQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<ReceiveUsdtStatusQuery, ReceiveUsdtStatusQueryVariables>(ReceiveUsdtStatusDocument, options);
+      }
+export function useReceiveUsdtStatusLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<ReceiveUsdtStatusQuery, ReceiveUsdtStatusQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<ReceiveUsdtStatusQuery, ReceiveUsdtStatusQueryVariables>(ReceiveUsdtStatusDocument, options);
+        }
+export type ReceiveUsdtStatusQueryHookResult = ReturnType<typeof useReceiveUsdtStatusQuery>;
+export type ReceiveUsdtStatusLazyQueryHookResult = ReturnType<typeof useReceiveUsdtStatusLazyQuery>;
+export type ReceiveUsdtStatusQueryResult = Apollo.QueryResult<ReceiveUsdtStatusQuery, ReceiveUsdtStatusQueryVariables>;
 export const DeviceNotificationTokenCreateDocument = gql`
     mutation deviceNotificationTokenCreate($input: DeviceNotificationTokenCreateInput!) {
   deviceNotificationTokenCreate(input: $input) {

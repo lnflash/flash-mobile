@@ -82,6 +82,16 @@ fragment TransactionList on TransactionConnection {
   __typename
 }
 
+fragment receiveUsdtReceipt on PosUsdtCheckout {
+  id
+  recipientWalletId
+  amountMinor
+  address
+  network
+  status
+  __typename
+}
+
 mutation BankAccountAdd($input: BankAccountAddInput!) {
   bankAccountAdd(input: $input) {
     errors {
@@ -865,6 +875,20 @@ mutation quizCompleted($input: QuizCompletedInput!) {
     quiz {
       id
       completed
+      __typename
+    }
+    __typename
+  }
+}
+
+mutation receiveUsdtCreate($input: PosUsdtCheckoutCreateInput!) {
+  posUsdtCheckoutCreate(input: $input) {
+    checkout {
+      ...receiveUsdtReceipt
+      __typename
+    }
+    errors {
+      message
       __typename
     }
     __typename
@@ -1908,6 +1932,24 @@ query realtimePriceUnauthed($currency: DisplayCurrency!) {
     denominatorCurrency
     __typename
   }
+}
+
+query receiveUsdtStatus($id: String!) {
+  posUsdtCheckoutStatus(id: $id) {
+    checkout {
+      ...receiveUsdtReceipt
+      __typename
+    }
+    errors {
+      message
+      __typename
+    }
+    __typename
+  }
+}
+
+query receiveUsdtSupported($wallet: WalletId!) {
+  posUsdtCheckoutSupported(recipientWalletId: $wallet)
 }
 
 query referralRewardFlag {

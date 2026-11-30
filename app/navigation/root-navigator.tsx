@@ -56,6 +56,7 @@ import {
 } from "@app/screens/phone-auth-screen"
 import { PhoneRegistrationInitiateScreen } from "@app/screens/phone-auth-screen/phone-registration-input"
 import { PhoneRegistrationValidateScreen } from "@app/screens/phone-auth-screen/phone-registration-validation"
+import UsdtReceiveScreen from "@app/screens/usdt-receive/usdt-receive-screen"
 import ReceiveScreen from "@app/screens/receive-bitcoin-screen/receive-screen"
 import RedeemBitcoinDetailScreen from "@app/screens/redeem-lnurl-withdrawal-screen/redeem-bitcoin-detail-screen"
 import RedeemBitcoinResultScreen from "@app/screens/redeem-lnurl-withdrawal-screen/redeem-bitcoin-result-screen"
@@ -287,6 +288,11 @@ export const RootStack = () => {
         options={{
           headerShown: false,
         }}
+      />
+      <RootNavigator.Screen
+        name="receiveUsdt"
+        component={UsdtReceiveScreen}
+        options={{ title: "Receive USDT" }}
       />
       <RootNavigator.Screen
         name="receiveBitcoin"

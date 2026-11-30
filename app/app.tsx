@@ -20,6 +20,7 @@ import { RootSiblingParent } from "react-native-root-siblings"
 import { GaloyToast } from "./components/galoy-toast"
 import { PushNotificationComponent } from "./components/push-notification"
 import { startDirectoryRefresh } from "./components/map-screen/world-directory"
+import { UsdtWalletScope } from "./screens/usdt-receive/usdt-wallet-scope"
 import { PaymentFlightWatcher } from "./live-status/flight-watcher"
 import { ThemedStatusBar } from "./components/themed-status-bar"
 import { GaloyClient } from "./graphql/client"
@@ -144,6 +145,7 @@ export const App = () => {
                                     <PushNotificationComponent />
                                     <MerchantDirectoryUpdates />
                                     <PaymentFlightWatcher />
+                                    <UsdtWalletScope />
                                     <CardTopUpMinter />
                                     <BreezProvider>
                                       {/* Inside NavigationContainerWrapper on
