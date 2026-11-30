@@ -18,7 +18,7 @@ jest.mock("react-native-qrcode-svg", () => {
     return React.createElement(View, { testID: "qr", accessibilityLabel: value })
   }
 })
-function renderReceipt(readOnly = false) {
+function renderReceipt(readOnly = false, hideAmount = false) {
   const receipt: Receipt = {
     id: "b".repeat(64),
     recipientWalletId: "wallet",
@@ -45,7 +45,7 @@ function renderReceipt(readOnly = false) {
     <ThemeProvider theme={createTheme({ mode: "light" })}>
       <UsdtReceivePanel
         receiver={receiver}
-        hideAmount={false}
+        hideAmount={hideAmount}
         onFollow={follow}
         onStop={jest.fn()}
         readOnly={readOnly}
@@ -108,4 +108,14 @@ test("the receipt follows the same payment after returning to the foreground", a
   }
   view.unmount()
   add.mockRestore()
+})
+
+test("the credited receipt respects hidden amounts", async () => {
+  const { view, receipt, saved } = renderReceipt(true, true)
+  saved.receipt = { ...receipt, status: "PAID" }
+  await view.findByText("Paid")
+  expect(view.getByText("••••")).toBeTruthy()
+  expect(view.queryByText("1.25 USDT")).toBeNull()
+  expect(view.getByText("Credited")).toBeTruthy()
+  view.unmount()
 })
