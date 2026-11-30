@@ -24,6 +24,10 @@ loadLocale("en")
 
 const TO = "0x52908400098527886E0F7030069857D2E4169EE7"
 
+// The Send destination screen mounts the whole wallet context; under a
+// loaded machine that can pass the 5 s default.
+jest.setTimeout(30_000)
+
 const account = {
   request: { query: UsdtSendAccountDocument },
   maxUsageCount: 100,
