@@ -101,6 +101,9 @@ test("the receipt follows the same payment after returning to the foreground", a
       for (const listen of listeners) listen("active")
     })
     await view.findByText(label)
+    expect(view.getByTestId("receipt-primary-amount")).toHaveTextContent("1.25 USDT")
+    expect(view.getByText("Flash wallet")).toBeTruthy()
+    expect(view.getByText(status === "PAID" ? "Credited" : "Pending")).toBeTruthy()
     expect(view.queryByTestId("qr")).toBeNull()
   }
   view.unmount()

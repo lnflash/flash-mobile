@@ -1,7 +1,7 @@
 import React from "react"
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native"
 
-import { AmountText } from "@app/components/style-guide/amount-text"
+import { BigAmount } from "@app/components/style-guide/amount-text"
 import { HeroSurface } from "@app/components/style-guide/hero-surface"
 import { SgIcon } from "@app/components/style-guide/sg-icon"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
@@ -34,7 +34,7 @@ export function UsdtReceiptHero({ stage, amountMinor, hidden }: Props) {
       >
         {paid ? "Paid" : "Payment detected"}
       </Text>
-      <AmountText
+      <BigAmount
         text={usdtAmount(amountMinor)}
         hidden={hidden}
         testID="receipt-primary-amount"
