@@ -74,12 +74,16 @@ const CardTopUpMinter = () => {
   return null
 }
 
+// GaloyClient configures network reachability before mounting its children.
+const MerchantDirectoryUpdates = () => {
+  useEffect(startDirectoryRefresh, [])
+  return null
+}
+
 /**
  * This is the root component of our app.
  */
 export const App = () => {
-  useEffect(startDirectoryRefresh, [])
-
   useEffect(() => {
     nostrRuntime.start()
 
@@ -138,6 +142,7 @@ export const App = () => {
                                         gate. */}
                                     <NostrKeyEnsurer />
                                     <PushNotificationComponent />
+                                    <MerchantDirectoryUpdates />
                                     <PaymentFlightWatcher />
                                     <CardTopUpMinter />
                                     <BreezProvider>

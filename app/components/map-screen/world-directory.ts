@@ -102,7 +102,8 @@ export function refreshDirectory(manual = false) {
     if (Date.now() < retryAt || (!manual && Date.now() - (current?.checked ?? 0) < day))
       return
     const state = await NetInfo.fetch()
-    if (!state.isConnected || state.isInternetReachable === false) return
+    // Wallet API reachability says nothing about the public directory host.
+    if (!state.isConnected) return
     busy = true
     manualFailure = false
     notify()
@@ -127,9 +128,11 @@ export function refreshDirectory(manual = false) {
       retryAt = Math.max(retryAt, Date.now() + 60_000)
     })
     .finally(() => {
-      busy = false
       pending = undefined
-      notify()
+      if (busy) {
+        busy = false
+        notify()
+      }
     })
   return pending
 }
@@ -142,9 +145,11 @@ export function startDirectoryRefresh() {
     if (state === "active") run()
   })
   const network = NetInfo.addEventListener((s) => {
-    if (s.isConnected && s.isInternetReachable !== false) run()
+    if (s.isConnected) run()
   })
-  const timer = setInterval(run, 15 * 60_000)
+  // Also retry an interrupted refresh if the radio stays connected. A completed
+  // daily check returns above before touching the network.
+  const timer = setInterval(run, 60_000)
   run()
   return () => {
     app.remove()
