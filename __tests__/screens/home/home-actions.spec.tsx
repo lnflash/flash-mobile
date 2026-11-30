@@ -10,6 +10,8 @@ import { i18nObject } from "../../../app/i18n/i18n-util"
 import { loadLocale } from "../../../app/i18n/i18n-util.sync"
 import { HomeActions } from "../../../app/screens/home-screen/home-actions"
 
+import { moreRowLengths } from "../../../app/screens/home-screen/more-sheet"
+
 loadLocale("en")
 const LL = i18nObject("en")
 
@@ -256,4 +258,20 @@ describe("More", () => {
     hideMore()
     expect(mockNavigate).toHaveBeenCalledTimes(1)
   })
+})
+
+describe("More action rows", () => {
+  const cases: Array<[number, number, number[]]> = [
+    [5, 5, [5]],
+    [5, 4, [3, 2]],
+    [4, 3, [2, 2]],
+    [5, 2, [2, 2, 1]],
+    [2, 0, [1, 1]],
+    [0, 5, []],
+  ]
+  for (const [count, capacity, rows] of cases) {
+    it(`balances ${count} actions at a capacity of ${capacity}`, () => {
+      expect(moreRowLengths(count, capacity)).toEqual(rows)
+    })
+  }
 })

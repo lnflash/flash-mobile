@@ -1,16 +1,6 @@
 import React from "react"
-import { StyleSheet } from "react-native"
-import Svg, {
-  Defs,
-  FeGaussianBlur,
-  Filter,
-  G,
-  LinearGradient,
-  Mask,
-  Path,
-  Rect,
-  Stop,
-} from "react-native-svg"
+import { Image } from "react-native"
+import Svg, { Defs, LinearGradient, Mask, Path, Rect, Stop } from "react-native-svg"
 
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
@@ -34,15 +24,6 @@ const LETTER_LIGHT =
 const BOLT_LIGHT =
   "M801 170.95A22 22 0 0 0 769.3 182.55L733.3 282.55A22 22 0 0 0 734.06 299.3M790 268H842A22 22 0 0 1 853 270.95M809.5 315L781.32 392.48A22 22 0 0 0 782.95 411"
 /** The emerald light inside each bottom curve (Lit only). */
-const BOTTOM_LIGHTS = [
-  "M94.53 401.38A31 31 0 0 1 46.22 421.39",
-  "M357.53 401.38A31 31 0 0 1 309.22 421.39",
-  "M568.53 401.38A31 31 0 0 1 538 427A119 119 0 0 1 469.74 405.48",
-  "M656.53 401.38A31 31 0 0 1 608.22 421.39",
-  "M989.53 401.38A31 31 0 0 1 941.22 421.39",
-  "M1129.53 401.38A31 31 0 0 1 1081.22 421.39",
-]
-
 const line = {
   fill: "none",
   strokeLinecap: "round",
@@ -181,97 +162,25 @@ const Bevel: React.FC = () => (
 )
 
 /** Lit from within: pale glass letters lit by emerald, for dark backgrounds. */
-const Lit: React.FC = () => (
-  <>
-    <Defs>
-      <SharedDefs />
-      <LinearGradient
-        id="lgfEd"
-        gradientUnits="userSpaceOnUse"
-        x1={0}
-        y1={76}
-        x2={0}
-        y2={440}
-      >
-        <Stop offset={0} stopColor="#FFFFFF" />
-        <Stop offset={0.55} stopColor="#E8EDF0" />
-        <Stop offset={1} stopColor="#A6DCC8" />
-      </LinearGradient>
-      <LinearGradient id="lgfSm" x1={0} y1={0} x2={1} y2={0}>
-        <Stop offset={0} stopColor="#007856" />
-        <Stop offset={0.5} stopColor="#2FD99C" />
-        <Stop offset={1} stopColor="#007856" />
-      </LinearGradient>
-      <Filter id="lgfCa" x="-20%" y="-60%" width="140%" height="220%">
-        <FeGaussianBlur stdDeviation={14} />
-      </Filter>
-      <Filter id="lgfGl" x="-150%" y="-40%" width="400%" height="180%">
-        <FeGaussianBlur stdDeviation={16} />
-      </Filter>
-    </Defs>
-    <Path
-      d={LETTERS}
-      {...line}
-      stroke="#00A06F"
-      strokeOpacity={0.5}
-      strokeWidth={84}
-      translate={[0, 24]}
-      filter="url(#lgfCa)"
-    />
-    <Path
-      d={BOLT}
-      {...line}
-      stroke="#FFD400"
-      strokeOpacity={0.55}
-      strokeWidth={70}
-      filter="url(#lgfGl)"
-    />
-    <Path d={LETTERS} {...line} stroke="#7F8894" strokeWidth={88} />
-    <Path d={LETTERS} {...line} stroke="url(#lgfEd)" strokeWidth={80} />
-    <Rect
-      x={0}
-      y={56}
-      width={1160}
-      height={410}
-      fill="#6E7782"
-      fillOpacity={0.85}
-      mask="url(#lgfMs)"
-    />
-    <G fill="none" strokeLinecap="round" strokeWidth={6} stroke="url(#lgfSm)">
-      {BOTTOM_LIGHTS.map((d) => (
-        <Path key={d} d={d} />
-      ))}
-    </G>
-    <Path d={LETTER_LIGHT} {...line} stroke="#9AA3AE" strokeWidth={11} />
-    <Path d={LETTER_LIGHT} {...line} stroke="#FFFFFF" strokeWidth={7} />
-    <Path d={BOLT} {...line} stroke="url(#lgfG)" strokeWidth={64} translate={[-14, 10]} />
-    <Path d={BOLT} {...line} stroke="url(#lgfY)" strokeWidth={64} />
-    <Path d={BOLT} {...line} stroke="#FFF26E" strokeWidth={34} />
-    <Path d={BOLT} {...line} stroke="#FFFDE6" strokeWidth={16} />
-    <Rect
-      x={0}
-      y={56}
-      width={1160}
-      height={410}
-      fill="#C98F00"
-      fillOpacity={0.75}
-      mask="url(#lgfMc)"
-    />
-    <Path
-      d={BOLT_LIGHT}
-      {...line}
-      stroke="#FFFFFF"
-      strokeOpacity={0.92}
-      strokeWidth={6}
-    />
-  </>
-)
-
 /** The Flash logo for the theme in force, named "Flash" for screen readers. */
 export const FlashLogo: React.FC<Props> = ({ width, testID }) => {
   const sg = useStyleGuide()
   const w = width ?? sg.size.logo.width
   const h = (w * sg.size.logo.height) / sg.size.logo.width
+  if (sg.logo === "lit") {
+    // Pre-render the approved glow and mask into transparent pixels at each density.
+    return (
+      <Image
+        source={require("./flash-lit.png")}
+        style={{ width: w, height: h }}
+        resizeMode="contain"
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel="Flash"
+        testID={testID ?? "flash-logo-lit"}
+      />
+    )
+  }
   return (
     <Svg
       width={w}
@@ -281,16 +190,8 @@ export const FlashLogo: React.FC<Props> = ({ width, testID }) => {
       accessibilityRole="image"
       accessibilityLabel="Flash"
       testID={testID ?? `flash-logo-${sg.logo}`}
-      style={sg.logo === "lit" ? styles.glowRoom : undefined}
     >
-      {sg.logo === "lit" ? <Lit /> : <Bevel />}
+      <Bevel />
     </Svg>
   )
 }
-
-const styles = StyleSheet.create({
-  // The Lit glows reach past the letters.
-  glowRoom: {
-    overflow: "visible",
-  },
-})
