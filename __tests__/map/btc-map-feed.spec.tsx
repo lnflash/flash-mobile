@@ -92,3 +92,22 @@ it("keeps the previous viewport pins during a zoom, then replaces them with the 
   })
   expect(result.current.places.map((p) => p.btcId)).toEqual([62])
 })
+
+it("shows nearby places from an earlier, wider search before the next response", async () => {
+  const first = { ...place(81), lat: 40.54, lon: 14.5 }
+  const second = { ...place(82), lat: 40.31, lon: 14.5 }
+  fetcher
+    .mockResolvedValueOnce({ ok: true, json: async () => [first, second] })
+    .mockResolvedValueOnce({ ok: true, json: async () => [first] })
+  const { result, rerender } = renderHook(
+    ({ key }: { key: string }) => useBtcPlaces(key, 0, true),
+    { initialProps: { key: "lat=40.5&lon=14.5&radius_km=128" } },
+  )
+  await start()
+  rerender({ key: "lat=40.5&lon=14.5&radius_km=16" })
+  await start()
+  expect(result.current.places.map((p) => p.btcId)).toEqual([81])
+  rerender({ key: "lat=40.4&lon=14.5&radius_km=64" })
+  expect(result.current.places.map((p) => p.btcId)).toEqual([81, 82])
+  expect(result.current.busy).toBe(true)
+})

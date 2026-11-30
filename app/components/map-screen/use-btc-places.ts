@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react"
-import { Area, btcPlaces, Place } from "./map-places"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { Area, btcPlaces, distanceKm, Place } from "./map-places"
 
 const ENDPOINT = "https://api.btcmap.org/v4/places/search"
 const FIELDS = "id,lat,lon,name,address,opening_hours"
@@ -28,6 +28,26 @@ export function viewportRequest(area: Area): string {
   return `lat=${lat}&lon=${lon}&radius_km=${radius}`
 }
 
+// A wider area may have been fetched earlier in the same visit. Use its known
+// places immediately, even when a small pan produces a different request key.
+function rememberedViewport(key: string, previous: Place[]) {
+  const match = /^lat=([-\d.]+)&lon=([-\d.]+)&radius_km=(\d+)$/.exec(key)
+  if (!match) return previous
+  const center = { latitude: Number(match[1]), longitude: Number(match[2]) }
+  const radius = Number(match[3])
+  const remembered = new Map(previous.map((place) => [place.key, place]))
+  const since = Date.now() - validFor
+  for (const [cachedKey, entry] of cache) {
+    if (cachedKey.startsWith("lat=") && entry.at >= since) {
+      for (const place of entry.places) {
+        if (distanceKm(center, place.coordinate) <= radius)
+          remembered.set(place.key, place)
+      }
+    }
+  }
+  return Array.from(remembered.values())
+}
+
 type Outcome = { key: string; places: Place[]; failed: boolean; busy: boolean }
 const none: Place[] = []
 
@@ -35,6 +55,10 @@ export function useBtcPlaces(key: string, refresh: number, enabled: boolean) {
   const [result, setResult] = useState<Outcome>()
   const lastViewport = useRef<Place[]>(none)
   const geographic = key.startsWith("lat=")
+  const fallback = useMemo(
+    () => (enabled && geographic ? rememberedViewport(key, lastViewport.current) : none),
+    [enabled, geographic, key],
+  )
   const lastRefresh = useRef(refresh)
   useEffect(() => {
     if (!enabled || !key) return
@@ -46,7 +70,7 @@ export function useBtcPlaces(key: string, refresh: number, enabled: boolean) {
       setResult({ key, places: saved.places, failed: false, busy: false })
       return
     }
-    const places = saved?.places ?? (geographic ? lastViewport.current : none)
+    const places = saved?.places ?? fallback
     let current = true
     const controller = new AbortController()
     let deadline: ReturnType<typeof setTimeout>
@@ -86,11 +110,11 @@ export function useBtcPlaces(key: string, refresh: number, enabled: boolean) {
       clearTimeout(deadline)
       controller.abort()
     }
-  }, [key, refresh, enabled, geographic])
+  }, [key, refresh, enabled, geographic, fallback])
   if (!enabled || !key) return { places: none, busy: false, failed: false }
   if (result?.key === key) return result
   return {
-    places: cache.get(key)?.places ?? (geographic ? lastViewport.current : none),
+    places: cache.get(key)?.places ?? fallback,
     busy: true,
     failed: false,
   }
