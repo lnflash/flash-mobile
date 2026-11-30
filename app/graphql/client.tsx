@@ -1,3 +1,4 @@
+import { createCounterpartyCapabilityLink } from "./transaction-counterparty-capability"
 import { GraphQLWsLink } from "@apollo/client/link/subscriptions"
 import { createClient } from "graphql-ws"
 
@@ -271,6 +272,7 @@ const GaloyClient: React.FC<PropsWithChildren> = ({ children }) => {
           cashWalletCapabilitiesLink,
           authLink,
           retry401ErrorLink,
+          createCounterpartyCapabilityLink(appConfig.galoyInstance.graphqlUri),
           persistedQueryLink,
           // Afterware: takes the server's clock from each answer's Date
           // header, for the assistant's dispatch journal (server-clock.ts).

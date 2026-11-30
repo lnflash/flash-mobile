@@ -198,7 +198,11 @@ export const TransactionDetailScreen: React.FC<Props> = ({ route }) => {
     }),
   })
 
-  const flashUsername = getFlashCounterpartyUsername({ settlementVia, initiationVia })
+  const flashUsername = getFlashCounterpartyUsername({
+    settlementVia,
+    initiationVia,
+    flashCounterpartyUsername: tx.flashCounterpartyUsername,
+  })
 
   const onChainTxBroadcasted =
     settlementVia?.__typename === "SettlementViaOnChain" &&
@@ -351,17 +355,19 @@ export const TransactionDetailScreen: React.FC<Props> = ({ route }) => {
 
           <Row entry={LL.common.description()} value={description} />
 
-          {settlementVia?.__typename === "SettlementViaIntraLedger" && (
+          {flashUsername ? (
             <Row
               entry={
-                flashUsername
-                  ? isReceive
-                    ? LL.TransactionDetailScreen.receivedFrom()
-                    : LL.TransactionDetailScreen.sentTo()
-                  : LL.TransactionDetailScreen.paid()
+                isReceive
+                  ? LL.HomeScreen.receivedFrom({ username: flashUsername })
+                  : LL.HomeScreen.sentTo({ username: flashUsername })
               }
-              value={flashUsername ? `@${flashUsername}` : galoyInstance.name}
+              value=""
             />
+          ) : (
+            settlementVia?.__typename === "SettlementViaIntraLedger" && (
+              <Row entry={LL.TransactionDetailScreen.paid()} value={galoyInstance.name} />
+            )
           )}
 
           <Row entry={LL.common.type()} value={typeDisplay(settlementVia, LL)} />

@@ -56,21 +56,39 @@ export const isIbexTransaction = (tx: UnifiedTransaction): tx is IbexTransaction
   return tx.source === "ibex"
 }
 
+// A username the API typed as a Flash handle: letters, digits and underscore.
+// A memo, a Lightning address or anything else free-form never passes.
+const FLASH_USERNAME = /^[A-Za-z0-9_]{1,64}$/
+
+const cleanUsername = (value: unknown): string | undefined => {
+  if (typeof value !== "string") return undefined
+  const trimmed = value.trim()
+  const bare = trimmed.startsWith("@") ? trimmed.slice(1) : trimmed
+  return FLASH_USERNAME.test(bare) ? bare : undefined
+}
+
 /**
- * The typed username of the other Flash user in an intra-ledger transfer, from
- * whichever intra-ledger side (settlement, then initiation) names them. Other
- * rails, Breez payments and a missing or empty username give undefined.
+ * The username of the other Flash user in a Flash-to-Flash transfer. The
+ * server's own field wins, on any rail (IBEX carries these as Lightning); a
+ * server without it falls back to the intra-ledger side (settlement, then
+ * initiation) that names them. Never read from a memo or from the account's own
+ * username. Other rails, Breez payments and a missing or invalid value give
+ * undefined.
  */
 export const getFlashCounterpartyUsername = (
-  transaction: Pick<TransactionFragment, "settlementVia" | "initiationVia">,
+  transaction: Pick<TransactionFragment, "settlementVia" | "initiationVia"> & {
+    readonly flashCounterpartyUsername?: unknown
+  },
 ): string | undefined => {
+  const authoritative = cleanUsername(transaction.flashCounterpartyUsername)
+  if (authoritative) return authoritative
   const sides = [transaction.settlementVia, transaction.initiationVia]
   for (const side of sides) {
     if (
       side?.__typename === "SettlementViaIntraLedger" ||
       side?.__typename === "InitiationViaIntraLedger"
     ) {
-      const username = side.counterPartyUsername?.trim()
+      const username = cleanUsername(side.counterPartyUsername)
       if (username) return username
     }
   }

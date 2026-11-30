@@ -107,7 +107,7 @@ describe("activityTime", () => {
 describe("HomeActivity", () => {
   it("names the counterparty, else says what happened, and signs the amounts", () => {
     show()
-    expect(screen.getByText("Received from @tanya")).toBeTruthy()
+    expect(screen.getByText("received from @tanya")).toBeTruthy()
     expect(screen.getByText("+$2000.00")).toBeTruthy()
     expect(screen.getByText(LL.HomeScreen.sent())).toBeTruthy()
     expect(screen.getByText("−$650.00")).toBeTruthy()
@@ -131,7 +131,7 @@ describe("HomeActivity", () => {
       }),
     ]
     show()
-    expect(screen.getByText("Sent to @bola")).toBeTruthy()
+    expect(screen.getByText("sent to @bola")).toBeTruthy()
   })
 
   it("reads the receiving side from initiation when settlement has no username", () => {
@@ -148,7 +148,41 @@ describe("HomeActivity", () => {
       }),
     ]
     show()
-    expect(screen.getByText("Received from @ada")).toBeTruthy()
+    expect(screen.getByText("received from @ada")).toBeTruthy()
+  })
+
+  const lightningCases = [
+    ["SEND", -500, "sent to @bola"],
+    ["RECEIVE", 500, "received from @ada"],
+  ] as const
+  for (const [direction, settlementAmount, title] of lightningCases) {
+    it(`names a Flash user on a real Lightning row (${direction}) from the server field`, () => {
+      mockTransactions = [
+        ibex({
+          direction,
+          settlementAmount,
+          memo: "rent",
+          flashCounterpartyUsername: direction === "SEND" ? "bola" : "ada",
+          settlementVia: { __typename: "SettlementViaLn", paymentSecret: null },
+          initiationVia: { __typename: "InitiationViaLn", paymentHash: "h" },
+        }),
+      ]
+      show()
+      expect(screen.getByText(title)).toBeTruthy()
+    })
+  }
+
+  it("does not name anyone from a memo on a Lightning row", () => {
+    mockTransactions = [
+      ibex({
+        memo: "paid @mallory",
+        settlementVia: { __typename: "SettlementViaLn", paymentSecret: null },
+        initiationVia: { __typename: "InitiationViaLn", paymentHash: "h" },
+      }),
+    ]
+    show()
+    expect(screen.queryByText(/received from|sent to/)).toBeNull()
+    expect(screen.getByText("paid @mallory")).toBeTruthy()
   })
 
   it("falls back to the memo, then Sent/Received, when no username is typed", () => {
@@ -214,6 +248,6 @@ describe("HomeActivity", () => {
     show()
     expect(screen.queryByText(/2000/)).toBeNull()
     expect(screen.getAllByText("••••")).toHaveLength(2)
-    expect(screen.getByText("Received from @tanya")).toBeTruthy()
+    expect(screen.getByText("received from @tanya")).toBeTruthy()
   })
 })

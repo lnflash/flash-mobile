@@ -107,7 +107,7 @@ describe("Flash-to-Flash titles in the activity list", () => {
         settlementVia: via,
         initiationVia: init,
       },
-    }) as unknown as UnifiedTransaction
+    } as unknown as UnifiedTransaction)
   const render1 = (tx: UnifiedTransaction) =>
     render(
       <ThemeProvider theme={createTheme({ mode: "light" })}>
@@ -120,12 +120,28 @@ describe("Flash-to-Flash titles in the activity list", () => {
   })
 
   it("shows Sent to @username and Received from @username", () => {
-    expect(render1(flash("SEND", intra("bola"))).getByText("Sent to @bola")).toBeTruthy()
+    expect(render1(flash("SEND", intra("bola"))).getByText("sent to @bola")).toBeTruthy()
     expect(
-      render1(flash("RECEIVE", intra(null), {
-        __typename: "InitiationViaIntraLedger",
-        counterPartyUsername: "ada",
-      })).getByText("Received from @ada"),
+      render1(
+        flash("RECEIVE", intra(null), {
+          __typename: "InitiationViaIntraLedger",
+          counterPartyUsername: "ada",
+        }),
+      ).getByText("received from @ada"),
+    ).toBeTruthy()
+  })
+
+  it("names the Flash user on real Lightning rows in both directions", () => {
+    const ln = { __typename: "SettlementViaLn", paymentSecret: null }
+    const sent = flash("SEND", ln) as unknown as { transaction: object }
+    sent.transaction = { ...sent.transaction, flashCounterpartyUsername: "bola" }
+    const got = flash("RECEIVE", ln) as unknown as { transaction: object }
+    got.transaction = { ...got.transaction, flashCounterpartyUsername: "ada" }
+    expect(
+      render1(sent as unknown as UnifiedTransaction).getByText("sent to @bola"),
+    ).toBeTruthy()
+    expect(
+      render1(got as unknown as UnifiedTransaction).getByText("received from @ada"),
     ).toBeTruthy()
   })
 
@@ -141,7 +157,7 @@ describe("Flash-to-Flash titles in the activity list", () => {
   it("still hides amounts and keeps the username when balances are hidden", () => {
     mockHidden = true
     const screen = render1(flash("SEND", intra("bola")))
-    expect(screen.getByText("Sent to @bola")).toBeTruthy()
+    expect(screen.getByText("sent to @bola")).toBeTruthy()
     expect(screen.queryByText(/fixture amount/)).toBeNull()
     mockHidden = false
   })

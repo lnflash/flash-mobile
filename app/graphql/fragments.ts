@@ -15,6 +15,7 @@ export default gql`
     settlementCurrency
     settlementDisplayAmount
     settlementDisplayCurrency
+    flashCounterpartyUsername
     settlementPrice {
       base
       offset

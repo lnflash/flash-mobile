@@ -77,14 +77,12 @@ const show = (t: object) => {
 describe("receipt counterparty", () => {
   it("shows Sent to @username for the sending side", () => {
     const s = show(tx("SEND", settle("bola"), initiate("bola")))
-    expect(s.getByText(LL.TransactionDetailScreen.sentTo())).toBeTruthy()
-    expect(s.getByText("@bola")).toBeTruthy()
+    expect(s.getByText("sent to @bola")).toBeTruthy()
   })
 
   it("shows Received from @username for the receiving side", () => {
     const s = show(tx("RECEIVE", settle(null), initiate("ada")))
-    expect(s.getByText(LL.TransactionDetailScreen.receivedFrom())).toBeTruthy()
-    expect(s.getByText("@ada")).toBeTruthy()
+    expect(s.getByText("received from @ada")).toBeTruthy()
   })
 
   it("keeps the generic row when no username is typed", () => {
@@ -105,7 +103,46 @@ describe("receipt counterparty", () => {
         },
       ),
     )
-    expect(s.queryByText(LL.TransactionDetailScreen.sentTo())).toBeNull()
+    expect(s.queryByText(/sent to/)).toBeNull()
     expect(s.queryByText(LL.TransactionDetailScreen.paid())).toBeNull()
   })
+})
+
+describe("receipt counterparty from the server field (IBEX Lightning rows)", () => {
+  const ln = (direction: string, flashCounterpartyUsername?: unknown, memo = "rent") => ({
+    ...tx(
+      direction,
+      { __typename: "SettlementViaLn", paymentSecret: null },
+      { __typename: "InitiationViaLn", paymentHash: "h" },
+    ),
+    memo,
+    flashCounterpartyUsername,
+  })
+
+  it("names the receiver on a sent Lightning row and keeps the memo", () => {
+    const s = show(ln("SEND", "bola"))
+    expect(s.getByText("sent to @bola")).toBeTruthy()
+    expect(s.getByText("rent")).toBeTruthy()
+  })
+
+  it("names the sender on a received Lightning row", () => {
+    expect(show(ln("RECEIVE", "ada")).getByText("received from @ada")).toBeTruthy()
+  })
+
+  it("prefers the server field over a stale intra-ledger name", () => {
+    const row = {
+      ...tx("SEND", settle("old"), initiate("old")),
+      flashCounterpartyUsername: "new",
+    }
+    const s = show(row)
+    expect(s.getByText("sent to @new")).toBeTruthy()
+    expect(s.queryByText(/@old/)).toBeNull()
+  })
+
+  for (const value of [null, undefined, "", "  ", "two words", "a@b.com", 42]) {
+    it(`adds nothing for a missing or unsafe value ${JSON.stringify(value)}`, () => {
+      const s = show(ln("SEND", value, "lunch with bola"))
+      expect(s.queryByText(/sent to/)).toBeNull()
+    })
+  }
 })
