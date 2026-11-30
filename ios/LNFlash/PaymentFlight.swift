@@ -7,8 +7,8 @@
 //  It starts, updates and ends one Live Activity per payment, and applies
 //  the app's rule a second time: an ended activity never changes, and a
 //  stage never goes back, so a late or repeated update cannot show a wrong
-//  state. No push token is requested: updates come from the app while it
-//  runs. Server pushes are a separate change (see the job's DESIGN.md).
+//  state. Updates for the original Bitcoin flights come from the app.
+//  USDT follows also register for server delivery in UsdtLiveUpdates.swift.
 //
 
 import ActivityKit
@@ -16,6 +16,18 @@ import Foundation
 
 @objc(PaymentFlight)
 final class PaymentFlight: NSObject {
+  private var flightObserver: NSObjectProtocol?
+
+  override init() {
+    super.init()
+    flightObserver = NotificationCenter.default.addObserver(
+      forName: Notification.Name("UIApplicationDidBecomeActiveNotification"), object: nil, queue: nil
+    ) { _ in PaymentFlight.resumeUsdtObservers() }
+    PaymentFlight.resumeUsdtObservers()
+  }
+
+  deinit { if let flightObserver { NotificationCenter.default.removeObserver(flightObserver) } }
+
   @objc static func requiresMainQueueSetup() -> Bool { false }
 
   @objc(isEnabled:rejecter:)

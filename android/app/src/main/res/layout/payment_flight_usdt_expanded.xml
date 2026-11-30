@@ -1,0 +1,10 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:background="@drawable/flight_panel" android:orientation="vertical"
+    android:paddingHorizontal="12dp" android:paddingVertical="8dp">
+    <TextView android:id="@+id/flight_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="#FFF9E9" android:textSize="17sp" android:textStyle="bold" />
+    <include layout="@layout/payment_flight_usdt_flowers" android:layout_width="match_parent" android:layout_height="72dp" />
+    <TextView android:id="@+id/flight_detail" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="#D9E6DD" android:textSize="12sp" />
+</LinearLayout>

@@ -1,0 +1,7 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="horizontal" android:layoutDirection="ltr" android:baselineAligned="false"
+    android:importantForAccessibility="noHideDescendants">
+    <ImageView android:id="@+id/flight_usdt_image_0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:scaleType="fitCenter" android:src="@drawable/flight_flower_0" />
+    <ImageView android:id="@+id/flight_usdt_image_1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:scaleType="fitCenter" android:src="@drawable/flight_flower_3" />
+</LinearLayout>
