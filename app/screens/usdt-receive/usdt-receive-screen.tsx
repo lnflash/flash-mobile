@@ -3,12 +3,11 @@ import { ActivityIndicator, StyleSheet, View } from "react-native"
 import { Text } from "@rneui/themed"
 import { ApolloClient, type NormalizedCacheObject, useApolloClient } from "@apollo/client"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
-import { useWalletsQuery, useHideBalanceQuery } from "@app/graphql/generated"
-import { getCashWallet } from "@app/graphql/wallets-utils"
+import { useHideBalanceQuery } from "@app/graphql/generated"
 import { useAppConfig } from "@app/hooks/use-app-config"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { PrimaryBtn } from "@app/components/buttons"
-import { checkoutTransport, walletReceiver } from "./connected"
+import { checkoutTransport, useUsdtRecipient, walletReceiver } from "./connected"
 import { UsdtReceivePanel } from "./usdt-receive-panel"
 import {
   stopUsdtLockScreen,
@@ -21,12 +20,9 @@ export default function UsdtReceiveScreen() {
   const authed = useIsAuthed()
   const { appConfig } = useAppConfig()
   const endpoint = appConfig.galoyInstance.graphqlUri
-  const { data, loading, error, refetch } = useWalletsQuery({
-    skip: !authed,
-    fetchPolicy: "network-only",
-  })
+  const { data, loading, error, refetch } = useUsdtRecipient(authed)
   const { data: display } = useHideBalanceQuery()
-  const wallet = authed ? getCashWallet(data?.me?.defaultAccount.wallets)?.id : undefined
+  const wallet = authed ? data?.me?.defaultAccount.publicWallet : undefined
   const client = useApolloClient() as ApolloClient<NormalizedCacheObject>
   const transport = useMemo(() => checkoutTransport(client), [client])
   const receiver = useMemo(
@@ -63,7 +59,13 @@ export default function UsdtReceiveScreen() {
     [endpoint],
   )
   const stop = useCallback((r: Receipt) => stopUsdtLockScreen(endpoint, r.id), [endpoint])
-  if (receiver && support?.identity === identity && support.eligible) {
+  if (
+    !loading &&
+    !error &&
+    receiver &&
+    support?.identity === identity &&
+    support.eligible
+  ) {
     return (
       <UsdtReceivePanel
         key={identity}
@@ -75,7 +77,7 @@ export default function UsdtReceiveScreen() {
     )
   }
   const checking =
-    authed && (loading || (Boolean(wallet) && support?.identity !== identity))
+    authed && !error && (loading || (Boolean(wallet) && support?.identity !== identity))
   const failed = Boolean(error) || support?.error
   return (
     <View
@@ -103,8 +105,8 @@ export default function UsdtReceiveScreen() {
         <PrimaryBtn
           label="Try again"
           onPress={() => {
-            if (wallet) setAttempt((n) => n + 1)
-            else refetch().catch(() => {})
+            if (error || !wallet) refetch().catch(() => {})
+            else setAttempt((n) => n + 1)
           }}
         />
       )}

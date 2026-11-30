@@ -4155,6 +4155,11 @@ export type UserTotpRegistrationValidateMutationVariables = Exact<{
 
 export type UserTotpRegistrationValidateMutation = { readonly __typename: 'Mutation', readonly userTotpRegistrationValidate: { readonly __typename: 'UserTotpRegistrationValidatePayload', readonly errors: ReadonlyArray<{ readonly __typename: 'GraphQLApplicationError', readonly message: string }>, readonly me?: { readonly __typename: 'User', readonly totpEnabled: boolean, readonly phone?: string | null, readonly email?: { readonly __typename: 'Email', readonly address?: string | null, readonly verified?: boolean | null } | null } | null } };
 
+export type ReceiveUsdtRecipientQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type ReceiveUsdtRecipientQuery = { readonly __typename: 'Query', readonly me?: { readonly __typename: 'User', readonly id: string, readonly defaultAccount: { readonly __typename: 'ConsumerAccount', readonly id: string, readonly publicWallet: string } } | null };
+
 export type ReceiveUsdtSupportedQueryVariables = Exact<{
   wallet: Scalars['WalletId']['input'];
 }>;
@@ -10193,6 +10198,44 @@ export function useUserTotpRegistrationValidateMutation(baseOptions?: Apollo.Mut
 export type UserTotpRegistrationValidateMutationHookResult = ReturnType<typeof useUserTotpRegistrationValidateMutation>;
 export type UserTotpRegistrationValidateMutationResult = Apollo.MutationResult<UserTotpRegistrationValidateMutation>;
 export type UserTotpRegistrationValidateMutationOptions = Apollo.BaseMutationOptions<UserTotpRegistrationValidateMutation, UserTotpRegistrationValidateMutationVariables>;
+export const ReceiveUsdtRecipientDocument = gql`
+    query receiveUsdtRecipient {
+  me {
+    id
+    defaultAccount {
+      id
+      publicWallet: defaultWalletId
+    }
+  }
+}
+    `;
+
+/**
+ * __useReceiveUsdtRecipientQuery__
+ *
+ * To run a query within a React component, call `useReceiveUsdtRecipientQuery` and pass it any options that fit your needs.
+ * When your component renders, `useReceiveUsdtRecipientQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useReceiveUsdtRecipientQuery({
+ *   variables: {
+ *   },
+ * });
+ */
+export function useReceiveUsdtRecipientQuery(baseOptions?: Apollo.QueryHookOptions<ReceiveUsdtRecipientQuery, ReceiveUsdtRecipientQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<ReceiveUsdtRecipientQuery, ReceiveUsdtRecipientQueryVariables>(ReceiveUsdtRecipientDocument, options);
+      }
+export function useReceiveUsdtRecipientLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<ReceiveUsdtRecipientQuery, ReceiveUsdtRecipientQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<ReceiveUsdtRecipientQuery, ReceiveUsdtRecipientQueryVariables>(ReceiveUsdtRecipientDocument, options);
+        }
+export type ReceiveUsdtRecipientQueryHookResult = ReturnType<typeof useReceiveUsdtRecipientQuery>;
+export type ReceiveUsdtRecipientLazyQueryHookResult = ReturnType<typeof useReceiveUsdtRecipientLazyQuery>;
+export type ReceiveUsdtRecipientQueryResult = Apollo.QueryResult<ReceiveUsdtRecipientQuery, ReceiveUsdtRecipientQueryVariables>;
 export const ReceiveUsdtSupportedDocument = gql`
     query receiveUsdtSupported($wallet: WalletId!) {
   posUsdtCheckoutSupported(recipientWalletId: $wallet)

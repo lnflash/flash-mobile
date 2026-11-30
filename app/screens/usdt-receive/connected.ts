@@ -6,6 +6,7 @@ import { generateSecureRandom } from "react-native-securerandom"
 import { hasUsdtConsent } from "./usdt-lock-screen"
 import { makeReceiver, type Entry, type Transport } from "./usdt-engine"
 import {
+  useReceiveUsdtRecipientQuery,
   ReceiveUsdtCreateDocument,
   ReceiveUsdtStatusDocument,
   ReceiveUsdtSupportedDocument,
@@ -13,6 +14,15 @@ import {
 } from "@app/graphql/generated"
 
 gql`
+  query receiveUsdtRecipient {
+    me {
+      id
+      defaultAccount {
+        id
+        publicWallet: defaultWalletId
+      }
+    }
+  }
   query receiveUsdtSupported($wallet: WalletId!) {
     posUsdtCheckoutSupported(recipientWalletId: $wallet)
   }
@@ -45,6 +55,10 @@ gql`
     }
   }
 `
+
+// Mobile's balance query shares the same schema field with a different presentation.
+export const useUsdtRecipient = (signedIn: boolean) =>
+  useReceiveUsdtRecipientQuery({ skip: !signedIn, fetchPolicy: "no-cache" })
 
 function receiptFrom(payload?: ReceiveUsdtCreateMutation["posUsdtCheckoutCreate"]) {
   if (!payload?.checkout || payload.errors.length) throw new Error("Request unavailable")

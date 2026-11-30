@@ -5,10 +5,9 @@ import {
   type NormalizedCacheObject,
 } from "@apollo/client"
 import { useAppConfig } from "@app/hooks/use-app-config"
-import { useWalletsQuery, useHideBalanceQuery } from "@app/graphql/generated"
-import { getCashWallet } from "@app/graphql/wallets-utils"
+import { useHideBalanceQuery } from "@app/graphql/generated"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
-import { checkoutTransport, walletReceiver } from "./connected"
+import { checkoutTransport, useUsdtRecipient, walletReceiver } from "./connected"
 import {
   setUsdtWalletScope,
   stopAllUsdtLockScreens,
@@ -20,10 +19,8 @@ export function UsdtWalletScope() {
   const { appConfig } = useAppConfig()
   const endpoint = appConfig.galoyInstance.graphqlUri
   const isAuthed = useIsAuthed()
-  const { data } = useWalletsQuery({ skip: !isAuthed, fetchPolicy: "cache-only" })
-  const wallet = isAuthed
-    ? getCashWallet(data?.me?.defaultAccount.wallets)?.id
-    : undefined
+  const { data } = useUsdtRecipient(isAuthed)
+  const wallet = isAuthed ? data?.me?.defaultAccount.publicWallet : undefined
   const { data: display } = useHideBalanceQuery()
   const hidden = display?.hideBalance
   const priorEndpoint = useRef(endpoint)

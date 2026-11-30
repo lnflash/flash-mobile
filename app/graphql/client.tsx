@@ -13,6 +13,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage"
 import NetInfo from "@react-native-community/netinfo"
 import DeviceInfo from "react-native-device-info"
 
+import { cashWalletCapabilitiesLink } from "./cash-wallet-capabilities"
 import { setContext } from "@apollo/client/link/context"
 import { RetryLink } from "@apollo/client/link/retry"
 import { getMainDefinition } from "@apollo/client/utilities"
@@ -220,13 +221,6 @@ const GaloyClient: React.FC<PropsWithChildren> = ({ children }) => {
         },
       })
 
-      const capabilitiesLink = setContext((_, { headers }) => ({
-        headers: {
-          ...headers,
-          "X-Flash-Client-Capabilities": "cash-wallet-usdt-v1",
-        },
-      }))
-
       let authLink: ApolloLink
       if (token) {
         authLink = setContext((request, { headers }) => ({
@@ -274,7 +268,7 @@ const GaloyClient: React.FC<PropsWithChildren> = ({ children }) => {
           errorLink,
           retryLink,
           appCheckLink,
-          capabilitiesLink,
+          cashWalletCapabilitiesLink,
           authLink,
           retry401ErrorLink,
           persistedQueryLink,

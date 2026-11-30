@@ -1934,6 +1934,18 @@ query realtimePriceUnauthed($currency: DisplayCurrency!) {
   }
 }
 
+query receiveUsdtRecipient {
+  me {
+    id
+    defaultAccount {
+      id
+      publicWallet: defaultWalletId
+      __typename
+    }
+    __typename
+  }
+}
+
 query receiveUsdtStatus($id: String!) {
   posUsdtCheckoutStatus(id: $id) {
     checkout {
