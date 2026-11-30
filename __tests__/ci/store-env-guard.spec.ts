@@ -325,3 +325,33 @@ describe("the workflows that write .env from the DOT_ENV secret", () => {
     })
   }
 })
+
+// The on-device USDT Send simulation (app/screens/usdt-send/local-simulation.ts)
+// is for local phone builds only, like the assistant's dev link.
+describe("check-store-env.sh and USDT_SEND_SIMULATION", () => {
+  for (const line of ["USDT_SEND_SIMULATION=true", "# USDT_SEND_SIMULATION=true"]) {
+    it(`fails a .env with ${line}`, () => {
+      const result = runGuard(`API_KEY=abc\n${line}\n`)
+
+      expect(result.status).toBe(1)
+      expect(result.stdout).toContain("::error file=.env::USDT_SEND_SIMULATION")
+      expect(result.stdout).not.toContain("API_KEY")
+    })
+  }
+
+  it("fails when a mode file or the environment carries it", () => {
+    expect(
+      runGuard(clean, { files: { ".env.production": "USDT_SEND_SIMULATION=true\n" } })
+        .status,
+    ).toBe(1)
+    const result = runGuard(clean, { env: { USDT_SEND_SIMULATION: "true" } })
+    expect(result.status).toBe(1)
+    expect(result.stdout).toContain(
+      "::error::USDT_SEND_SIMULATION is set in the environment",
+    )
+  })
+
+  it("passes a clean .env", () => {
+    expect(runGuard(clean).status).toBe(0)
+  })
+})

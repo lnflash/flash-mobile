@@ -19,6 +19,7 @@ import { usePriceConversion } from "../../hooks"
 import useLogout from "../../hooks/use-logout"
 import { addDeviceToken } from "../../utils/notifications"
 import { testProps } from "../../utils/testProps"
+import { UsdtSendSimulationSwitch } from "@app/screens/usdt-send/usdt-send-simulation-switch"
 
 const usingHermes = typeof HermesInternal === "object" && HermesInternal !== null
 
@@ -277,6 +278,7 @@ export const DeveloperScreen: React.FC = () => {
             <CardBridgeControls />
           </>
         )}
+        <UsdtSendSimulationSwitch />
         <View>
           <Text style={styles.textHeader}>Environment Information</Text>
           <Text selectable>Galoy Instance: {appConfig.galoyInstance.id}</Text>
