@@ -14,9 +14,8 @@ import {
   Pressable,
   Text,
   View,
-  StyleSheet,
 } from "react-native"
-import MapView, { Marker } from "react-native-maps"
+import { MerchantMapView } from "@app/components/map-screen/MerchantMapView"
 import { makeStyles } from "@rneui/themed"
 import { getCrashlytics } from "@react-native-firebase/crashlytics"
 import { useI18nContext } from "@app/i18n/i18n-react"
@@ -352,35 +351,14 @@ export const MapScreen = memo(() => {
       )}
       {!list && (
         <View style={styles.viewport}>
-          <MapView
-            style={StyleSheet.absoluteFill}
-            showsUserLocation
-            initialRegion={area}
-            onRegionChangeComplete={setArea}
-            onPress={handleMapPress}
-          >
-            {places.slice(0, 160).map((place, index) => (
-              <Marker
-                // The iOS map bridge applies insertions before removals. Keep annotation slots stable.
-                key={Platform.OS === "ios" ? index : place.key}
-                identifier={place.key}
-                title={place.name}
-                accessibilityLabel={place.name}
-                coordinate={place.coordinate}
-                tracksViewChanges={false}
-                pinColor={
-                  place.source === "btcmap"
-                    ? "#CA6810"
-                    : place.source === "blink"
-                    ? "#486BC4"
-                    : "#008963"
-                }
-                onPress={() => {
-                  if (!isAddingPin) selectPlace(place)
-                }}
-              />
-            ))}
-          </MapView>
+          <MerchantMapView
+            area={area}
+            places={places.slice(0, 160)}
+            adding={isAddingPin}
+            onArea={setArea}
+            onMapPress={handleMapPress}
+            onPlace={selectPlace}
+          />
           <AddPin visible={isAddingPin} />
           {isAddingPin ? (
             <Pressable

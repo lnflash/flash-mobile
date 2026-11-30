@@ -5,6 +5,7 @@ import {
   INITIAL_AREA,
   isInArea,
   paymentAddress,
+  pointInViewport,
   searchText,
 } from "../../app/components/map-screen/map-places"
 import { viewportRequest } from "../../app/components/map-screen/use-btc-places"
@@ -96,4 +97,14 @@ it("handles both sides of the date line, limits wide queries and rounds precise 
   expect(viewportRequest({ ...area, latitudeDelta: 85, longitudeDelta: 180 })).toContain(
     "radius_km=500",
   )
+})
+
+it("places a pin on a north-up map across the date line and excludes offscreen points", () => {
+  const area = { latitude: 0, longitude: 179, latitudeDelta: 4, longitudeDelta: 4 }
+  const size = { width: 400, height: 400 }
+  expect(pointInViewport(area, area, size)).toEqual({ x: 200, y: 200 })
+  const east = pointInViewport({ latitude: 1, longitude: -180 }, area, size)
+  expect(east?.x).toBe(300)
+  expect(east?.y).toBeCloseTo(100, 1)
+  expect(pointInViewport({ latitude: 0, longitude: 160 }, area, size)).toBeUndefined()
 })

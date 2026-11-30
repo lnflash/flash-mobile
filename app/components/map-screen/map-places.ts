@@ -156,3 +156,26 @@ export function mergePlaces(directories: Place[], btc: Place[], filter: Filter =
       (filter === "btcmap" && p.listedOnBtcMap),
   )
 }
+
+// MapKit's flat north-up map uses the same Mercator scale on both screen axes.
+export function pointInViewport(
+  point: Coordinate,
+  camera: Area,
+  size: { width: number; height: number },
+) {
+  if (size.width <= 0 || size.height <= 0 || camera.longitudeDelta <= 0) return undefined
+  const worldScale = size.width / camera.longitudeDelta
+  const mercator = (lat: number) =>
+    (Math.asinh(
+      Math.tan((Math.max(-85.05113, Math.min(85.05113, lat)) * Math.PI) / 180),
+    ) *
+      180) /
+    Math.PI
+  const x =
+    size.width / 2 +
+    (((point.longitude - camera.longitude + 540) % 360) - 180) * worldScale
+  const y =
+    size.height / 2 + (mercator(camera.latitude) - mercator(point.latitude)) * worldScale
+  if (x < 0 || x > size.width || y < 0 || y > size.height) return undefined
+  return { x, y }
+}
