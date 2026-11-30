@@ -3266,6 +3266,47 @@ type RootTranslation = {
 	}
 	MapScreen: {
 		/**
+		 * S​e​a​r​c​h​ ​m​e​r​c​h​a​n​t​s
+		 */
+		merchantSearch: string
+		/**
+		 * S​h​o​w​ ​m​a​p
+		 */
+		mapView: string
+		/**
+		 * S​h​o​w​ ​p​l​a​c​e​s
+		 */
+		listView: string
+		/**
+		 * A​l​l
+		 */
+		allPlaces: string
+		/**
+		 * B​T​C​ ​M​a​p​ ​i​s​ ​u​n​a​v​a​i​l​a​b​l​e​.​ ​T​r​y​ ​r​e​f​r​e​s​h​i​n​g​.
+		 */
+		btcUnavailable: string
+		/**
+		 * {​n​a​m​e​}​ ​l​i​s​t​i​n​g​s​ ​a​r​e​ ​u​n​a​v​a​i​l​a​b​l​e​.
+		 * @param {string} name
+		 */
+		sourceUnavailable: RequiredParams<'name'>
+		/**
+		 * N​o​ ​m​a​t​c​h​i​n​g​ ​p​l​a​c​e​s
+		 */
+		noPlaces: string
+		/**
+		 * Z​o​o​m​ ​i​n​ ​f​o​r​ ​m​o​r​e​ ​p​l​a​c​e​s
+		 */
+		zoomForMore: string
+		/**
+		 * P​a​y
+		 */
+		pay: string
+		/**
+		 * R​e​f​r​e​s​h
+		 */
+		refresh: string
+		/**
 		 * A​c​t​i​v​a​t​e​ ​y​o​u​r​ ​l​o​c​a​t​i​o​n​ ​s​o​ ​y​o​u​ ​k​n​o​w​ ​w​h​e​r​e​ ​y​o​u​ ​a​r​e​ ​o​n​ ​t​h​e​ ​m​a​p
 		 */
 		locationPermissionMessage: string
@@ -12540,6 +12581,46 @@ export type TranslationFunctions = {
 		chooseAccountType: () => LocalizedString
 	}
 	MapScreen: {
+		/**
+		 * Search merchants
+		 */
+		merchantSearch: () => LocalizedString
+		/**
+		 * Show map
+		 */
+		mapView: () => LocalizedString
+		/**
+		 * Show places
+		 */
+		listView: () => LocalizedString
+		/**
+		 * All
+		 */
+		allPlaces: () => LocalizedString
+		/**
+		 * BTC Map is unavailable. Try refreshing.
+		 */
+		btcUnavailable: () => LocalizedString
+		/**
+		 * {name} listings are unavailable.
+		 */
+		sourceUnavailable: (arg: { name: string }) => LocalizedString
+		/**
+		 * No matching places
+		 */
+		noPlaces: () => LocalizedString
+		/**
+		 * Zoom in for more places
+		 */
+		zoomForMore: () => LocalizedString
+		/**
+		 * Pay
+		 */
+		pay: () => LocalizedString
+		/**
+		 * Refresh
+		 */
+		refresh: () => LocalizedString
 		/**
 		 * Activate your location so you know where you are on the map
 		 */

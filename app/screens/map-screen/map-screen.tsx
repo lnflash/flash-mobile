@@ -4,9 +4,19 @@
 /* eslint-disable no-implicit-coercion */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable react/display-name */
-import React, { memo, useCallback, useEffect, useState } from "react"
-import { Alert, Linking, PermissionsAndroid, Platform } from "react-native"
-import MapView from "react-native-maps"
+import React, { memo, useCallback, useEffect, useMemo, useState } from "react"
+import {
+  Alert,
+  Keyboard,
+  Linking,
+  PermissionsAndroid,
+  Platform,
+  Pressable,
+  Text,
+  View,
+  StyleSheet,
+} from "react-native"
+import MapView, { Marker } from "react-native-maps"
 import { makeStyles } from "@rneui/themed"
 import { getCrashlytics } from "@react-native-firebase/crashlytics"
 import { useI18nContext } from "@app/i18n/i18n-react"
@@ -18,17 +28,31 @@ import {
   AddButton,
   AddPin,
   BusinessCardModal,
-  CustomMarker,
+  MapAttribution,
   MerchantSuggestModal,
-  RefreshButton,
 } from "@app/components/map-screen"
+
+import MapBrowser from "@app/components/map-screen/MapBrowser"
+import {
+  Area,
+  Filter,
+  INITIAL_AREA,
+  Place,
+  directoryPlaces,
+  mergePlaces,
+  distanceKm,
+  isInArea,
+  searchText,
+  paymentAddress,
+} from "@app/components/map-screen/map-places"
+import { viewportRequest, useBtcPlaces } from "@app/components/map-screen/use-btc-places"
 
 // utils
 import { toastShow } from "../../utils/toast"
 
 // hooks
 import { useActivityIndicator } from "@app/hooks"
-import { useNavigation } from "@react-navigation/native"
+import { useIsFocused, useNavigation } from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
@@ -90,8 +114,22 @@ export const MapScreen = memo(() => {
     latitude: number
     longitude: number
   }>()
-  const [selectedMarker, setSelectedMarker] = useState<any>(null)
-  const [cardVisible, setCardVisible] = useState(false)
+  const [selectedMarker, setSelectedMarker] = useState<Place | null>(null)
+  const [area, setArea] = useState<Area>(INITIAL_AREA)
+  const [query, setQuery] = useState("")
+  const [filter, setFilter] = useState<Filter>("all")
+  const [list, setList] = useState(false)
+  const [refresh, setRefresh] = useState(0)
+  const focused = useIsFocused()
+  const term = query.trim()
+  const showBtc = focused && (filter === "all" || filter === "btcmap")
+  const nearby = useBtcPlaces(viewportRequest(area), refresh, showBtc)
+  const found = useBtcPlaces(
+    term.length > 1 ? `name=${encodeURIComponent(term)}` : "",
+    refresh,
+    showBtc,
+  )
+
   const isAuthed = useIsAuthed()
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
   const { persistentState } = usePersistentStateContext()
@@ -103,10 +141,11 @@ export const MapScreen = memo(() => {
   const {
     data: blinkData,
     error: blinkError,
-    loading: blinkLoading,
+    refetch: refetchBlink,
   } = useQuery(BUSINESS_MAP_MARKERS_QUERY, {
-    client: blinkClient, // Use the custom Apollo client
-    fetchPolicy: "cache-only",
+    client: blinkClient,
+    fetchPolicy: "cache-first",
+    skip: !focused || (filter !== "blink" && filter !== "all"),
   })
   const {
     data: flashData,
@@ -117,36 +156,64 @@ export const MapScreen = memo(() => {
     fetchPolicy: "cache-first",
   })
 
-  const DOMAIN_MAP = { blink: "@blink.sv", flash: "@flashapp.me" } as const
+  const merchants = useMemo(
+    () => [
+      ...directoryPlaces("flash", flashData?.businessMapMarkers ?? []),
+      ...directoryPlaces("blink", blinkData?.businessMapMarkers ?? []),
+    ],
+    [flashData, blinkData],
+  )
+  const places = useMemo(() => {
+    const needle = searchText(term)
+    const results = mergePlaces(merchants, [...nearby.places, ...found.places], filter)
+    return results
+      .filter((p) =>
+        needle
+          ? searchText(
+              [p.name, p.address, p.username].filter(Boolean).join(" "),
+            ).includes(needle)
+          : isInArea(p.coordinate, area),
+      )
+      .sort((a, b) => distanceKm(a.coordinate, area) - distanceKm(b.coordinate, area))
+  }, [merchants, nearby.places, found.places, filter, term, area])
 
-  const handleMarkerPress = useCallback((item: any) => {
-    setSelectedMarker(item)
-    setCardVisible(true)
-  }, [])
-
-  const handlePayBusiness = useCallback(() => {
-    if (!selectedMarker) return
-    setCardVisible(false)
-    const domain = DOMAIN_MAP[selectedMarker.source as keyof typeof DOMAIN_MAP]
-    const usernameWithDomain = `${selectedMarker.username}${domain}`
-    if (isAuthed && selectedMarker.username) {
-      navigation.navigate("sendBitcoinDestination", { username: usernameWithDomain })
-    } else {
-      navigation.navigate("phoneFlow")
+  const selectPlace = (place: Place) => {
+    Keyboard.dismiss()
+    if (list) {
+      setArea({ ...place.coordinate, latitudeDelta: 0.022, longitudeDelta: 0.022 })
+      setList(false)
+      setQuery("")
     }
-  }, [selectedMarker, isAuthed, navigation])
-
-  const handleGetDirections = useCallback(() => {
+    setSelectedMarker(place)
+  }
+  const refreshMap = () => {
+    setRefresh((n) => n + 1)
+    void refetch().catch(() => undefined)
+    if (filter === "all" || filter === "blink") void refetchBlink().catch(() => undefined)
+  }
+  const handlePayBusiness = () => {
+    const address = selectedMarker && paymentAddress(selectedMarker)
+    if (!address) return
+    setSelectedMarker(null)
+    if (isAuthed) navigation.navigate("sendBitcoinDestination", { username: address })
+    else navigation.navigate("phoneFlow")
+  }
+  const handleGetDirections = () => {
     if (!selectedMarker) return
-    setCardVisible(false)
-    const { latitude, longitude } = selectedMarker.mapInfo.coordinates
-    Linking.openURL(
+    const { latitude, longitude } = selectedMarker.coordinate
+    setSelectedMarker(null)
+    void Linking.openURL(
       `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`,
-    )
-  }, [selectedMarker])
-
+    ).catch(() => toastShow({ message: LL.errors.generic(), type: "error" }))
+  }
   const handleChat = useCallback(() => {
-    if (!selectedMarker || !selectedMarker.username || !userPublicKey) return
+    if (
+      !selectedMarker ||
+      selectedMarker.source !== "flash" ||
+      !selectedMarker.username ||
+      !userPublicKey
+    )
+      return
     resolveNpub({
       variables: { username: selectedMarker.username },
       onCompleted: (data) => {
@@ -163,7 +230,7 @@ export const MapScreen = memo(() => {
           }
           const merchantPubkey = decoded.data as string
           const groupId = [userPublicKey, merchantPubkey].sort().join(",")
-          setCardVisible(false)
+          setSelectedMarker(null)
           ;(navigation as any).navigate("Chat", {
             screen: "messages",
             params: { groupId },
@@ -177,21 +244,6 @@ export const MapScreen = memo(() => {
       },
     })
   }, [selectedMarker, userPublicKey, navigation, resolveNpub])
-
-  useEffect(() => {
-    const errorMessage = blinkError?.message || flashError?.message
-    if (!!errorMessage) {
-      toastShow({ message: errorMessage, type: "error" })
-    }
-  }, [blinkError, flashError])
-
-  useEffect(() => {
-    if (blinkLoading || flashLoading) {
-      toggleActivityIndicator(true)
-    } else {
-      toggleActivityIndicator(false)
-    }
-  }, [blinkLoading, flashLoading])
 
   useEffect(() => {
     requestLocationPermission()
@@ -266,26 +318,82 @@ export const MapScreen = memo(() => {
 
   return (
     <Screen style={styles.center} keyboardShouldPersistTaps="handled">
-      <MapView
-        style={styles.map}
-        showsUserLocation={true}
-        onPress={handleMapPress} // Add onPress event
-        initialRegion={{
-          latitude: 18.018,
-          longitude: -77.329,
-          latitudeDelta: 2.1,
-          longitudeDelta: 2.1,
-        }}
-      >
-        <CustomMarker
-          blinkData={blinkData}
-          flashData={flashData}
-          onMarkerPress={handleMarkerPress}
+      {!isAddingPin && (
+        <MapBrowser
+          query={query}
+          onQuery={(value) => {
+            setQuery(value)
+            setList(true)
+          }}
+          filter={filter}
+          onFilter={setFilter}
+          list={list}
+          onList={() => {
+            Keyboard.dismiss()
+            setList((v) => !v)
+          }}
+          busy={nearby.busy || found.busy || (filter === "flash" && flashLoading)}
+          failed={nearby.failed || found.failed}
+          onRefresh={refreshMap}
+          places={places}
+          onSelect={selectPlace}
         />
-      </MapView>
-      {!isAddingPin && <RefreshButton onRefresh={() => refetch()} />}
-      <AddPin visible={isAddingPin} />
-      <AddButton handleOnPress={setIsAddingPin} />
+      )}
+      {((filter === "blink" && blinkError) || (filter === "flash" && flashError)) && (
+        <Text style={styles.notice}>
+          {LL.MapScreen.sourceUnavailable({
+            name: filter === "blink" ? "Blink" : "Flash",
+          })}
+        </Text>
+      )}
+      {!list && (
+        <View style={styles.viewport}>
+          <MapView
+            style={StyleSheet.absoluteFill}
+            showsUserLocation
+            initialRegion={area}
+            onRegionChangeComplete={setArea}
+            onPress={handleMapPress}
+          >
+            {places.slice(0, 160).map((place) => (
+              <Marker
+                key={place.key}
+                identifier={place.key}
+                coordinate={place.coordinate}
+                tracksViewChanges={false}
+                pinColor={
+                  place.source === "btcmap"
+                    ? "#CA6810"
+                    : place.source === "blink"
+                    ? "#486BC4"
+                    : "#008963"
+                }
+                onPress={() => {
+                  if (!isAddingPin) selectPlace(place)
+                }}
+              />
+            ))}
+          </MapView>
+          <AddPin visible={isAddingPin} />
+          {isAddingPin ? (
+            <Pressable
+              onPress={() => setIsAddingPin(false)}
+              style={styles.cancel}
+              accessibilityRole="button"
+            >
+              <Text style={styles.notice}>{LL.common.cancel()}</Text>
+            </Pressable>
+          ) : (
+            <AddButton handleOnPress={setIsAddingPin} />
+          )}
+        </View>
+      )}
+      {!list &&
+        (places.length > 160 ||
+          (showBtc && (area.latitudeDelta > 8 || area.longitudeDelta > 12))) && (
+          <Text style={styles.notice}>{LL.MapScreen.zoomForMore()}</Text>
+        )}
+      {showBtc && <MapAttribution />}
       <MerchantSuggestModal
         isVisible={modalVisible}
         setIsVisible={setModalVisible}
@@ -295,11 +403,10 @@ export const MapScreen = memo(() => {
         selectedLocation={selectedLocation}
       />
       <BusinessCardModal
-        visible={cardVisible}
         item={selectedMarker}
-        chatEnabled={chatEnabled}
+        chatEnabled={chatEnabled && Boolean(userPublicKey)}
         currentUsername={data?.me?.username}
-        onClose={() => setCardVisible(false)}
+        onClose={() => setSelectedMarker(null)}
         onPayBusiness={handlePayBusiness}
         onGetDirections={handleGetDirections}
         onChat={handleChat}
@@ -311,12 +418,20 @@ export const MapScreen = memo(() => {
 const useStyles = makeStyles((theme) => {
   const sg = styleGuideFor(theme.mode)
   return {
-    map: {
-      height: "100%",
-      width: "100%",
+    center: { flex: 1, backgroundColor: sg.color.page },
+    viewport: { flex: 1, overflow: "hidden" },
+    notice: {
+      color: sg.color.textMuted,
+      textAlign: "center",
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.caption.size,
     },
-    center: {
-      alignItems: "center",
+    cancel: {
+      position: "absolute",
+      bottom: 20,
+      alignSelf: "center",
+      padding: 14,
+      borderRadius: 22,
       backgroundColor: sg.color.page,
     },
   }

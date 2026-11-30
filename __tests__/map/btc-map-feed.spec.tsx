@@ -1,0 +1,71 @@
+import { act, renderHook } from "@testing-library/react-native"
+import { useBtcPlaces } from "../../app/components/map-screen/use-btc-places"
+
+const original = global.fetch
+const fetcher = jest.fn()
+const place = (id: number) => ({ id, name: "Coffee", lat: 18, lon: -77 })
+const ok = (id: number) => ({ ok: true, status: 200, json: async () => [place(id)] })
+async function start() {
+  await act(async () => {
+    jest.advanceTimersByTime(450)
+  })
+}
+beforeEach(() => {
+  jest.useFakeTimers()
+  fetcher.mockReset()
+  global.fetch = fetcher
+})
+afterEach(() => {
+  global.fetch = original
+  jest.useRealTimers()
+})
+
+it("waits for typing to pause and excludes superseded responses, even if the native fetch ignores AbortSignal", async () => {
+  let finish: (value: unknown) => void = () => undefined
+  fetcher
+    .mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve
+      }),
+    )
+    .mockResolvedValueOnce(ok(2))
+  const { result, rerender } = renderHook(
+    ({ key }: { key: string }) => useBtcPlaces(key, 0, true),
+    { initialProps: { key: "name=Ca" } },
+  )
+  expect(fetcher).not.toHaveBeenCalled()
+  await start()
+  rerender({ key: "name=Cafe%20Two" })
+  await start()
+  expect(result.current.places[0]?.btcId).toBe(2)
+  await act(async () => {
+    finish(ok(1))
+  })
+  expect(result.current.places[0]?.btcId).toBe(2)
+  expect(fetcher.mock.calls[1][0]).toContain("name=Cafe%20Two")
+  expect(fetcher.mock.calls[1][1].credentials).toBe("omit")
+})
+it("retains the last good places for the area when an explicit refresh is offline", async () => {
+  fetcher.mockResolvedValueOnce(ok(3)).mockRejectedValueOnce(new Error("offline"))
+  const { result, rerender } = renderHook(
+    ({ refresh }: { refresh: number }) =>
+      useBtcPlaces("lat=18&lon=-77&radius_km=120", refresh, true),
+    { initialProps: { refresh: 0 } },
+  )
+  await start()
+  expect(result.current.failed).toBe(false)
+  rerender({ refresh: 1 })
+  await start()
+  expect(result.current.failed).toBe(true)
+  expect(result.current.places[0]?.btcId).toBe(3)
+})
+it("does not call the API for an inactive screen or an empty search", async () => {
+  const { rerender } = renderHook(
+    ({ key, focus }: { key: string; focus: boolean }) => useBtcPlaces(key, 0, focus),
+    { initialProps: { key: "name=Test", focus: false } },
+  )
+  await start()
+  rerender({ key: "", focus: true })
+  await start()
+  expect(fetcher).not.toHaveBeenCalled()
+})

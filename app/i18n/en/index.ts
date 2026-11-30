@@ -1002,6 +1002,16 @@ const en: BaseTranslation = {
     chooseAccountType:"Choose Account Type",
   },
   MapScreen: {
+    merchantSearch: "Search merchants",
+    mapView: "Show map",
+    listView: "Show places",
+    allPlaces: "All",
+    btcUnavailable: "BTC Map is unavailable. Try refreshing.",
+    sourceUnavailable: "{name: string} listings are unavailable.",
+    noPlaces: "No matching places",
+    zoomForMore: "Zoom in for more places",
+    pay: "Pay",
+    refresh: "Refresh",
     locationPermissionMessage:
       "Activate your location so you know where you are on the map",
     locationPermissionNegative: "Cancel",

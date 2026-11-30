@@ -1,38 +1,46 @@
-import React, { memo } from "react"
+import React from "react"
 import {
-  View,
-  TouchableOpacity,
   Linking,
   Modal,
-  StyleSheet as RNStyleSheet,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native"
-import { Text } from "@rneui/themed"
-import Icon from "react-native-vector-icons/Ionicons"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { makeStyles } from "@rneui/themed"
 import { useI18nContext } from "@app/i18n/i18n-react"
-
-import { useStyleGuide } from "@app/rne-theme/style-guide"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import { PillButton } from "@app/components/style-guide/pill-button"
 import { SgIcon } from "@app/components/style-guide/sg-icon"
 import { Surface } from "@app/components/style-guide/surface"
+import { Place, sourceName, paymentAddress } from "./map-places"
 
-type MarkerItem = {
-  username: string
-  source: "blink" | "flash"
-  mapInfo: {
-    title: string
-    coordinates: {
-      latitude: number
-      longitude: number
-    }
-  }
-  acceptsFlash?: boolean
-  redeemTopup?: boolean
-  hasRewards?: boolean
+export const MapAttribution = () => {
+  const styles = useStyles()
+  return (
+    <View style={styles.credit}>
+      <Text
+        accessibilityRole="link"
+        style={styles.creditText}
+        onPress={() => Linking.openURL("https://btcmap.org/")}
+      >
+        BTC Map
+      </Text>
+      <Text
+        accessibilityRole="link"
+        style={styles.creditText}
+        onPress={() => Linking.openURL("https://www.openstreetmap.org/copyright")}
+      >
+        © OpenStreetMap contributors
+      </Text>
+    </View>
+  )
 }
 
 type Props = {
-  visible: boolean
-  item: MarkerItem | null
+  item: Place | null
   chatEnabled: boolean
   currentUsername?: string | null
   onClose: () => void
@@ -41,274 +49,138 @@ type Props = {
   onChat: () => void
 }
 
-const SERVICE_BADGES = [
-  {
-    key: "acceptsFlash",
-    icon: "card-outline",
-    labelKey: "serviceFlashPay",
-  },
-  {
-    key: "redeemTopup",
-    icon: "cash-outline",
-    labelKey: "serviceCash",
-  },
-  {
-    key: "hasRewards",
-    icon: "gift-outline",
-    labelKey: "serviceRewards",
-  },
-] as const
+export function BusinessCardModal({
+  item,
+  chatEnabled,
+  currentUsername,
+  onClose,
+  onPayBusiness,
+  onGetDirections,
+  onChat,
+}: Props) {
+  const { LL } = useI18nContext()
+  const sg = useStyleGuide()
+  const styles = useStyles()
+  const insets = useSafeAreaInsets()
+  if (!item) return null
+  const canPay = Boolean(paymentAddress(item))
+  const canChat =
+    chatEnabled && item.source === "flash" && canPay && currentUsername !== item.username
 
-export const BusinessCardModal: React.FC<Props> = memo(
-  ({
-    visible,
-    item,
-    chatEnabled,
-    currentUsername,
-    onClose,
-    onPayBusiness,
-    onGetDirections,
-    onChat,
-  }) => {
-    const sg = useStyleGuide()
-    const { LL } = useI18nContext()
-
-    if (!item) return null
-
-    const firstLetter = item.mapInfo.title.charAt(0).toUpperCase()
-
-    // Chat is available when feature is enabled and merchant has a username
-    // (npub resolves asynchronously when tapped)
-    const chatAvailable =
-      chatEnabled && !!item.username && item.username !== currentUsername
-
-    return (
-      <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-        <TouchableOpacity
-          style={[modalStyles.backdrop, { backgroundColor: sg.sheet.scrim }]}
-          activeOpacity={1}
-          onPress={onClose}
-        >
-          <View />
-        </TouchableOpacity>
-        <View style={modalStyles.bottomContainer}>
-          <Surface
-            look={sg.sheet.surface}
-            style={styles.card}
-            contentStyle={{ paddingBottom: sg.space.page * 2 }}
+  return (
+    <Modal transparent visible animationType="slide" onRequestClose={onClose}>
+      <View accessibilityViewIsModal style={[styles.modal, { paddingTop: insets.top }]}>
+        <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={onClose} />
+        <Surface testID="merchant-detail" look={sg.sheet.surface} style={styles.sheet}>
+          <ScrollView
+            bounces={false}
+            contentContainerStyle={[
+              styles.content,
+              { paddingBottom: Math.max(sg.space.page, insets.bottom) },
+            ]}
           >
-            <TouchableOpacity
-              style={styles.closeButton}
-              onPress={onClose}
-              accessibilityRole="button"
-              accessibilityLabel={LL.common.close()}
-              hitSlop={sg.space.sm}
-            >
-              <SgIcon name="close" size={sg.size.icon.header} look={sg.headerIcon} />
-            </TouchableOpacity>
-
-            <View style={[styles.header, { padding: sg.space.xl }]}>
-              <View style={[styles.logoContainer, { marginBottom: sg.space.lg }]}>
-                <Surface
-                  look={sg.nameCard.avatar.surface}
-                  style={styles.logoCircle}
-                  contentStyle={styles.center}
-                >
-                  <Text
-                    style={{
-                      color: sg.color.text,
-                      fontFamily: sg.font.bold,
-                      fontSize: sg.type.button.size,
-                    }}
-                  >
-                    {firstLetter}
-                  </Text>
-                </Surface>
-                <View
-                  style={[styles.verifiedBadge, { backgroundColor: sg.row.badgeRing }]}
-                >
-                  <SgIcon
-                    name="check"
-                    size={sg.size.icon.row}
-                    look={{ color: sg.color.text, strokeWidth: sg.row.badgeArrowStroke }}
-                  />
-                </View>
+            <View style={styles.cap}>
+              <View style={styles.avatar}>
+                <SgIcon name="store" size={26} look={sg.row.glyph} />
               </View>
-              <Text
-                style={[
-                  styles.centeredText,
-                  {
-                    color: sg.color.text,
-                    fontFamily: sg.font.bold,
-                    fontSize: sg.type.button.size,
-
-                    marginBottom: sg.space.xs,
-                  },
-                ]}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={LL.common.close()}
+                testID="merchant-close"
+                onPress={onClose}
+                style={styles.close}
               >
-                {item.mapInfo.title}
-              </Text>
-              <Text
-                style={{
-                  color: sg.color.textMuted,
-                  fontFamily: sg.font.medium,
-                  fontSize: sg.type.caption.size,
-                  lineHeight: sg.type.caption.lineHeight,
-                }}
-              >
-                @{item.username}
-              </Text>
+                <SgIcon name="close" size={22} look={sg.headerIcon} />
+              </Pressable>
             </View>
-
-            <View
-              style={{
-                paddingHorizontal: sg.space.xl,
-                paddingVertical: sg.space.sm,
-              }}
-            >
-              <Text
-                style={[
-                  styles.sectionLabel,
-                  {
-                    color: sg.color.textMuted,
-                    fontFamily: sg.font.semibold,
-                    fontSize: sg.type.caption.size,
-                    lineHeight: sg.type.caption.lineHeight,
-
-                    marginBottom: sg.space.sm,
-                  },
-                ]}
-              >
-                {LL.MapScreen.availableServices()}
-              </Text>
-              <View style={[styles.badgesContainer, { gap: sg.space.page }]}>
-                {SERVICE_BADGES.map((badge) => {
-                  const isActive = (item as Record<string, unknown>)[badge.key] !== false
-                  const color = isActive ? sg.color.text : sg.color.textMuted
-                  return (
-                    <View
-                      key={badge.key}
-                      style={[styles.badgeItem, { gap: sg.space.xs }]}
-                    >
-                      <Icon
-                        name={badge.icon}
-                        size={sg.size.icon.row}
-                        color={isActive ? sg.row.glyph.color : sg.color.textMuted}
-                      />
-                      <Text
-                        style={{
-                          color,
-                          fontFamily: sg.font.semibold,
-                          fontSize: sg.type.caption.size,
-                          lineHeight: sg.type.caption.lineHeight,
-                        }}
-                      >
-                        {LL.MapScreen[badge.labelKey]()}
-                      </Text>
-                    </View>
-                  )
-                })}
-              </View>
-            </View>
-
-            <View
-              style={{
-                paddingHorizontal: sg.space.xl,
-                paddingTop: sg.space.lg,
-                gap: sg.space.sm,
-              }}
-            >
-              <View style={[styles.actionsRow, { gap: sg.space.sm }]}>
-                <PillButton
-                  variant="secondary"
-                  icon="map"
-                  label={LL.MapScreen.directions()}
-                  onPress={() => {
-                    const { latitude, longitude } = item.mapInfo.coordinates
-                    Linking.openURL(
-                      `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`,
-                    )
-                    onClose()
-                  }}
-                />
-                {chatAvailable && (
-                  <PillButton
-                    variant="secondary"
-                    icon="chat"
-                    label={LL.MapScreen.chat()}
-                    onPress={onChat}
-                  />
-                )}
-              </View>
+            <Text style={styles.source}>{sourceName[item.source]}</Text>
+            <Text accessibilityRole="header" style={styles.name}>
+              {item.name}
+            </Text>
+            {canPay && <Text style={styles.meta}>{paymentAddress(item)}</Text>}
+            {item.address && <Text style={styles.meta}>{item.address}</Text>}
+            {item.hours && <Text style={styles.meta}>{item.hours}</Text>}
+            <View style={styles.actions}>
               <PillButton
-                variant="primary"
-                icon="bolt"
-                label={LL.MapScreen.payFlashpoint()}
-                onPress={onPayBusiness}
-                style={styles.primaryAction}
+                testID="merchant-directions"
+                variant={canPay ? "secondary" : "primary"}
+                icon="map"
+                label={LL.MapScreen.directions()}
+                onPress={onGetDirections}
               />
+              {canPay && (
+                <PillButton
+                  testID="merchant-pay"
+                  variant="primary"
+                  icon="bolt"
+                  label={LL.MapScreen.pay()}
+                  onPress={onPayBusiness}
+                />
+              )}
+              {canChat && (
+                <PillButton
+                  testID="merchant-chat"
+                  variant="secondary"
+                  icon="chat"
+                  label={LL.MapScreen.chat()}
+                  onPress={onChat}
+                />
+              )}
             </View>
-          </Surface>
-        </View>
-      </Modal>
-    )
-  },
-)
-BusinessCardModal.displayName = "BusinessCardModal"
+            {(item.source === "btcmap" || item.listedOnBtcMap) && <MapAttribution />}
+          </ScrollView>
+        </Surface>
+      </View>
+    </Modal>
+  )
+}
 
-const modalStyles = RNStyleSheet.create({
-  backdrop: {
-    flex: 1,
-  },
-  bottomContainer: {
-    justifyContent: "flex-end",
-  },
-})
-
-const styles = RNStyleSheet.create({
-  sectionLabel: { textTransform: "uppercase" },
-  centeredText: { textAlign: "center" },
-  card: {
-    width: "100%",
-  },
-  center: {
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  closeButton: {
-    position: "absolute",
-    top: 12,
-    right: 12,
-    zIndex: 10,
-    padding: 4,
-  },
-  header: {
-    alignItems: "center",
-  },
-  logoContainer: {
-    position: "relative",
-  },
-  logoCircle: {
-    width: 56,
-    height: 56,
-  },
-  verifiedBadge: {
-    position: "absolute",
-    bottom: -2,
-    right: -2,
-    borderRadius: 10,
-  },
-  badgesContainer: {
-    flexDirection: "row",
-    justifyContent: "center",
-  },
-  badgeItem: {
-    alignItems: "center",
-  },
-  actionsRow: {
-    flexDirection: "row",
-  },
-  primaryAction: {
-    flexGrow: 0,
-  },
+const useStyles = makeStyles(({ mode }) => {
+  const sg = styleGuideFor(mode)
+  return {
+    modal: { flex: 1, justifyContent: "flex-end", backgroundColor: sg.sheet.scrim },
+    sheet: { width: "100%", maxHeight: "95%", flexShrink: 1 },
+    content: { padding: sg.space.page, gap: sg.space.sm },
+    cap: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+    avatar: {
+      borderRadius: 18,
+      width: 50,
+      height: 50,
+      backgroundColor: sg.row.avatarFill,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    close: {
+      minHeight: 44,
+      minWidth: 44,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    source: {
+      color: sg.color.accentText,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.caption.size,
+    },
+    name: { color: sg.color.text, fontFamily: sg.font.bold, fontSize: 28 },
+    meta: {
+      color: sg.color.textMuted,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.rowTitle.size,
+    },
+    actions: { gap: sg.space.sm, marginTop: sg.space.lg },
+    credit: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      alignItems: "center",
+      justifyContent: "center",
+      columnGap: sg.space.md,
+      backgroundColor: sg.color.page,
+    },
+    creditText: {
+      fontSize: sg.type.caption.size,
+      fontFamily: sg.font.regular,
+      color: sg.color.textMuted,
+      paddingVertical: sg.space.sm,
+    },
+  }
 })
