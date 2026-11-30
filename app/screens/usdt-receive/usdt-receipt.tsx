@@ -27,11 +27,10 @@ export function UsdtReceiptHero({ stage, amountMinor, hidden }: Props) {
       <Text
         accessibilityLiveRegion="polite"
         testID="usdt-receipt-status"
-        style={{
-          color: sg.color.accentText,
-          fontFamily: sg.font.semibold,
-          textAlign: "center",
-        }}
+        style={[
+          styles.status,
+          { color: sg.color.accentText, fontFamily: sg.font.semibold },
+        ]}
       >
         {paid ? "Paid" : "Payment detected"}
       </Text>
@@ -89,6 +88,7 @@ export function UsdtReceiptDetails({ stage }: { stage: TransferStage }) {
 }
 
 const styles = StyleSheet.create({
+  status: { textAlign: "center" },
   hero: { alignItems: "center", justifyContent: "center" },
   medallion: {
     height: 48,

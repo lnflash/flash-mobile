@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useEffect } from "react"
 import { Image, StyleSheet, View } from "react-native"
 import { StackScreenProps } from "@react-navigation/stack"
@@ -43,11 +44,11 @@ export const AuthenticationCheckScreen: React.FC<Props> = ({ navigation }) => {
       })
     } else if (isPinEnabled) {
       navigation.replace("pin", { screenPurpose: PinScreenPurpose.AuthenticatePin })
-    } else if (!data?.me?.username) {
-      navigation.replace("UsernameSet")
-    } else {
+    } else if (data?.me?.username) {
       setAppUnlocked()
       navigation.replace("Primary")
+    } else {
+      navigation.replace("UsernameSet")
     }
   }
 
@@ -68,8 +69,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    // eslint-disable-next-line react-native/no-color-literals -- native launch color in both themes
-    backgroundColor: "#050607",
+    backgroundColor: styleGuideFor("dark").color.page,
   },
   logo: { width: 192, height: 88 },
 })
