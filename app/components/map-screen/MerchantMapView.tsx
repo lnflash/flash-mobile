@@ -12,7 +12,8 @@ import Ionicons from "react-native-vector-icons/Ionicons"
 import { pointInViewport, type Area } from "./map-places"
 import { pinColor, type MerchantMapProps } from "./merchant-map-props"
 
-import { ClusterBadge } from "./ClusterBadge"
+import { useI18nContext } from "@app/i18n/i18n-react"
+import { ClusterBadge, StreetPin } from "./ClusterBadge"
 import type { MapPin } from "./world-pins"
 
 const AnimatedMap = Animated.createAnimatedComponent(MapView)
@@ -22,21 +23,25 @@ function MerchantPin({
   place,
   camera,
   size,
+  street,
   onPlace,
 }: {
   place: MapPin
   camera: SharedValue<Area>
   size: MapSize
+  street: boolean
   onPlace: (p: MapPin) => void
 }) {
+  const { LL } = useI18nContext()
+  const named = street && !("members" in place)
   const coordinate = place.coordinate
   const count = "members" in place ? place.members.length : 0
   const style = useAnimatedStyle(() => {
     const point = pointInViewport(coordinate, camera.value, size)
     return {
       transform: [
-        { translateX: point ? point.x - 18 : -72 },
-        { translateY: point ? point.y - (count ? 19 : 34) : -72 },
+        { translateX: point ? point.x - (named ? 52 : 18) : -240 },
+        { translateY: point ? point.y - (count ? 19 : named ? 14 : 34) : -240 },
       ],
     }
   })
@@ -44,13 +49,17 @@ function MerchantPin({
     <Animated.View pointerEvents="box-none" style={[styles.position, style]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={"members" in place ? String(count) : place.name}
+        accessibilityLabel={
+          "members" in place ? `${count} · ${LL.MapScreen.listView()}` : place.name
+        }
         testID={`pin-${place.key}`}
         onPress={() => onPlace(place)}
-        style={styles.pin}
+        style={named ? styles.street : styles.pin}
       >
         {"members" in place ? (
           <ClusterBadge count={count} />
+        ) : named ? (
+          <StreetPin name={place.name} color={pinColor[place.source]} />
         ) : (
           <>
             <Ionicons name="location" size={34} color="#FFFFFF" style={styles.outline} />
@@ -117,6 +126,7 @@ export function MerchantMapView({
             place={place}
             camera={camera}
             size={size}
+            street={area.longitudeDelta <= 0.025}
             onPlace={onPlace}
           />
         ))}
@@ -126,6 +136,7 @@ export function MerchantMapView({
 }
 const styles = StyleSheet.create({
   position: { position: "absolute", left: 0, top: 0 },
+  street: { width: 104, height: 28 },
   pin: {
     width: 36,
     height: 36,

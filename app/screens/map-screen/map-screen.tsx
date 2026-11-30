@@ -141,8 +141,7 @@ export const MapScreen = memo(() => {
   } = useQuery(BUSINESS_MAP_MARKERS_QUERY, {
     client: blinkClient,
     fetchPolicy: "cache-first",
-    // Keep known wallet identities available when the user filters community listings.
-    skip: !focused,
+    // Keep known wallet identities when another screen covers the map.
   })
   const {
     data: flashData,

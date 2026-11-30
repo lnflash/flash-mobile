@@ -72,8 +72,8 @@ function getPlaces() {
         name,
         coordinate: { latitude, longitude },
         source: "btcmap" as const,
-        address,
-        hours,
+        address: address || undefined,
+        hours: hours || undefined,
       }),
     )
   }

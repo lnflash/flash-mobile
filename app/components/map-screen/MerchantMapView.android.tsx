@@ -6,25 +6,35 @@ import { useI18nContext } from "@app/i18n/i18n-react"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { pinColor, type MerchantMapProps } from "./merchant-map-props"
 
-import { ClusterBadge } from "./ClusterBadge"
-import type { Cluster } from "./world-pins"
+import { ClusterBadge, StreetPin } from "./ClusterBadge"
+import type { MapPin } from "./world-pins"
 
-function ClusterMarker({ pin, onPress }: { pin: Cluster; onPress: () => void }) {
+function BadgeMarker({ pin, onPress }: { pin: MapPin; onPress: () => void }) {
+  const { LL } = useI18nContext()
   const marker = useRef<MapMarker>(null)
+  const title =
+    "members" in pin ? `${pin.members.length} · ${LL.MapScreen.listView()}` : pin.name
+  const redraw = () => marker.current?.redraw()
+  useEffect(() => {
+    const frame = requestAnimationFrame(redraw)
+    return () => cancelAnimationFrame(frame)
+  }, [title])
   return (
     <Marker
       ref={marker}
       identifier={pin.key}
       coordinate={pin.coordinate}
       anchor={{ x: 0.5, y: 0.5 }}
-      title={String(pin.members.length)}
+      title={title}
+      accessibilityLabel={title}
       tracksViewChanges={false}
       onPress={onPress}
     >
-      <ClusterBadge
-        count={pin.members.length}
-        onLayout={() => marker.current?.redraw()}
-      />
+      {"members" in pin ? (
+        <ClusterBadge count={pin.members.length} onLayout={redraw} />
+      ) : (
+        <StreetPin name={pin.name} color={pinColor[pin.source]} onLayout={redraw} />
+      )}
     </Marker>
   )
 }
@@ -101,8 +111,8 @@ export function MerchantMapView(props: MerchantMapProps) {
         onPress={props.onMapPress}
       >
         {props.places.map((place) =>
-          "members" in place ? (
-            <ClusterMarker
+          "members" in place || props.area.longitudeDelta <= 0.025 ? (
+            <BadgeMarker
               key={place.key}
               pin={place}
               onPress={() => {
