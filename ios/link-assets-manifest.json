@@ -2,36 +2,20 @@
   "migIndex": 1,
   "data": [
     {
-      "path": "app/assets/fonts/Sora-Bold.ttf",
-      "sha1": "a90703d8b7152c8635b15caade8cd3b987850092"
+      "path": "app/assets/fonts/Inter-Bold.ttf",
+      "sha1": "9461e7c083137c2abe6d198f784fb0d341a527a1"
     },
     {
-      "path": "app/assets/fonts/Sora-ExtraBold.ttf",
-      "sha1": "5f63f44b7e797cae1247acf22010e7e4e05ef87f"
+      "path": "app/assets/fonts/Inter-Medium.ttf",
+      "sha1": "c1d25d8c10adb45a970e71c387bbd6380f10992d"
     },
     {
-      "path": "app/assets/fonts/Sora-ExtraLight.ttf",
-      "sha1": "e3a46cbb5914ee8d2376d4c15e3e3d679bb94ead"
+      "path": "app/assets/fonts/Inter-Regular.ttf",
+      "sha1": "6e3430f906a4b42b4b63fd8f33e498a43d9f8d84"
     },
     {
-      "path": "app/assets/fonts/Sora-Light.ttf",
-      "sha1": "14c294c81c53cecc5122aa97f48d95c193643479"
-    },
-    {
-      "path": "app/assets/fonts/Sora-Medium.ttf",
-      "sha1": "faa8a98d604ca71c41aa4ffbbd2bd74bf645abe6"
-    },
-    {
-      "path": "app/assets/fonts/Sora-Regular.ttf",
-      "sha1": "3b4ed53d52716224736d762d55e9a74d34a980c9"
-    },
-    {
-      "path": "app/assets/fonts/Sora-SemiBold.ttf",
-      "sha1": "ed7c3980e8ec4a284ddd71276ae50177b54ee0f6"
-    },
-    {
-      "path": "app/assets/fonts/Sora-Thin.ttf",
-      "sha1": "30f93d8cf40119c65358699b62ebed569aee1d93"
+      "path": "app/assets/fonts/Inter-SemiBold.ttf",
+      "sha1": "b4bdaf6bdd6a479b46c452a7bbae13f5cb2079bf"
     }
   ]
 }

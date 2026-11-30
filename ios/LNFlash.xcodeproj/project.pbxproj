@@ -77,6 +77,14 @@
 		FBB2BDC0DD3802BB090D3FD4 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 86FB60FB2BC40BBC0088C78C /* PrivacyInfo.xcprivacy */; };
 		FE4886359887609BAFECF009 /* VoiceInputBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E3726DB184F7501B505D438 /* VoiceInputBridge.swift */; };
 		FED30D51D8124832815AF02A /* SpeechOutputBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14D858D1DB4D49C580E040CE /* SpeechOutputBridge.swift */; };
+		C9090B8867DEE2CDC95AF299 /* Inter-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 26BEA9961D5728AD023B605F /* Inter-Bold.ttf */; };
+		9F98AD1B14ABC5B1BDCF2667 /* Inter-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 26BEA9961D5728AD023B605F /* Inter-Bold.ttf */; };
+		AAB9ADEFAF840CF72BF857DB /* Inter-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 68F115AEFE1AC177F0099522 /* Inter-Medium.ttf */; };
+		FE82117DB1F3AF3252F8DB0B /* Inter-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 68F115AEFE1AC177F0099522 /* Inter-Medium.ttf */; };
+		4ACD59B11364343DCDC96596 /* Inter-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 690D357AEF124AC458480B1B /* Inter-Regular.ttf */; };
+		066D42F228CABA8BDABC0403 /* Inter-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 690D357AEF124AC458480B1B /* Inter-Regular.ttf */; };
+		60E86A8C26CAC7BD146D7474 /* Inter-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5966B54281BC7E7FB9283EB9 /* Inter-SemiBold.ttf */; };
+		EC03242607F23794A4C858F2 /* Inter-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5966B54281BC7E7FB9283EB9 /* Inter-SemiBold.ttf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -199,6 +207,10 @@
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 		ED2971642150620600B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = Platforms/AppleTVOS.platform/Developer/SDKs/AppleTVOS12.0.sdk/System/Library/Frameworks/JavaScriptCore.framework; sourceTree = DEVELOPER_DIR; };
 		F10B45D328452374007CB684 /* LNFlashDebug.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = LNFlashDebug.entitlements; path = LNFlash/LNFlashDebug.entitlements; sourceTree = "<group>"; };
+		26BEA9961D5728AD023B605F /* Inter-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Bold.ttf"; path = "../app/assets/fonts/Inter-Bold.ttf"; sourceTree = "<group>"; };
+		68F115AEFE1AC177F0099522 /* Inter-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Medium.ttf"; path = "../app/assets/fonts/Inter-Medium.ttf"; sourceTree = "<group>"; };
+		690D357AEF124AC458480B1B /* Inter-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Regular.ttf"; path = "../app/assets/fonts/Inter-Regular.ttf"; sourceTree = "<group>"; };
+		5966B54281BC7E7FB9283EB9 /* Inter-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-SemiBold.ttf"; path = "../app/assets/fonts/Inter-SemiBold.ttf"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -349,6 +361,10 @@
 			isa = PBXGroup;
 			children = (
 				2E782F00A296471DB427D608 /* Ionicons.ttf */,
+				26BEA9961D5728AD023B605F /* Inter-Bold.ttf */,
+				68F115AEFE1AC177F0099522 /* Inter-Medium.ttf */,
+				690D357AEF124AC458480B1B /* Inter-Regular.ttf */,
+				5966B54281BC7E7FB9283EB9 /* Inter-SemiBold.ttf */,
 			);
 			name = Resources;
 			sourceTree = "<group>";
@@ -634,6 +650,10 @@
 				3152A8AF830F40A7AB689E42 /* BuildFile in Resources */,
 				94D9F3C84EB547D68D41C50F /* BuildFile in Resources */,
 				C426C81D58C8450C878B6086 /* BuildFile in Resources */,
+				C9090B8867DEE2CDC95AF299 /* Inter-Bold.ttf in Resources */,
+				AAB9ADEFAF840CF72BF857DB /* Inter-Medium.ttf in Resources */,
+				4ACD59B11364343DCDC96596 /* Inter-Regular.ttf in Resources */,
+				60E86A8C26CAC7BD146D7474 /* Inter-SemiBold.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -653,6 +673,10 @@
 				8647B9D12DFD831600E2F160 /* BuildFile in Resources */,
 				8647B9D22DFD831600E2F160 /* BuildFile in Resources */,
 				8647B9D32DFD831600E2F160 /* BuildFile in Resources */,
+				9F98AD1B14ABC5B1BDCF2667 /* Inter-Bold.ttf in Resources */,
+				FE82117DB1F3AF3252F8DB0B /* Inter-Medium.ttf in Resources */,
+				066D42F228CABA8BDABC0403 /* Inter-Regular.ttf in Resources */,
+				EC03242607F23794A4C858F2 /* Inter-SemiBold.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

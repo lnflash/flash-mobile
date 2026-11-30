@@ -1,11 +1,8 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useEffect } from "react"
-import { Image } from "react-native"
-import { makeStyles, useTheme } from "@rneui/themed"
+import { Image, StyleSheet, View } from "react-native"
 import { StackScreenProps } from "@react-navigation/stack"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
-
-// components
-import { Screen } from "../../components/screen"
 
 // hooks
 import { useIsAuthed } from "@app/graphql/is-authed-context"
@@ -17,15 +14,9 @@ import KeyStoreWrapper from "../../utils/storage/secureStorage"
 import BiometricWrapper from "../../utils/biometricAuthentication"
 import { AuthenticationScreenPurpose, PinScreenPurpose } from "../../utils/enum"
 
-// assets
-import AppLogoLightMode from "../../assets/logo/app-logo-light.png"
-import AppLogoDarkMode from "../../assets/logo/app-logo-dark.png"
-
 type Props = StackScreenProps<RootStackParamList, "authenticationCheck">
 
 export const AuthenticationCheckScreen: React.FC<Props> = ({ navigation }) => {
-  const { mode } = useTheme().theme
-  const styles = useStyles()
   const isAuthed = useIsAuthed()
 
   const { setAppUnlocked } = useAuthenticationContext()
@@ -53,32 +44,32 @@ export const AuthenticationCheckScreen: React.FC<Props> = ({ navigation }) => {
       })
     } else if (isPinEnabled) {
       navigation.replace("pin", { screenPurpose: PinScreenPurpose.AuthenticatePin })
-    } else if (!data?.me?.username) {
-      navigation.replace("UsernameSet")
-    } else {
+    } else if (data?.me?.username) {
       setAppUnlocked()
       navigation.replace("Primary")
+    } else {
+      navigation.replace("UsernameSet")
     }
   }
 
   return (
-    <Screen style={styles.container}>
+    <View style={styles.container}>
       <Image
-        source={mode === "dark" ? AppLogoDarkMode : AppLogoLightMode}
+        source={require("../../assets/logo/launch.png")}
+        accessibilityLabel="Flash"
+        resizeMode="contain"
         style={styles.logo}
       />
-    </Screen>
+    </View>
   )
 }
 
-const useStyles = makeStyles(() => ({
+const styles = StyleSheet.create({
   container: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: styleGuideFor("dark").color.page,
   },
-  logo: {
-    width: "100%",
-    resizeMode: "contain",
-  },
-}))
+  logo: { width: 192, height: 88 },
+})
