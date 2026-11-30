@@ -49,6 +49,13 @@ done
 
 status=0
 
+# USDT_SEND_SIMULATION turns on the on-device USDT Send simulation
+# (app/screens/usdt-send/local-simulation.ts). Local phone builds only, too.
+if [ -n "${USDT_SEND_SIMULATION+set}" ]; then
+  echo "::error::USDT_SEND_SIMULATION is set in the environment. It is for local phone builds only and must never reach a store build. Unset it."
+  status=1
+fi
+
 if [ -n "${ASSISTANT_DEV_LINK+set}" ]; then
   echo "::error::ASSISTANT_DEV_LINK is set in the environment, which react-native-dotenv puts over every env file. It is for local phone builds only and must never reach a store build. Unset it."
   status=1
@@ -64,10 +71,14 @@ for file in "${files[@]}"; do
     echo "::error file=${file}::ASSISTANT_DEV_LINK is for local phone builds only and must never reach a store build. Remove it from ${file} (a deploy workflow writes .env from the DOT_ENV secret)."
     status=1
   fi
+  if [ -f "$file" ] && [ -r "$file" ] && grep -q USDT_SEND_SIMULATION "$file"; then
+    echo "::error file=${file}::USDT_SEND_SIMULATION is for local phone builds only and must never reach a store build. Remove it from ${file}."
+    status=1
+  fi
 done
 
 if [ "$status" -ne 0 ]; then
   exit 1
 fi
 
-echo "check-store-env: no ASSISTANT_DEV_LINK in ${env_file}, the env files the bundle reads beside it, or the environment"
+echo "check-store-env: no ASSISTANT_DEV_LINK or USDT_SEND_SIMULATION in ${env_file}, the env files the bundle reads beside it, or the environment"

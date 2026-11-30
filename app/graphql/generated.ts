@@ -106,6 +106,9 @@ export type Account = {
   readonly realtimePrice: RealtimePrice;
   readonly transactions?: Maybe<TransactionConnection>;
   readonly usdWallet?: Maybe<UsdWallet>;
+  readonly usdtSend?: Maybe<UsdtSend>;
+  readonly usdtSendCapability: UsdtSendCapability;
+  readonly usdtSends: UsdtSendConnection;
   readonly wallets: ReadonlyArray<Wallet>;
 };
 
@@ -121,6 +124,17 @@ export type AccountTransactionsArgs = {
   first?: InputMaybe<Scalars['Int']['input']>;
   last?: InputMaybe<Scalars['Int']['input']>;
   walletIds?: InputMaybe<ReadonlyArray<InputMaybe<Scalars['WalletId']['input']>>>;
+};
+
+
+export type AccountUsdtSendArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type AccountUsdtSendsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type AccountCapabilities = {
@@ -881,6 +895,9 @@ export type ConsumerAccount = Account & {
   /** A list of all transactions associated with walletIds optionally passed. */
   readonly transactions?: Maybe<TransactionConnection>;
   readonly usdWallet?: Maybe<UsdWallet>;
+  readonly usdtSend?: Maybe<UsdtSend>;
+  readonly usdtSendCapability: UsdtSendCapability;
+  readonly usdtSends: UsdtSendConnection;
   readonly wallets: ReadonlyArray<Wallet>;
 };
 
@@ -896,6 +913,17 @@ export type ConsumerAccountTransactionsArgs = {
   first?: InputMaybe<Scalars['Int']['input']>;
   last?: InputMaybe<Scalars['Int']['input']>;
   walletIds?: InputMaybe<ReadonlyArray<InputMaybe<Scalars['WalletId']['input']>>>;
+};
+
+
+export type ConsumerAccountUsdtSendArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type ConsumerAccountUsdtSendsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type Contact = {
@@ -1664,6 +1692,8 @@ export type Mutation = {
    */
   readonly requestCashout: RequestCashoutResponse;
   readonly updateExternalWallet: UpdateExternalWalletPayload;
+  readonly usdtSendQuoteCreate: UsdtSendQuotePayload;
+  readonly usdtSendSubmit: UsdtSendPayload;
   /** @deprecated will be moved to AccountContact */
   readonly userContactUpdateAlias: UserContactUpdateAliasPayload;
   readonly userEmailDelete: UserEmailDeletePayload;
@@ -1997,6 +2027,16 @@ export type MutationRequestCashoutArgs = {
 
 export type MutationUpdateExternalWalletArgs = {
   input: UpdateExternalWalletInput;
+};
+
+
+export type MutationUsdtSendQuoteCreateArgs = {
+  input: UsdtSendQuoteCreateInput;
+};
+
+
+export type MutationUsdtSendSubmitArgs = {
+  input: UsdtSendSubmitInput;
 };
 
 
@@ -2875,6 +2915,108 @@ export type UsdWalletTransactionsByAddressArgs = {
   before?: InputMaybe<Scalars['String']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
   last?: InputMaybe<Scalars['Int']['input']>;
+};
+
+/** USDT Send (Ethereum ERC-20). Draft v1 contract: build/R/orders/send-contract.md. */
+export type UsdtSend = {
+  readonly __typename: 'UsdtSend';
+  readonly address: Scalars['String']['output'];
+  readonly amount: Scalars['String']['output'];
+  readonly asset: Scalars['String']['output'];
+  readonly createdAt: Scalars['String']['output'];
+  readonly failureReason?: Maybe<Scalars['String']['output']>;
+  readonly fee: Scalars['String']['output'];
+  readonly id: Scalars['ID']['output'];
+  readonly network: Scalars['String']['output'];
+  readonly providerTransactionId?: Maybe<Scalars['String']['output']>;
+  readonly quoteId: Scalars['ID']['output'];
+  readonly simulated: Scalars['Boolean']['output'];
+  readonly status: UsdtSendStatus;
+  readonly total: Scalars['String']['output'];
+  readonly txHash?: Maybe<Scalars['String']['output']>;
+  readonly updatedAt: Scalars['String']['output'];
+};
+
+export type UsdtSendCapability = {
+  readonly __typename: 'UsdtSendCapability';
+  readonly asset: Scalars['String']['output'];
+  readonly maxAmount?: Maybe<Scalars['String']['output']>;
+  readonly minAmount?: Maybe<Scalars['String']['output']>;
+  readonly mode: UsdtSendMode;
+  readonly network: Scalars['String']['output'];
+  readonly simulated: Scalars['Boolean']['output'];
+  readonly unavailableReason?: Maybe<Scalars['String']['output']>;
+  readonly walletId?: Maybe<Scalars['WalletId']['output']>;
+};
+
+export type UsdtSendConnection = {
+  readonly __typename: 'UsdtSendConnection';
+  readonly edges: ReadonlyArray<UsdtSendEdge>;
+  readonly pageInfo: PageInfo;
+};
+
+export type UsdtSendEdge = {
+  readonly __typename: 'UsdtSendEdge';
+  readonly cursor: Scalars['String']['output'];
+  readonly node: UsdtSend;
+};
+
+export type UsdtSendError = {
+  readonly __typename: 'UsdtSendError';
+  readonly code: Scalars['String']['output'];
+  readonly message: Scalars['String']['output'];
+};
+
+export const UsdtSendMode = {
+  Live: 'LIVE',
+  Simulated: 'SIMULATED',
+  Unavailable: 'UNAVAILABLE'
+} as const;
+
+export type UsdtSendMode = typeof UsdtSendMode[keyof typeof UsdtSendMode];
+export type UsdtSendPayload = {
+  readonly __typename: 'UsdtSendPayload';
+  readonly errors: ReadonlyArray<UsdtSendError>;
+  readonly send?: Maybe<UsdtSend>;
+};
+
+export type UsdtSendQuote = {
+  readonly __typename: 'UsdtSendQuote';
+  readonly address: Scalars['String']['output'];
+  readonly amount: Scalars['String']['output'];
+  readonly asset: Scalars['String']['output'];
+  readonly expiresAt: Scalars['String']['output'];
+  readonly fee: Scalars['String']['output'];
+  readonly id: Scalars['ID']['output'];
+  readonly network: Scalars['String']['output'];
+  readonly simulated: Scalars['Boolean']['output'];
+  readonly total: Scalars['String']['output'];
+};
+
+export type UsdtSendQuoteCreateInput = {
+  readonly address: Scalars['String']['input'];
+  readonly amount: Scalars['String']['input'];
+  readonly walletId: Scalars['WalletId']['input'];
+};
+
+export type UsdtSendQuotePayload = {
+  readonly __typename: 'UsdtSendQuotePayload';
+  readonly errors: ReadonlyArray<UsdtSendError>;
+  readonly quote?: Maybe<UsdtSendQuote>;
+};
+
+export const UsdtSendStatus = {
+  Completed: 'COMPLETED',
+  Failed: 'FAILED',
+  Pending: 'PENDING',
+  Submitting: 'SUBMITTING',
+  Uncertain: 'UNCERTAIN'
+} as const;
+
+export type UsdtSendStatus = typeof UsdtSendStatus[keyof typeof UsdtSendStatus];
+export type UsdtSendSubmitInput = {
+  readonly idempotencyKey: Scalars['String']['input'];
+  readonly quoteId: Scalars['ID']['input'];
 };
 
 /** A wallet belonging to an account which contains a USDT balance and a list of transactions. */
@@ -4183,6 +4325,44 @@ export type ReceiveUsdtStatusQueryVariables = Exact<{
 
 export type ReceiveUsdtStatusQuery = { readonly __typename: 'Query', readonly posUsdtCheckoutStatus: { readonly __typename: 'PosUsdtCheckoutPayload', readonly checkout?: { readonly __typename: 'PosUsdtCheckout', readonly id: string, readonly recipientWalletId: string, readonly amountMinor: number, readonly address: string, readonly network: PosUsdtNetwork, readonly status: PosUsdtPaymentStatus } | null, readonly errors: ReadonlyArray<{ readonly __typename: 'PosUsdtCheckoutError', readonly message: string }> } };
 
+export type UsdtSendFieldsFragment = { readonly __typename: 'UsdtSend', readonly id: string, readonly simulated: boolean, readonly status: UsdtSendStatus, readonly network: string, readonly asset: string, readonly address: string, readonly amount: string, readonly fee: string, readonly total: string, readonly quoteId: string, readonly createdAt: string, readonly updatedAt: string, readonly txHash?: string | null, readonly failureReason?: string | null };
+
+export type UsdtSendCapabilityQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type UsdtSendCapabilityQuery = { readonly __typename: 'Query', readonly me?: { readonly __typename: 'User', readonly id: string, readonly defaultAccount: { readonly __typename: 'ConsumerAccount', readonly id: string, readonly usdtSendCapability: { readonly __typename: 'UsdtSendCapability', readonly mode: UsdtSendMode, readonly simulated: boolean, readonly walletId?: string | null, readonly minAmount?: string | null, readonly maxAmount?: string | null, readonly unavailableReason?: string | null } } } | null };
+
+export type UsdtSendQuoteMutationVariables = Exact<{
+  input: UsdtSendQuoteCreateInput;
+}>;
+
+
+export type UsdtSendQuoteMutation = { readonly __typename: 'Mutation', readonly usdtSendQuoteCreate: { readonly __typename: 'UsdtSendQuotePayload', readonly errors: ReadonlyArray<{ readonly __typename: 'UsdtSendError', readonly code: string }>, readonly quote?: { readonly __typename: 'UsdtSendQuote', readonly id: string, readonly simulated: boolean, readonly network: string, readonly asset: string, readonly address: string, readonly amount: string, readonly fee: string, readonly total: string, readonly expiresAt: string } | null } };
+
+export type UsdtSendSubmitMutationVariables = Exact<{
+  input: UsdtSendSubmitInput;
+}>;
+
+
+export type UsdtSendSubmitMutation = { readonly __typename: 'Mutation', readonly usdtSendSubmit: { readonly __typename: 'UsdtSendPayload', readonly errors: ReadonlyArray<{ readonly __typename: 'UsdtSendError', readonly code: string }>, readonly send?: { readonly __typename: 'UsdtSend', readonly id: string, readonly simulated: boolean, readonly status: UsdtSendStatus, readonly network: string, readonly asset: string, readonly address: string, readonly amount: string, readonly fee: string, readonly total: string, readonly quoteId: string, readonly createdAt: string, readonly updatedAt: string, readonly txHash?: string | null, readonly failureReason?: string | null } | null } };
+
+export type UsdtSendOneQueryVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type UsdtSendOneQuery = { readonly __typename: 'Query', readonly me?: { readonly __typename: 'User', readonly id: string, readonly defaultAccount: { readonly __typename: 'ConsumerAccount', readonly id: string, readonly usdtSend?: { readonly __typename: 'UsdtSend', readonly id: string, readonly simulated: boolean, readonly status: UsdtSendStatus, readonly network: string, readonly asset: string, readonly address: string, readonly amount: string, readonly fee: string, readonly total: string, readonly quoteId: string, readonly createdAt: string, readonly updatedAt: string, readonly txHash?: string | null, readonly failureReason?: string | null } | null } } | null };
+
+export type UsdtSendListQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type UsdtSendListQuery = { readonly __typename: 'Query', readonly me?: { readonly __typename: 'User', readonly id: string, readonly defaultAccount: { readonly __typename: 'ConsumerAccount', readonly id: string, readonly usdtSends: { readonly __typename: 'UsdtSendConnection', readonly edges: ReadonlyArray<{ readonly __typename: 'UsdtSendEdge', readonly node: { readonly __typename: 'UsdtSend', readonly id: string, readonly simulated: boolean, readonly status: UsdtSendStatus, readonly network: string, readonly asset: string, readonly address: string, readonly amount: string, readonly fee: string, readonly total: string, readonly quoteId: string, readonly createdAt: string, readonly updatedAt: string, readonly txHash?: string | null, readonly failureReason?: string | null } }> } } } | null };
+
+export type UsdtSendAccountQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type UsdtSendAccountQuery = { readonly __typename: 'Query', readonly me?: { readonly __typename: 'User', readonly id: string, readonly defaultAccount: { readonly __typename: 'ConsumerAccount', readonly id: string, readonly wallets: ReadonlyArray<{ readonly __typename: 'BTCWallet', readonly id: string, readonly balance?: number | null, readonly walletCurrency: WalletCurrency, readonly isExternal: boolean } | { readonly __typename: 'UsdWallet', readonly id: string, readonly balance?: number | null, readonly walletCurrency: WalletCurrency, readonly isExternal: boolean } | { readonly __typename: 'UsdtWallet', readonly id: string, readonly balance?: number | null, readonly walletCurrency: WalletCurrency, readonly isExternal: boolean }> } } | null };
+
 export type DeviceNotificationTokenCreateMutationVariables = Exact<{
   input: DeviceNotificationTokenCreateInput;
 }>;
@@ -4275,6 +4455,24 @@ export const ReceiveUsdtReceiptFragmentDoc = gql`
   address
   network
   status
+}
+    `;
+export const UsdtSendFieldsFragmentDoc = gql`
+    fragment usdtSendFields on UsdtSend {
+  id
+  simulated
+  status
+  network
+  asset
+  address
+  amount
+  fee
+  total
+  quoteId
+  createdAt
+  updatedAt
+  txHash
+  failureReason
 }
     `;
 export const AssistantUsernameDocument = gql`
@@ -10347,6 +10545,263 @@ export function useReceiveUsdtStatusLazyQuery(baseOptions?: Apollo.LazyQueryHook
 export type ReceiveUsdtStatusQueryHookResult = ReturnType<typeof useReceiveUsdtStatusQuery>;
 export type ReceiveUsdtStatusLazyQueryHookResult = ReturnType<typeof useReceiveUsdtStatusLazyQuery>;
 export type ReceiveUsdtStatusQueryResult = Apollo.QueryResult<ReceiveUsdtStatusQuery, ReceiveUsdtStatusQueryVariables>;
+export const UsdtSendCapabilityDocument = gql`
+    query usdtSendCapability {
+  me {
+    id
+    defaultAccount {
+      id
+      usdtSendCapability {
+        mode
+        simulated
+        walletId
+        minAmount
+        maxAmount
+        unavailableReason
+      }
+    }
+  }
+}
+    `;
+
+/**
+ * __useUsdtSendCapabilityQuery__
+ *
+ * To run a query within a React component, call `useUsdtSendCapabilityQuery` and pass it any options that fit your needs.
+ * When your component renders, `useUsdtSendCapabilityQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useUsdtSendCapabilityQuery({
+ *   variables: {
+ *   },
+ * });
+ */
+export function useUsdtSendCapabilityQuery(baseOptions?: Apollo.QueryHookOptions<UsdtSendCapabilityQuery, UsdtSendCapabilityQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<UsdtSendCapabilityQuery, UsdtSendCapabilityQueryVariables>(UsdtSendCapabilityDocument, options);
+      }
+export function useUsdtSendCapabilityLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<UsdtSendCapabilityQuery, UsdtSendCapabilityQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<UsdtSendCapabilityQuery, UsdtSendCapabilityQueryVariables>(UsdtSendCapabilityDocument, options);
+        }
+export type UsdtSendCapabilityQueryHookResult = ReturnType<typeof useUsdtSendCapabilityQuery>;
+export type UsdtSendCapabilityLazyQueryHookResult = ReturnType<typeof useUsdtSendCapabilityLazyQuery>;
+export type UsdtSendCapabilityQueryResult = Apollo.QueryResult<UsdtSendCapabilityQuery, UsdtSendCapabilityQueryVariables>;
+export const UsdtSendQuoteDocument = gql`
+    mutation usdtSendQuote($input: UsdtSendQuoteCreateInput!) {
+  usdtSendQuoteCreate(input: $input) {
+    errors {
+      code
+    }
+    quote {
+      id
+      simulated
+      network
+      asset
+      address
+      amount
+      fee
+      total
+      expiresAt
+    }
+  }
+}
+    `;
+export type UsdtSendQuoteMutationFn = Apollo.MutationFunction<UsdtSendQuoteMutation, UsdtSendQuoteMutationVariables>;
+
+/**
+ * __useUsdtSendQuoteMutation__
+ *
+ * To run a mutation, you first call `useUsdtSendQuoteMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useUsdtSendQuoteMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [usdtSendQuoteMutation, { data, loading, error }] = useUsdtSendQuoteMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useUsdtSendQuoteMutation(baseOptions?: Apollo.MutationHookOptions<UsdtSendQuoteMutation, UsdtSendQuoteMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<UsdtSendQuoteMutation, UsdtSendQuoteMutationVariables>(UsdtSendQuoteDocument, options);
+      }
+export type UsdtSendQuoteMutationHookResult = ReturnType<typeof useUsdtSendQuoteMutation>;
+export type UsdtSendQuoteMutationResult = Apollo.MutationResult<UsdtSendQuoteMutation>;
+export type UsdtSendQuoteMutationOptions = Apollo.BaseMutationOptions<UsdtSendQuoteMutation, UsdtSendQuoteMutationVariables>;
+export const UsdtSendSubmitDocument = gql`
+    mutation usdtSendSubmit($input: UsdtSendSubmitInput!) {
+  usdtSendSubmit(input: $input) {
+    errors {
+      code
+    }
+    send {
+      ...usdtSendFields
+    }
+  }
+}
+    ${UsdtSendFieldsFragmentDoc}`;
+export type UsdtSendSubmitMutationFn = Apollo.MutationFunction<UsdtSendSubmitMutation, UsdtSendSubmitMutationVariables>;
+
+/**
+ * __useUsdtSendSubmitMutation__
+ *
+ * To run a mutation, you first call `useUsdtSendSubmitMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useUsdtSendSubmitMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [usdtSendSubmitMutation, { data, loading, error }] = useUsdtSendSubmitMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useUsdtSendSubmitMutation(baseOptions?: Apollo.MutationHookOptions<UsdtSendSubmitMutation, UsdtSendSubmitMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<UsdtSendSubmitMutation, UsdtSendSubmitMutationVariables>(UsdtSendSubmitDocument, options);
+      }
+export type UsdtSendSubmitMutationHookResult = ReturnType<typeof useUsdtSendSubmitMutation>;
+export type UsdtSendSubmitMutationResult = Apollo.MutationResult<UsdtSendSubmitMutation>;
+export type UsdtSendSubmitMutationOptions = Apollo.BaseMutationOptions<UsdtSendSubmitMutation, UsdtSendSubmitMutationVariables>;
+export const UsdtSendOneDocument = gql`
+    query usdtSendOne($id: ID!) {
+  me {
+    id
+    defaultAccount {
+      id
+      usdtSend(id: $id) {
+        ...usdtSendFields
+      }
+    }
+  }
+}
+    ${UsdtSendFieldsFragmentDoc}`;
+
+/**
+ * __useUsdtSendOneQuery__
+ *
+ * To run a query within a React component, call `useUsdtSendOneQuery` and pass it any options that fit your needs.
+ * When your component renders, `useUsdtSendOneQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useUsdtSendOneQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useUsdtSendOneQuery(baseOptions: Apollo.QueryHookOptions<UsdtSendOneQuery, UsdtSendOneQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<UsdtSendOneQuery, UsdtSendOneQueryVariables>(UsdtSendOneDocument, options);
+      }
+export function useUsdtSendOneLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<UsdtSendOneQuery, UsdtSendOneQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<UsdtSendOneQuery, UsdtSendOneQueryVariables>(UsdtSendOneDocument, options);
+        }
+export type UsdtSendOneQueryHookResult = ReturnType<typeof useUsdtSendOneQuery>;
+export type UsdtSendOneLazyQueryHookResult = ReturnType<typeof useUsdtSendOneLazyQuery>;
+export type UsdtSendOneQueryResult = Apollo.QueryResult<UsdtSendOneQuery, UsdtSendOneQueryVariables>;
+export const UsdtSendListDocument = gql`
+    query usdtSendList {
+  me {
+    id
+    defaultAccount {
+      id
+      usdtSends(first: 50) {
+        edges {
+          node {
+            ...usdtSendFields
+          }
+        }
+      }
+    }
+  }
+}
+    ${UsdtSendFieldsFragmentDoc}`;
+
+/**
+ * __useUsdtSendListQuery__
+ *
+ * To run a query within a React component, call `useUsdtSendListQuery` and pass it any options that fit your needs.
+ * When your component renders, `useUsdtSendListQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useUsdtSendListQuery({
+ *   variables: {
+ *   },
+ * });
+ */
+export function useUsdtSendListQuery(baseOptions?: Apollo.QueryHookOptions<UsdtSendListQuery, UsdtSendListQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<UsdtSendListQuery, UsdtSendListQueryVariables>(UsdtSendListDocument, options);
+      }
+export function useUsdtSendListLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<UsdtSendListQuery, UsdtSendListQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<UsdtSendListQuery, UsdtSendListQueryVariables>(UsdtSendListDocument, options);
+        }
+export type UsdtSendListQueryHookResult = ReturnType<typeof useUsdtSendListQuery>;
+export type UsdtSendListLazyQueryHookResult = ReturnType<typeof useUsdtSendListLazyQuery>;
+export type UsdtSendListQueryResult = Apollo.QueryResult<UsdtSendListQuery, UsdtSendListQueryVariables>;
+export const UsdtSendAccountDocument = gql`
+    query usdtSendAccount {
+  me {
+    id
+    defaultAccount {
+      id
+      wallets {
+        id
+        balance
+        walletCurrency
+        isExternal
+      }
+    }
+  }
+}
+    `;
+
+/**
+ * __useUsdtSendAccountQuery__
+ *
+ * To run a query within a React component, call `useUsdtSendAccountQuery` and pass it any options that fit your needs.
+ * When your component renders, `useUsdtSendAccountQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useUsdtSendAccountQuery({
+ *   variables: {
+ *   },
+ * });
+ */
+export function useUsdtSendAccountQuery(baseOptions?: Apollo.QueryHookOptions<UsdtSendAccountQuery, UsdtSendAccountQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<UsdtSendAccountQuery, UsdtSendAccountQueryVariables>(UsdtSendAccountDocument, options);
+      }
+export function useUsdtSendAccountLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<UsdtSendAccountQuery, UsdtSendAccountQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<UsdtSendAccountQuery, UsdtSendAccountQueryVariables>(UsdtSendAccountDocument, options);
+        }
+export type UsdtSendAccountQueryHookResult = ReturnType<typeof useUsdtSendAccountQuery>;
+export type UsdtSendAccountLazyQueryHookResult = ReturnType<typeof useUsdtSendAccountLazyQuery>;
+export type UsdtSendAccountQueryResult = Apollo.QueryResult<UsdtSendAccountQuery, UsdtSendAccountQueryVariables>;
 export const DeviceNotificationTokenCreateDocument = gql`
     mutation deviceNotificationTokenCreate($input: DeviceNotificationTokenCreateInput!) {
   deviceNotificationTokenCreate(input: $input) {

@@ -9435,6 +9435,276 @@ type RootTranslation = {
 		 */
 		unavailable: string
 	}
+	UsdtSend: {
+		/**
+		 * S​e​n​d​ ​U​S​D​T
+		 */
+		title: string
+		/**
+		 * U​S​D​T​ ​s​e​n​d
+		 */
+		detailTitle: string
+		/**
+		 * S​I​M​U​L​A​T​I​O​N​ ​—​ ​n​o​ ​f​u​n​d​s​ ​m​o​v​e
+		 */
+		simulationServer: string
+		/**
+		 * S​I​M​U​L​A​T​I​O​N​ ​o​n​ ​t​h​i​s​ ​p​h​o​n​e​ ​—​ ​n​o​ ​f​u​n​d​s​ ​m​o​v​e
+		 */
+		simulationDevice: string
+		/**
+		 * S​i​m​u​l​a​t​i​o​n
+		 */
+		simulationTag: string
+		/**
+		 * C​h​e​c​k​i​n​g​ ​U​S​D​T​ ​s​e​n​d​i​n​g​ ​f​o​r​ ​t​h​i​s​ ​a​c​c​o​u​n​t​…
+		 */
+		checkingAccess: string
+		/**
+		 * U​S​D​T​ ​s​e​n​d​i​n​g​ ​i​s​n​’​t​ ​a​v​a​i​l​a​b​l​e​ ​f​o​r​ ​t​h​i​s​ ​a​c​c​o​u​n​t​.
+		 */
+		unavailable: string
+		/**
+		 * S​i​g​n​ ​i​n​ ​t​o​ ​s​e​n​d​ ​U​S​D​T​.
+		 */
+		signIn: string
+		/**
+		 * T​r​y​ ​a​g​a​i​n
+		 */
+		tryAgain: string
+		/**
+		 * T​o
+		 */
+		to: string
+		/**
+		 * N​e​t​w​o​r​k
+		 */
+		network: string
+		/**
+		 * E​t​h​e​r​e​u​m​ ​(​E​R​C​-​2​0​)
+		 */
+		networkValue: string
+		/**
+		 * A​s​s​e​t
+		 */
+		asset: string
+		/**
+		 * A​m​o​u​n​t
+		 */
+		amount: string
+		/**
+		 * A​m​o​u​n​t​ ​t​h​e​ ​r​e​c​i​p​i​e​n​t​ ​r​e​c​e​i​v​e​s​,​ ​i​n​ ​U​S​D​T
+		 */
+		amountHint: string
+		/**
+		 * B​e​t​w​e​e​n​ ​{​m​i​n​}​ ​a​n​d​ ​{​m​a​x​}
+		 * @param {unknown} max
+		 * @param {unknown} min
+		 */
+		limits: RequiredParams<'max' | 'min'>
+		/**
+		 * R​e​c​i​p​i​e​n​t​ ​g​e​t​s
+		 */
+		recipientGets: string
+		/**
+		 * N​e​t​w​o​r​k​ ​a​n​d​ ​F​l​a​s​h​ ​f​e​e
+		 */
+		fee: string
+		/**
+		 * T​o​t​a​l​ ​f​r​o​m​ ​y​o​u​r​ ​C​a​s​h​ ​a​c​c​o​u​n​t
+		 */
+		total: string
+		/**
+		 * R​e​v​i​e​w
+		 */
+		review: string
+		/**
+		 * A​p​p​r​o​v​e​ ​t​h​i​s​ ​e​x​a​c​t​ ​s​e​n​d
+		 */
+		reviewTitle: string
+		/**
+		 * O​n​l​y​ ​t​h​i​s​ ​a​m​o​u​n​t​,​ ​f​e​e​ ​a​n​d​ ​t​o​t​a​l​,​ ​t​o​ ​t​h​i​s​ ​a​d​d​r​e​s​s​ ​o​n​ ​E​t​h​e​r​e​u​m​.​ ​U​S​D​T​ ​s​e​n​t​ ​t​o​ ​a​ ​w​r​o​n​g​ ​a​d​d​r​e​s​s​ ​o​r​ ​n​e​t​w​o​r​k​ ​c​a​n​’​t​ ​b​e​ ​r​e​c​o​v​e​r​e​d​.
+		 */
+		reviewNote: string
+		/**
+		 * Q​u​o​t​e​ ​v​a​l​i​d​ ​f​o​r​ ​{​s​e​c​o​n​d​s​}​ ​s
+		 * @param {unknown} seconds
+		 */
+		quoteValid: RequiredParams<'seconds'>
+		/**
+		 * T​h​i​s​ ​q​u​o​t​e​ ​e​x​p​i​r​e​d​.​ ​G​e​t​ ​a​ ​n​e​w​ ​o​n​e​ ​t​o​ ​c​o​n​t​i​n​u​e​.
+		 */
+		quoteExpired: string
+		/**
+		 * G​e​t​ ​a​ ​n​e​w​ ​q​u​o​t​e
+		 */
+		newQuote: string
+		/**
+		 * A​p​p​r​o​v​e​ ​a​n​d​ ​s​e​n​d
+		 */
+		approve: string
+		/**
+		 * C​h​a​n​g​e​ ​a​m​o​u​n​t
+		 */
+		edit: string
+		/**
+		 * E​n​t​e​r​ ​a​n​ ​a​m​o​u​n​t​ ​i​n​ ​U​S​D​T​,​ ​w​i​t​h​ ​u​p​ ​t​o​ ​2​ ​d​e​c​i​m​a​l​s​.
+		 */
+		invalidAmount: string
+		/**
+		 * T​h​i​s​ ​i​s​n​’​t​ ​a​ ​v​a​l​i​d​ ​E​t​h​e​r​e​u​m​ ​a​d​d​r​e​s​s​.
+		 */
+		invalidAddress: string
+		/**
+		 * T​h​e​ ​a​m​o​u​n​t​ ​i​s​ ​b​e​l​o​w​ ​t​h​e​ ​m​i​n​i​m​u​m​.
+		 */
+		belowMinimum: string
+		/**
+		 * T​h​e​ ​a​m​o​u​n​t​ ​i​s​ ​a​b​o​v​e​ ​t​h​e​ ​m​a​x​i​m​u​m​.
+		 */
+		aboveMaximum: string
+		/**
+		 * Y​o​u​r​ ​C​a​s​h​ ​b​a​l​a​n​c​e​ ​c​a​n​’​t​ ​c​o​v​e​r​ ​t​h​e​ ​a​m​o​u​n​t​ ​a​n​d​ ​f​e​e​.
+		 */
+		insufficientBalance: string
+		/**
+		 * A​ ​f​e​e​ ​q​u​o​t​e​ ​i​s​n​’​t​ ​a​v​a​i​l​a​b​l​e​ ​r​i​g​h​t​ ​n​o​w​.​ ​T​r​y​ ​a​g​a​i​n​ ​s​h​o​r​t​l​y​.
+		 */
+		feeUnavailable: string
+		/**
+		 * T​o​o​ ​m​a​n​y​ ​a​t​t​e​m​p​t​s​.​ ​W​a​i​t​ ​a​ ​m​o​m​e​n​t​ ​a​n​d​ ​t​r​y​ ​a​g​a​i​n​.
+		 */
+		rateLimited: string
+		/**
+		 * C​o​u​l​d​n​’​t​ ​g​e​t​ ​a​ ​q​u​o​t​e​.​ ​N​o​t​h​i​n​g​ ​w​a​s​ ​s​e​n​t​.
+		 */
+		quoteFailed: string
+		/**
+		 * T​h​e​ ​q​u​o​t​e​ ​d​i​d​n​’​t​ ​m​a​t​c​h​ ​y​o​u​r​ ​r​e​q​u​e​s​t​,​ ​s​o​ ​i​t​ ​w​a​s​n​’​t​ ​u​s​e​d​.​ ​N​o​t​h​i​n​g​ ​w​a​s​ ​s​e​n​t​.
+		 */
+		quoteMismatch: string
+		/**
+		 * C​o​u​l​d​n​’​t​ ​a​p​p​r​o​v​e​ ​t​h​i​s​ ​s​e​n​d​.​ ​N​o​t​h​i​n​g​ ​w​a​s​ ​s​e​n​t​.
+		 */
+		approveFailed: string
+		status: {
+			/**
+			 * C​h​e​c​k​i​n​g​ ​s​t​a​t​u​s
+			 */
+			checking: string
+			/**
+			 * S​e​n​d​i​n​g​…
+			 */
+			submitting: string
+			/**
+			 * P​e​n​d​i​n​g
+			 */
+			pending: string
+			/**
+			 * C​h​e​c​k​i​n​g​ ​s​t​a​t​u​s
+			 */
+			uncertain: string
+			/**
+			 * S​e​n​t
+			 */
+			completed: string
+			/**
+			 * F​a​i​l​e​d​ ​—​ ​n​o​t​ ​s​e​n​t
+			 */
+			failed: string
+			/**
+			 * N​o​t​ ​s​e​n​t
+			 */
+			refused: string
+		}
+		explain: {
+			/**
+			 * A​p​p​r​o​v​e​d​.​ ​W​e​ ​h​a​v​e​n​’​t​ ​h​e​a​r​d​ ​b​a​c​k​ ​y​e​t​.​ ​D​o​n​’​t​ ​s​e​n​d​ ​a​g​a​i​n​:​ ​t​h​i​s​ ​a​p​p​r​o​v​a​l​ ​c​a​n​ ​o​n​l​y​ ​e​v​e​r​ ​m​a​k​e​ ​o​n​e​ ​t​r​a​n​s​f​e​r​.
+			 */
+			checking: string
+			/**
+			 * Y​o​u​r​ ​a​p​p​r​o​v​a​l​ ​i​s​ ​s​t​o​r​e​d​ ​a​n​d​ ​t​h​e​ ​t​r​a​n​s​f​e​r​ ​i​s​ ​b​e​i​n​g​ ​s​e​n​t​.
+			 */
+			submitting: string
+			/**
+			 * T​h​e​ ​p​r​o​v​i​d​e​r​ ​a​c​c​e​p​t​e​d​ ​t​h​i​s​ ​t​r​a​n​s​f​e​r​.​ ​I​t​ ​i​s​n​’​t​ ​c​o​m​p​l​e​t​e​ ​y​e​t​.
+			 */
+			pending: string
+			/**
+			 * T​h​e​ ​p​r​o​v​i​d​e​r​ ​h​a​s​n​’​t​ ​c​o​n​f​i​r​m​e​d​ ​w​h​a​t​ ​h​a​p​p​e​n​e​d​.​ ​F​u​n​d​s​ ​m​a​y​ ​h​a​v​e​ ​m​o​v​e​d​.​ ​D​o​n​’​t​ ​s​e​n​d​ ​a​g​a​i​n​:​ ​F​l​a​s​h​ ​i​s​ ​c​h​e​c​k​i​n​g​.
+			 */
+			uncertain: string
+			/**
+			 * T​h​e​ ​p​r​o​v​i​d​e​r​ ​r​e​p​o​r​t​s​ ​t​h​i​s​ ​t​r​a​n​s​f​e​r​ ​c​o​m​p​l​e​t​e​d​.
+			 */
+			completed: string
+			/**
+			 * T​h​e​ ​p​r​o​v​i​d​e​r​ ​r​e​f​u​s​e​d​ ​t​h​i​s​ ​t​r​a​n​s​f​e​r​ ​b​e​f​o​r​e​ ​a​n​y​ ​f​u​n​d​s​ ​m​o​v​e​d​.
+			 */
+			failed: string
+			/**
+			 * T​h​i​s​ ​a​p​p​r​o​v​a​l​ ​w​a​s​ ​r​e​f​u​s​e​d​.​ ​N​o​ ​t​r​a​n​s​f​e​r​ ​w​a​s​ ​m​a​d​e​.
+			 */
+			refused: string
+		}
+		/**
+		 * R​e​a​s​o​n
+		 */
+		reason: string
+		/**
+		 * A​p​p​r​o​v​e​d
+		 */
+		started: string
+		/**
+		 * U​p​d​a​t​e​d
+		 */
+		updated: string
+		/**
+		 * N​e​t​w​o​r​k​ ​t​r​a​n​s​a​c​t​i​o​n
+		 */
+		txHash: string
+		/**
+		 * N​o​t​ ​r​e​p​o​r​t​e​d​ ​y​e​t
+		 */
+		txHashPending: string
+		/**
+		 * N​o​n​e​ ​—​ ​s​i​m​u​l​a​t​e​d
+		 */
+		txHashSimulated: string
+		/**
+		 * R​e​f​e​r​e​n​c​e
+		 */
+		reference: string
+		/**
+		 * C​h​e​c​k​ ​a​g​a​i​n
+		 */
+		checkAgain: string
+		/**
+		 * C​o​u​l​d​n​’​t​ ​r​e​f​r​e​s​h​.​ ​T​h​e​ ​l​a​s​t​ ​k​n​o​w​n​ ​s​t​a​t​u​s​ ​i​s​ ​s​h​o​w​n​.
+		 */
+		refreshFailed: string
+		/**
+		 * D​o​n​e
+		 */
+		done: string
+		/**
+		 * E​t​h​e​r​e​u​m​ ​U​S​D​T​ ​s​e​n​d​s
+		 */
+		activityTitle: string
+		/**
+		 * T​o​ ​{​a​d​d​r​e​s​s​}
+		 * @param {unknown} address
+		 */
+		activityRow: RequiredParams<'address'>
+		/**
+		 * U​S​D​T​ ​S​e​n​d​ ​s​i​m​u​l​a​t​i​o​n​ ​(​t​h​i​s​ ​a​c​c​o​u​n​t​)
+		 */
+		simulationSwitch: string
+		/**
+		 * O​n​ ​t​h​i​s​ ​p​h​o​n​e​ ​o​n​l​y​.​ ​N​o​ ​f​u​n​d​s​ ​m​o​v​e​ ​a​n​d​ ​n​o​ ​p​r​o​v​i​d​e​r​ ​i​s​ ​c​a​l​l​e​d​.​ ​A​m​o​u​n​t​ ​c​e​n​t​s​ ​p​i​c​k​ ​t​h​e​ ​o​u​t​c​o​m​e​:​ ​.​1​3​ ​f​a​i​l​e​d​,​ ​.​2​3​ ​l​o​s​t​ ​a​n​s​w​e​r​,​ ​.​3​3​ ​u​n​c​e​r​t​a​i​n​,​ ​.​4​3​ ​s​h​o​r​t​ ​q​u​o​t​e​,​ ​.​5​3​ ​i​n​s​u​f​f​i​c​i​e​n​t​ ​b​a​l​a​n​c​e​;​ ​o​t​h​e​r​s​ ​c​o​m​p​l​e​t​e​ ​a​f​t​e​r​ ​2​0​ ​s​.
+		 */
+		simulationSwitchNote: string
+	}
 }
 
 export type TranslationFunctions = {
@@ -18633,6 +18903,272 @@ export type TranslationFunctions = {
 		 * Live status is not available on this phone.
 		 */
 		unavailable: () => LocalizedString
+	}
+	UsdtSend: {
+		/**
+		 * Send USDT
+		 */
+		title: () => LocalizedString
+		/**
+		 * USDT send
+		 */
+		detailTitle: () => LocalizedString
+		/**
+		 * SIMULATION — no funds move
+		 */
+		simulationServer: () => LocalizedString
+		/**
+		 * SIMULATION on this phone — no funds move
+		 */
+		simulationDevice: () => LocalizedString
+		/**
+		 * Simulation
+		 */
+		simulationTag: () => LocalizedString
+		/**
+		 * Checking USDT sending for this account…
+		 */
+		checkingAccess: () => LocalizedString
+		/**
+		 * USDT sending isn’t available for this account.
+		 */
+		unavailable: () => LocalizedString
+		/**
+		 * Sign in to send USDT.
+		 */
+		signIn: () => LocalizedString
+		/**
+		 * Try again
+		 */
+		tryAgain: () => LocalizedString
+		/**
+		 * To
+		 */
+		to: () => LocalizedString
+		/**
+		 * Network
+		 */
+		network: () => LocalizedString
+		/**
+		 * Ethereum (ERC-20)
+		 */
+		networkValue: () => LocalizedString
+		/**
+		 * Asset
+		 */
+		asset: () => LocalizedString
+		/**
+		 * Amount
+		 */
+		amount: () => LocalizedString
+		/**
+		 * Amount the recipient receives, in USDT
+		 */
+		amountHint: () => LocalizedString
+		/**
+		 * Between {min} and {max}
+		 */
+		limits: (arg: { max: unknown, min: unknown }) => LocalizedString
+		/**
+		 * Recipient gets
+		 */
+		recipientGets: () => LocalizedString
+		/**
+		 * Network and Flash fee
+		 */
+		fee: () => LocalizedString
+		/**
+		 * Total from your Cash account
+		 */
+		total: () => LocalizedString
+		/**
+		 * Review
+		 */
+		review: () => LocalizedString
+		/**
+		 * Approve this exact send
+		 */
+		reviewTitle: () => LocalizedString
+		/**
+		 * Only this amount, fee and total, to this address on Ethereum. USDT sent to a wrong address or network can’t be recovered.
+		 */
+		reviewNote: () => LocalizedString
+		/**
+		 * Quote valid for {seconds} s
+		 */
+		quoteValid: (arg: { seconds: unknown }) => LocalizedString
+		/**
+		 * This quote expired. Get a new one to continue.
+		 */
+		quoteExpired: () => LocalizedString
+		/**
+		 * Get a new quote
+		 */
+		newQuote: () => LocalizedString
+		/**
+		 * Approve and send
+		 */
+		approve: () => LocalizedString
+		/**
+		 * Change amount
+		 */
+		edit: () => LocalizedString
+		/**
+		 * Enter an amount in USDT, with up to 2 decimals.
+		 */
+		invalidAmount: () => LocalizedString
+		/**
+		 * This isn’t a valid Ethereum address.
+		 */
+		invalidAddress: () => LocalizedString
+		/**
+		 * The amount is below the minimum.
+		 */
+		belowMinimum: () => LocalizedString
+		/**
+		 * The amount is above the maximum.
+		 */
+		aboveMaximum: () => LocalizedString
+		/**
+		 * Your Cash balance can’t cover the amount and fee.
+		 */
+		insufficientBalance: () => LocalizedString
+		/**
+		 * A fee quote isn’t available right now. Try again shortly.
+		 */
+		feeUnavailable: () => LocalizedString
+		/**
+		 * Too many attempts. Wait a moment and try again.
+		 */
+		rateLimited: () => LocalizedString
+		/**
+		 * Couldn’t get a quote. Nothing was sent.
+		 */
+		quoteFailed: () => LocalizedString
+		/**
+		 * The quote didn’t match your request, so it wasn’t used. Nothing was sent.
+		 */
+		quoteMismatch: () => LocalizedString
+		/**
+		 * Couldn’t approve this send. Nothing was sent.
+		 */
+		approveFailed: () => LocalizedString
+		status: {
+			/**
+			 * Checking status
+			 */
+			checking: () => LocalizedString
+			/**
+			 * Sending…
+			 */
+			submitting: () => LocalizedString
+			/**
+			 * Pending
+			 */
+			pending: () => LocalizedString
+			/**
+			 * Checking status
+			 */
+			uncertain: () => LocalizedString
+			/**
+			 * Sent
+			 */
+			completed: () => LocalizedString
+			/**
+			 * Failed — not sent
+			 */
+			failed: () => LocalizedString
+			/**
+			 * Not sent
+			 */
+			refused: () => LocalizedString
+		}
+		explain: {
+			/**
+			 * Approved. We haven’t heard back yet. Don’t send again: this approval can only ever make one transfer.
+			 */
+			checking: () => LocalizedString
+			/**
+			 * Your approval is stored and the transfer is being sent.
+			 */
+			submitting: () => LocalizedString
+			/**
+			 * The provider accepted this transfer. It isn’t complete yet.
+			 */
+			pending: () => LocalizedString
+			/**
+			 * The provider hasn’t confirmed what happened. Funds may have moved. Don’t send again: Flash is checking.
+			 */
+			uncertain: () => LocalizedString
+			/**
+			 * The provider reports this transfer completed.
+			 */
+			completed: () => LocalizedString
+			/**
+			 * The provider refused this transfer before any funds moved.
+			 */
+			failed: () => LocalizedString
+			/**
+			 * This approval was refused. No transfer was made.
+			 */
+			refused: () => LocalizedString
+		}
+		/**
+		 * Reason
+		 */
+		reason: () => LocalizedString
+		/**
+		 * Approved
+		 */
+		started: () => LocalizedString
+		/**
+		 * Updated
+		 */
+		updated: () => LocalizedString
+		/**
+		 * Network transaction
+		 */
+		txHash: () => LocalizedString
+		/**
+		 * Not reported yet
+		 */
+		txHashPending: () => LocalizedString
+		/**
+		 * None — simulated
+		 */
+		txHashSimulated: () => LocalizedString
+		/**
+		 * Reference
+		 */
+		reference: () => LocalizedString
+		/**
+		 * Check again
+		 */
+		checkAgain: () => LocalizedString
+		/**
+		 * Couldn’t refresh. The last known status is shown.
+		 */
+		refreshFailed: () => LocalizedString
+		/**
+		 * Done
+		 */
+		done: () => LocalizedString
+		/**
+		 * Ethereum USDT sends
+		 */
+		activityTitle: () => LocalizedString
+		/**
+		 * To {address}
+		 */
+		activityRow: (arg: { address: unknown }) => LocalizedString
+		/**
+		 * USDT Send simulation (this account)
+		 */
+		simulationSwitch: () => LocalizedString
+		/**
+		 * On this phone only. No funds move and no provider is called. Amount cents pick the outcome: .13 failed, .23 lost answer, .33 uncertain, .43 short quote, .53 insufficient balance; others complete after 20 s.
+		 */
+		simulationSwitchNote: () => LocalizedString
 	}
 }
 

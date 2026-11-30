@@ -21,6 +21,7 @@ import { getTransactionId, getTransactionTimestamp } from "@app/types/transactio
 import { GaloySecondaryButton } from "@app/components/atomic/galoy-secondary-button"
 import { SgIcon } from "@app/components/style-guide/sg-icon"
 import { groupByDate } from "@app/utils/transactions"
+import { UsdtSendActivity } from "@app/screens/usdt-send/usdt-send-activity"
 
 export const USDTransactionHistory: React.FC = () => {
   const sg = useStyleGuide()
@@ -111,6 +112,7 @@ export const USDTransactionHistory: React.FC = () => {
           </View>
         }
         sections={sections}
+        ListHeaderComponent={<UsdtSendActivity />}
         keyExtractor={(item) => getTransactionId(item)}
         onEndReached={fetchNextTransactionsPage}
         onEndReachedThreshold={0.5}

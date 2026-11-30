@@ -34,4 +34,7 @@ declare module "@env" {
   export const BREEZ_LNURL_DOMAIN: string
   // Local phone builds only (ENG-734, app/config/assistant-dev-override.ts).
   export const ASSISTANT_DEV_LINK: string | undefined
+  // Local phone builds only: the on-device USDT Send simulation
+  // (app/screens/usdt-send/local-simulation.ts).
+  export const USDT_SEND_SIMULATION: string | undefined
 }

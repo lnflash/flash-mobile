@@ -49,6 +49,13 @@ import {
 } from "./send-bitcoin-reducer"
 import { nip19 } from "nostr-tools"
 import { useChatContext } from "../chat/chatContext"
+import {
+  useApolloClient,
+  type ApolloClient,
+  type NormalizedCacheObject,
+} from "@apollo/client"
+import { ethereumSendAddress } from "../usdt-send/ethereum-destination"
+import { resolveUsdtSend } from "../usdt-send/usdt-send-access"
 
 export const defaultDestinationState: SendBitcoinDestinationState = {
   unparsedDestination: "",
@@ -80,6 +87,7 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
   })
   const [npubByUsernameQuery] = useNpubByUsernameLazyQuery()
   const { getContactPubkeys } = useChatContext()
+  const apolloClient = useApolloClient() as ApolloClient<NormalizedCacheObject>
 
   const { data } = useSendBitcoinDestinationQuery({
     fetchPolicy: "cache-and-network",
@@ -197,6 +205,25 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
           unparsedDestination: rawInput,
         },
       })
+      // An Ethereum address opens USDT Send, but only where this account has
+      // it (the server's capability, or this build's opted-in simulation).
+      // Everywhere else it falls through to the usual "invalid destination".
+      const ethereumAddress = ethereumSendAddress(rawInput)
+      if (ethereumAddress) {
+        const access = await resolveUsdtSend(
+          apolloClient,
+          appConfig.galoyInstance.graphqlUri,
+        ).catch(() => undefined)
+        if (access?.state === "ready") {
+          dispatchDestinationStateAction({
+            type: SendBitcoinActions.SetUnparsedDestination,
+            payload: { unparsedDestination: rawInput },
+          })
+          setGoToNextScreenWhenValid(false)
+          navigation.navigate("usdtSend", { address: ethereumAddress })
+          return
+        }
+      }
       const destination =
         (await maybeResolveManualUsernameToLnurl({
           rawInput,
@@ -305,6 +332,8 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
     persistentState.isAdvanceMode,
     dispatchDestinationStateAction,
     navigation,
+    apolloClient,
+    appConfig.galoyInstance.graphqlUri,
   ])
 
   const initiateGoToNextScreen =

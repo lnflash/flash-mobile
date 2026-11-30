@@ -92,6 +92,24 @@ fragment receiveUsdtReceipt on PosUsdtCheckout {
   __typename
 }
 
+fragment usdtSendFields on UsdtSend {
+  id
+  simulated
+  status
+  network
+  asset
+  address
+  amount
+  fee
+  total
+  quoteId
+  createdAt
+  updatedAt
+  txHash
+  failureReason
+  __typename
+}
+
 mutation BankAccountAdd($input: BankAccountAddInput!) {
   bankAccountAdd(input: $input) {
     errors {
@@ -899,6 +917,42 @@ mutation redeemInvite($input: RedeemInviteInput!) {
   redeemInvite(input: $input) {
     success
     errors
+    __typename
+  }
+}
+
+mutation usdtSendQuote($input: UsdtSendQuoteCreateInput!) {
+  usdtSendQuoteCreate(input: $input) {
+    errors {
+      code
+      __typename
+    }
+    quote {
+      id
+      simulated
+      network
+      asset
+      address
+      amount
+      fee
+      total
+      expiresAt
+      __typename
+    }
+    __typename
+  }
+}
+
+mutation usdtSendSubmit($input: UsdtSendSubmitInput!) {
+  usdtSendSubmit(input: $input) {
+    errors {
+      code
+      __typename
+    }
+    send {
+      ...usdtSendFields
+      __typename
+    }
     __typename
   }
 }
@@ -2260,6 +2314,80 @@ query transferFlags {
       processorFeeFixed
       flashFeePercent
       flashFeeFixed
+      __typename
+    }
+    __typename
+  }
+}
+
+query usdtSendAccount {
+  me {
+    id
+    defaultAccount {
+      id
+      wallets {
+        id
+        balance
+        walletCurrency
+        isExternal
+        __typename
+      }
+      __typename
+    }
+    __typename
+  }
+}
+
+query usdtSendCapability {
+  me {
+    id
+    defaultAccount {
+      id
+      usdtSendCapability {
+        mode
+        simulated
+        walletId
+        minAmount
+        maxAmount
+        unavailableReason
+        __typename
+      }
+      __typename
+    }
+    __typename
+  }
+}
+
+query usdtSendList {
+  me {
+    id
+    defaultAccount {
+      id
+      usdtSends(first: 50) {
+        edges {
+          node {
+            ...usdtSendFields
+            __typename
+          }
+          __typename
+        }
+        __typename
+      }
+      __typename
+    }
+    __typename
+  }
+}
+
+query usdtSendOne($id: ID!) {
+  me {
+    id
+    defaultAccount {
+      id
+      usdtSend(id: $id) {
+        ...usdtSendFields
+        __typename
+      }
       __typename
     }
     __typename

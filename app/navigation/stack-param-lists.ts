@@ -104,6 +104,8 @@ export type RootStackParamList = {
   // home screen only while assistantEnabled is on.
   askFlash: undefined
   receiveUsdt: undefined
+  usdtSend: { address: string }
+  usdtSendDetail: { quoteId?: string; sendId?: string }
   receiveBitcoin: undefined
   flashcardTopup: { flashcardLnurl: string }
   redeemBitcoinDetail: {
