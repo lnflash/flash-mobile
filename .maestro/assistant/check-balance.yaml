@@ -1,7 +1,6 @@
 # Golden path 1 (spec §9): "check balance". The grammar reads the ask,
 # getBalances answers from the network, and the thread draws every wallet's
-# balance from the tool's payload. The Test review account holds nothing,
-# so the flow asserts the answer is there and live, not its figures.
+# balance from the tool's payload. The flow checks freshness for any Test wallet balance.
 appId: com.lnflash
 name: Ask Flash check balance
 tags: [assistant]

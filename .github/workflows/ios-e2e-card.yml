@@ -33,10 +33,11 @@ on:
       - "app/components/amount-input-screen/**"
       - "app/components/currency-keyboard/**"
       - "app/utils/testProps.ts"
-      # The Ask Flash flows (ENG-689): the home screen's header button
+      # The Ask Flash flows (ENG-689): the More sheet on Home
       # (ENG-733), and the dev link and flag provider that turn the
       # assistant on for them.
-      - "app/components/home-screen/Header.tsx"
+      - "app/screens/home-screen/home-actions.tsx"
+      - "app/screens/home-screen/more-sheet.tsx"
       - "app/config/assistant-dev-override.ts"
       - "app/config/feature-flags-context.tsx"
       # The dev-link wiring (useDevCardLinks mount, the linking guard) and the
@@ -518,7 +519,11 @@ jobs:
               xcrun simctl terminate booted dev.mobile.maestro-driver-iosUITests.xctrunner > /dev/null 2>&1 || true
               run_flows ".e2e/maestro-retry-$index.log" \
                 ".e2e/maestro-retry-$index.xml" "$flow"
-              if [ $? -ne 0 ]; then status=1; fi
+              if [ $? -ne 0 ]; then
+                status=1
+                # The retry list contains only checked-in flow paths.
+                echo "Failed Flashcard test: $flow" >> "$GITHUB_STEP_SUMMARY"
+              fi
             done
           fi
           # Ask Flash (ENG-689), on the same simulator and sign-in, whatever
@@ -528,6 +533,9 @@ jobs:
           run_flows .e2e/maestro-assistant.log .e2e/maestro-assistant-junit.xml \
             --exclude-tags funded .maestro/assistant/
           assistant=$?
+          if [ "$assistant" -ne 0 ]; then
+            echo "Failed Ask Flash balance test" >> "$GITHUB_STEP_SUMMARY"
+          fi
           if [ $status -eq 0 ]; then status=$assistant; fi
           exit $status
 
