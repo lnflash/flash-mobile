@@ -5,10 +5,13 @@ import { Text, useTheme } from "@rneui/themed"
 import { useHideBalanceQuery, WalletCurrency } from "@app/graphql/generated"
 import { StackNavigationProp } from "@react-navigation/stack"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
-import { PaymentType, PaymentStatus } from "@breeztech/breez-sdk-spark-react-native"
+import { PaymentStatus } from "@breeztech/breez-sdk-spark-react-native"
 import { StyleSheet, View } from "react-native"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
-import { SgIcon } from "@app/components/style-guide/sg-icon"
+import {
+  TransactionBadge,
+  routeNames,
+} from "@app/components/style-guide/transaction-badge"
 import { useI18nContext } from "@app/i18n/i18n-react"
 
 // components
@@ -32,6 +35,8 @@ import {
   isIbexTransaction,
   getTransactionTimestamp,
   getTransactionMemo,
+  getTransactionRoute,
+  isReceiveTransaction,
   getFlashCounterpartyUsername,
 } from "@app/types/transactions"
 
@@ -66,10 +71,7 @@ const TxItemComponent: React.FC<Props> = ({ tx }) => {
   const { data: { hideBalance = false } = {} } = useHideBalanceQuery()
 
   // Extract common fields based on transaction source
-  const isReceive = isBreezTransaction(tx)
-    ? tx.payment.paymentType === PaymentType.Receive
-    : tx.transaction.direction === "RECEIVE"
-
+  const isReceive = isReceiveTransaction(tx)
   const direction = isReceive ? "RECEIVE" : "SEND"
 
   const isPending = isBreezTransaction(tx)
@@ -134,6 +136,10 @@ const TxItemComponent: React.FC<Props> = ({ tx }) => {
     ? "BTC"
     : displayCurrencyCode(tx.transaction.settlementCurrency)
 
+  const route = getTransactionRoute(tx)
+  const title = flashTitle ?? `${label[direction]} ${currencyLabel}`
+  const relativeTime = moment(moment.unix(timestamp)).fromNow()
+
   const onPress = () => {
     if (isIbexTransaction(tx)) {
       navigation.navigate("transactionDetail", { tx: tx.transaction })
@@ -145,29 +151,28 @@ const TxItemComponent: React.FC<Props> = ({ tx }) => {
   return (
     <Wrapper
       accessibilityRole="button"
+      accessibilityLabel={[
+        title,
+        routeNames[route],
+        isPending && "Pending",
+        memo,
+        relativeTime,
+        !hideBalance && primaryAmount,
+        !hideBalance && secondaryAmount,
+        !hideBalance && feeAmount && `Fee ${feeAmount}`,
+      ]
+        .filter(Boolean)
+        .join(", ")}
       onPress={onPress}
       activeOpacity={0.5}
       style={{ minHeight: sg.size.rowHeight, paddingVertical: sg.space.md }}
     >
-      <View
-        style={{
-          ...paymentLayout.alignCenterJustifyCenter,
-          width: sg.size.rowAvatar,
-          height: sg.size.rowAvatar,
-          borderRadius: sg.size.rowAvatar / 2,
-          backgroundColor: sg.row.avatarFill,
-          marginRight: sg.space.md,
-        }}
-      >
-        <SgIcon
-          look={sg.row.glyph}
-          name={isReceive ? "receive" : "send"}
-          size={sg.size.icon.header}
-        />
+      <View style={{ marginRight: sg.space.sm }}>
+        <TransactionBadge route={route} direction={isReceive ? "in" : "out"} />
       </View>
       <ColumnWrapper>
         <RowWrapper>
-          <Text style={titleStyle}>{flashTitle ?? `${label[direction]} ${currencyLabel}`}</Text>
+          <Text style={[titleStyle, paymentLayout.shrink1]}>{title}</Text>
           {isPending && (
             <Text style={[captionStyle, { color: colors._orange }]}>{`  (Pending)`}</Text>
           )}
@@ -191,7 +196,7 @@ const TxItemComponent: React.FC<Props> = ({ tx }) => {
             <Text style={captionStyle}>{`Fee ${feeAmount}`}</Text>
           </MetadataRowWrapper>
         )}
-        <Text style={captionStyle}>{moment(moment.unix(timestamp)).fromNow()}</Text>
+        <Text style={captionStyle}>{relativeTime}</Text>
       </ColumnWrapper>
       <HideableArea isContentVisible={hideBalance}>
         <AmountColumnWrapper>
@@ -235,11 +240,11 @@ const MetadataRowWrapper = styled(RowWrapper)`
   margin-vertical: 2px;
 `
 
-const AmountColumnWrapper = styled(ColumnWrapper)`
+const AmountColumnWrapper = styled.View`
+  max-width: 46%;
   align-items: flex-end;
 `
 
 const paymentLayout = StyleSheet.create({
-  alignCenterJustifyCenter: { alignItems: "center", justifyContent: "center" },
   shrink1: { flexShrink: 1 },
 })

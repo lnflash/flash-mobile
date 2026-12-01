@@ -1,9 +1,12 @@
-import type { Payment } from "@breeztech/breez-sdk-spark-react-native"
 import {
-  PaymentDetails_Tags,
+  type Payment,
+  PaymentDetails_Tags as PaymentDetailsKind,
   PaymentType,
+  PaymentMethod,
   PaymentStatus,
 } from "@breeztech/breez-sdk-spark-react-native"
+import { toOutputScript } from "bitcoinjs-lib/src/address"
+import { bitcoin, regtest, testnet } from "bitcoinjs-lib/src/networks"
 import type { TransactionFragment } from "@app/graphql/generated"
 
 // ============================================================================
@@ -95,6 +98,51 @@ export const getFlashCounterpartyUsername = (
   return undefined
 }
 
+export type TransactionRoute = "flash" | "lightning" | "bitcoin" | "unknown"
+
+export const getTransactionRoute = (tx: UnifiedTransaction): TransactionRoute => {
+  if (isBreezTransaction(tx)) {
+    switch (tx.payment.method) {
+      case PaymentMethod.Lightning:
+        return "lightning"
+      case PaymentMethod.Deposit:
+      case PaymentMethod.Withdraw:
+        return "bitcoin"
+      default:
+        return "unknown"
+    }
+  }
+
+  const transfer = tx.transaction
+  if (getFlashCounterpartyUsername(transfer)) return "flash"
+  switch (transfer.settlementVia?.__typename) {
+    case "SettlementViaIntraLedger":
+      return transfer.settlementVia.counterPartyWalletId ? "flash" : "unknown"
+    case "SettlementViaLn":
+      return "lightning"
+    case "SettlementViaOnChain": {
+      // IBEX gives Bitcoin and USDT the same settlement type. Its history
+      // summaries can also omit the address for either network.
+      if (transfer.initiationVia?.__typename !== "InitiationViaOnChain") return "unknown"
+      const address = transfer.initiationVia.address
+      if (!address) return "unknown"
+      const network = /^bcrt1/i.test(address)
+        ? regtest
+        : /^(tb1|[mn2])/i.test(address)
+        ? testnet
+        : bitcoin
+      try {
+        toOutputScript(address, network)
+        return "bitcoin"
+      } catch {
+        return "unknown"
+      }
+    }
+    default:
+      return "unknown"
+  }
+}
+
 /**
  * Get unique ID from unified transaction
  */
@@ -170,12 +218,12 @@ export const getTransactionMemo = (tx: UnifiedTransaction): string | null => {
     if (!details) return null
 
     // Lightning payments have description directly in inner
-    if (details.tag === PaymentDetails_Tags.Lightning) {
+    if (details.tag === PaymentDetailsKind.Lightning) {
       return details.inner.description ?? null
     }
 
     // Spark payments have description in invoiceDetails
-    if (details.tag === PaymentDetails_Tags.Spark) {
+    if (details.tag === PaymentDetailsKind.Spark) {
       return details.inner.invoiceDetails?.description ?? null
     }
 
