@@ -522,7 +522,7 @@ describe("server outcomes the simulator does not cover", () => {
     }
   }
 
-  test("a timeout is re-sent only with the stored key, and a refusal after it is final", async () => {
+  test("a timeout is retried only with the stored key", async () => {
     const t = fake()
     const sender = makeSender({
       scope: "s",
@@ -540,6 +540,107 @@ describe("server outcomes the simulator does not cover", () => {
     expect((await sender.resume("q1")).kind).toBe("send")
     expect(new Set(t.keys).size).toBe(1)
     expect(t.keys).toHaveLength(3)
+  })
+
+  for (const code of [
+    "TEMPORARILY_UNAVAILABLE",
+    "NOT_FOUND",
+    "UNAVAILABLE",
+    "NEW_CODE",
+  ]) {
+    test(`a submit returning ${code} and a missing row keeps the original approval`, async () => {
+      const t = fake()
+      const store = memoryStore()
+      const deps = { scope: code, capability, store, transport: t, newKey }
+      const first = makeSender(deps)
+      const submit = jest.fn(async (_id: string, _key: string): Promise<Send> => {
+        throw new SendRefused(code)
+      })
+      t.submit = submit
+      const tracked = await first.approve(quote)
+      expect(tracked.kind).toBe("checking")
+      const [saved] = await store.list()
+      expect(saved.refused).toBeUndefined()
+
+      const reopened = makeSender(deps)
+      expect((await reopened.list())[0].kind).toBe("checking")
+      expect((await reopened.resume(quote.id)).kind).toBe("checking")
+      await expect(reopened.approve({ ...quote, id: "new" })).rejects.toEqual(
+        new SendRefused("UNRESOLVED_SEND"),
+      )
+      expect(submit.mock.calls).toEqual([
+        [quote.id, saved.idempotencyKey],
+        [quote.id, saved.idempotencyKey],
+      ])
+      // A later authoritative row resolves the original quote without another submit.
+      t.sends = async () => [{ ...sent, status: "COMPLETED" }]
+      expect(statusOf(await reopened.resume(quote.id))).toBe("COMPLETED")
+      expect(await store.list()).toEqual([
+        expect.objectContaining({ idempotencyKey: saved.idempotencyKey, settled: true }),
+      ])
+      expect(submit).toHaveBeenCalledTimes(2)
+    })
+  }
+
+  test("a previously saved transient refusal can recover and blocks a fresh approval", async () => {
+    const t = fake()
+    const store = memoryStore()
+    const key = await newKey()
+    await store.put({
+      quoteId: quote.id,
+      quote,
+      approvedAt: sent.createdAt,
+      idempotencyKey: key,
+      refused: "TEMPORARILY_UNAVAILABLE",
+    })
+    const sender = makeSender({
+      scope: "legacy",
+      capability,
+      store,
+      transport: t,
+      newKey,
+    })
+    expect((await sender.list())[0].kind).toBe("checking")
+    await expect(sender.approve({ ...quote, id: "new" })).rejects.toEqual(
+      new SendRefused("UNRESOLVED_SEND"),
+    )
+    t.sends = async () => [sent]
+    expect((await sender.resume(quote.id)).kind).toBe("send")
+    expect(t.submit).not.toHaveBeenCalled()
+    expect(await store.list()).toEqual([
+      expect.objectContaining({
+        sendId: sent.id,
+        idempotencyKey: key,
+        refused: undefined,
+      }),
+    ])
+    // Even after its ID is known, a missing or temporarily unreadable record is not a refusal.
+    expect((await sender.resume(quote.id)).kind).toBe("checking")
+    t.send = async () => {
+      throw new Error("offline")
+    }
+    expect((await sender.resume(quote.id)).kind).toBe("checking")
+    expect(t.submit).not.toHaveBeenCalled()
+  })
+
+  test("a failed local write after acceptance can recover from the original approval", async () => {
+    const t = fake()
+    const store = memoryStore()
+    const persist = store.put
+    store.put = async (a) => {
+      if (a.sendId) throw new Error("unavailable")
+      await persist(a)
+    }
+    t.submit = jest.fn(async () => sent)
+    const sender = makeSender({ scope: "ack", capability, store, transport: t, newKey })
+    expect((await sender.approve(quote)).kind).toBe("checking")
+    const [saved] = await store.list()
+    expect(saved.sendId).toBeUndefined()
+    store.put = persist
+    t.sends = async () => [sent]
+    expect((await sender.resume(quote.id)).kind).toBe("send")
+    expect((await store.list())[0].idempotencyKey).toBe(saved.idempotencyKey)
+    expect(t.submit).toHaveBeenCalledTimes(1)
   })
 
   test("QUOTE_EXPIRED after a timeout becomes 'not sent' only when no send exists", async () => {
@@ -576,7 +677,7 @@ describe("server outcomes the simulator does not cover", () => {
     expect(t2.submit).toHaveBeenCalledTimes(1)
   })
 
-  test("a send whose amounts differ from the approved quote is rejected", async () => {
+  test("a reply whose amounts differ from the approved quote keeps the approval checking", async () => {
     const t = fake()
     t.submit = jest.fn(async () => ({ ...sent, total: "6.75", fee: "1.75" }))
     const sender = makeSender({
@@ -586,7 +687,10 @@ describe("server outcomes the simulator does not cover", () => {
       transport: t,
       newKey,
     })
-    await expect(sender.approve(quote)).rejects.toEqual(new SendInvalid("SEND"))
+    expect(await sender.approve(quote)).toMatchObject({
+      kind: "checking",
+      approval: { quote },
+    })
   })
 
   test("UNAVAILABLE never builds a sender", () => {
@@ -640,6 +744,35 @@ describe("account scope, sign-out and logs", () => {
       ),
     ).toEqual([])
     expect(Keychain.resetInternetCredentials).toHaveBeenCalled()
+  })
+
+  test("history pruning preserves pending IDs and ambiguous refusals from older versions", async () => {
+    const scope = "pruning"
+    const store = approvalStore(scope)
+    const record = {
+      quote: {} as Quote,
+      approvedAt: new Date().toISOString(),
+      idempotencyKey: await newKey(),
+    }
+    await store.put({ ...record, quoteId: "pending", sendId: "pending-id" })
+    await store.put({
+      ...record,
+      quoteId: "uncertain",
+      refused: "TEMPORARILY_UNAVAILABLE",
+    })
+    for (let i = 0; i < 100; i++)
+      await store.put({
+        ...record,
+        quoteId: "settled-" + i,
+        sendId: "s" + i,
+        settled: true,
+      })
+    const all = await store.list()
+    expect(all).toHaveLength(100)
+    expect(all.map((a) => a.quoteId)).toEqual(
+      expect.arrayContaining(["pending", "uncertain"]),
+    )
+    expect(all.some((a) => a.quoteId === "settled-0")).toBe(false)
   })
 
   test("the journey writes nothing to the console and errors carry codes, not addresses", async () => {

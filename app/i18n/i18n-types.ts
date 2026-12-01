@@ -9581,7 +9581,7 @@ type RootTranslation = {
 		 */
 		quoteMismatch: string
 		/**
-		 * C​o​u​l​d​n​’​t​ ​a​p​p​r​o​v​e​ ​t​h​i​s​ ​s​e​n​d​.​ ​N​o​t​h​i​n​g​ ​w​a​s​ ​s​e​n​t​.
+		 * W​e​ ​c​o​u​l​d​n​’​t​ ​c​o​n​f​i​r​m​ ​t​h​i​s​ ​s​e​n​d​.​ ​C​h​e​c​k​ ​A​c​t​i​v​i​t​y​ ​b​e​f​o​r​e​ ​t​r​y​i​n​g​ ​a​g​a​i​n​.
 		 */
 		approveFailed: string
 		status: {
@@ -9606,7 +9606,7 @@ type RootTranslation = {
 			 */
 			completed: string
 			/**
-			 * F​a​i​l​e​d​ ​—​ ​n​o​t​ ​s​e​n​t
+			 * F​a​i​l​e​d
 			 */
 			failed: string
 			/**
@@ -19059,7 +19059,7 @@ export type TranslationFunctions = {
 		 */
 		quoteMismatch: () => LocalizedString
 		/**
-		 * Couldn’t approve this send. Nothing was sent.
+		 * We couldn’t confirm this send. Check Activity before trying again.
 		 */
 		approveFailed: () => LocalizedString
 		status: {
@@ -19084,7 +19084,7 @@ export type TranslationFunctions = {
 			 */
 			completed: () => LocalizedString
 			/**
-			 * Failed — not sent
+			 * Failed
 			 */
 			failed: () => LocalizedString
 			/**

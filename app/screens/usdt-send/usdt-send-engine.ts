@@ -62,6 +62,8 @@ export interface Approval {
   quote: Quote
   approvedAt: string
   sendId?: string
+  /** The server returned a verified terminal status for this send. */
+  settled?: boolean
   /** Set only when the server definitively refused the approval: nothing was sent. */
   refused?: string
 }
@@ -96,6 +98,11 @@ export class SendInvalid extends Error {
     this.name = "SendInvalid"
   }
 }
+
+// These submit errors follow the server's lookup by key and quote, and
+// precede any transfer. A missing row or a transient error proves neither.
+export const definitiveSubmitRefusal = (code?: string): boolean =>
+  code === "QUOTE_EXPIRED" || code === "INSUFFICIENT_BALANCE"
 
 export const TERMINAL: readonly SendStatus[] = ["COMPLETED", "FAILED"]
 const STATUSES: readonly SendStatus[] = [
@@ -323,7 +330,10 @@ export function makeSender({
    */
   const sameMode = (a: Approval) => a.quote.simulated === simulated
   async function approvals() {
-    return (await store.list()).filter(sameMode)
+    return (await store.list()).filter(sameMode).map((a) =>
+      // Older builds persisted every submit error as a terminal refusal.
+      a.refused && !definitiveSubmitRefusal(a.refused) ? { ...a, refused: undefined } : a,
+    )
   }
   async function find(quoteId: string) {
     return (await approvals()).find((a) => a.quoteId === quoteId)
@@ -344,6 +354,7 @@ export function makeSender({
         return { kind: "checking", approval } // cannot rule out a send yet
       }
       if (existing) return adopt(approval, existing)
+      if (!definitiveSubmitRefusal(err.code)) return { kind: "checking", approval }
       const refused = { ...approval, refused: err.code }
       await store.put(refused)
       return { kind: "refused", approval: refused, code: err.code }
@@ -352,11 +363,20 @@ export function makeSender({
   }
 
   async function adopt(approval: Approval, raw: unknown): Promise<Tracked> {
-    const send = verifySend(raw, approval.quote)
-    if (approval.sendId && approval.sendId !== send.id) throw new SendInvalid("SEND")
-    const saved = approval.sendId ? approval : { ...approval, sendId: send.id }
-    if (saved !== approval) await store.put(saved)
-    return { kind: "send", approval: saved, send }
+    try {
+      const send = verifySend(raw, approval.quote)
+      if (approval.sendId && approval.sendId !== send.id) throw new SendInvalid("SEND")
+      const settled = TERMINAL.includes(send.status)
+      if (approval.settled && !settled) return { kind: "checking", approval }
+      if (approval.sendId === send.id && Boolean(approval.settled) === settled)
+        return { kind: "send", approval, send }
+      const saved = { ...approval, sendId: send.id, settled }
+      await store.put(saved)
+      return { kind: "send", approval: saved, send }
+    } catch {
+      // An invalid reply or a failed local acknowledgement cannot undo a submit.
+      return { kind: "checking", approval }
+    }
   }
 
   /**
@@ -367,14 +387,13 @@ export function makeSender({
    * Only reads here; nothing is re-submitted.
    */
   async function refuseWhileUnresolved(quote: Quote) {
-    const earlier = (await approvals())
-      .filter(
-        (a) =>
-          !a.refused &&
-          a.quote.address.toLowerCase() === quote.address.toLowerCase() &&
-          micro(a.quote.amount) === micro(quote.amount),
-      )
-      .slice(0, 3)
+    const earlier = (await approvals()).filter(
+      (a) =>
+        !a.refused &&
+        !a.settled &&
+        a.quote.address.toLowerCase() === quote.address.toLowerCase() &&
+        micro(a.quote.amount) === micro(quote.amount),
+    )
     for (const approval of earlier) {
       let state: Tracked
       try {
@@ -388,14 +407,19 @@ export function makeSender({
 
   async function track(approval: Approval, resubmit: boolean): Promise<Tracked> {
     if (approval.refused) return { kind: "refused", approval, code: approval.refused }
-    if (approval.sendId) {
-      const raw = await transport.send(approval.sendId)
-      if (!raw) return { kind: "checking", approval }
-      return adopt(approval, raw)
+    try {
+      if (approval.sendId) {
+        const raw = await transport.send(approval.sendId)
+        return raw ? adopt(approval, raw) : { kind: "checking", approval }
+      }
+      // Read first. A missing item on the first page does not settle a transfer.
+      const existing = (await transport.sends()).find(
+        (s) => s.quoteId === approval.quoteId,
+      )
+      if (existing) return adopt(approval, existing)
+    } catch {
+      return { kind: "checking", approval }
     }
-    // Never answered: read the server's list before anything else.
-    const existing = (await transport.sends()).find((s) => s.quoteId === approval.quoteId)
-    if (existing) return adopt(approval, existing)
     return resubmit ? submit(approval) : { kind: "checking", approval }
   }
 
@@ -457,13 +481,7 @@ export function makeSender({
             continue
           }
           const match = server?.find((s) => s.quoteId === approval.quoteId)
-          try {
-            out.push(
-              match ? await adopt(approval, match) : { kind: "checking", approval },
-            )
-          } catch {
-            out.push({ kind: "checking", approval })
-          }
+          out.push(match ? await adopt(approval, match) : { kind: "checking", approval })
         }
         for (const send of server ?? []) {
           if (mine.some((a) => a.quoteId === send.quoteId)) continue

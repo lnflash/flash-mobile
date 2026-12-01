@@ -125,6 +125,19 @@ test("Send shows address, network, amount, fee and total before approval, and ap
   view.unmount()
 })
 
+test("an unexpected approval error directs the user to check Activity", async () => {
+  const { view, approved, access } = await approveThrough("4.00")
+  jest.spyOn(access.sender, "approve").mockRejectedValue(new Error("connection lost"))
+  await act(async () => {
+    fireEvent.press(view.getByText("Approve and send"))
+  })
+  expect(view.getByTestId("usdt-send-error").props.children).toBe(
+    "We couldn’t confirm this send. Check Activity before trying again.",
+  )
+  expect(approved).not.toHaveBeenCalled()
+  view.unmount()
+})
+
 test("a refused quote shows the reason and nothing is sent", async () => {
   const { view, sim } = await approveThrough("499.00")
   expect(view.getByTestId("usdt-send-error").props.children).toBe(
@@ -202,9 +215,7 @@ test("uncertain and failed sends say so truthfully; hidden balances hide amounts
     />,
   )
   await waitFor(() =>
-    expect(failed.getByTestId("usdt-send-status").props.children).toBe(
-      "Failed — not sent",
-    ),
+    expect(failed.getByTestId("usdt-send-status").props.children).toBe("Failed"),
   )
   expect(failed.queryByTestId("usdt-send-check-again")).toBeNull()
   expect(failed.getByTestId("usdt-send-reason").props.children).toBe(
@@ -295,9 +306,7 @@ test("x.66: pending, then failed after the provider accepted it; truthful wordin
     />,
   )
   await waitFor(() =>
-    expect(failed.getByTestId("usdt-send-status").props.children).toBe(
-      "Failed — not sent",
-    ),
+    expect(failed.getByTestId("usdt-send-status").props.children).toBe("Failed"),
   )
   expect(failed.getByTestId("usdt-send-explain").props.children).toBe(
     "The provider accepted this transfer, then reported that it failed.",

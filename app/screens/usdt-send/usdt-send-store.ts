@@ -1,7 +1,11 @@
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import * as Keychain from "react-native-keychain"
 import { sha256 } from "js-sha256"
-import type { Approval, ApprovalStore } from "./usdt-send-engine"
+import {
+  definitiveSubmitRefusal,
+  type Approval,
+  type ApprovalStore,
+} from "./usdt-send-engine"
 
 // Everything here is per account: the scope hashes the server, the account and
 // its USDT wallet, so one account never sees or approves another's sends. The
@@ -64,7 +68,9 @@ export function approvalStore(scope: string): ApprovalStore {
       // Oldest settled entries go first; an approval still checking is never dropped.
       const next = [approval, ...rest]
       while (next.length > MAX_APPROVALS) {
-        const i = next.map((a) => Boolean(a.sendId || a.refused)).lastIndexOf(true)
+        const i = next
+          .map((a) => Boolean(a.settled) || definitiveSubmitRefusal(a.refused))
+          .lastIndexOf(true)
         if (i <= 0) break
         next.splice(i, 1)
       }

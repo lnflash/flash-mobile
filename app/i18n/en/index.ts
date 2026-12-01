@@ -2819,14 +2819,14 @@ const en: BaseTranslation = {
     rateLimited: "Too many attempts. Wait a moment and try again.",
     quoteFailed: "Couldn’t get a quote. Nothing was sent.",
     quoteMismatch: "The quote didn’t match your request, so it wasn’t used. Nothing was sent.",
-    approveFailed: "Couldn’t approve this send. Nothing was sent.",
+    approveFailed: "We couldn’t confirm this send. Check Activity before trying again.",
     status: {
       checking: "Checking status",
       submitting: "Sending…",
       pending: "Pending",
       uncertain: "Checking status",
       completed: "Sent",
-      failed: "Failed — not sent",
+      failed: "Failed",
       refused: "Not sent",
     },
     explain: {
