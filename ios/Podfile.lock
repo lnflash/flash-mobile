@@ -2687,6 +2687,7 @@ DEPENDENCIES:
   - GT3Captcha-iOS-xcframework
   - hermes-engine (from `../node_modules/react-native/sdks/hermes-engine/hermes-engine.podspec`)
   - nanopb
+  - onnxruntime-c (from `../native/flash-speech/onnxruntime-c.podspec`)
   - RCT-Folly (from `../node_modules/react-native/third-party-podspecs/RCT-Folly.podspec`)
   - RCT-Folly/Fabric (from `../node_modules/react-native/third-party-podspecs/RCT-Folly.podspec`)
   - RCTDeprecation (from `../node_modules/react-native/ReactApple/Libraries/RCTFoundation/RCTDeprecation`)
@@ -2825,7 +2826,6 @@ SPEC REPOS:
     - GoogleUtilities
     - GT3Captcha-iOS-xcframework
     - nanopb
-    - onnxruntime-c
     - Plaid
     - PromisesObjC
     - PromisesSwift
@@ -2855,6 +2855,8 @@ EXTERNAL SOURCES:
   hermes-engine:
     :podspec: "../node_modules/react-native/sdks/hermes-engine/hermes-engine.podspec"
     :tag: hermes-2024-11-25-RNv0.77.0-d4f25d534ab744866448b36ca3bf3d97c08e638c
+  onnxruntime-c:
+    :podspec: "../native/flash-speech/onnxruntime-c.podspec"
   RCT-Folly:
     :podspec: "../node_modules/react-native/third-party-podspecs/RCT-Folly.podspec"
   RCTDeprecation:
@@ -3111,7 +3113,7 @@ SPEC CHECKSUMS:
   GT3Captcha-iOS-xcframework: b1ed0eef381afccd76d384bed6597fe2bd48c8aa
   hermes-engine: ccc24d29d650ea725d582a9a53d57cd417fbdb53
   nanopb: fad817b59e0457d11a5dfbde799381cd727c1275
-  onnxruntime-c: 3174c63a963d9abbc2bf9627e3d622819c0ed5f7
+  onnxruntime-c: 17f0dd96866c023f7e5beaed6aeba4d188be4d24
   Plaid: 2f4e0d6deb335e141ac62e082a872414ca058b74
   PromisesObjC: f5707f49cb48b9636751c5b2e7d227e43fba9f47
   PromisesSwift: 9d77319bbe72ebf6d872900551f7eeba9bce2851
@@ -3230,6 +3232,6 @@ SPEC CHECKSUMS:
   Yoga: 1fd059161b449018342943b095a6d4e69bcaa719
   ZXingObjC: 8898711ab495761b2dbbdec76d90164a6d7e14c5
 
-PODFILE CHECKSUM: 34c7dc5016f30bfd0638c6753c2cbed0f15ff2c3
+PODFILE CHECKSUM: fe0b2ec4ec49fb45b4af8921dcdf43fe68455059
 
 COCOAPODS: 1.17.0

@@ -33,10 +33,11 @@ on:
       - "app/components/amount-input-screen/**"
       - "app/components/currency-keyboard/**"
       - "app/utils/testProps.ts"
-      # The Ask Flash flows (ENG-689): the home screen's header button
+      # The Ask Flash flows (ENG-689): the More sheet on Home
       # (ENG-733), and the dev link and flag provider that turn the
       # assistant on for them.
-      - "app/components/home-screen/Header.tsx"
+      - "app/screens/home-screen/home-actions.tsx"
+      - "app/screens/home-screen/more-sheet.tsx"
       - "app/config/assistant-dev-override.ts"
       - "app/config/feature-flags-context.tsx"
       # The dev-link wiring (useDevCardLinks mount, the linking guard) and the
@@ -68,12 +69,14 @@ env:
   # Nutshell 0.20.3, the public release nearest forge's 0.20.3.1 (architect's
   # decision 6). It pins a breez-sdk-spark range PyPI no longer has, which
   # FakeWallet never uses: it is installed without its dependencies, and they
-  # are installed beside it with 0.18.0, which publishes Python 3.12 macOS
-  # universal wheels (including the ARM64 GitHub runner).
+  # are installed beside it with 0.21.1, which publishes Python 3.12 macOS
+  # universal wheels (including the ARM64 GitHub runner). FakeWallet only
+  # needs the module to import (sparkl2.py subclasses EventListener at load).
+  # 0.18.0 is no longer on PyPI; 0.21.1 is the oldest release that is.
   # marshmallow and limits are capped because their current majors break its
   # startup.
   NUTSHELL_VERSION: "0.20.3"
-  NUTSHELL_BREEZ_SPARK: "0.18.0"
+  NUTSHELL_BREEZ_SPARK: "0.21.1"
   MAESTRO_VERSION: "2.10.0"
   BRIDGE_URL: http://localhost:9876
   MINT_URL: http://localhost:3338
@@ -86,6 +89,11 @@ jobs:
   flashcard-e2e:
     name: Flashcard ${{ matrix.mintB && 'second mint' || 'flows' }} (iOS simulator, ${{ matrix.ids }} keyset ids, ${{ matrix.fee }} ppk)
     runs-on: macos-15
+    # A maintainer can allow specific PRs to use a temporary TEST session.
+    # The review environment also enforces the allowed pull-request refs.
+    environment:
+      name: ${{ matrix.flows && github.event.pull_request.head.repo.full_name == github.repository && contains(fromJSON(vars.FLASHCARD_PRIVATE_REVIEW_PRS || '[]'), github.event.pull_request.number) && 'flashcard-private-review' || 'flashcard-test-fixtures' }}
+      deployment: false
     # ENG-787: one leg per mint keyset id shape, as flash-pos's card relay job
     # runs them (ENG-824): v1 (8-byte ids, forge's) and v2 (33-byte ids, as
     # Minibits and Macadamia serve; a card slot holds the first 8 bytes). The
@@ -403,11 +411,20 @@ jobs:
       - name: Sign in on the Test instance
         if: matrix.flows
         env:
+          REVIEW_SESSION: ${{ secrets.FLASHCARD_REVIEW_SESSION }}
+          REQUIRE_REVIEW_SESSION: ${{ vars.FLASHCARD_REQUIRE_REVIEW_SESSION }}
           E2E_TOKEN_SECRET: ${{ secrets.E2E_TOKEN }}
           E2E_TEST_PHONE: ${{ secrets.E2E_TEST_PHONE }}
           E2E_TEST_CODE: ${{ secrets.E2E_TEST_CODE }}
         run: |
           token="$E2E_TOKEN_SECRET"
+          if [ -n "$REVIEW_SESSION" ]; then
+            token="$REVIEW_SESSION"
+            echo "PRIVATE_FLASHCARD_RESULTS=1" >> "$GITHUB_ENV"
+          elif [ "$REQUIRE_REVIEW_SESSION" = "true" ]; then
+            echo "::error::The private TEST session is not available."
+            exit 1
+          fi
           if [ -z "$token" ]; then
             if [ -z "$E2E_TEST_PHONE" ] || [ -z "$E2E_TEST_CODE" ]; then
               echo "::error::Set E2E_TOKEN, or E2E_TEST_PHONE and E2E_TEST_CODE (.maestro/flashcard/README.md)"
@@ -451,6 +468,10 @@ jobs:
         # launch that never leaves the splash shows where its threads wait.
         run: |
           mkdir -p .e2e/samples
+          # Failure output may contain the signed-in account's activity.
+          if [ "${PRIVATE_FLASHCARD_RESULTS:-}" = "1" ]; then
+            exec > .e2e/private-run.log 2>&1
+          fi
           xcrun simctl spawn booted log stream --level info --style compact \
             --predicate 'process == "Flash" AND (subsystem == "com.facebook.react.log" OR messageType >= 16 OR senderImagePath ENDSWITH "Flash.debug.dylib")' \
             > .e2e/app.log 2>&1 &
@@ -498,7 +519,11 @@ jobs:
               xcrun simctl terminate booted dev.mobile.maestro-driver-iosUITests.xctrunner > /dev/null 2>&1 || true
               run_flows ".e2e/maestro-retry-$index.log" \
                 ".e2e/maestro-retry-$index.xml" "$flow"
-              if [ $? -ne 0 ]; then status=1; fi
+              if [ $? -ne 0 ]; then
+                status=1
+                # The retry list contains only checked-in flow paths.
+                echo "Failed Flashcard test: $flow" >> "$GITHUB_STEP_SUMMARY"
+              fi
             done
           fi
           # Ask Flash (ENG-689), on the same simulator and sign-in, whatever
@@ -508,6 +533,9 @@ jobs:
           run_flows .e2e/maestro-assistant.log .e2e/maestro-assistant-junit.xml \
             --exclude-tags funded .maestro/assistant/
           assistant=$?
+          if [ "$assistant" -ne 0 ]; then
+            echo "Failed Ask Flash balance test" >> "$GITHUB_STEP_SUMMARY"
+          fi
           if [ $status -eq 0 ]; then status=$assistant; fi
           exit $status
 
@@ -542,7 +570,7 @@ jobs:
           fi
 
       - name: Upload results
-        if: always()
+        if: always() && env.PRIVATE_FLASHCARD_RESULTS != '1'
         uses: actions/upload-artifact@v4
         with:
           name: flashcard-e2e-${{ matrix.ids }}-${{ matrix.fee }}ppk
@@ -559,7 +587,7 @@ jobs:
 
       # Only on failure: the raw log runs to tens of megabytes.
       - name: Upload the raw xcodebuild log
-        if: failure()
+        if: failure() && env.PRIVATE_FLASHCARD_RESULTS != '1'
         uses: actions/upload-artifact@v4
         with:
           name: xcodebuild-e2e-log-${{ matrix.ids }}-${{ matrix.fee }}ppk
