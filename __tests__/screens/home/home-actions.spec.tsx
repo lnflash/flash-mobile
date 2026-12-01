@@ -4,7 +4,7 @@
 import React from "react"
 import { createTheme, ThemeProvider } from "@rneui/themed"
 import { act, fireEvent, render, screen } from "@testing-library/react-native"
-import ReactNativeModal from "react-native-modal"
+import { Modal } from "react-native"
 
 import { i18nObject } from "../../../app/i18n/i18n-util"
 import { loadLocale } from "../../../app/i18n/i18n-util.sync"
@@ -91,14 +91,14 @@ const openMore = () =>
 /** What the sheet's library calls once its closing animation has ended. */
 const hideMore = () =>
   act(() => {
-    screen.UNSAFE_getByType(ReactNativeModal).props.onModalHide()
+    screen.UNSAFE_getByType(Modal).props.onDismiss()
   })
 
 const moreKeys = () =>
   screen
     .queryAllByTestId(/^home-more-/)
     .map((node) => node.props.testID)
-    .filter((id: string) => id !== "home-more-sheet")
+    .filter((id: string) => id !== "home-more-sheet" && id !== "home-more-dismiss")
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -146,6 +146,18 @@ describe("Send and Receive", () => {
 })
 
 describe("More", () => {
+  it("opens on the first press and reopens after a backdrop dismissal", () => {
+    show()
+    for (let cycle = 0; cycle < 3; cycle += 1) {
+      openMore()
+      expect(screen.getByRole("button", { name: "Scan card" })).toBeTruthy()
+      fireEvent.press(screen.getByTestId("home-more-dismiss"))
+      hideMore()
+      expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(false)
+    }
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
   const labelCases = [
     [false, false, "Show Bitcoin"],
     [false, true, "Show Bitcoin"],

@@ -13,8 +13,7 @@ import { useDisplayCurrency } from "@app/hooks/use-display-currency"
 import { usePersistentStateContext } from "@app/store/persistent-state"
 
 // assets
-import Cash from "@app/assets/icons/cash.svg"
-import Bitcoin from "@app/assets/icons/bitcoin.svg"
+import { BitcoinCoin, CashCoin } from "@app/components/style-guide/coins"
 
 // types
 import {
@@ -92,7 +91,7 @@ const ChooseWallet: React.FC<Props> = ({
   }
 
   const CurrencyIcon =
-    sendingWalletDescriptor.currency === WalletCurrency.Btc ? Bitcoin : Cash
+    sendingWalletDescriptor.currency === WalletCurrency.Btc ? BitcoinCoin : CashCoin
   return (
     <View style={styles.fieldContainer}>
       <Text style={styles.fieldTitleText}>{LL.common.from()}</Text>
@@ -100,7 +99,7 @@ const ChooseWallet: React.FC<Props> = ({
         <View>
           <Surface look={sg.list.surface} contentStyle={styles.fieldBackground}>
             <View style={styles.walletSelectorTypeContainer}>
-              <CurrencyIcon />
+              <CurrencyIcon size={sg.size.rowAvatar} />
             </View>
             <View style={styles.walletSelectorInfoContainer}>
               <View style={styles.walletSelectorTypeTextContainer}>
@@ -151,7 +150,7 @@ const ChooseWallet: React.FC<Props> = ({
         <View>
           {wallets.map((wallet) => {
             const CurrencyIcon =
-              wallet.walletCurrency === WalletCurrency.Btc ? Bitcoin : Cash
+              wallet.walletCurrency === WalletCurrency.Btc ? BitcoinCoin : CashCoin
             return (
               <TouchableWithoutFeedback
                 key={wallet.id}
@@ -166,7 +165,7 @@ const ChooseWallet: React.FC<Props> = ({
                     contentStyle={styles.fieldBackground}
                   >
                     <View style={styles.walletSelectorTypeContainer}>
-                      <CurrencyIcon />
+                      <CurrencyIcon size={sg.size.rowAvatar} />
                     </View>
                     <View style={styles.walletSelectorInfoContainer}>
                       <View style={styles.walletSelectorTypeTextContainer}>

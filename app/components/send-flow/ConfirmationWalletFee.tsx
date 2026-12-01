@@ -28,8 +28,7 @@ import { fetchBreezFee } from "@app/utils/breez-sdk"
 import { breezFeeErrorMessage } from "@app/utils/breez-sdk/fee-error-message"
 
 // assets
-import Cash from "@app/assets/icons/cash.svg"
-import Bitcoin from "@app/assets/icons/bitcoin.svg"
+import { BitcoinCoin, CashCoin } from "@app/components/style-guide/coins"
 
 type Props = {
   flashUserAddress?: string
@@ -169,14 +168,14 @@ const ConfirmationWalletFee: React.FC<Props> = ({
   })
 
   const CurrencyIcon =
-    sendingWalletDescriptor.currency === WalletCurrency.Btc ? Bitcoin : Cash
+    sendingWalletDescriptor.currency === WalletCurrency.Btc ? BitcoinCoin : CashCoin
   return (
     <>
       <View style={styles.fieldContainer}>
         <Text style={styles.fieldTitleText}>{LL.common.from()}</Text>
         <Surface look={sg.list.surface} contentStyle={styles.fieldBackground}>
           <View style={styles.walletSelectorTypeContainer}>
-            <CurrencyIcon />
+            <CurrencyIcon size={sg.size.rowAvatar} />
           </View>
           <View style={styles.walletSelectorInfoContainer}>
             <View style={styles.walletSelectorTypeTextContainer}>
