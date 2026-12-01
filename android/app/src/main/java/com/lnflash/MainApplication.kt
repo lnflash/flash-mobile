@@ -12,6 +12,7 @@ import com.facebook.react.defaults.DefaultReactNativeHost
 import com.facebook.react.soloader.OpenSourceMergedSoMapping
 import com.facebook.soloader.SoLoader
 import com.lnflash.assistant.AssistantModelBridgePackage
+import com.lnflash.paymentflight.PaymentFlightPackage
 import com.lnflash.widget.WidgetBridgePackage
 
 class MainApplication : Application(), ReactApplication {
@@ -24,6 +25,7 @@ class MainApplication : Application(), ReactApplication {
               // add(MyReactNativePackage())
               add(WidgetBridgePackage())
               add(AssistantModelBridgePackage())
+              add(PaymentFlightPackage())
             }
 
         override fun getJSMainModuleName(): String = "index"

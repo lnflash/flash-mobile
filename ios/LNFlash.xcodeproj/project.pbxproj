@@ -77,6 +77,11 @@
 		FBB2BDC0DD3802BB090D3FD4 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 86FB60FB2BC40BBC0088C78C /* PrivacyInfo.xcprivacy */; };
 		FE4886359887609BAFECF009 /* VoiceInputBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E3726DB184F7501B505D438 /* VoiceInputBridge.swift */; };
 		FED30D51D8124832815AF02A /* SpeechOutputBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14D858D1DB4D49C580E040CE /* SpeechOutputBridge.swift */; };
+		43D9636C27CB1D2C33C59253 /* PaymentFlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD90265E6D2E03C0775E1E88 /* PaymentFlight.swift */; };
+		A28341437BDD7BF0EA5EBEC8 /* PaymentFlight.m in Sources */ = {isa = PBXBuildFile; fileRef = 15C6E90F9087D24096AA4342 /* PaymentFlight.m */; };
+		12B10908CC356985504CD9F7 /* PaymentFlightAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08AC64D3DB0877CE38A5DEA4 /* PaymentFlightAttributes.swift */; };
+		DDEB707A744E8C4C33251509 /* PaymentFlightAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08AC64D3DB0877CE38A5DEA4 /* PaymentFlightAttributes.swift */; };
+		9F9490E9B552C09D08BAAFCE /* PaymentFlightWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 740C5EA39C5F53E15C697EF0 /* PaymentFlightWidget.swift */; };
 		C9090B8867DEE2CDC95AF299 /* Inter-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 26BEA9961D5728AD023B605F /* Inter-Bold.ttf */; };
 		9F98AD1B14ABC5B1BDCF2667 /* Inter-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 26BEA9961D5728AD023B605F /* Inter-Bold.ttf */; };
 		AAB9ADEFAF840CF72BF857DB /* Inter-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 68F115AEFE1AC177F0099522 /* Inter-Medium.ttf */; };
@@ -207,6 +212,10 @@
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 		ED2971642150620600B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = Platforms/AppleTVOS.platform/Developer/SDKs/AppleTVOS12.0.sdk/System/Library/Frameworks/JavaScriptCore.framework; sourceTree = DEVELOPER_DIR; };
 		F10B45D328452374007CB684 /* LNFlashDebug.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = LNFlashDebug.entitlements; path = LNFlash/LNFlashDebug.entitlements; sourceTree = "<group>"; };
+		CD90265E6D2E03C0775E1E88 /* PaymentFlight.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PaymentFlight.swift; path = LNFlash/PaymentFlight.swift; sourceTree = "<group>"; };
+		15C6E90F9087D24096AA4342 /* PaymentFlight.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = PaymentFlight.m; path = LNFlash/PaymentFlight.m; sourceTree = "<group>"; };
+		08AC64D3DB0877CE38A5DEA4 /* PaymentFlightAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PaymentFlightAttributes.swift; sourceTree = "<group>"; };
+		740C5EA39C5F53E15C697EF0 /* PaymentFlightWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PaymentFlightWidget.swift; sourceTree = "<group>"; };
 		26BEA9961D5728AD023B605F /* Inter-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Bold.ttf"; path = "../app/assets/fonts/Inter-Bold.ttf"; sourceTree = "<group>"; };
 		68F115AEFE1AC177F0099522 /* Inter-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Medium.ttf"; path = "../app/assets/fonts/Inter-Medium.ttf"; sourceTree = "<group>"; };
 		690D357AEF124AC458480B1B /* Inter-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Regular.ttf"; path = "../app/assets/fonts/Inter-Regular.ttf"; sourceTree = "<group>"; };
@@ -329,6 +338,8 @@
 				13B07FB71A68108700A75B9A /* main.m */,
 				5899AF96676F3AEF8C018031 /* WidgetBridge.m */,
 				D363BA80BBEB4C6646C39FBD /* WidgetBridge.swift */,
+				15C6E90F9087D24096AA4342 /* PaymentFlight.m */,
+				CD90265E6D2E03C0775E1E88 /* PaymentFlight.swift */,
 				C44EC478D8B6DFF9A0A5E7AA /* AssistantModelBridge.m */,
 				CC7D27F331EC3E362947CD73 /* AssistantModelBridge.swift */,
 				94FBE38F009A4B89BC2AADBD /* AssistantAudioCoordinator.swift */,
@@ -440,6 +451,8 @@
 				DD465FEB229510D51684EDE6 /* FlashWidget.swift */,
 				4EB09C467FDAE0560EC579ED /* FlashWidgetBundle.swift */,
 				79A19E0142B1D06F47B8624E /* FlashWidgetEntryView.swift */,
+				740C5EA39C5F53E15C697EF0 /* PaymentFlightWidget.swift */,
+				08AC64D3DB0877CE38A5DEA4 /* PaymentFlightAttributes.swift */,
 				DC2E9F1C6B51F42DF36183FA /* PriceService.swift */,
 				2052AFF690BEC2C99884C745 /* Provider.swift */,
 				80B92CDD11F2D823E2EE004D /* SharedStore.swift */,
@@ -1188,6 +1201,9 @@
 				13B07FC11A68108700A75B9A /* main.m in Sources */,
 				2D8F35872583AB46148D4EC8 /* WidgetBridge.m in Sources */,
 				6FFA8CCE9FDC46439521C643 /* WidgetBridge.swift in Sources */,
+				12B10908CC356985504CD9F7 /* PaymentFlightAttributes.swift in Sources */,
+				A28341437BDD7BF0EA5EBEC8 /* PaymentFlight.m in Sources */,
+				43D9636C27CB1D2C33C59253 /* PaymentFlight.swift in Sources */,
 				F4E3932F09F0520C88FAB18A /* AssistantModelBridge.m in Sources */,
 				D08484CD75DF3114E1FB8A4F /* AssistantModelBridge.swift in Sources */,
 				242C5877A27449ADB97A0B9B /* AssistantAudioCoordinator.swift in Sources */,
@@ -1206,6 +1222,8 @@
 				833D390F570BFF9674FCBD74 /* FlashWidget.swift in Sources */,
 				AB41648389366FA2DE04E252 /* FlashWidgetBundle.swift in Sources */,
 				DFC87A5CC1F436C2FB3A9C48 /* FlashWidgetEntryView.swift in Sources */,
+				9F9490E9B552C09D08BAAFCE /* PaymentFlightWidget.swift in Sources */,
+				DDEB707A744E8C4C33251509 /* PaymentFlightAttributes.swift in Sources */,
 				C904177F638976744D113249 /* PriceService.swift in Sources */,
 				CB3637CFB3FAB9B2A188AB46 /* Provider.swift in Sources */,
 				855F657BD177625DE7B379D9 /* SharedStore.swift in Sources */,

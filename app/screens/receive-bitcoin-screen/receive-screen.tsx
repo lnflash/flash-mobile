@@ -33,6 +33,10 @@ import { WalletCurrency, useWalletsQuery } from "@app/graphql/generated"
 
 // types
 import { Invoice, PaymentRequestState } from "./payment/index.types"
+import {
+  FollowOnChainReceive,
+  onChainReceiveAddress,
+} from "@app/live-status/follow-onchain-receive"
 
 const ReceiveScreen = () => {
   const navigation = useNavigation()
@@ -153,6 +157,12 @@ const ReceiveScreen = () => {
           <WalletReceiveTypeTabs request={request} />
           <AmountNote request={request} />
           <OnChainCharge request={request} />
+          <FollowOnChainReceive
+            key={onChainReceiveAddress(request.info?.data) ?? "none"}
+            address={onChainReceiveAddress(request.info?.data)}
+            currency={request.receivingWalletDescriptor.currency}
+            settlementAmount={request.settlementAmount}
+          />
           <SetLightningAddressModal
             isVisible={request.isSetLightningAddressModalVisible}
             toggleModal={request.toggleIsSetLightningAddressModalVisible}
