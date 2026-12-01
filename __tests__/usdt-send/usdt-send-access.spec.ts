@@ -117,14 +117,40 @@ describe("the on-device simulation never reaches a server", () => {
     ).toHaveLength(0)
   })
 
-  test("a store-like build ignores the opt-in and the server decides", async () => {
+  test.each(["SIMULATED", "LIVE"])(
+    "a flagless release ignores a saved opt-in and never asks a %s server",
+    async (mode) => {
+      g.__DEV__ = false
+      await setSimulationOptIn(deviceScope, true)
+      const { client, query, mutate } = fakeClient({
+        mode,
+        simulated: mode === "SIMULATED",
+        walletId: WALLET,
+      })
+      const probe = jest.fn(async () => true)
+      expect(await resolveUsdtSend(client, ENDPOINT, probe)).toEqual({
+        state: "unavailable",
+        signedIn: true,
+      })
+      expect(query).not.toHaveBeenCalled()
+      expect(probe).not.toHaveBeenCalled()
+      expect(mutate).not.toHaveBeenCalled()
+    },
+  )
+
+  test.each([
+    { mode: "SIMULATED", simulated: false },
+    { mode: "SIMULATED" },
+    { mode: "LIVE", simulated: true },
+    { mode: "UNKNOWN", simulated: true },
+  ])("a preview refuses an inconsistent server capability %o", async (capability) => {
     g.__DEV__ = false
-    mockEnv.USDT_SEND_SIMULATION = undefined
-    await setSimulationOptIn(deviceScope, true)
-    const { client, query } = fakeClient()
-    const access = await resolveUsdtSend(client, ENDPOINT, async () => false)
-    expect(access).toEqual({ state: "unavailable", signedIn: true })
-    expect(query.mock.calls.map(([o]) => o.query)).toEqual([UsdtSendAccountDocument])
+    mockEnv.USDT_SEND_SIMULATION = "true"
+    const { client, mutate } = fakeClient({ ...capability, walletId: WALLET })
+    expect((await resolveUsdtSend(client, ENDPOINT, async () => true)).state).toBe(
+      "unavailable",
+    )
+    expect(mutate).not.toHaveBeenCalled()
   })
 
   test("not opted in: the server path is used, and only if the server has the field", async () => {

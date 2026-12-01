@@ -94,9 +94,9 @@ export async function accountScope(
  * Decide, for the signed-in account, whether Send can reach USDT on Ethereum.
  * The on-device simulation wins when this build carries it and this account
  * opted in, so a simulating tester can never reach a LIVE server path by
- * accident: no GraphQL transport is even made. Otherwise the server's
- * capability decides, asked only of a server whose schema has the field; any
- * doubt is "unavailable".
+ * accident. A release with both modes off makes no Send request. A preview
+ * can also use a server simulation when the schema has the field and the
+ * capability explicitly identifies its mode.
  *
  * Approvals are stored per source. The device simulation and the server keep
  * separate approval lists, so a simulated quote can never be re-submitted to
@@ -107,11 +107,15 @@ export async function resolveUsdtSend(
   endpoint: string,
   probe?: SendSupportProbe,
 ): Promise<SendAccess> {
+  const allowSimulation = simulationInThisBuild()
+  if (!allowSimulation && !LIVE_SENDS_ENABLED)
+    return { state: "unavailable", signedIn: true }
+
   const me = await accountScope(client, endpoint)
   if (!me) return { state: "unavailable", signedIn: true }
   let transport: SendTransport
   let source: SendSource
-  if (simulationInThisBuild() && (await simulationOptedIn(me.scope))) {
+  if (allowSimulation && (await simulationOptedIn(me.scope))) {
     transport = localSimulation(me.wallet, secureJson<SimState>("simulator." + me.scope))
     source = "device"
   } else {
@@ -121,15 +125,15 @@ export async function resolveUsdtSend(
     source = "server"
   }
   const capability = await transport.capability().catch(() => undefined)
-  if (!capability || capability.mode === "UNAVAILABLE" || !capability.walletId)
-    return { state: "unavailable", signedIn: true }
-  // Live sends stay off in this app until a separate production decision,
-  // whatever a server says: only simulated sends can be approved.
-  if (capability.mode === "LIVE" && !LIVE_SENDS_ENABLED)
-    return { state: "unavailable", signedIn: true }
-  // The device simulation only ever answers SIMULATED; anything else is a bug.
-  if (source === "device" && (capability.mode !== "SIMULATED" || !capability.simulated))
-    return { state: "unavailable", signedIn: true }
+  if (!capability?.walletId) return { state: "unavailable", signedIn: true }
+  const simulation =
+    allowSimulation && capability.mode === "SIMULATED" && capability.simulated === true
+  const live =
+    LIVE_SENDS_ENABLED &&
+    source === "server" &&
+    capability.mode === "LIVE" &&
+    capability.simulated === false
+  if (!simulation && !live) return { state: "unavailable", signedIn: true }
   const scope =
     source === "device"
       ? "device." + me.scope
