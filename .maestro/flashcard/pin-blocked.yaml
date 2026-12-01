@@ -4,6 +4,10 @@
 appId: com.lnflash
 name: Flashcard PIN blocked, and unblocked by its owner
 tags: [flashcard]
+env:
+  # Different from the loaded fixture's PIN, so the final verification proves
+  # the replacement was written as well as the counter being refilled.
+  REPLACEMENT_PIN: "8642"
 ---
 - runFlow: subflows/login.yaml
 - runFlow:
@@ -18,12 +22,13 @@ tags: [flashcard]
     id: flashcard-v2-action-topup
 - runScript: scripts/card-state.js
 - assertTrue: ${output.card.pinState === 2}
+- assertTrue: ${output.card.tries === 0}
 - tapOn:
     id: flashcard-v2-action-change-pin
 - runFlow:
     file: subflows/new-pin.yaml
     env:
-      NEW: "1234"
+      NEW: ${REPLACEMENT_PIN}
 - extendedWaitUntil:
     visible:
       id: flashcard-v2-action-change-pin
@@ -36,4 +41,6 @@ tags: [flashcard]
 - runScript:
     file: scripts/verify-pin.js
     env:
-      PIN: "1234"
+      PIN: ${REPLACEMENT_PIN}
+- runScript: scripts/card-state.js
+- assertTrue: ${output.card.tries === 3}
