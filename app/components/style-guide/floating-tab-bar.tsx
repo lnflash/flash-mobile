@@ -12,7 +12,7 @@ import type { BottomTabBarProps } from "@react-navigation/bottom-tabs"
 
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
-import { SgIcon, SgIconName } from "./sg-icon"
+import { TabArtwork } from "./tab-artwork"
 import { Surface } from "./surface"
 
 /** True while the on-screen keyboard is up. */
@@ -32,20 +32,7 @@ const useKeyboardShown = () => {
 }
 
 /** A tab's symbol, in the active or idle look. */
-export const TabSymbol: React.FC<{ name: SgIconName; focused: boolean }> = ({
-  name,
-  focused,
-}) => {
-  const sg = useStyleGuide()
-  return (
-    <SgIcon
-      name={name}
-      size={sg.size.icon.tab}
-      look={focused ? sg.tabBar.active : sg.tabBar.idle}
-      testID={`tab-symbol-${name}`}
-    />
-  )
-}
+export const TabSymbol = TabArtwork
 
 /**
  * The floating tab bar: symbols only, the current tab on a soft accent pill.

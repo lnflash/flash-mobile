@@ -1,6 +1,6 @@
 import React from "react"
 import { TouchableOpacity, View } from "react-native"
-import { Icon, makeStyles, Text } from "@rneui/themed"
+import { makeStyles, Text } from "@rneui/themed"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // components
@@ -8,6 +8,7 @@ import { useNavigation } from "@react-navigation/native"
 import type { StackNavigationProp } from "@react-navigation/stack"
 import type { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
+import { ReceiveMethodIcon } from "./receive-method-icon"
 import WalletBottomSheet from "./WalletBottomSheet"
 import ReceiveTypeBottomSheet from "./ReceiveTypeBottomSheet"
 
@@ -22,8 +23,10 @@ import {
 } from "@app/screens/receive-bitcoin-screen/payment/index.types"
 import { WalletCurrency } from "@app/graphql/generated"
 
+import type { useReceiveBitcoin } from "@app/screens/receive-bitcoin-screen/use-receive-bitcoin"
+
 type Props = {
-  request: any
+  request: NonNullable<ReturnType<typeof useReceiveBitcoin>>
 }
 
 const WalletReceiveTypeTabs: React.FC<Props> = ({ request }) => {
@@ -73,7 +76,7 @@ const WalletReceiveTypeTabs: React.FC<Props> = ({ request }) => {
         accessibilityRole="tab"
         accessibilityState={{ selected: request.type === "Lightning" }}
       >
-        <Icon name={"flash"} color={"#F0C243"} size={25} type="ionicon" />
+        <ReceiveMethodIcon method="Lightning" size={26} />
         <Text
           type="bl"
           style={[styles.label, request.type === "Lightning" ? styles.labelActive : {}]}
@@ -90,7 +93,7 @@ const WalletReceiveTypeTabs: React.FC<Props> = ({ request }) => {
         accessibilityRole="tab"
         accessibilityState={{ selected: request.type === "OnChain" }}
       >
-        <Icon name={"logo-bitcoin"} color={"#41AC48"} size={25} type="ionicon" />
+        <ReceiveMethodIcon method="OnChain" size={26} />
         <Text
           type="bl"
           style={[styles.label, request.type === "OnChain" ? styles.labelActive : {}]}
@@ -107,9 +110,7 @@ const WalletReceiveTypeTabs: React.FC<Props> = ({ request }) => {
           accessibilityLabel="Receive USDT"
           accessibilityRole="button"
         >
-          <Text type="bl" style={[styles.label, { color: sg.color.accent }]}>
-            ₮
-          </Text>
+          <ReceiveMethodIcon method="USDT" size={26} />
           <Text type="bl" style={styles.label}>
             USDT
           </Text>

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-na
 import ReactNativeModal from "react-native-modal"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
+import { ActionArtwork } from "@app/components/style-guide/action-artwork"
 import { RoundButton, SgIconName, Surface } from "@app/components/style-guide"
 import { useReduceMotion } from "@app/hooks/use-reduce-motion"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
@@ -96,7 +97,9 @@ export const MoreSheet: React.FC<Props> = ({ isVisible, onClose, items, onHidden
                       accessibilityLabel={item.label}
                       onPress={item.onPress}
                       testID={`home-more-${item.key}`}
-                    />
+                    >
+                      <ActionArtwork name={item.icon} size={32} />
+                    </RoundButton>
                     <Text
                       style={[
                         styles.label,

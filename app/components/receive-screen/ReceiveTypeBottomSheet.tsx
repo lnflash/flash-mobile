@@ -3,14 +3,17 @@ import { StyleSheet, Modal } from "react-native"
 import styled from "styled-components/native"
 import { Icon, Text, useTheme } from "@rneui/themed"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
+import type { WalletCurrency } from "@app/graphql/generated"
 import { InvoiceType } from "@app/screens/receive-bitcoin-screen/payment/index.types"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { Surface } from "@app/components/style-guide/surface"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { SgIcon } from "@app/components/style-guide/sg-icon"
 
+import { ReceiveMethodIcon, ReceiveMethod } from "./receive-method-icon"
+
 type Props = {
-  currency: CurrencyType
+  currency: WalletCurrency
   type: InvoiceType
   disabled: boolean
   onUsdt?: () => void
@@ -31,35 +34,18 @@ const ReceiveTypeBottomSheet: React.FC<Props> = ({
   const [modalVisible, setModalVisible] = useState(false)
   const bottom = useSafeAreaInsets().bottom
 
-  const onChangeType = (type: string) => {
+  const onChangeType = (type: ReceiveMethod) => {
     if (type === "USDT") onUsdt?.()
-    else onChange(type as InvoiceType)
+    else onChange(type)
     setModalVisible(false)
   }
 
-  let receivingTypes: { key: string; title: string; icon: string; color: string }[] = [
-    {
-      key: "Lightning",
-      title: LL.ReceiveScreen.lightning(),
-      icon: "flash",
-      color: "#F0C243",
-    },
-    { key: "PayCode", title: LL.ReceiveScreen.paycode(), icon: "at", color: "#E8D315" },
-    {
-      key: "OnChain",
-      title: LL.ReceiveScreen.onchain(),
-      icon: "logo-bitcoin",
-      color: "#41AC48",
-    },
+  let receivingTypes: { key: ReceiveMethod; title: string }[] = [
+    { key: "Lightning", title: LL.ReceiveScreen.lightning() },
+    { key: "PayCode", title: LL.ReceiveScreen.paycode() },
+    { key: "OnChain", title: LL.ReceiveScreen.onchain() },
   ]
-
-  if (onUsdt)
-    receivingTypes.push({
-      key: "USDT",
-      title: "USDT",
-      icon: "logo-usd",
-      color: sg.color.accent,
-    })
+  if (onUsdt) receivingTypes.push({ key: "USDT", title: "USDT" })
 
   if (currency === "BTC") {
     receivingTypes = receivingTypes.filter((el) => el.key !== "PayCode")
@@ -79,13 +65,8 @@ const ReceiveTypeBottomSheet: React.FC<Props> = ({
         }}
         disabled={disabled}
       >
-        <Row style={{ flex: 1, gap: sg.space.sm }}>
-          <Icon
-            name={receivingTypes.find((el) => el.key === type)?.icon as string}
-            color={receivingTypes.find((el) => el.key === type)?.color as string}
-            size={sg.size.icon.header}
-            type="ionicon"
-          />
+        <Row style={{ ...paymentLayout.flex1, gap: sg.space.sm }}>
+          <ReceiveMethodIcon method={type} size={sg.size.icon.header} />
           <Text
             numberOfLines={1}
             adjustsFontSizeToFit
@@ -155,12 +136,7 @@ const ReceiveTypeBottomSheet: React.FC<Props> = ({
                     backgroundColor: el.key === type ? sg.switchThumb.fill : undefined,
                   }}
                 >
-                  <Icon
-                    name={el.icon}
-                    size={sg.size.icon.header}
-                    color={el.color}
-                    type="ionicon"
-                  />
+                  <ReceiveMethodIcon method={el.key} size={sg.size.icon.header} />
                   <Text
                     numberOfLines={1}
                     adjustsFontSizeToFit

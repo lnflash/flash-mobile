@@ -7,15 +7,7 @@ import { WalletCurrency } from "@app/graphql/generated"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
-// assets
-import Cash from "@app/assets/icons/cash.svg"
-import Bitcoin from "@app/assets/icons/bitcoin.svg"
-
-const icons: Record<string, any> = {
-  USD: Cash,
-  USDT: Cash,
-  BTC: Bitcoin,
-}
+import { BitcoinCoin, CashCoin } from "@app/components/style-guide/coins"
 
 const wallets = [
   { title: "Cash", key: "USD" },
@@ -36,7 +28,7 @@ const WalletBottomSheet: React.FC<Props> = ({ currency, disabled, onChange }) =>
   const [modalVisible, setModalVisible] = useState(false)
   const bottom = useSafeAreaInsets().bottom
 
-  const CurrencyIcon = icons[currency]
+  const CurrencyIcon = currency === "BTC" ? BitcoinCoin : CashCoin
 
   const onChangeCurrency = (currency: string) => {
     onChange(currency as WalletCurrency)
@@ -48,7 +40,7 @@ const WalletBottomSheet: React.FC<Props> = ({ currency, disabled, onChange }) =>
       <Btn
         onPress={() => setModalVisible(true)}
         style={{
-          flex: 1,
+          ...paymentLayout.flex1,
           minHeight: sg.size.rowHeight,
           borderColor: sg.color.divider,
           paddingHorizontal: sg.space.lg,
@@ -56,8 +48,8 @@ const WalletBottomSheet: React.FC<Props> = ({ currency, disabled, onChange }) =>
         }}
         disabled={disabled}
       >
-        <Row>
-          <CurrencyIcon width={24} height={24} style={{ marginRight: sg.space.md }} />
+        <Row style={{ gap: sg.space.md }}>
+          <CurrencyIcon size={24} />
           <Text
             type="bl"
             numberOfLines={1}
@@ -119,24 +111,21 @@ const WalletBottomSheet: React.FC<Props> = ({ currency, disabled, onChange }) =>
               </Close>
             </TitleWrapper>
             {wallets.map((el) => {
-              const CurrencyIcon = icons[el.key as keyof typeof icons]
+              const CurrencyIcon = el.key === "BTC" ? BitcoinCoin : CashCoin
               return (
                 <Btn
                   key={el.key}
                   onPress={() => onChangeCurrency(el.key)}
                   style={{
                     ...paymentLayout.justifyFlexStart,
+                    gap: sg.space.md,
                     borderColor: sg.color.divider,
                     minHeight: sg.size.rowHeight,
                     marginBottom: sg.space.md,
                     paddingHorizontal: sg.space.lg,
                   }}
                 >
-                  <CurrencyIcon
-                    width={28}
-                    height={28}
-                    style={{ marginRight: sg.space.md }}
-                  />
+                  <CurrencyIcon size={28} />
                   <Text
                     type="bl"
                     numberOfLines={1}
