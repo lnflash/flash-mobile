@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 11,
   },
-  neutral: { justifyContent: "center", width: 38 },
+  neutral: { justifyContent: "center" },
   brand: {
     width: 24,
     height: 24,

@@ -27,7 +27,7 @@ export const probeCounterpartyField: Probe = async (uri) => {
       body: JSON.stringify({ query: PROBE_QUERY }),
       signal: controller.signal,
     })
-    if (!response.ok) return false
+    if (!response.ok) throw new Error("Counterparty lookup unavailable")
     const body = (await response.json()) as {
       data?: { __type?: { fields?: { name?: unknown }[] | null } | null }
     }
@@ -35,8 +35,6 @@ export const probeCounterpartyField: Probe = async (uri) => {
     return (
       Array.isArray(fields) && fields.some((f) => f?.name === FLASH_COUNTERPARTY_FIELD)
     )
-  } catch {
-    return false
   } finally {
     clearTimeout(timer)
   }
@@ -66,12 +64,11 @@ export const createCounterpartyCapabilityLink = (
   const isSupported = () => {
     if (!supported || Date.now() >= retryAt) {
       retryAt = Infinity
-      supported = probe(uri)
-        .catch(() => false)
-        .then((ok) => {
-          if (!ok) retryAt = Date.now() + PROBE_RETRY_MS
-          return ok
-        })
+      supported = probe(uri).catch(() => {
+        // An offline launch does not establish which fields the server supports.
+        retryAt = Date.now() + PROBE_RETRY_MS
+        return false
+      })
     }
     return supported
   }
@@ -81,11 +78,13 @@ export const createCounterpartyCapabilityLink = (
     return new Observable((observer) => {
       let inner: { unsubscribe: () => void } | undefined
       let closed = false
-      isSupported().then((ok) => {
-        if (closed) return
-        if (!ok) operation.query = stripCounterpartyField(operation.query)
-        inner = forward(operation).subscribe(observer)
-      })
+      isSupported()
+        .then((ok) => {
+          if (closed) return
+          if (!ok) operation.query = stripCounterpartyField(operation.query)
+          inner = forward(operation).subscribe(observer)
+        })
+        .catch((error) => observer.error(error))
       return () => {
         closed = true
         inner?.unsubscribe()

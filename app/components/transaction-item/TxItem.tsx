@@ -137,6 +137,8 @@ const TxItemComponent: React.FC<Props> = ({ tx }) => {
     : displayCurrencyCode(tx.transaction.settlementCurrency)
 
   const route = getTransactionRoute(tx)
+  const pendingLabel = LL.HomeScreen.pending()
+  const feeLabel = feeAmount ? `${LL.Cashout.fee()} ${feeAmount}` : null
   const title = flashTitle ?? `${label[direction]} ${currencyLabel}`
   const relativeTime = moment(moment.unix(timestamp)).fromNow()
 
@@ -154,12 +156,12 @@ const TxItemComponent: React.FC<Props> = ({ tx }) => {
       accessibilityLabel={[
         title,
         routeNames[route],
-        isPending && "Pending",
+        isPending && pendingLabel,
         memo,
         relativeTime,
         !hideBalance && primaryAmount,
         !hideBalance && secondaryAmount,
-        !hideBalance && feeAmount && `Fee ${feeAmount}`,
+        !hideBalance && feeLabel,
       ]
         .filter(Boolean)
         .join(", ")}
@@ -174,7 +176,9 @@ const TxItemComponent: React.FC<Props> = ({ tx }) => {
         <RowWrapper>
           <Text style={[titleStyle, paymentLayout.shrink1]}>{title}</Text>
           {isPending && (
-            <Text style={[captionStyle, { color: colors._orange }]}>{`  (Pending)`}</Text>
+            <Text
+              style={[captionStyle, { color: colors._orange }]}
+            >{`  (${pendingLabel})`}</Text>
           )}
         </RowWrapper>
         {memo && (
@@ -191,9 +195,9 @@ const TxItemComponent: React.FC<Props> = ({ tx }) => {
             </Text>
           </MetadataRowWrapper>
         )}
-        {!hideBalance && feeAmount && (
+        {!hideBalance && feeLabel && (
           <MetadataRowWrapper>
-            <Text style={captionStyle}>{`Fee ${feeAmount}`}</Text>
+            <Text style={captionStyle}>{feeLabel}</Text>
           </MetadataRowWrapper>
         )}
         <Text style={captionStyle}>{relativeTime}</Text>
