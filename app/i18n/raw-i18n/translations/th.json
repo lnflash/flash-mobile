@@ -819,6 +819,8 @@
     "seeAllActivity": "See all activity",
     "received": "Received",
     "sent": "Sent",
+    "sentTo": "ส่งให้ @{username}",
+    "receivedFrom": "ได้รับจาก @{username}",
     "pending": "Pending",
     "promptBackUp": "Back up",
     "promptUpgrade": "Upgrade",

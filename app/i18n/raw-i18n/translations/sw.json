@@ -516,6 +516,8 @@
     "seeAllActivity": "See all activity",
     "received": "Received",
     "sent": "Sent",
+    "sentTo": "imetumwa kwa @{username}",
+    "receivedFrom": "imepokelewa kutoka kwa @{username}",
     "pending": "Pending",
     "promptBackUp": "Back up",
     "promptUpgrade": "Upgrade",

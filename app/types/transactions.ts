@@ -5,8 +5,7 @@ import {
   PaymentMethod,
   PaymentStatus,
 } from "@breeztech/breez-sdk-spark-react-native"
-import { toOutputScript } from "bitcoinjs-lib/src/address"
-import { bitcoin, regtest, testnet } from "bitcoinjs-lib/src/networks"
+import { address as bitcoinAddress, networks } from "bitcoinjs-lib"
 import type { TransactionFragment } from "@app/graphql/generated"
 
 // ============================================================================
@@ -100,6 +99,25 @@ export const getFlashCounterpartyUsername = (
 
 export type TransactionRoute = "flash" | "lightning" | "bitcoin" | "unknown"
 
+// Classifying an address only needs its network and checksum. Building a
+// spending script for a Taproot address would also require a native ECC library.
+const isBitcoinAddress = (address: string): boolean => {
+  try {
+    if (/^(bc|tb|bcrt)1/i.test(address)) {
+      const { version, data } = bitcoinAddress.fromBech32(address)
+      if (version === 0) return data.length === 20 || data.length === 32
+      if (version === 1) return data.length === 32
+      return version <= 16 && data.length >= 2 && data.length <= 40
+    }
+    const { version } = bitcoinAddress.fromBase58Check(address)
+    return [networks.bitcoin, networks.testnet].some(
+      (network) => version === network.pubKeyHash || version === network.scriptHash,
+    )
+  } catch {
+    return false
+  }
+}
+
 export const getTransactionRoute = (tx: UnifiedTransaction): TransactionRoute => {
   if (isBreezTransaction(tx)) {
     switch (tx.payment.method) {
@@ -125,18 +143,7 @@ export const getTransactionRoute = (tx: UnifiedTransaction): TransactionRoute =>
       // summaries can also omit the address for either network.
       if (transfer.initiationVia?.__typename !== "InitiationViaOnChain") return "unknown"
       const address = transfer.initiationVia.address
-      if (!address) return "unknown"
-      const network = /^bcrt1/i.test(address)
-        ? regtest
-        : /^(tb1|[mn2])/i.test(address)
-        ? testnet
-        : bitcoin
-      try {
-        toOutputScript(address, network)
-        return "bitcoin"
-      } catch {
-        return "unknown"
-      }
+      return address && isBitcoinAddress(address) ? "bitcoin" : "unknown"
     }
     default:
       return "unknown"

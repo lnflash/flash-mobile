@@ -2707,7 +2707,13 @@ export type Transaction = {
   readonly date_format: Scalars['String']['output'];
   readonly date_nice_print: Scalars['String']['output'];
   readonly direction: TxDirection;
-  /** Username of the other Flash user when this is a Flash-to-Flash transfer, whichever rail carried it. Null otherwise. Only on servers that implement it; clients probe the schema first. */
+  /**
+   * The other Flash user on a Flash-to-Flash Lightning transfer:
+   * the payer on a receive, the payee on a send. Only set when the link is
+   * verified from Flash's own records for the signed-in account's wallet;
+   * null otherwise (external payment, unverifiable or older row, or a
+   * counterparty without a public username).
+   */
   readonly flashCounterpartyUsername?: Maybe<Scalars['Username']['output']>;
   readonly id: Scalars['ID']['output'];
   /** From which protocol the payment has been initiated. */

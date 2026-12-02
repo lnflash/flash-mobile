@@ -140,6 +140,17 @@ describe("payment routes shown on Home and Activity", () => {
       )
     })
   }
+  it("recognizes a Taproot address with no ECC backend", () => {
+    const address = "bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0"
+    expect(
+      getTransactionRoute(
+        ibexTransaction({
+          initiationVia: { __typename: "InitiationViaOnChain", address },
+          settlementVia: { __typename: "SettlementViaOnChain", transactionHash: "" },
+        }),
+      ),
+    ).toBe("bitcoin")
+  })
   for (const address of [
     "",
     "0x1234567890123456789012345678901234567890",

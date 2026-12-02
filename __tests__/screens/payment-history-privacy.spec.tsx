@@ -85,6 +85,22 @@ const breez = {
         }
       }),
     )
+    it("keeps the outgoing fee private when balances are hidden", () => {
+      const sent = {
+        ...ibex,
+        transaction: {
+          ...(ibex as { transaction: object }).transaction,
+          direction: "SEND",
+          settlementFee: 1,
+        },
+      } as UnifiedTransaction
+      mockHidden = true
+      const view = show(sent)
+      expect(view.queryByText(/^Fee /)).toBeNull()
+      expect(view.queryByLabelText(/Fee /)).toBeNull()
+      mockHidden = false
+      expect(show(sent).getByText("Fee secondary fixture amount")).toBeTruthy()
+    })
     ;[ibex, breez].forEach((tx) =>
       it(`hides both formatted amounts from the accessibility tree (${tx.source})`, () => {
         mockHidden = true

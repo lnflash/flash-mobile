@@ -1,4 +1,3 @@
-import { createCounterpartyCapabilityLink } from "./transaction-counterparty-capability"
 import { GraphQLWsLink } from "@apollo/client/link/subscriptions"
 import { createClient } from "graphql-ws"
 
@@ -25,6 +24,7 @@ import { AsyncStorageWrapper, CachePersistor } from "apollo3-cache-persist"
 import jsSha256 from "js-sha256"
 import React, { PropsWithChildren, useCallback, useEffect, useRef, useState } from "react"
 import { createCache } from "./cache"
+import { createCounterpartyCapabilityLink } from "./transaction-counterparty-capability"
 
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { isIos } from "../utils/helper"

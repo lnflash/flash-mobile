@@ -819,6 +819,8 @@
     "seeAllActivity": "See all activity",
     "received": "Received",
     "sent": "Sent",
+    "sentTo": "poslano korisniku @{username}",
+    "receivedFrom": "primljeno od korisnika @{username}",
     "pending": "Pending",
     "promptBackUp": "Back up",
     "promptUpgrade": "Upgrade",
