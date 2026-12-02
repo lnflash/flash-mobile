@@ -16,18 +16,21 @@ const query = gql`
   }
 `
 
-const run = async (probe: () => Promise<boolean>) => {
+const request = async (capability: ApolloLink) => {
   const seen: string[] = []
   const terminal = new ApolloLink((op) => {
     seen.push(print(op.query))
     return Observable.of({ data: {} })
   })
-  const link = ApolloLink.from([createCounterpartyCapabilityLink("u", probe), terminal])
-  await new Promise<void>((resolve) =>
-    execute(link, { query }).subscribe({ complete: resolve }),
-  )
+  const link = ApolloLink.from([capability, terminal])
+  await new Promise<void>((resolve, reject) => {
+    execute(link, { query }).subscribe({ complete: resolve, error: reject })
+  })
   return seen.join("").includes("flashCounterpartyUsername")
 }
+
+const run = (probe: () => Promise<boolean>) =>
+  request(createCounterpartyCapabilityLink("u", probe))
 
 describe("counterparty capability link", () => {
   it("sends the field only to a server that has it", async () => {
@@ -38,6 +41,23 @@ describe("counterparty capability link", () => {
   })
   it("drops the field when the probe fails", async () => {
     expect(await run(async () => Promise.reject(new Error("offline")))).toBe(false)
+  })
+  it("rechecks after reconnecting and shares the probe between history requests", async () => {
+    const probe = jest
+      .fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue(true)
+    const clock = jest.spyOn(Date, "now").mockReturnValue(1000)
+    try {
+      const link = createCounterpartyCapabilityLink("u", probe)
+      expect(await Promise.all([request(link), request(link)])).toEqual([false, false])
+      expect(probe).toHaveBeenCalledTimes(1)
+      clock.mockReturnValue(61_000)
+      expect(await Promise.all([request(link), request(link)])).toEqual([true, true])
+      expect(probe).toHaveBeenCalledTimes(2)
+    } finally {
+      clock.mockRestore()
+    }
   })
   it("strips only that field", () => {
     const out = print(stripCounterpartyField(query))

@@ -1,5 +1,5 @@
 import { ApolloLink, Observable } from "@apollo/client"
-import { Kind, visit, type DocumentNode } from "graphql"
+import { visit, type DocumentNode } from "graphql"
 
 // `Transaction.flashCounterpartyUsername` is optional metadata that only newer
 // servers implement. A server that does not know a field rejects the whole
@@ -13,6 +13,7 @@ export const FLASH_COUNTERPARTY_FIELD = "flashCounterpartyUsername"
 const PROBE_QUERY =
   'query FlashCounterpartyProbe { __type(name: "Transaction") { fields { name } } }'
 const PROBE_TIMEOUT_MS = 4000
+const PROBE_RETRY_MS = 60_000
 
 type Probe = (uri: string) => Promise<boolean>
 
@@ -61,7 +62,19 @@ export const createCounterpartyCapabilityLink = (
   probe: Probe = probeCounterpartyField,
 ) => {
   let supported: Promise<boolean> | undefined
-  const isSupported = () => (supported ??= probe(uri).catch(() => false))
+  let retryAt = Infinity
+  const isSupported = () => {
+    if (!supported || Date.now() >= retryAt) {
+      retryAt = Infinity
+      supported = probe(uri)
+        .catch(() => false)
+        .then((ok) => {
+          if (!ok) retryAt = Date.now() + PROBE_RETRY_MS
+          return ok
+        })
+    }
+    return supported
+  }
 
   return new ApolloLink((operation, forward) => {
     if (!hasCounterpartyField(operation.query)) return forward(operation)

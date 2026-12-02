@@ -155,8 +155,8 @@ describe("HomeActivity", () => {
     ["SEND", -500, "sent to @bola"],
     ["RECEIVE", 500, "received from @ada"],
   ] as const
-  for (const [direction, settlementAmount, title] of lightningCases) {
-    it(`names a Flash user on a real Lightning row (${direction}) from the server field`, () => {
+  lightningCases.forEach(([direction, settlementAmount, title]) => {
+    it(`names the Flash user on a ${direction} Lightning row`, () => {
       mockTransactions = [
         ibex({
           direction,
@@ -170,7 +170,7 @@ describe("HomeActivity", () => {
       show()
       expect(screen.getByText(title)).toBeTruthy()
     })
-  }
+  })
 
   it("does not name anyone from a memo on a Lightning row", () => {
     mockTransactions = [
