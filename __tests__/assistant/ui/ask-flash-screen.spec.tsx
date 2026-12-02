@@ -655,8 +655,8 @@ describe("AskFlashScreen", () => {
     await waitFor(() => expect(screen.getByTestId("ask-flash-tx-1")).toBeTruthy())
     // The memo the answer itself does not carry, on the app's row.
     expect(screen.getByText("Rent for October")).toBeTruthy()
-    // The app's row says which way and which wallet, and converts the amount.
-    expect(screen.getByText("Sent USD")).toBeTruthy()
+    // The app's row names the Flash user it was sent to, and converts the amount.
+    expect(screen.getByText("sent to @bob")).toBeTruthy()
     expect(screen.getByText("~ USD 500")).toBeTruthy()
     expect(screen.getByText("Received BTC")).toBeTruthy()
 
