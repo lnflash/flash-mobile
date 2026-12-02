@@ -524,6 +524,8 @@
     "seeAllActivity": "See all activity",
     "received": "Received",
     "sent": "Sent",
+    "sentTo": "gestuur aan @{username}",
+    "receivedFrom": "ontvang van @{username}",
     "pending": "Pending",
     "promptBackUp": "Back up",
     "promptUpgrade": "Upgrade",

@@ -60,7 +60,7 @@ describe("ActivityRow and ActivityCard", () => {
         onSeeAll={onSeeAll}
       >
         <ActivityRow
-          icon="person"
+          route="flash"
           direction="in"
           title="tanya"
           subtitle="9:41"
@@ -69,7 +69,7 @@ describe("ActivityRow and ActivityCard", () => {
           testID="row-in"
         />
         <ActivityRow
-          icon="store"
+          route="flash"
           direction="out"
           title="Marcia's Shop"
           subtitle="26/11"
@@ -80,8 +80,12 @@ describe("ActivityRow and ActivityCard", () => {
     )
     expect(screen.getByText("+J$2,000.00")).toBeTruthy()
     expect(screen.getByText("−J$650.00")).toBeTruthy()
-    expect(screen.getByTestId("activity-badge-in")).toBeTruthy()
-    expect(screen.getByTestId("activity-badge-out")).toBeTruthy()
+    expect(
+      screen.getByTestId("transaction-route-flash-in", { includeHiddenElements: true }),
+    ).toBeTruthy()
+    expect(
+      screen.getByTestId("transaction-route-flash-out", { includeHiddenElements: true }),
+    ).toBeTruthy()
     expect(screen.getByLabelText("Recent activity")).toBeTruthy()
     fireEvent.press(screen.getByRole("button", { name: "See all activity" }))
     expect(onSeeAll).toHaveBeenCalledTimes(1)
@@ -93,7 +97,7 @@ describe("ActivityRow and ActivityCard", () => {
     inMode(
       "dark",
       <ActivityRow
-        icon="bolt"
+        route="lightning"
         direction="in"
         title="Received"
         subtitle="9:41"

@@ -818,6 +818,8 @@
     "seeAllActivity": "See all activity",
     "received": "Received",
     "sent": "Sent",
+    "sentTo": "@{username} kaqman kachasqa",
+    "receivedFrom": "@{username} kaqmanta chaskisqa",
     "pending": "Pending",
     "promptBackUp": "Back up",
     "promptUpgrade": "Upgrade",

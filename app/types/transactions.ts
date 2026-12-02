@@ -1,9 +1,11 @@
-import type { Payment } from "@breeztech/breez-sdk-spark-react-native"
 import {
-  PaymentDetails_Tags,
+  type Payment,
+  PaymentDetails_Tags as PaymentDetailsKind,
   PaymentType,
+  PaymentMethod,
   PaymentStatus,
 } from "@breeztech/breez-sdk-spark-react-native"
+import { address as bitcoinAddress, networks } from "bitcoinjs-lib"
 import type { TransactionFragment } from "@app/graphql/generated"
 
 // ============================================================================
@@ -54,6 +56,98 @@ export const isBreezTransaction = (tx: UnifiedTransaction): tx is BreezTransacti
  */
 export const isIbexTransaction = (tx: UnifiedTransaction): tx is IbexTransaction => {
   return tx.source === "ibex"
+}
+
+// A username the API typed as a Flash handle: letters, digits and underscore.
+// A memo, a Lightning address or anything else free-form never passes.
+const FLASH_USERNAME = /^[A-Za-z0-9_]{1,64}$/
+
+const cleanUsername = (value: unknown): string | undefined => {
+  if (typeof value !== "string") return undefined
+  const trimmed = value.trim()
+  const bare = trimmed.startsWith("@") ? trimmed.slice(1) : trimmed
+  return FLASH_USERNAME.test(bare) ? bare : undefined
+}
+
+/**
+ * The username of the other Flash user in a Flash-to-Flash transfer. The
+ * server's own field wins, on any rail (IBEX carries these as Lightning); a
+ * server without it falls back to the intra-ledger side (settlement, then
+ * initiation) that names them. Never read from a memo or from the account's own
+ * username. Other rails, Breez payments and a missing or invalid value give
+ * undefined.
+ */
+export const getFlashCounterpartyUsername = (
+  transaction: Pick<TransactionFragment, "settlementVia" | "initiationVia"> & {
+    readonly flashCounterpartyUsername?: unknown
+  },
+): string | undefined => {
+  const authoritative = cleanUsername(transaction.flashCounterpartyUsername)
+  if (authoritative) return authoritative
+  const sides = [transaction.settlementVia, transaction.initiationVia]
+  for (const side of sides) {
+    if (
+      side?.__typename === "SettlementViaIntraLedger" ||
+      side?.__typename === "InitiationViaIntraLedger"
+    ) {
+      const username = cleanUsername(side.counterPartyUsername)
+      if (username) return username
+    }
+  }
+  return undefined
+}
+
+export type TransactionRoute = "flash" | "lightning" | "bitcoin" | "unknown"
+
+// Classifying an address only needs its network and checksum. Building a
+// spending script for a Taproot address would also require a native ECC library.
+const isBitcoinAddress = (address: string): boolean => {
+  try {
+    if (/^(bc|tb|bcrt)1/i.test(address)) {
+      const { version, data } = bitcoinAddress.fromBech32(address)
+      if (version === 0) return data.length === 20 || data.length === 32
+      if (version === 1) return data.length === 32
+      return version <= 16 && data.length >= 2 && data.length <= 40
+    }
+    const { version } = bitcoinAddress.fromBase58Check(address)
+    return [networks.bitcoin, networks.testnet].some(
+      (network) => version === network.pubKeyHash || version === network.scriptHash,
+    )
+  } catch {
+    return false
+  }
+}
+
+export const getTransactionRoute = (tx: UnifiedTransaction): TransactionRoute => {
+  if (isBreezTransaction(tx)) {
+    switch (tx.payment.method) {
+      case PaymentMethod.Lightning:
+        return "lightning"
+      case PaymentMethod.Deposit:
+      case PaymentMethod.Withdraw:
+        return "bitcoin"
+      default:
+        return "unknown"
+    }
+  }
+
+  const transfer = tx.transaction
+  if (getFlashCounterpartyUsername(transfer)) return "flash"
+  switch (transfer.settlementVia?.__typename) {
+    case "SettlementViaIntraLedger":
+      return transfer.settlementVia.counterPartyWalletId ? "flash" : "unknown"
+    case "SettlementViaLn":
+      return "lightning"
+    case "SettlementViaOnChain": {
+      // IBEX gives Bitcoin and USDT the same settlement type. Its history
+      // summaries can also omit the address for either network.
+      if (transfer.initiationVia?.__typename !== "InitiationViaOnChain") return "unknown"
+      const address = transfer.initiationVia.address
+      return address && isBitcoinAddress(address) ? "bitcoin" : "unknown"
+    }
+    default:
+      return "unknown"
+  }
 }
 
 /**
@@ -131,12 +225,12 @@ export const getTransactionMemo = (tx: UnifiedTransaction): string | null => {
     if (!details) return null
 
     // Lightning payments have description directly in inner
-    if (details.tag === PaymentDetails_Tags.Lightning) {
+    if (details.tag === PaymentDetailsKind.Lightning) {
       return details.inner.description ?? null
     }
 
     // Spark payments have description in invoiceDetails
-    if (details.tag === PaymentDetails_Tags.Spark) {
+    if (details.tag === PaymentDetailsKind.Spark) {
       return details.inner.invoiceDetails?.description ?? null
     }
 

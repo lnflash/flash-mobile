@@ -153,7 +153,7 @@ const Gallery: React.FC<{ mode: "light" | "dark" }> = ({ mode }) => {
         <Part name="Activity card and rows" mode={mode}>
           <ActivityCard title="Recent activity" seeAllLabel="See all" onSeeAll={noop}>
             <ActivityRow
-              icon="person"
+              route="flash"
               direction="in"
               title="tanya"
               subtitle="9:41"
@@ -161,7 +161,7 @@ const Gallery: React.FC<{ mode: "light" | "dark" }> = ({ mode }) => {
               onPress={noop}
             />
             <ActivityRow
-              icon="store"
+              route="flash"
               direction="out"
               title="Marcia's Shop"
               subtitle="26/11"

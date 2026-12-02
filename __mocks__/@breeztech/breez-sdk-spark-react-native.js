@@ -109,6 +109,14 @@ module.exports = {
   Bolt11Invoice,
   OnchainConfirmationSpeed,
   PaymentStatus,
+  PaymentMethod: {
+    Lightning: 0,
+    Spark: 1,
+    Token: 2,
+    Deposit: 3,
+    Withdraw: 4,
+    Unknown: 5,
+  },
   PaymentType,
   ReceivePaymentMethod: {
     BitcoinAddress,

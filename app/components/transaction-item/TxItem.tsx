@@ -5,7 +5,14 @@ import { Text, useTheme } from "@rneui/themed"
 import { useHideBalanceQuery, WalletCurrency } from "@app/graphql/generated"
 import { StackNavigationProp } from "@react-navigation/stack"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
-import { PaymentType, PaymentStatus } from "@breeztech/breez-sdk-spark-react-native"
+import { PaymentStatus } from "@breeztech/breez-sdk-spark-react-native"
+import { StyleSheet, View } from "react-native"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
+import {
+  TransactionBadge,
+  routeNames,
+} from "@app/components/style-guide/transaction-badge"
+import { useI18nContext } from "@app/i18n/i18n-react"
 
 // components
 import HideableArea from "../hideable-area/hideable-area"
@@ -15,8 +22,6 @@ import { useNavigation } from "@react-navigation/native"
 import { useDisplayCurrency, usePriceConversion } from "@app/hooks"
 
 // assets
-import ArrowUp from "@app/assets/icons/arrow-up.svg"
-import ArrowDown from "@app/assets/icons/arrow-down.svg"
 import Icon from "react-native-vector-icons/Ionicons"
 
 // utils
@@ -30,6 +35,9 @@ import {
   isIbexTransaction,
   getTransactionTimestamp,
   getTransactionMemo,
+  getTransactionRoute,
+  isReceiveTransaction,
+  getFlashCounterpartyUsername,
 } from "@app/types/transactions"
 
 type Props = {
@@ -43,19 +51,27 @@ const label = {
 
 const TxItemComponent: React.FC<Props> = ({ tx }) => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
+  const { LL } = useI18nContext()
   const { colors } = useTheme().theme
+  const sg = useStyleGuide()
+  const titleStyle = {
+    fontFamily: sg.font.semibold,
+    fontSize: sg.type.rowTitle.size,
+    color: sg.color.text,
+  }
+  const captionStyle = {
+    fontFamily: sg.font.regular,
+    fontSize: sg.type.caption.size,
+    color: sg.color.textMuted,
+  }
 
-  const { formatMoneyAmount, moneyAmountToDisplayCurrencyString } =
-    useDisplayCurrency()
+  const { formatMoneyAmount, moneyAmountToDisplayCurrencyString } = useDisplayCurrency()
   const { convertMoneyAmount } = usePriceConversion()
 
   const { data: { hideBalance = false } = {} } = useHideBalanceQuery()
 
   // Extract common fields based on transaction source
-  const isReceive = isBreezTransaction(tx)
-    ? tx.payment.paymentType === PaymentType.Receive
-    : tx.transaction.direction === "RECEIVE"
-
+  const isReceive = isReceiveTransaction(tx)
   const direction = isReceive ? "RECEIVE" : "SEND"
 
   const isPending = isBreezTransaction(tx)
@@ -107,9 +123,24 @@ const TxItemComponent: React.FC<Props> = ({ tx }) => {
     }
   }
 
+  const username = isIbexTransaction(tx)
+    ? getFlashCounterpartyUsername(tx.transaction)
+    : undefined
+  const flashTitle = username
+    ? isReceive
+      ? LL.HomeScreen.receivedFrom({ username })
+      : LL.HomeScreen.sentTo({ username })
+    : undefined
+
   const currencyLabel = isBreezTransaction(tx)
     ? "BTC"
     : displayCurrencyCode(tx.transaction.settlementCurrency)
+
+  const route = getTransactionRoute(tx)
+  const pendingLabel = LL.HomeScreen.pending()
+  const feeLabel = feeAmount ? `${LL.Cashout.fee()} ${feeAmount}` : null
+  const title = flashTitle ?? `${label[direction]} ${currencyLabel}`
+  const relativeTime = moment(moment.unix(timestamp)).fromNow()
 
   const onPress = () => {
     if (isIbexTransaction(tx)) {
@@ -120,48 +151,71 @@ const TxItemComponent: React.FC<Props> = ({ tx }) => {
   }
 
   return (
-    <Wrapper onPress={onPress} activeOpacity={0.5}>
-      <IconWrapper borderColor={colors.border01}>
-        {isReceive ? (
-          <ArrowDown color={colors.accent02} />
-        ) : (
-          <ArrowUp color={colors.black} />
-        )}
-      </IconWrapper>
+    <Wrapper
+      accessibilityRole="button"
+      accessibilityLabel={[
+        title,
+        routeNames[route],
+        isPending && pendingLabel,
+        memo,
+        relativeTime,
+        !hideBalance && primaryAmount,
+        !hideBalance && secondaryAmount,
+        !hideBalance && feeLabel,
+      ]
+        .filter(Boolean)
+        .join(", ")}
+      onPress={onPress}
+      activeOpacity={0.5}
+      style={{ minHeight: sg.size.rowHeight, paddingVertical: sg.space.md }}
+    >
+      <View style={{ marginRight: sg.space.sm }}>
+        <TransactionBadge route={route} direction={isReceive ? "in" : "out"} />
+      </View>
       <ColumnWrapper>
         <RowWrapper>
-          <Text type="bl">{`${label[direction]} ${currencyLabel}`}</Text>
+          <Text style={[titleStyle, paymentLayout.shrink1]}>{title}</Text>
           {isPending && (
-            <Text type="caption" color={colors._orange}>
-              {`  (Pending)`}
-            </Text>
+            <Text
+              style={[captionStyle, { color: colors._orange }]}
+            >{`  (${pendingLabel})`}</Text>
           )}
         </RowWrapper>
         {memo && (
           <MetadataRowWrapper>
-            <Icon name="document-text" size={14} color={colors.primary} />
-            <Text type="caption" color={colors.primary} numberOfLines={1}>
+            <Icon name="document-text" size={14} color={sg.color.textMuted} />
+            <Text
+              style={[
+                captionStyle,
+                { ...paymentLayout.shrink1, marginLeft: sg.space.xs },
+              ]}
+              numberOfLines={1}
+            >
               {memo}
             </Text>
           </MetadataRowWrapper>
         )}
-        {feeAmount && (
+        {!hideBalance && feeLabel && (
           <MetadataRowWrapper>
-            <Text type="caption" color={colors.text02}>
-              {`Fee ${feeAmount}`}
-            </Text>
+            <Text style={captionStyle}>{feeLabel}</Text>
           </MetadataRowWrapper>
         )}
-        <Text type="caption" color={colors.text02}>
-          {moment(moment.unix(timestamp)).fromNow()}
-        </Text>
+        <Text style={captionStyle}>{relativeTime}</Text>
       </ColumnWrapper>
       <HideableArea isContentVisible={hideBalance}>
         <AmountColumnWrapper>
-          <Text type="bl" color={isReceive ? colors.accent02 : colors.black}>
+          <Text
+            style={[
+              titleStyle,
+              {
+                fontSize: sg.type.label.size,
+                color: isReceive ? sg.color.accent : sg.color.text,
+              },
+            ]}
+          >
             {primaryAmount}
           </Text>
-          <Text type="caption" color={colors.text02}>
+          <Text style={[captionStyle, { marginTop: sg.space.xs }]}>
             {secondaryAmount}
           </Text>
         </AmountColumnWrapper>
@@ -175,17 +229,6 @@ export const TxItem = React.memo(TxItemComponent)
 const Wrapper = styled.TouchableOpacity`
   flex-direction: row;
   align-items: center;
-  padding-vertical: 12px;
-`
-
-const IconWrapper = styled.View<{ borderColor: string }>`
-  width: 48px;
-  height: 48px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 100px;
-  border: 2px solid ${({ borderColor }) => borderColor};
-  margin-right: 8px;
 `
 
 const ColumnWrapper = styled.View`
@@ -201,6 +244,11 @@ const MetadataRowWrapper = styled(RowWrapper)`
   margin-vertical: 2px;
 `
 
-const AmountColumnWrapper = styled(ColumnWrapper)`
+const AmountColumnWrapper = styled.View`
+  max-width: 46%;
   align-items: flex-end;
 `
+
+const paymentLayout = StyleSheet.create({
+  shrink1: { flexShrink: 1 },
+})

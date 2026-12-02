@@ -86,6 +86,16 @@ export const createCache = () =>
           fygaroTopup: { merge: true },
         },
       },
+      Transaction: {
+        fields: {
+          // Rows cached by an older app, or fetched from a server without the
+          // field, never held it. Reading them as null keeps those cached
+          // pages complete (offline reads, Home and Activity before a refetch).
+          flashCounterpartyUsername: {
+            read: (existing: string | null = null) => existing,
+          },
+        },
+      },
       RealtimePrice: {
         keyFields: [],
       },

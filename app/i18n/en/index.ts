@@ -1048,6 +1048,8 @@ const en: BaseTranslation = {
     seeAllActivity: "See all activity",
     received: "Received",
     sent: "Sent",
+    sentTo: "sent to @{username}",
+    receivedFrom: "received from @{username}",
     pending: "Pending",
     promptBackUp: "Back up",
     promptUpgrade: "Upgrade",
