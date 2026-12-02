@@ -2357,6 +2357,11 @@ type Transaction {
   initiationVia: InitiationVia!
   memo: Memo
 
+  """
+  Username of the other Flash user when this is a Flash-to-Flash transfer, whichever rail carried it. Null otherwise. Only on servers that implement it; clients probe the schema first.
+  """
+  flashCounterpartyUsername: Username
+
   """Amount of the settlement currency sent or received."""
   settlementAmount: SignedAmount!
 

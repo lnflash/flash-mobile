@@ -818,6 +818,8 @@
     "seeAllActivity": "See all activity",
     "received": "Received",
     "sent": "Sent",
+    "sentTo": "odesláno uživateli @{username}",
+    "receivedFrom": "přijato od uživatele @{username}",
     "pending": "Pending",
     "promptBackUp": "Back up",
     "promptUpgrade": "Upgrade",

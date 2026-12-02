@@ -4,12 +4,13 @@ import { Pressable, StyleSheet, Text, View } from "react-native"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 import { HIDDEN_AMOUNT } from "./amount-text"
-import { SgIcon, SgIconName } from "./sg-icon"
+import type { TransactionRoute } from "@app/types/transactions"
+import { SgIcon } from "./sg-icon"
+import { TransactionBadge, routeNames } from "./transaction-badge"
 import { Surface } from "./surface"
 
 type RowProps = {
-  /** The counterparty's symbol. */
-  icon: SgIconName
+  route: TransactionRoute
   direction: "in" | "out"
   /** A name, or what happened when there is no name. */
   title: string
@@ -22,9 +23,9 @@ type RowProps = {
   testID?: string
 }
 
-/** The activity row: a symbol with an in or out badge, a name, a time and the amount. */
+/** The activity row: a payment route, a name, a time and the amount. */
 export const ActivityRow: React.FC<RowProps> = ({
-  icon,
+  route,
   direction,
   title,
   subtitle,
@@ -35,65 +36,31 @@ export const ActivityRow: React.FC<RowProps> = ({
 }) => {
   const sg = useStyleGuide()
   const incoming = direction === "in"
-  const avatar = sg.size.rowAvatar
-  const badge = sg.size.rowBadge
+  const displayAmount = hidden ? HIDDEN_AMOUNT : `${incoming ? "+" : "−"}${amount}`
   return (
     <Pressable
+      accessibilityLabel={[title, routeNames[route], subtitle, displayAmount]
+        .filter(Boolean)
+        .join(", ")}
       onPress={onPress}
       accessibilityRole="button"
       testID={testID}
       style={({ pressed }) => [
         styles.row,
         {
-          height: sg.size.rowHeight,
-          gap: sg.space.lg,
+          minHeight: sg.size.rowHeight,
+          paddingVertical: sg.space.xs,
+          gap: sg.space.sm,
           paddingRight: sg.space.md,
           borderTopColor: sg.color.divider,
         },
         pressed && styles.pressed,
       ]}
     >
-      <View
-        style={[
-          styles.center,
-          styles.avatar,
-          {
-            width: avatar,
-            height: avatar,
-            borderRadius: avatar / 2,
-            backgroundColor: sg.row.avatarFill,
-            borderColor: sg.row.avatarBorder,
-          },
-        ]}
-      >
-        <SgIcon name={icon} size={sg.size.icon.row} look={sg.row.glyph} />
-        <View
-          testID={incoming ? "activity-badge-in" : "activity-badge-out"}
-          style={[
-            styles.center,
-            styles.badge,
-            {
-              width: badge,
-              height: badge,
-              borderRadius: badge / 2,
-              borderColor: sg.row.badgeRing,
-              backgroundColor: incoming ? sg.row.inBadge : sg.row.outBadge,
-            },
-          ]}
-        >
-          <SgIcon
-            name={incoming ? "receive" : "send"}
-            size={sg.size.icon.rowBadge}
-            look={{
-              color: incoming ? sg.row.inArrow : sg.row.outArrow,
-              strokeWidth: sg.row.badgeArrowStroke,
-            }}
-          />
-        </View>
-      </View>
+      <TransactionBadge route={route} direction={direction} />
       <View style={styles.text}>
         <Text
-          numberOfLines={1}
+          numberOfLines={2}
           style={{
             color: sg.color.text,
             fontFamily: sg.font.semibold,
@@ -124,7 +91,7 @@ export const ActivityRow: React.FC<RowProps> = ({
           fontVariant: ["tabular-nums"],
         }}
       >
-        {hidden ? HIDDEN_AMOUNT : `${incoming ? "+" : "−"}${amount}`}
+        {displayAmount}
       </Text>
     </Pressable>
   )
@@ -192,15 +159,6 @@ const styles = StyleSheet.create({
   center: {
     alignItems: "center",
     justifyContent: "center",
-  },
-  avatar: {
-    borderWidth: 1,
-  },
-  badge: {
-    position: "absolute",
-    right: -3,
-    bottom: -3,
-    borderWidth: 2,
   },
   text: {
     flex: 1,

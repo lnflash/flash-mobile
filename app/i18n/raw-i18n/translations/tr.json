@@ -818,6 +818,8 @@
     "seeAllActivity": "See all activity",
     "received": "Received",
     "sent": "Sent",
+    "sentTo": "@{username} kullanıcısına gönderildi",
+    "receivedFrom": "@{username} kullanıcısından alındı",
     "pending": "Pending",
     "promptBackUp": "Back up",
     "promptUpgrade": "Upgrade",

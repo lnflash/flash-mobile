@@ -23,6 +23,7 @@ import { AsyncStorageWrapper, CachePersistor } from "apollo3-cache-persist"
 import jsSha256 from "js-sha256"
 import React, { PropsWithChildren, useCallback, useEffect, useRef, useState } from "react"
 import { createCache } from "./cache"
+import { createCounterpartyCapabilityLink } from "./transaction-counterparty-capability"
 
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { isIos } from "../utils/helper"
@@ -277,6 +278,7 @@ const GaloyClient: React.FC<PropsWithChildren> = ({ children }) => {
           capabilitiesLink,
           authLink,
           retry401ErrorLink,
+          createCounterpartyCapabilityLink(appConfig.galoyInstance.graphqlUri),
           persistedQueryLink,
           // Afterware: takes the server's clock from each answer's Date
           // header, for the assistant's dispatch journal (server-clock.ts).

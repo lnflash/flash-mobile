@@ -9,6 +9,7 @@ import {
   BreezTransaction,
   IbexTransaction,
   getTransactionStatus,
+  getTransactionRoute,
   isReceiveTransaction,
 } from "../transactions"
 
@@ -86,5 +87,80 @@ describe("getTransactionStatus", () => {
 
   it("passes the Ibex status straight through", () => {
     expect(getTransactionStatus(ibexTransaction({ status: "PENDING" }))).toBe("PENDING")
+  })
+})
+
+describe("payment routes shown on Home and Activity", () => {
+  for (const direction of ["SEND", "RECEIVE"] as const) {
+    it(`identifies the other wallet for ${direction}`, () => {
+      const ln = { __typename: "SettlementViaLn" } as const
+      const payment = ibexTransaction({
+        direction,
+        settlementVia: ln,
+        memo: "from @tanya",
+      })
+      expect(getTransactionRoute(payment)).toBe("lightning")
+      expect(
+        getTransactionRoute(
+          ibexTransaction({
+            ...payment.transaction,
+            flashCounterpartyUsername: "cayman",
+          }),
+        ),
+      ).toBe("flash")
+      expect(
+        getTransactionRoute(
+          ibexTransaction({
+            direction,
+            initiationVia: {
+              __typename: "InitiationViaOnChain",
+              address: "1BoatSLRHtKNngkdXEeobR76b53LETtpyT",
+            },
+            settlementVia: {
+              __typename: "SettlementViaOnChain",
+              transactionHash: "hash",
+            },
+          }),
+        ),
+      ).toBe("bitcoin")
+    })
+  }
+  const methods = [
+    [0, "lightning"],
+    [1, "unknown"],
+    [2, "unknown"],
+    [3, "bitcoin"],
+    [4, "bitcoin"],
+    [5, "unknown"],
+  ] as const
+  for (const [method, route] of methods) {
+    it(`identifies Breez method ${method}`, () => {
+      expect(getTransactionRoute(breezPayment({ method: method as PaymentMethod }))).toBe(
+        route,
+      )
+    })
+  }
+  for (const address of [
+    "",
+    "0x1234567890123456789012345678901234567890",
+    "1BoatSLRHtKNngkdXEeobR76b53LETtpyX",
+  ]) {
+    it(`keeps a generic on-chain row with address '${address}' neutral`, () => {
+      expect(
+        getTransactionRoute(
+          ibexTransaction({
+            initiationVia: { __typename: "InitiationViaOnChain", address },
+            settlementVia: { __typename: "SettlementViaOnChain", transactionHash: "" },
+          }),
+        ),
+      ).toBe("unknown")
+    })
+  }
+  it("leaves an unattributed accounting entry neutral", () => {
+    expect(
+      getTransactionRoute(
+        ibexTransaction({ settlementVia: { __typename: "SettlementViaIntraLedger" } }),
+      ),
+    ).toBe("unknown")
   })
 })
