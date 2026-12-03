@@ -8,7 +8,9 @@ import { useAuthenticationContext } from "@app/navigation/navigation-container-w
 import { useChatContext } from "@app/screens/chat/chatContext"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { fetchSecretFromLocalStorage } from "@app/utils/nostr"
-import { generateAndStoreKey, getSigner } from "@app/nostr/signer"
+import { generateAndStoreKey, getSigner, NostrSigner } from "@app/nostr/signer"
+import { ensureProfileExists } from "@app/nostr/ensure-profile"
+import { useAppConfig } from "@app/hooks/use-app-config"
 import { npubLinkState } from "@app/nostr/npub-link"
 import { getNostrKeyOwner, keyOwnerState, setNostrKeyOwner } from "@app/nostr/key-owner"
 import { relinkRefusedMessage } from "@app/nostr/relink-refused-message"
@@ -95,6 +97,7 @@ const NostrKeyEnsurer: React.FC = () => {
   const [userUpdateNpub] = useUserUpdateNpubMutation()
   const { initializeChat } = useChatContext()
   const { LL } = useI18nContext()
+  const { lnAddressHostname: lnDomain } = useAppConfig().appConfig.galoyInstance
   // Once per account, not once per mount: nothing above this component
   // remounts on logout (`use-logout.ts` resets caches and state only), so a
   // mount-scoped flag would let account B log in after A on the same phone
@@ -159,6 +162,16 @@ const NostrKeyEnsurer: React.FC = () => {
       ranFor.current === accountId
 
     const backendNpub = dataAuthed.me?.npub ?? null
+    const username = dataAuthed.me?.username ?? null
+
+    // A key with no kind 0 leaves the account nameless to every Nostr client.
+    // `npub` is what the backend holds for this account now; the helper only
+    // publishes for a linked key and never over an existing profile.
+    const ensureProfile = async (signer: NostrSigner, npub: string) => {
+      if (!isCurrent()) return
+      const result = await ensureProfileExists(signer, { username, npub }, lnDomain)
+      console.log(`[NostrKeyEnsurer] profile: ${result}`)
+    }
 
     const rememberOwner = async (localNpub: string) => {
       try {
@@ -260,6 +273,11 @@ const NostrKeyEnsurer: React.FC = () => {
             // this answer was about the previous account's backend state.
             if (!isCurrent()) return
             const result = await relinkLocalNpub(state, localNpub)
+            if (result === "ok" && isCurrent()) {
+              getSigner()
+                .then((signer) => ensureProfile(signer, localNpub))
+                .catch((e) => console.warn("[NostrKeyEnsurer] profile check failed:", e))
+            }
             // A transient failure leaves no marker so the question is
             // asked again next launch; a deterministic refusal (another
             // account holds this key) is remembered. Either way the user
@@ -277,8 +295,9 @@ const NostrKeyEnsurer: React.FC = () => {
       if (!isCurrent()) return
       if (existing) {
         let localNpub: string
+        let signer: NostrSigner
         try {
-          const signer = await getSigner()
+          signer = await getSigner()
           localNpub = nip19.npubEncode(await signer.getPublicKey())
         } catch (e) {
           console.error("[NostrKeyEnsurer] local key present but unreadable:", e)
@@ -293,6 +312,7 @@ const NostrKeyEnsurer: React.FC = () => {
           // it (keys from before the owner record, imported nsecs, the nsec
           // handed back at phone login).
           await rememberOwner(localNpub)
+          await ensureProfile(signer, localNpub)
           return
         }
 
@@ -329,6 +349,7 @@ const NostrKeyEnsurer: React.FC = () => {
           // another account already registered it, which the user can only
           // resolve by hand — so say so rather than staying silent.
           const result = await relinkLocalNpub(state, localNpub)
+          if (result === "ok") await ensureProfile(signer, localNpub)
           if (result === "refused" && isCurrent()) {
             setPendingPrompt({ accountId, show: () => showRelinkFailed(result, owner) })
           }
@@ -376,9 +397,14 @@ const NostrKeyEnsurer: React.FC = () => {
       try {
         const npub = await generateAndStoreKey(accountId)
         if (!isCurrent()) return
-        await userUpdateNpub({ variables: { input: { npub } } })
+        const { data } = await userUpdateNpub({ variables: { input: { npub } } })
         await initializeChat()
         console.log("[NostrKeyEnsurer] auto-generated key and registered npub")
+        // Only a mutation that came back and named no error registered the
+        // key; a missing payload is not a success.
+        if (data?.userUpdateNpub && data.userUpdateNpub.errors.length === 0) {
+          await ensureProfile(await getSigner(), npub)
+        }
       } catch (e) {
         console.error("[NostrKeyEnsurer] failed:", e)
       }

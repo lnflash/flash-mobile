@@ -1778,6 +1778,9 @@
     "creatingProfile": "Menciptakan Profil...",
     "createNewProfile": "Buat Profil Baru",
     "generateProfile": "Generate Profile",
+    "profileNotCreatedTitle": "Profil tidak dicipta",
+    "profileCheckFailed": "Tidak dapat menyemak relay untuk profil sedia ada, jadi tiada apa yang diterbitkan. Semak sambungan anda dan cuba lagi.",
+    "profileNeedsUsername": "Tetapkan nama pengguna dahulu. Profil anda menggunakannya sebagai nama dan alamat Lightning anda.",
     "findingYou": "Mencari anda..",
     "advancedSettings": "Nostr Advanced Settings",
     "KeyModal": {

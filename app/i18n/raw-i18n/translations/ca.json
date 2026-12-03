@@ -1778,6 +1778,9 @@
     "creatingProfile": "Creant un perfil...",
     "createNewProfile": "Crear un nou perfil",
     "generateProfile": "Generar perfil",
+    "profileNotCreatedTitle": "No s'ha creat el perfil",
+    "profileCheckFailed": "No s'han pogut consultar els relays per buscar un perfil existent, així que no s'ha publicat res. Comprova la connexió i torna-ho a provar.",
+    "profileNeedsUsername": "Primer defineix un nom d'usuari. El teu perfil l'utilitza com a nom i adreça Lightning.",
     "findingYou": "Trobant-te..",
     "advancedSettings": "Les configuracions avançades de Nostr",
     "KeyModal": {

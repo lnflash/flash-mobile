@@ -163,7 +163,7 @@ describe("UsernameSet", () => {
       type: "user/update",
       payload: { username: "marcia" },
     })
-    expect(mockSaveKey).toHaveBeenCalled()
+    expect(mockSaveKey).toHaveBeenCalledWith(undefined, undefined, { username: "marcia" })
   })
 
   it("the X goes back when opened from inside the app", () => {

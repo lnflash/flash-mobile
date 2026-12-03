@@ -1778,6 +1778,9 @@
     "creatingProfile": "Profil létrehozása...",
     "createNewProfile": "Új profilot hozz létre",
     "generateProfile": "Generálj profilot",
+    "profileNotCreatedTitle": "A profil nem jött létre",
+    "profileCheckFailed": "Nem sikerült ellenőrizni a relayeket meglévő profil után, ezért semmi sem lett közzétéve. Ellenőrizd a kapcsolatot, és próbáld újra.",
+    "profileNeedsUsername": "Először állíts be felhasználónevet. A profilod ezt használja névként és Lightning-címként.",
     "findingYou": "Megtalálva téged..",
     "advancedSettings": "Nostr Advanced Settings",
     "KeyModal": {

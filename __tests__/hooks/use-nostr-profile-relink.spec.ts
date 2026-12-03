@@ -33,6 +33,7 @@ const mockGetSigner = jest.fn()
 const mockUserUpdateNpubMutation = jest.fn()
 const mockEnsureContactListExists = jest.fn()
 const mockGenerateSecretKey = jest.fn()
+const mockEnsureProfile = jest.fn()
 type MockMe = { id?: string; npub?: string | null; username?: string | null } | null
 // `undefined` = the network-only query has not returned yet.
 let mockData: { me: MockMe } | undefined
@@ -79,6 +80,10 @@ jest.mock("@app/utils/nostr/publish-helpers", () => ({
 }))
 
 jest.mock("@app/utils/nostr/pool", () => ({ pool: {} }))
+jest.mock("@app/nostr/ensure-profile", () => ({
+  ensureProfileExists: (...args: unknown[]) => mockEnsureProfile(...args),
+  markProfileKnown: jest.fn(),
+}))
 jest.mock("@app/utils/nostr/image-generation", () => ({
   generateRoboHashAvatar: jest.fn(),
   generateGradientBanner: jest.fn(),
@@ -95,11 +100,11 @@ const loaded = (me: MockMe) => {
   mockData = { me }
 }
 
-const saveNewNostrKey = async () => {
+const saveNewNostrKey = async (options?: { username?: string }) => {
   const { result } = renderHook(() => useNostrProfile())
   let returned: unknown
   await act(async () => {
-    returned = await result.current.saveNewNostrKey()
+    returned = await result.current.saveNewNostrKey(undefined, undefined, options)
   })
   return returned
 }
@@ -111,6 +116,7 @@ describe("useNostrProfile.saveNewNostrKey with an existing local key", () => {
     mockData = undefined
     mockGetSigner.mockResolvedValue(existingSigner)
     mockEnsureContactListExists.mockResolvedValue(undefined)
+    mockEnsureProfile.mockResolvedValue("published")
     jest.spyOn(console, "log").mockImplementation(() => {})
     jest.spyOn(console, "warn").mockImplementation(() => {})
     jest.spyOn(console, "error").mockImplementation(() => {})
@@ -249,6 +255,72 @@ describe("useNostrProfile.saveNewNostrKey with an existing local key", () => {
     expect(mockUserUpdateNpubMutation).not.toHaveBeenCalled()
     expect(mockGenerateSecretKey).not.toHaveBeenCalled()
     expect(Keychain.setInternetCredentials).not.toHaveBeenCalled()
+  })
+})
+
+describe("useNostrProfile.saveNewNostrKey: profile for an existing key", () => {
+  beforeEach(async () => {
+    jest.clearAllMocks()
+    await AsyncStorage.clear()
+    mockGetSigner.mockResolvedValue(existingSigner)
+    mockEnsureContactListExists.mockResolvedValue(undefined)
+    mockEnsureProfile.mockResolvedValue("published")
+    jest.spyOn(console, "log").mockImplementation(() => {})
+    jest.spyOn(console, "warn").mockImplementation(() => {})
+    jest.spyOn(console, "error").mockImplementation(() => {})
+  })
+
+  it("asks for a profile for a linked key, with the username passed in over the stale one", async () => {
+    // The name screen calls this before HomeAuthed has refetched the username.
+    loaded({ id: ACCOUNT_A, npub: LOCAL_NPUB, username: null })
+    await saveNewNostrKey({ username: "marcia" })
+    expect(mockEnsureProfile).toHaveBeenCalledWith(
+      existingSigner,
+      { username: "marcia", npub: LOCAL_NPUB },
+      "flashapp.me",
+    )
+  })
+
+  it("asks after a successful relink, with the npub just registered", async () => {
+    loaded({ id: ACCOUNT_A, npub: null, username: "marcia" })
+    mockUserUpdateNpubMutation.mockResolvedValue({
+      data: { userUpdateNpub: { errors: [] } },
+    })
+    await saveNewNostrKey()
+    expect(mockEnsureProfile).toHaveBeenCalledWith(
+      existingSigner,
+      { username: "marcia", npub: LOCAL_NPUB },
+      "flashapp.me",
+    )
+  })
+
+  it("never asks when the backend refused the relink", async () => {
+    loaded({ id: ACCOUNT_A, npub: null, username: "marcia" })
+    mockUserUpdateNpubMutation.mockResolvedValue({
+      data: { userUpdateNpub: { errors: [{ code: "NPUB_NOT_AVAILABLE" }] } },
+    })
+    await saveNewNostrKey()
+    expect(mockEnsureProfile).not.toHaveBeenCalled()
+  })
+
+  it("never asks on a mismatch", async () => {
+    loaded({ id: ACCOUNT_A, npub: OTHER_NPUB, username: "marcia" })
+    await saveNewNostrKey()
+    expect(mockEnsureProfile).not.toHaveBeenCalled()
+  })
+
+  it("never asks for a key another account on this device generated", async () => {
+    await setNostrKeyOwner(LOCAL_NPUB, ACCOUNT_B)
+    loaded({ id: ACCOUNT_A, npub: null, username: "marcia" })
+    await saveNewNostrKey()
+    expect(mockUserUpdateNpubMutation).not.toHaveBeenCalled()
+    expect(mockEnsureProfile).not.toHaveBeenCalled()
+  })
+
+  it("never asks while the backend query has not returned", async () => {
+    mockData = undefined
+    await saveNewNostrKey({ username: "marcia" })
+    expect(mockEnsureProfile).not.toHaveBeenCalled()
   })
 })
 
