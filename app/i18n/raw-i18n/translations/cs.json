@@ -1778,6 +1778,9 @@
     "creatingProfile": "Vytváření profilu...",
     "createNewProfile": "Vytvořte nový profil",
     "generateProfile": "Generovat profil",
+    "profileNotCreatedTitle": "Profil nebyl vytvořen",
+    "profileCheckFailed": "Nepodařilo se ověřit relaye kvůli existujícímu profilu, proto nebylo nic zveřejněno. Zkontrolujte připojení a zkuste to znovu.",
+    "profileNeedsUsername": "Nejprve si nastavte uživatelské jméno. Profil ho používá jako vaše jméno a Lightning adresu.",
     "findingYou": "Hledám tě..",
     "advancedSettings": "Nostr Advanced Settings",
     "KeyModal": {

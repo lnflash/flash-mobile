@@ -7499,6 +7499,18 @@ type RootTranslation = {
 		 */
 		generateProfile: string
 		/**
+		 * P​r​o​f​i​l​e​ ​n​o​t​ ​c​r​e​a​t​e​d
+		 */
+		profileNotCreatedTitle: string
+		/**
+		 * C​o​u​l​d​ ​n​o​t​ ​c​h​e​c​k​ ​t​h​e​ ​r​e​l​a​y​s​ ​f​o​r​ ​a​n​ ​e​x​i​s​t​i​n​g​ ​p​r​o​f​i​l​e​,​ ​s​o​ ​n​o​t​h​i​n​g​ ​w​a​s​ ​p​u​b​l​i​s​h​e​d​.​ ​C​h​e​c​k​ ​y​o​u​r​ ​c​o​n​n​e​c​t​i​o​n​ ​a​n​d​ ​t​r​y​ ​a​g​a​i​n​.
+		 */
+		profileCheckFailed: string
+		/**
+		 * S​e​t​ ​a​ ​u​s​e​r​n​a​m​e​ ​f​i​r​s​t​.​ ​Y​o​u​r​ ​p​r​o​f​i​l​e​ ​u​s​e​s​ ​i​t​ ​a​s​ ​y​o​u​r​ ​n​a​m​e​ ​a​n​d​ ​L​i​g​h​t​n​i​n​g​ ​a​d​d​r​e​s​s​.
+		 */
+		profileNeedsUsername: string
+		/**
 		 * F​i​n​d​i​n​g​ ​Y​o​u​.​.
 		 */
 		findingYou: string
@@ -16484,6 +16496,18 @@ export type TranslationFunctions = {
 		 * Generate Profile
 		 */
 		generateProfile: () => LocalizedString
+		/**
+		 * Profile not created
+		 */
+		profileNotCreatedTitle: () => LocalizedString
+		/**
+		 * Could not check the relays for an existing profile, so nothing was published. Check your connection and try again.
+		 */
+		profileCheckFailed: () => LocalizedString
+		/**
+		 * Set a username first. Your profile uses it as your name and Lightning address.
+		 */
+		profileNeedsUsername: () => LocalizedString
 		/**
 		 * Finding You..
 		 */

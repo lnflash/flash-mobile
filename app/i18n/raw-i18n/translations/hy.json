@@ -1778,6 +1778,9 @@
     "creatingProfile": "Ստեղծելով պրոֆիլ...",
     "createNewProfile": "Ստեղծեք նոր պրոֆիլ",
     "generateProfile": "Ստեղծեք պրոֆիլ",
+    "profileNotCreatedTitle": "Պրոֆիլը չստեղծվեց",
+    "profileCheckFailed": "Չհաջողվեց ստուգել ռելեները գոյություն ունեցող պրոֆիլի համար, ուստի ոչինչ չհրապարակվեց։ Ստուգեք ձեր կապը և կրկին փորձեք։",
+    "profileNeedsUsername": "Նախ սահմանեք օգտանուն։ Ձեր պրոֆիլը այն օգտագործում է որպես ձեր անուն և Lightning հասցե։",
     "findingYou": "Փնտրելով քեզ..",
     "advancedSettings": "Nostr Կարգավորումները Advanced Settings",
     "KeyModal": {

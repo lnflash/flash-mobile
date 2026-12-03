@@ -1778,6 +1778,9 @@
     "creatingProfile": "Creando un profilo...",
     "createNewProfile": "Crea un nuovo profilo",
     "generateProfile": "Generare un profilo",
+    "profileNotCreatedTitle": "Profilo non creato",
+    "profileCheckFailed": "Impossibile verificare sui relay se esiste già un profilo, quindi non è stato pubblicato nulla. Controlla la connessione e riprova.",
+    "profileNeedsUsername": "Imposta prima un nome utente. Il tuo profilo lo usa come nome e indirizzo Lightning.",
     "findingYou": "Ti trovo..",
     "advancedSettings": "Le impostazioni avanzate di Nostr",
     "KeyModal": {

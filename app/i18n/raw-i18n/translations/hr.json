@@ -1778,6 +1778,9 @@
     "creatingProfile": "Stvaranje profila...",
     "createNewProfile": "Stvorite novi profil",
     "generateProfile": "Generirajte profil",
+    "profileNotCreatedTitle": "Profil nije stvoren",
+    "profileCheckFailed": "Nije bilo moguće provjeriti releje za postojeći profil, pa ništa nije objavljeno. Provjerite vezu i pokušajte ponovno.",
+    "profileNeedsUsername": "Najprije postavite korisničko ime. Vaš ga profil koristi kao ime i Lightning adresu.",
     "findingYou": "Naći vas..",
     "advancedSettings": "Nostr Advanced Settings",
     "KeyModal": {

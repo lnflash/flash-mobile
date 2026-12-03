@@ -1778,6 +1778,9 @@
     "creatingProfile": "Creating Profile...",
     "createNewProfile": "Skriv et nyt profil",
     "generateProfile": "Generere profil",
+    "profileNotCreatedTitle": "Profilen blev ikke oprettet",
+    "profileCheckFailed": "Kunne ikke tjekke relæerne for en eksisterende profil, så intet blev offentliggjort. Tjek din forbindelse, og prøv igen.",
+    "profileNeedsUsername": "Angiv først et brugernavn. Din profil bruger det som dit navn og din Lightning-adresse.",
     "findingYou": "Jeg finder dig..",
     "advancedSettings": "Nostr's avancerede indstillinger",
     "KeyModal": {

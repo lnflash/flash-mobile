@@ -1778,6 +1778,9 @@
     "creatingProfile": "Créer un profil...",
     "createNewProfile": "Créez un nouveau profil",
     "generateProfile": "Générer un profil",
+    "profileNotCreatedTitle": "Profil non créé",
+    "profileCheckFailed": "Impossible de vérifier les relais pour un profil existant, donc rien n'a été publié. Vérifiez votre connexion et réessayez.",
+    "profileNeedsUsername": "Choisissez d'abord un nom d'utilisateur. Votre profil l'utilise comme nom et adresse Lightning.",
     "findingYou": "Je vous trouve..",
     "advancedSettings": "Nostr Paramètres avancés",
     "KeyModal": {

@@ -84,6 +84,17 @@ jest.mock("@app/nostr/signer", () => ({
   generateAndStoreKey: (...args: unknown[]) => mockGenerateAndStoreKey(...args),
 }))
 
+// Profile publishing has its own spec (nostr-key-ensurer-profile.spec.tsx).
+jest.mock("@app/nostr/ensure-profile", () => ({
+  ensureProfileExists: jest.fn(async () => "exists"),
+}))
+
+jest.mock("@app/hooks/use-app-config", () => ({
+  useAppConfig: () => ({
+    appConfig: { galoyInstance: { lnAddressHostname: "flashapp.me" } },
+  }),
+}))
+
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const ensurerModule = require("@app/components/nostr-key-ensurer")
 const NostrKeyEnsurer = ensurerModule.default
