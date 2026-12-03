@@ -23,6 +23,8 @@ export const PROFILE_CHECK_RELAYS = Array.from(
 /** Relays that must answer "nothing here" before a missing profile is believed. */
 export const MIN_EMPTY_ANSWERS = 2
 
+const isCore = (relay: string) => CORE_RELAYS.includes(relay)
+
 const RELAY_TIMEOUT_MS = 6000
 
 export type RelayAnswer = "found" | "empty" | "failed"
@@ -58,7 +60,7 @@ export const queryRelayForProfile = (
         [relay],
         { kinds: [0], authors: [pubkey], limit: 1 },
         {
-          maxWait: timeoutMs * 10,
+          maxWait: timeoutMs * 2,
           onevent: (event: Event) => {
             if (event.kind === 0 && event.pubkey === pubkey) finish("found")
           },
@@ -80,10 +82,16 @@ export type ProfileCheck = "exists" | "missing" | "unknown"
 
 /**
  * "missing" only when no cache holds a kind 0, no relay returns one, at least
- * `MIN_EMPTY_ANSWERS` relays sent a real EOSE, and a core relay is among them.
- * Anything less is "unknown": the caller must not publish.
+ * `MIN_EMPTY_ANSWERS` relays sent a real EOSE, and both a core relay and a
+ * public one are among them. The public answer matters for keys made outside
+ * Flash (an imported nsec): their profile lives on public relays only, and two
+ * empty core relays say nothing about it. Anything less is "unknown": the
+ * caller must not publish.
  */
-export const checkProfile = async (pubkey: string): Promise<ProfileCheck> => {
+export const checkProfile = async (
+  pubkey: string,
+  timeoutMs = RELAY_TIMEOUT_MS,
+): Promise<ProfileCheck> => {
   if (nostrRuntime.getEvent(`0:${pubkey}`)) return "exists"
   try {
     if (await AsyncStorage.getItem(profileEventCacheKey(pubkey))) return "exists"
@@ -93,12 +101,16 @@ export const checkProfile = async (pubkey: string): Promise<ProfileCheck> => {
   const answers = await Promise.all(
     PROFILE_CHECK_RELAYS.map(async (relay) => ({
       relay,
-      answer: await queryRelayForProfile(relay, pubkey),
+      answer: await queryRelayForProfile(relay, pubkey, timeoutMs),
     })),
   )
   if (answers.some((a) => a.answer === "found")) return "exists"
   const empty = answers.filter((a) => a.answer === "empty").map((a) => a.relay)
-  if (empty.length >= MIN_EMPTY_ANSWERS && empty.some((r) => CORE_RELAYS.includes(r))) {
+  if (
+    empty.length >= MIN_EMPTY_ANSWERS &&
+    empty.some(isCore) &&
+    empty.some((r) => !isCore(r))
+  ) {
     return "missing"
   }
   return "unknown"
@@ -119,6 +131,15 @@ const knownProfiles = new Set<string>()
 // One check-and-publish per pubkey at a time: the ensurer, the name screen and
 // the settings button can all ask at once.
 const inFlight = new Map<string, Promise<EnsureProfileResult>>()
+
+/**
+ * Every other kind 0 publisher calls this before it publishes, so a check
+ * still running here cannot follow it with a minimal profile that, being
+ * newer, would replace the one the user just saved.
+ */
+export const markProfileKnown = (pubkey: string) => {
+  knownProfiles.add(pubkey)
+}
 
 /** Test hook: forget what this process has learned. */
 export const resetEnsureProfileState = () => {
@@ -147,6 +168,8 @@ const checkAndPublish = async (
     return "exists"
   }
   if (check === "unknown") return "unverified"
+  // Another publisher (profile edit, a new key) may have run during the check.
+  if (knownProfiles.has(pubkey) || nostrRuntime.getEvent(`0:${pubkey}`)) return "exists"
 
   const signed = await signer.signEvent({
     kind: 0,
@@ -156,13 +179,14 @@ const checkAndPublish = async (
     // eslint-disable-next-line camelcase
     created_at: Math.floor(Date.now() / 1000),
   })
+  if (knownProfiles.has(pubkey)) return "exists"
   const result = await publishEventToRelays(
     pool,
     signed,
     getPublishingRelays("profile"),
     "Minimal profile (kind-0)",
   )
-  if (!result.successfulRelays.some((r) => CORE_RELAYS.includes(r))) return "failed"
+  if (!result.successfulRelays.some(isCore)) return "failed"
   knownProfiles.add(pubkey)
   return "published"
 }

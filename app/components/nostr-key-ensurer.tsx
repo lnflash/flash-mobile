@@ -400,7 +400,9 @@ const NostrKeyEnsurer: React.FC = () => {
         const { data } = await userUpdateNpub({ variables: { input: { npub } } })
         await initializeChat()
         console.log("[NostrKeyEnsurer] auto-generated key and registered npub")
-        if ((data?.userUpdateNpub?.errors ?? []).length === 0) {
+        // Only a mutation that came back and named no error registered the
+        // key; a missing payload is not a success.
+        if (data?.userUpdateNpub && data.userUpdateNpub.errors.length === 0) {
           await ensureProfile(await getSigner(), npub)
         }
       } catch (e) {

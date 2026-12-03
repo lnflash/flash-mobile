@@ -82,6 +82,7 @@ jest.mock("@app/utils/nostr/publish-helpers", () => ({
 jest.mock("@app/utils/nostr/pool", () => ({ pool: {} }))
 jest.mock("@app/nostr/ensure-profile", () => ({
   ensureProfileExists: (...args: unknown[]) => mockEnsureProfile(...args),
+  markProfileKnown: jest.fn(),
 }))
 jest.mock("@app/utils/nostr/image-generation", () => ({
   generateRoboHashAvatar: jest.fn(),

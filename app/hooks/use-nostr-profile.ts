@@ -6,7 +6,7 @@ import {
   setPreferredRelay,
 } from "@app/utils/nostr"
 import { npubLinkState } from "@app/nostr/npub-link"
-import { ensureProfileExists } from "@app/nostr/ensure-profile"
+import { ensureProfileExists, markProfileKnown } from "@app/nostr/ensure-profile"
 import {
   clearNostrKeyOwners,
   getNostrKeyOwner,
@@ -269,6 +269,7 @@ const useNostrProfile = () => {
 
       // Create and publish the profile event
       const pubKey = getPublicKey(secretKey)
+      markProfileKnown(pubKey)
       const kind0Event = {
         kind: 0,
         pubkey: pubKey,
@@ -489,6 +490,8 @@ const useNostrProfile = () => {
     }
     const pubKey = await signer.getPublicKey()
     console.log(`🔑 Publishing with pubkey: ${pubKey}`)
+    // A profile check still running must not follow this with a minimal one.
+    markProfileKnown(pubKey)
 
     const kind0Event = {
       kind: 0,

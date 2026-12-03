@@ -199,4 +199,15 @@ describe("NostrKeyEnsurer: profile", () => {
     await flush()
     expect(mockEnsureProfile).not.toHaveBeenCalled()
   })
+
+  it("never asks when the fresh key's mutation came back without a payload", async () => {
+    mockFetchSecret.mockResolvedValue(null)
+    mockGenerateAndStoreKey.mockResolvedValue(LOCAL_NPUB)
+    mockUserUpdateNpub.mockResolvedValue({ data: null })
+    mockMe = { id: ACCOUNT_A, npub: null, username: "marcia" }
+    render(<NostrKeyEnsurer />)
+    await waitFor(() => expect(mockUserUpdateNpub).toHaveBeenCalled())
+    await flush()
+    expect(mockEnsureProfile).not.toHaveBeenCalled()
+  })
 })

@@ -5,7 +5,7 @@
  * Contract under test:
  *  - publish only with a username, only for a key linked to the account;
  *  - publish only when no cache and no relay holds a kind 0, at least two
- *    relays sent a real EOSE, and a core relay is among them;
+ *    relays sent a real EOSE, and a core and a public relay are among them;
  *  - a timeout, a refused connection or a CLOSED is never read as "empty";
  *  - one check-and-publish per pubkey at a time.
  */
@@ -163,11 +163,31 @@ describe("ensureProfileExists", () => {
     expect(mockPublish).not.toHaveBeenCalled()
   })
 
-  it("publishes with exactly two answers when one is a core relay", async () => {
+  it("publishes with exactly two answers, one core and one public", async () => {
     allRelays("fail")
     behaviour[ISLAND] = "empty"
     behaviour[DAMUS] = "empty"
     await expect(ensure()).resolves.toBe("published")
+  })
+
+  it("does nothing when only the core relays answered: an imported key's profile is on public relays", async () => {
+    allRelays("fail")
+    behaviour[FLASH] = "empty"
+    behaviour[ISLAND] = "empty"
+    await expect(ensure()).resolves.toBe("unverified")
+    expect(mockPublish).not.toHaveBeenCalled()
+  })
+
+  it("never follows a profile another publisher saved during the check", async () => {
+    // The profile editor publishes while the relays are being asked.
+    mockSubscribeMany.mockImplementation((...args: Parameters<typeof fakeSubscribe>) => {
+      ep.markProfileKnown(PK)
+      return fakeSubscribe(...args)
+    })
+    await expect(ensure()).resolves.toBe("exists")
+    expect(mockSubscribeMany).toHaveBeenCalled()
+    expect(signer.signEvent).not.toHaveBeenCalled()
+    expect(mockPublish).not.toHaveBeenCalled()
   })
 
   it("does nothing without a username, before any relay is asked", async () => {
