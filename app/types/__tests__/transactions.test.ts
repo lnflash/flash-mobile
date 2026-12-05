@@ -169,11 +169,35 @@ describe("payment routes shown on Home and Activity", () => {
       ).toBe("unknown")
     })
   }
+  for (const direction of ["SEND", "RECEIVE"] as const) {
+    it(`reads the server's network for a ${direction}`, () => {
+      const row = (network: OnChainNetwork | null, address = "") =>
+        ibexTransaction({
+          direction,
+          initiationVia: { __typename: "InitiationViaOnChain", address, network },
+          settlementVia: { __typename: "SettlementViaOnChain", transactionHash: "" },
+        })
+      expect(getTransactionRoute(row(OnChainNetwork.Bitcoin))).toBe("bitcoin")
+      expect(getTransactionRoute(row(OnChainNetwork.Taproot))).toBe("bitcoin")
+      expect(getTransactionRoute(row(OnChainNetwork.Usdt))).toBe("usdt")
+      expect(getTransactionRoute(row(null))).toBe("unknown")
+      expect(getTransactionRoute(row(null, "1BoatSLRHtKNngkdXEeobR76b53LETtpyT"))).toBe(
+        "bitcoin",
+      )
+    })
+  }
   const onChainRow = (network: OnChainNetwork | null | undefined, address = "") =>
     ibexTransaction({
       initiationVia: { __typename: "InitiationViaOnChain", address, network },
       settlementVia: { __typename: "SettlementViaOnChain", transactionHash: "" },
     })
+  it("treats a network this app does not know like a missing one", () => {
+    const future = "LIQUID" as OnChainNetwork
+    expect(getTransactionRoute(onChainRow(future))).toBe("unknown")
+    expect(
+      getTransactionRoute(onChainRow(future, "1BoatSLRHtKNngkdXEeobR76b53LETtpyT")),
+    ).toBe("bitcoin")
+  })
   it("shows the Bitcoin badge when the server says Bitcoin, with or without an address", () => {
     expect(getTransactionRoute(onChainRow(OnChainNetwork.Bitcoin))).toBe("bitcoin")
     expect(
@@ -212,6 +236,21 @@ describe("payment routes shown on Home and Activity", () => {
   it("names the USDT route for screen readers", () => {
     expect(routeNames.usdt).toBe("USDT")
   })
+  for (const direction of ["SEND", "RECEIVE"] as const) {
+    it(`shows the Flash badge for an intraledger ${direction} to a Flash wallet`, () => {
+      expect(
+        getTransactionRoute(
+          ibexTransaction({
+            direction,
+            settlementVia: {
+              __typename: "SettlementViaIntraLedger",
+              counterPartyWalletId: "wallet-id",
+            },
+          }),
+        ),
+      ).toBe("flash")
+    })
+  }
   it("leaves an unattributed accounting entry neutral", () => {
     expect(
       getTransactionRoute(
