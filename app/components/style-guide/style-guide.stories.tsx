@@ -168,6 +168,30 @@ const Gallery: React.FC<{ mode: "light" | "dark" }> = ({ mode }) => {
               amount="J$650.00"
               onPress={noop}
             />
+            <ActivityRow
+              route="lightning"
+              direction="in"
+              title="Lightning"
+              subtitle="25/11"
+              amount="J$1,200.00"
+              onPress={noop}
+            />
+            <ActivityRow
+              route="bitcoin"
+              direction="in"
+              title="Bitcoin"
+              subtitle="24/11"
+              amount="J$8,000.00"
+              onPress={noop}
+            />
+            <ActivityRow
+              route="usdt"
+              direction="out"
+              title="USDT"
+              subtitle="23/11"
+              amount="J$3,100.00"
+              onPress={noop}
+            />
           </ActivityCard>
         </Part>
         <Part name="Floating tab bar symbols" mode={mode}>

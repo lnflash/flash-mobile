@@ -12,6 +12,8 @@ import {
   getTransactionRoute,
   isReceiveTransaction,
 } from "../transactions"
+import { OnChainNetwork } from "@app/graphql/generated"
+import { routeNames } from "@app/components/style-guide/transaction-badge"
 
 // Deliberately built from the raw numeric values the SDK actually hands back —
 // `PaymentType`/`PaymentStatus` are numeric enums (Send = 0/Receive = 1,
@@ -167,6 +169,49 @@ describe("payment routes shown on Home and Activity", () => {
       ).toBe("unknown")
     })
   }
+  const onChainRow = (network: OnChainNetwork | null | undefined, address = "") =>
+    ibexTransaction({
+      initiationVia: { __typename: "InitiationViaOnChain", address, network },
+      settlementVia: { __typename: "SettlementViaOnChain", transactionHash: "" },
+    })
+  it("shows the Bitcoin badge when the server says Bitcoin, with or without an address", () => {
+    expect(getTransactionRoute(onChainRow(OnChainNetwork.Bitcoin))).toBe("bitcoin")
+    expect(
+      getTransactionRoute(
+        onChainRow(OnChainNetwork.Bitcoin, "1BoatSLRHtKNngkdXEeobR76b53LETtpyT"),
+      ),
+    ).toBe("bitcoin")
+  })
+  it("shows the Bitcoin badge for a Taproot row", () => {
+    expect(getTransactionRoute(onChainRow(OnChainNetwork.Taproot))).toBe("bitcoin")
+  })
+  it("shows the USDT badge for a USDT row, whatever the address looks like", () => {
+    expect(getTransactionRoute(onChainRow(OnChainNetwork.Usdt))).toBe("usdt")
+    expect(
+      getTransactionRoute(
+        onChainRow(OnChainNetwork.Usdt, "0x1234567890123456789012345678901234567890"),
+      ),
+    ).toBe("usdt")
+    expect(
+      getTransactionRoute(
+        onChainRow(OnChainNetwork.Usdt, "1BoatSLRHtKNngkdXEeobR76b53LETtpyT"),
+      ),
+    ).toBe("usdt")
+  })
+  it("falls back to the address rule when the server sends no network", () => {
+    const bitcoinAddress = "1BoatSLRHtKNngkdXEeobR76b53LETtpyT"
+    expect(getTransactionRoute(onChainRow(null, bitcoinAddress))).toBe("bitcoin")
+    expect(getTransactionRoute(onChainRow(undefined, bitcoinAddress))).toBe("bitcoin")
+    expect(getTransactionRoute(onChainRow(null, ""))).toBe("unknown")
+    expect(
+      getTransactionRoute(
+        onChainRow(undefined, "0x1234567890123456789012345678901234567890"),
+      ),
+    ).toBe("unknown")
+  })
+  it("names the USDT route for screen readers", () => {
+    expect(routeNames.usdt).toBe("USDT")
+  })
   it("leaves an unattributed accounting entry neutral", () => {
     expect(
       getTransactionRoute(

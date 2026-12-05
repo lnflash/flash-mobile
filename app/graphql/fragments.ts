@@ -33,6 +33,7 @@ export default gql`
       }
       ... on InitiationViaOnChain {
         address
+        network
       }
     }
     settlementVia {
