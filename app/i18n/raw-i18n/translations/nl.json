@@ -1778,6 +1778,9 @@
     "creatingProfile": "Creating Profile...",
     "createNewProfile": "Creëer een nieuw profiel",
     "generateProfile": "Genereren van een profiel",
+    "profileNotCreatedTitle": "Profiel niet aangemaakt",
+    "profileCheckFailed": "Kon de relays niet controleren op een bestaand profiel, dus er is niets gepubliceerd. Controleer je verbinding en probeer het opnieuw.",
+    "profileNeedsUsername": "Stel eerst een gebruikersnaam in. Je profiel gebruikt die als je naam en Lightning-adres.",
     "findingYou": "Je vinden..",
     "advancedSettings": "Nostr-instellingen Advanced Settings",
     "KeyModal": {

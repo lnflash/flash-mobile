@@ -1778,6 +1778,9 @@
     "creatingProfile": "การสร้างโปรไฟล์...",
     "createNewProfile": "สร้างโปรไฟล์ใหม่",
     "generateProfile": "Generate Profile ครับ",
+    "profileNotCreatedTitle": "ไม่ได้สร้างโปรไฟล์",
+    "profileCheckFailed": "ไม่สามารถตรวจสอบรีเลย์เพื่อหาโปรไฟล์ที่มีอยู่ได้ จึงไม่ได้เผยแพร่สิ่งใด โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "profileNeedsUsername": "ตั้งชื่อผู้ใช้ก่อน โปรไฟล์ของคุณใช้ชื่อนี้เป็นชื่อและที่อยู่ Lightning ของคุณ",
     "findingYou": "ค้นหาคุณ..",
     "advancedSettings": "Nostr Settings Advanced ครับ",
     "KeyModal": {

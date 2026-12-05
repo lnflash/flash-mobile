@@ -1778,6 +1778,9 @@
     "creatingProfile": "Tạo hồ sơ...",
     "createNewProfile": "Tạo hồ sơ mới",
     "generateProfile": "Generate Profile",
+    "profileNotCreatedTitle": "Chưa tạo hồ sơ",
+    "profileCheckFailed": "Không thể kiểm tra các relay để tìm hồ sơ hiện có, nên chưa có gì được đăng. Hãy kiểm tra kết nối và thử lại.",
+    "profileNeedsUsername": "Hãy đặt tên người dùng trước. Hồ sơ của bạn dùng tên này làm tên và địa chỉ Lightning.",
     "findingYou": "Tìm kiếm bạn..",
     "advancedSettings": "Nostr Advanced Settings",
     "KeyModal": {

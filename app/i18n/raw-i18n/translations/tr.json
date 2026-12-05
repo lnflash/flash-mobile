@@ -1778,6 +1778,9 @@
     "creatingProfile": "Profil Oluşturma...",
     "createNewProfile": "Yeni Bir Profil Oluşturun",
     "generateProfile": "Profil Oluştur  Profil Oluştur ",
+    "profileNotCreatedTitle": "Profil oluşturulmadı",
+    "profileCheckFailed": "Mevcut bir profil için relay'ler kontrol edilemedi, bu yüzden hiçbir şey yayınlanmadı. Bağlantını kontrol edip tekrar dene.",
+    "profileNeedsUsername": "Önce bir kullanıcı adı belirle. Profilin bunu adın ve Lightning adresin olarak kullanır.",
     "findingYou": "Seni bulmak..",
     "advancedSettings": "Nostr Ayarları  Gelişmiş Ayarlar ",
     "KeyModal": {

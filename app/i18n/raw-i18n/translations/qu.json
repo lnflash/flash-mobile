@@ -1778,6 +1778,9 @@
     "creatingProfile": "Creating Profile... Profile nisqapaq musuqchasqapura wakin kaynin",
     "createNewProfile": "Crear Nuevo Perfiles Crear Nuevo Perfiles Crear Nuevo Perfiles Crear Nuevo Perfiles Crear Nuevo Perfiles Crear Nuevo Perfiles Crear Nuevo Perfiles Crear Nuevo Perfiles Crear Nuevo Perfiles Crear Nuevo Perfiles Crear Nuevo Perfiles Crear Nuevo Perfiles Crear Nuevo Perfiles Crear Nuevo Perfiles Crear Nuevo Perfiles Crear Nuevo Perfiles Crear Nuevo Perfiles",
     "generateProfile": "Profilta hap'ichiy",
+    "profileNotCreatedTitle": "Profilqa manam ruwasqachu",
+    "profileCheckFailed": "Manam relaykunapi kachkaq profilta qhawayta atirqanchu, chayrayku manam imatapas uyarichirqanchu. Conexiónniykita qhaway, hinaspa yapamanta ruway.",
+    "profileNeedsUsername": "Ñawpaqta huk usuario sutita churay. Profilniyki chayta sutiyki hina, Lightning direcciónniyki hinataq llamk'achin.",
     "findingYou": "Qankunata tarikuspa.",
     "advancedSettings": "Nostr Settings  Advanced Settings  nisqapaq musuqchasqapura wakin kaynin",
     "KeyModal": {

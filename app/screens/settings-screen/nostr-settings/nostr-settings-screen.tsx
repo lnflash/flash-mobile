@@ -1,4 +1,4 @@
-import { View, Pressable, ActivityIndicator } from "react-native"
+import { View, Pressable, ActivityIndicator, Alert } from "react-native"
 import { Switch, Text, useTheme } from "@rneui/themed"
 import { useCallback, useEffect, useState } from "react"
 import { nip19 } from "nostr-tools"
@@ -128,7 +128,7 @@ export const NostrSettingsScreen = () => {
     initialize()
   }, [initialize])
 
-  const { saveNewNostrKey, generateProfileImages } = useNostrProfile()
+  const { saveNewNostrKey, ensureProfile } = useNostrProfile()
   const { refreshUserProfile, resetChat } = useChatContext()
   const [isLoadingProfile, setIsLoadingProfile] = useState(true)
 
@@ -230,15 +230,12 @@ export const NostrSettingsScreen = () => {
                 onPress={async () => {
                   setIsGenerating(true)
                   setProgressMessage("Creating Nostr profile...")
-                  await saveNewNostrKey(
-                    (message) => setProgressMessage(message),
-                    {
-                      name: dataAuthed?.me?.username,
-                      username: dataAuthed?.me?.username,
-                      lud16: `${dataAuthed?.me?.username}@${lnDomain}`,
-                      nip05: `${dataAuthed?.me?.username}@${lnDomain}`,
-                    },
-                  )
+                  await saveNewNostrKey((message) => setProgressMessage(message), {
+                    name: dataAuthed?.me?.username,
+                    username: dataAuthed?.me?.username,
+                    lud16: `${dataAuthed?.me?.username}@${lnDomain}`,
+                    nip05: `${dataAuthed?.me?.username}@${lnDomain}`,
+                  })
                   setIsGenerating(false)
                   setProgressMessage("")
                   await resetChat()
@@ -304,15 +301,12 @@ export const NostrSettingsScreen = () => {
               onPress={async () => {
                 setIsGenerating(true)
                 setProgressMessage("Creating Nostr profile...")
-                await saveNewNostrKey(
-                  (message) => setProgressMessage(message),
-                  {
-                    name: dataAuthed?.me?.username,
-                    username: dataAuthed?.me?.username,
-                    lud16: `${dataAuthed?.me?.username}@${lnDomain}`,
-                    nip05: `${dataAuthed?.me?.username}@${lnDomain}`,
-                  },
-                )
+                await saveNewNostrKey((message) => setProgressMessage(message), {
+                  name: dataAuthed?.me?.username,
+                  username: dataAuthed?.me?.username,
+                  lud16: `${dataAuthed?.me?.username}@${lnDomain}`,
+                  nip05: `${dataAuthed?.me?.username}@${lnDomain}`,
+                })
                 setIsGenerating(false)
                 setProgressMessage("")
                 await resetChat()
@@ -389,18 +383,25 @@ export const NostrSettingsScreen = () => {
               ]}
               onPress={async () => {
                 setIsGenerating(true)
-                setProgressMessage("Creating profile...")
+                setProgressMessage("Publishing profile to relays...")
                 try {
                   const signer = await getSigner()
                   await setPreferredRelay(signer)
-                  await generateProfileImages(
-                    {
-                      name: dataAuthed?.me?.username,
-                      username: dataAuthed?.me?.username,
-                      lud16: `${dataAuthed?.me?.username}@${lnDomain}`,
-                      nip05: `${dataAuthed?.me?.username}@${lnDomain}`,
-                    },
-                    (msg) => setProgressMessage(msg),
+                  // A text-only profile: no picture service can block it.
+                  const result = await ensureProfile()
+                  const problem = {
+                    "exists": null,
+                    "published": null,
+                    "no-username": LL.Nostr.profileNeedsUsername(),
+                    "not-linked": LL.Nostr.keyMismatchRelinkFailed(),
+                    "unverified": LL.Nostr.profileCheckFailed(),
+                    "failed": LL.Nostr.profileCheckFailed(),
+                  }[result]
+                  if (problem) Alert.alert(LL.Nostr.profileNotCreatedTitle(), problem)
+                } catch {
+                  Alert.alert(
+                    LL.Nostr.profileNotCreatedTitle(),
+                    LL.Nostr.profileCheckFailed(),
                   )
                 } finally {
                   setIsGenerating(false)

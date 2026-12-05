@@ -2277,6 +2277,11 @@ const en: BaseTranslation = {
     creatingProfile: "Creating Profile...",
     createNewProfile: "Create New Profile",
     generateProfile: "Generate Profile",
+    profileNotCreatedTitle: "Profile not created",
+    profileCheckFailed:
+      "Could not check the relays for an existing profile, so nothing was published. Check your connection and try again.",
+    profileNeedsUsername:
+      "Set a username first. Your profile uses it as your name and Lightning address.",
     findingYou: "Finding You..",
     advancedSettings: "Advanced Nostr Settings",
     KeyModal: {

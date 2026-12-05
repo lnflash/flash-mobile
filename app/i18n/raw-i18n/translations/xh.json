@@ -1778,6 +1778,9 @@
     "creatingProfile": "Ukudala iProfayili...",
     "createNewProfile": "Yenza iprofayile entsha",
     "generateProfile": "Yenza iprofayile",
+    "profileNotCreatedTitle": "Iprofayile ayenziwanga",
+    "profileCheckFailed": "Asikwazanga ukujonga ii-relay ukuba ikhona iprofayile, ngoko akukho nto ipapashiweyo. Jonga uxhumo lwakho uze uzame kwakhona.",
+    "profileNeedsUsername": "Qala ngokuseta igama lomsebenzisi. Iprofayile yakho iyalisebenzisa njengegama lakho nedilesi yakho yeLightning.",
     "findingYou": "Ukufumana wena..",
     "advancedSettings": "Izilungiselelo zeNostr eziPhambili",
     "KeyModal": {

@@ -150,9 +150,12 @@ export const UsernameSet: React.FC<Props> = ({ navigation, route }) => {
     }
     setIsSubmitting(false)
     dispatch(updateUserData({ username: lnAddress }))
-    // Kick off nostr profile init (key + contact list) in background so it's
-    // ready before the user reaches the main app.
-    saveNewNostrKey().catch((e) => console.warn("Background nostr init failed:", e))
+    // Kick off nostr profile init (key, contact list, profile) in background so
+    // it's ready before the user reaches the main app. The username is passed
+    // in: the HomeAuthed data the hook holds predates it.
+    saveNewNostrKey(undefined, undefined, { username: lnAddress }).catch((e) =>
+      console.warn("Background nostr init failed:", e),
+    )
     navigation.reset({
       index: 0,
       routes: [{ name: "Welcome" }],

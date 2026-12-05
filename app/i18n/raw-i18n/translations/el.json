@@ -1778,6 +1778,9 @@
     "creatingProfile": "Δημιουργώντας Προφίλ...",
     "createNewProfile": "Δημιουργήστε νέο προφίλ",
     "generateProfile": "Δημιουργήστε προφίλ",
+    "profileNotCreatedTitle": "Το προφίλ δεν δημιουργήθηκε",
+    "profileCheckFailed": "Δεν ήταν δυνατός ο έλεγχος των relays για υπάρχον προφίλ, οπότε δεν δημοσιεύτηκε τίποτα. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.",
+    "profileNeedsUsername": "Ορίστε πρώτα ένα όνομα χρήστη. Το προφίλ σας το χρησιμοποιεί ως όνομα και διεύθυνση Lightning.",
     "findingYou": "Σε βρίσκω..",
     "advancedSettings": "Το Nostr Advanced Settings",
     "KeyModal": {
