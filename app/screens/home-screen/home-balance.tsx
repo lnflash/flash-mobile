@@ -118,7 +118,8 @@ export const HomeBalance: React.FC = () => {
         <BigAmount text={amount} hidden={hideBalance} />
         {wallets.showBitcoin && (
           // The line keeps its height on Cash too, so switching does not move
-          // the card.
+          // the card. A no-break space, not "", so the empty line measures the
+          // same as a full one at every font scale.
           <Text
             testID="home-balance-converted"
             numberOfLines={1}
@@ -132,7 +133,7 @@ export const HomeBalance: React.FC = () => {
               },
             ]}
           >
-            {converted ?? ""}
+            {converted ?? "\u00A0"}
           </Text>
         )}
       </Pressable>

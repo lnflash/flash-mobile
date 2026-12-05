@@ -215,7 +215,7 @@ describe("the Bitcoin balance in the display currency", () => {
   it("shows no converted figure on Cash", async () => {
     mockAdvanced = true
     await renderBalance()
-    expect(textOf(screen.getByTestId("home-balance-converted"))).toBe("")
+    expect(textOf(screen.getByTestId("home-balance-converted"))).toBe("\u00A0")
   })
 
   it("adds no line outside advanced mode", async () => {
@@ -227,7 +227,7 @@ describe("the Bitcoin balance in the display currency", () => {
     mockMoneyToDisplay.mockReturnValue(undefined)
     mockPersisted = { btcDisplayBalance: "$9.99" }
     await chooseBitcoin()
-    expect(textOf(screen.getByTestId("home-balance-converted"))).toBe("")
+    expect(textOf(screen.getByTestId("home-balance-converted"))).toBe("\u00A0")
     expect(screen.queryByText(/\$0\.00/)).toBeNull()
     expect(screen.queryByText(/\$9\.99/)).toBeNull()
   })
@@ -235,7 +235,7 @@ describe("the Bitcoin balance in the display currency", () => {
   it("hides the converted figure while balances are hidden", async () => {
     mockHidden = true
     await chooseBitcoin()
-    expect(textOf(screen.getByTestId("home-balance-converted"))).toBe("")
+    expect(textOf(screen.getByTestId("home-balance-converted"))).toBe("\u00A0")
     expect(screen.queryByText(/\$1\.76/)).toBeNull()
     expect(screen.getByTestId("home-balance-amount").props.accessibilityLabel).toBe(
       LL.HomeScreen.bitcoin(),
