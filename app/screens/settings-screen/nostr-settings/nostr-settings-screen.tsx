@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react"
 import { nip19 } from "nostr-tools"
 import Ionicons from "react-native-vector-icons/Ionicons"
 import { getSigner } from "@app/nostr/signer"
+import { profileProblemMessage } from "@app/nostr/profile-problem-message"
 import useNostrProfile from "@app/hooks/use-nostr-profile"
 import { setPreferredRelay } from "@app/utils/nostr"
 import { useNavigation } from "@react-navigation/native"
@@ -389,14 +390,7 @@ export const NostrSettingsScreen = () => {
                   await setPreferredRelay(signer)
                   // A text-only profile: no picture service can block it.
                   const result = await ensureProfile()
-                  const problem = {
-                    "exists": null,
-                    "published": null,
-                    "no-username": LL.Nostr.profileNeedsUsername(),
-                    "not-linked": LL.Nostr.keyMismatchRelinkFailed(),
-                    "unverified": LL.Nostr.profileCheckFailed(),
-                    "failed": LL.Nostr.profileCheckFailed(),
-                  }[result]
+                  const problem = profileProblemMessage(LL, result)
                   if (problem) Alert.alert(LL.Nostr.profileNotCreatedTitle(), problem)
                 } catch {
                   Alert.alert(

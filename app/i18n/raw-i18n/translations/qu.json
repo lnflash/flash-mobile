@@ -1770,6 +1770,7 @@
     "keyMismatchMessage": "Kay aparatuq chat llaven cuentaykipi kaqmanta huk kaqmi. ¿Kay aparatuta chatpaq llamkachiyta munankichu?",
     "keyMismatchUseThisDevice": "Kay aparatuta llamkachiy",
     "keyMismatchRelinkFailed": "Kay aparatuta manam chat aparatuykiman churay atirqanchu. Conexiónniykita qhaway, hinaspa Configuración › Nostr › Avanzado › Reconnect profile nisqapi kaqmanta yapamanta ruway.",
+    "profileKeyNotLinked": "Kay telefonoq chat llaven cuentaykipi kaqmanta huk kaqmi. Kay telefonota chatpaq llamkachinaykipaq, kayman riy: Social Settings › Nostr Settings Advanced Settings nisqapaq musuqchasqapura wakin kaynin › Reconnect Profile.",
     "keyMismatchRelinkRefused": "Kay chat llavega huk cuentapim qillqasqa kachkan. Chat llavekunata Configuración › Nostr › Avanzado nisqapi chinkachiy musuqta ruwanaykipaq.",
     "keyForeignMessage": "Kay aparatupi chat llaveta huk cuentam kay telefonopi ruwarqa. ¿Kay cuentapaq chayta llamkachiyta munankichu?",
     "keyForeignMismatchMessage": "Kay aparatupi chat llaveta huk cuentam kay telefonopi ruwarqa, hinaspa cuentaykipi kaqmanta hukniraqmi. ¿Kay aparatuta chatpaq llamkachiyta munankichu?",

@@ -1770,6 +1770,7 @@
     "keyMismatchMessage": "De chatsleutel van dit apparaat verschilt van die van uw account. Dit apparaat gebruiken voor chat?",
     "keyMismatchUseThisDevice": "Gebruik dit apparaat",
     "keyMismatchRelinkFailed": "Dit apparaat kon niet worden ingesteld als uw chatapparaat. Controleer uw verbinding en probeer het opnieuw via Instellingen › Nostr › Geavanceerd › Profiel opnieuw verbinden.",
+    "profileKeyNotLinked": "De chatsleutel van deze telefoon verschilt van die van uw account. Ga naar Social Settings › Nostr-instellingen Advanced Settings › Reconnect Profile om deze telefoon voor chat te gebruiken.",
     "keyMismatchRelinkRefused": "Deze chatsleutel is geregistreerd op een ander account. Verwijder de chatsleutels onder Instellingen › Nostr › Geavanceerd om een nieuwe aan te maken.",
     "keyForeignMessage": "De chatsleutel op dit apparaat is aangemaakt door een ander account op deze telefoon. Gebruiken voor dit account?",
     "keyForeignMismatchMessage": "De chatsleutel op dit apparaat is aangemaakt door een ander account op deze telefoon en verschilt van die op je account. Dit apparaat gebruiken voor chat?",

@@ -1770,6 +1770,7 @@
     "keyMismatchMessage": "Der Chat-Schlüssel dieses Geräts unterscheidet sich von dem Ihres Kontos. Dieses Gerät für den Chat verwenden?",
     "keyMismatchUseThisDevice": "Dieses Gerät verwenden",
     "keyMismatchRelinkFailed": "Dieses Gerät konnte nicht als Ihr Chat-Gerät festgelegt werden. Überprüfen Sie Ihre Verbindung und versuchen Sie es erneut unter Einstellungen › Nostr › Erweitert › Profil erneut verbinden.",
+    "profileKeyNotLinked": "Der Chat-Schlüssel dieses Telefons unterscheidet sich von dem in Ihrem Konto. Um dieses Telefon für den Chat zu verwenden, gehen Sie zu Social Settings › Nostr-Einstellungen Fortgeschrittene Einstellungen › Wiederverknüpfen Sie Ihr Profil.",
     "keyMismatchRelinkRefused": "Dieser Chat-Schlüssel ist bei einem anderen Konto registriert. Löschen Sie die Chat-Schlüssel unter Einstellungen › Nostr › Erweitert, um einen neuen zu erstellen.",
     "keyForeignMessage": "Der Chat-Schlüssel auf diesem Gerät wurde von einem anderen Konto auf diesem Telefon erstellt. Für dieses Konto verwenden?",
     "keyForeignMismatchMessage": "Der Chat-Schlüssel auf diesem Gerät wurde von einem anderen Konto auf diesem Telefon erstellt und unterscheidet sich von dem in deinem Konto. Dieses Gerät für den Chat verwenden?",

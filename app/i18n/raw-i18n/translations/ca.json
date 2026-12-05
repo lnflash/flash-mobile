@@ -1770,6 +1770,7 @@
     "keyMismatchMessage": "La clau de xat d'aquest dispositiu difereix de la del teu compte. Vols utilitzar aquest dispositiu per al xat?",
     "keyMismatchUseThisDevice": "Utilitza aquest dispositiu",
     "keyMismatchRelinkFailed": "Aquest dispositiu no s'ha pogut configurar com el teu dispositiu de xat. Comprova la teva connexió i torna-ho a provar des de Configuració › Nostr › Avançat › Reconnecta el perfil.",
+    "profileKeyNotLinked": "La clau de xat d'aquest telèfon és diferent de la del teu compte. Per fer servir aquest telèfon per al xat, ves a Social Settings › Les configuracions avançades de Nostr › Reconnect Profile.",
     "keyMismatchRelinkRefused": "Aquesta clau de xat està registrada a un altre compte. Suprimeix les claus de xat a Configuració › Nostr › Avançat per crear-ne una de nova.",
     "keyForeignMessage": "La clau de xat d'aquest dispositiu la va crear un altre compte en aquest telèfon. Vols fer-la servir per a aquest compte?",
     "keyForeignMismatchMessage": "La clau de xat d'aquest dispositiu la va crear un altre compte en aquest telèfon i és diferent de la del teu compte. Vols fer servir aquest dispositiu per al xat?",

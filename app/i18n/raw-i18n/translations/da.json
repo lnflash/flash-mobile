@@ -1770,6 +1770,7 @@
     "keyMismatchMessage": "Denne enheds chatnøgle er forskellig fra den, der er knyttet til din konto. Vil du bruge denne enhed til chat?",
     "keyMismatchUseThisDevice": "Brug denne enhed",
     "keyMismatchRelinkFailed": "Denne enhed kunne ikke indstilles som din chatenhed. Tjek din forbindelse, og prøv igen fra Indstillinger › Nostr › Avanceret › Genopret profil.",
+    "profileKeyNotLinked": "Denne telefons chatnøgle er forskellig fra den på din konto. For at bruge denne telefon til chat skal du gå til Social Settings › Nostr's avancerede indstillinger › Reconnect Profile.",
     "keyMismatchRelinkRefused": "Denne chatnøgle er registreret til en anden konto. Slet chatnøglerne under Indstillinger › Nostr › Avanceret for at oprette en ny.",
     "keyForeignMessage": "Chatnøglen på denne enhed blev oprettet af en anden konto på denne telefon. Vil du bruge den til denne konto?",
     "keyForeignMismatchMessage": "Chatnøglen på denne enhed blev oprettet af en anden konto på denne telefon og er forskellig fra den på din konto. Vil du bruge denne enhed til chat?",
