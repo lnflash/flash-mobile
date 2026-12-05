@@ -1306,6 +1306,11 @@ type InitiationViaLn {
 
 type InitiationViaOnChain {
   address: OnChainAddress!
+
+  """
+  Null when the server could not tell. Clients should fall back to the address.
+  """
+  network: OnChainNetwork
 }
 
 input IntraLedgerPaymentSendInput {
@@ -1854,6 +1859,9 @@ type Mutation {
   onChainPaymentSendAll(input: OnChainPaymentSendAllInput!): PaymentSendPayload!
   onChainUsdPaymentSend(input: OnChainUsdPaymentSendInput!): PaymentSendPayload!
   onChainUsdPaymentSendAsBtcDenominated(input: OnChainUsdPaymentSendAsBtcDenominatedInput!): PaymentSendPayload!
+  posOnChainCheckoutCreate(input: PosOnChainCheckoutCreateInput!): PosOnChainCheckoutPayload!
+  posUsdtCheckoutCreate(input: PosUsdtCheckoutCreateInput!): PosUsdtCheckoutPayload!
+  posUsdtLiveUpdateConsent(input: PosUsdtLiveUpdateConsentInput!): PosUsdtLiveUpdateConsentPayload!
   quizCompleted(input: QuizCompletedInput!): QuizCompletedPayload!
   redeemInvite(input: RedeemInviteInput!): RedeemInvitePayload!
 
@@ -1955,6 +1963,15 @@ input OnChainAddressCurrentInput {
 type OnChainAddressPayload {
   address: OnChainAddress
   errors: [Error!]!
+}
+
+"""
+What an on-chain payment moved on. USDT names the asset: the transaction list does not say which chain a USDT payment used.
+"""
+enum OnChainNetwork {
+  BITCOIN
+  TAPROOT
+  USDT
 }
 
 input OnChainPaymentSendAllInput {
@@ -2066,6 +2083,108 @@ enum PhoneCodeChannelType {
   WHATSAPP
 }
 
+type PosOnChainCheckout {
+  address: String!
+  confirmedSats: SatAmount!
+  id: String!
+  network: PosOnChainNetwork!
+  receivedSats: SatAmount!
+  recipientWalletId: WalletId!
+  sats: SatAmount!
+  status: PosOnChainPaymentStatus!
+}
+
+input PosOnChainCheckoutCreateInput {
+  recipientWalletId: WalletId!
+  requestId: String!
+  sats: SatAmount!
+}
+
+type PosOnChainCheckoutError {
+  message: String!
+}
+
+type PosOnChainCheckoutPayload {
+  checkout: PosOnChainCheckout
+  errors: [PosOnChainCheckoutError!]!
+}
+
+enum PosOnChainNetwork {
+  MAINNET
+  REGTEST
+  SIGNET
+  TESTNET
+}
+
+enum PosOnChainPaymentStatus {
+  AWAITING_PAYMENT
+  CONFIRMED
+  PENDING
+}
+
+type PosUsdtCheckout {
+  address: String!
+  amountMinor: Int!
+  id: String!
+  network: PosUsdtNetwork!
+  recipientWalletId: WalletId!
+  status: PosUsdtPaymentStatus!
+}
+
+input PosUsdtCheckoutCreateInput {
+  amountMinor: Int!
+  recipientWalletId: WalletId!
+  requestId: String!
+}
+
+type PosUsdtCheckoutError {
+  message: String!
+}
+
+type PosUsdtCheckoutPayload {
+  checkout: PosUsdtCheckout
+  errors: [PosUsdtCheckoutError!]!
+}
+
+enum PosUsdtLiveUpdateAction {
+  ENROLL
+  WITHDRAW
+}
+
+enum PosUsdtLiveUpdateClient {
+  FLASH_MOBILE
+  FLASH_POS
+}
+
+input PosUsdtLiveUpdateConsentInput {
+  action: PosUsdtLiveUpdateAction!
+  activityId: String!
+  client: PosUsdtLiveUpdateClient
+  pushToken: String
+  receiptId: String!
+  saleKey: String!
+  tokenSequence: Int!
+}
+
+type PosUsdtLiveUpdateConsentPayload {
+  accepted: Boolean!
+  errors: [PosUsdtLiveUpdateError!]!
+}
+
+type PosUsdtLiveUpdateError {
+  message: String!
+}
+
+enum PosUsdtNetwork {
+  ETHEREUM
+}
+
+enum PosUsdtPaymentStatus {
+  AWAITING_PAYMENT
+  DETECTED
+  PAID
+}
+
 """
 Price amount expressed in base/offset. To calculate, use: `base / 10^offset`
 """
@@ -2147,11 +2266,6 @@ type PublicWallet {
 }
 
 type Query {
-  """
-  Up to five similar public Flash usernames, including people outside your contacts. Requires 3–50 letters, digits or underscores after removing spaces. Uses bounded prefix and spelling searches; results require recipient verification and selection.
-  """
-  searchUsernames(query: String!): [Username!]!
-
   accountDefaultWallet(username: Username!, walletCurrency: WalletCurrency): PublicWallet!
 
   """
@@ -2191,10 +2305,19 @@ type Query {
   onChainTxFee(address: OnChainAddress!, amount: SatAmount!, speed: PayoutSpeed = FAST, walletId: WalletId!): OnChainTxFee!
   onChainUsdTxFee(address: OnChainAddress!, amount: FractionalCentAmount!, speed: PayoutSpeed = FAST, walletId: WalletId!): OnChainUsdTxFee!
   onChainUsdTxFeeAsBtcDenominated(address: OnChainAddress!, amount: SatAmount!, speed: PayoutSpeed = FAST, walletId: WalletId!): OnChainUsdTxFee!
+  posOnChainCheckoutStatus(id: String!): PosOnChainCheckoutPayload!
+  posOnChainCheckoutSupported(recipientWalletId: WalletId): Boolean!
+  posUsdtCheckoutStatus(id: String!): PosUsdtCheckoutPayload!
+  posUsdtCheckoutSupported(recipientWalletId: WalletId!): Boolean!
   quizQuestions: [QuizQuestion] @deprecated(reason: "TODO: remove. we don't need a non authenticated version of this query. the users can only do the query while authenticated")
 
   """Returns 1 Sat and 1 Usd Cent price for the given currency"""
   realtimePrice(currency: DisplayCurrency = "USD"): RealtimePrice!
+
+  """
+  Up to five similar public Flash usernames, including people outside your contacts. Requires 3–50 letters, digits or underscores after removing spaces. Uses bounded prefix and spelling searches; results require recipient verification and selection.
+  """
+  searchUsernames(query: String!): [Username!]!
   supportedBanks: [Bank!]!
   transactionDetails(input: TransactionDetailsInput!): TransactionDetailsPayload!
   userDefaultWalletId(username: Username!): WalletId! @deprecated(reason: "will be migrated to AccountDefaultWalletId")
@@ -2351,6 +2474,7 @@ or with lightning but settled intraledger.
 type Transaction {
   createdAt: Timestamp!
   direction: TxDirection!
+
   """
   The other Flash user on a Flash-to-Flash Lightning transfer:
   the payer on a receive, the payee on a send. Only set when the link is
