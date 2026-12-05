@@ -40,6 +40,11 @@ export type HomeWallets = {
   cashAmount?: string
   /** The Bitcoin balance, shown in advanced mode only. */
   bitcoinAmount?: string
+  /**
+   * The Bitcoin balance in the display currency at the current price.
+   * Undefined while there is no price: never a cached or zero figure.
+   */
+  bitcoinDisplayAmount?: string
   showBitcoin: boolean
   openCash: () => void
   openBitcoin: () => void
@@ -228,9 +233,17 @@ export const useHomeWallets = (): HomeWallets => {
     }
   }
 
+  // Live only, unlike the persisted figures above: a stale conversion under a
+  // fresh sats balance would show a wrong amount, and no price means no line.
+  const bitcoinDisplayAmount =
+    moneyAmountToDisplayCurrencyString({
+      moneyAmount: toSpendableBalance(toBtcMoneyAmount(btcWallet?.balance ?? NaN)),
+    }) || undefined
+
   return {
     cashAmount: cashDisplayBalance,
     bitcoinAmount: btcBalance,
+    bitcoinDisplayAmount,
     showBitcoin: Boolean(persistentState.isAdvanceMode),
     openCash: () => navigateHandler("USDTransactionHistory"),
     openBitcoin: () => navigateHandler("BTCTransactionHistory"),
