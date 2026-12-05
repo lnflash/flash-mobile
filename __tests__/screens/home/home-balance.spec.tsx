@@ -105,7 +105,10 @@ const renderBalance = async (mode: "light" | "dark" = "light") => {
   await act(async () => {})
 }
 
-/** Dollars for a USD amount in cents, "$1.08" for the card's 1289 sats, "$0.00" else. */
+/**
+ * Dollars for a USD amount in cents, "$1.08" for the card's 1289 sats, "$1.76"
+ * for the Bitcoin wallet's 2,100 sats, "$0.00" else.
+ */
 const dollars = ({
   moneyAmount,
 }: {
@@ -115,6 +118,8 @@ const dollars = ({
     ? `$${(Math.floor(moneyAmount.amount) / 100).toFixed(2)}`
     : moneyAmount.amount === 1289
     ? "$1.08"
+    : moneyAmount.amount === 2100
+    ? "$1.76"
     : "$0.00"
 
 beforeEach(() => {
@@ -185,6 +190,56 @@ describe("the balance card", () => {
     expect(screen.queryByText(/\$1\.09/)).toBeNull()
     expect(screen.queryByText(/\$1\.08/)).toBeNull()
     expect(screen.getAllByText("••••")).toHaveLength(2)
+  })
+})
+
+describe("the Bitcoin balance in the display currency", () => {
+  const chooseBitcoin = async () => {
+    mockAdvanced = true
+    await renderBalance()
+    fireEvent.press(screen.getByRole("tab", { name: LL.HomeScreen.bitcoin() }))
+  }
+
+  it("shows the sats balance converted to the display currency under it", async () => {
+    await chooseBitcoin()
+    expect(textOf(screen.getByTestId("home-balance-amount"))).toContain("2100 sats")
+    expect(textOf(screen.getByTestId("home-balance-converted"))).toBe("$1.76")
+    expect(mockMoneyToDisplay).toHaveBeenCalledWith({
+      moneyAmount: expect.objectContaining({ amount: 2100, currency: "BTC" }),
+    })
+    expect(
+      screen.getByLabelText(`${LL.HomeScreen.bitcoin()}, 2100 sats, $1.76`),
+    ).toBeTruthy()
+  })
+
+  it("shows no converted figure on Cash", async () => {
+    mockAdvanced = true
+    await renderBalance()
+    expect(textOf(screen.getByTestId("home-balance-converted"))).toBe("\u00A0")
+  })
+
+  it("adds no line outside advanced mode", async () => {
+    await renderBalance()
+    expect(screen.queryByTestId("home-balance-converted")).toBeNull()
+  })
+
+  it("shows nothing, not $0, when there is no price", async () => {
+    mockMoneyToDisplay.mockReturnValue(undefined)
+    mockPersisted = { btcDisplayBalance: "$9.99" }
+    await chooseBitcoin()
+    expect(textOf(screen.getByTestId("home-balance-converted"))).toBe("\u00A0")
+    expect(screen.queryByText(/\$0\.00/)).toBeNull()
+    expect(screen.queryByText(/\$9\.99/)).toBeNull()
+  })
+
+  it("hides the converted figure while balances are hidden", async () => {
+    mockHidden = true
+    await chooseBitcoin()
+    expect(textOf(screen.getByTestId("home-balance-converted"))).toBe("\u00A0")
+    expect(screen.queryByText(/\$1\.76/)).toBeNull()
+    expect(screen.getByTestId("home-balance-amount").props.accessibilityLabel).toBe(
+      LL.HomeScreen.bitcoin(),
+    )
   })
 })
 
