@@ -2264,6 +2264,8 @@ const en: BaseTranslation = {
     keyMismatchUseThisDevice: "Use this device",
     keyMismatchRelinkFailed:
       "This device could not be set as your chat device. Check your connection and try again from Settings › Nostr › Advanced › Reconnect profile.",
+    profileKeyNotLinked:
+      "This phone's chat key is different from the one on your account. To use this phone for chat, go to Social Settings › Advanced Nostr Settings › Reconnect Profile.",
     keyMismatchRelinkRefused:
       "This chat key is registered to another account. Delete the chat keys under Settings › Nostr › Advanced to create a new one.",
     keyForeignMessage:

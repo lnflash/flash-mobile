@@ -1777,6 +1777,7 @@
     "keyMismatchMessage": "Ufunguo wa gumzo wa kifaa hiki ni tofauti na ule wa akaunti yako. Tumia kifaa hiki kwa gumzo?",
     "keyMismatchUseThisDevice": "Tumia kifaa hiki",
     "keyMismatchRelinkFailed": "Kifaa hiki hakikuweza kuwekwa kama kifaa chako cha gumzo. Angalia muunganisho wako na ujaribu tena kutoka Mipangilio › Nostr › Ya kina › Unganisha upya wasifu.",
+    "profileKeyNotLinked": "Ufunguo wa gumzo wa simu hii ni tofauti na ule ulio kwenye akaunti yako. Ili kutumia simu hii kwa gumzo, nenda kwenye Social Settings › Advanced Nostr Settings › Reconnect Profile.",
     "keyMismatchRelinkRefused": "Ufunguo huu wa gumzo umesajiliwa kwa akaunti nyingine. Futa funguo za gumzo chini ya Mipangilio › Nostr › Ya kina ili kuunda mpya.",
     "keyForeignMessage": "Ufunguo wa gumzo kwenye kifaa hiki uliundwa na akaunti nyingine kwenye simu hii. Utumie kwa akaunti hii?",
     "keyForeignMismatchMessage": "Ufunguo wa gumzo kwenye kifaa hiki uliundwa na akaunti nyingine kwenye simu hii na ni tofauti na ule kwenye akaunti yako. Utumie kifaa hiki kwa gumzo?",

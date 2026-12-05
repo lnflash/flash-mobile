@@ -1770,6 +1770,7 @@
     "keyMismatchMessage": "Khóa trò chuyện của thiết bị này khác với khóa trên tài khoản của bạn. Dùng thiết bị này để trò chuyện?",
     "keyMismatchUseThisDevice": "Dùng thiết bị này",
     "keyMismatchRelinkFailed": "Không thể đặt thiết bị này làm thiết bị trò chuyện của bạn. Kiểm tra kết nối của bạn và thử lại từ Cài đặt › Nostr › Nâng cao › Kết nối lại hồ sơ.",
+    "profileKeyNotLinked": "Khóa trò chuyện của điện thoại này khác với khóa trong tài khoản của bạn. Để dùng điện thoại này để trò chuyện, hãy vào Social Settings › Nostr Advanced Settings › Reconnect Profile.",
     "keyMismatchRelinkRefused": "Khóa trò chuyện này đã được đăng ký cho tài khoản khác. Xóa các khóa trò chuyện trong Cài đặt › Nostr › Nâng cao để tạo khóa mới.",
     "keyForeignMessage": "Khóa trò chuyện trên thiết bị này được tạo bởi tài khoản khác trên điện thoại này. Dùng nó cho tài khoản này?",
     "keyForeignMismatchMessage": "Khóa trò chuyện trên thiết bị này được tạo bởi tài khoản khác trên điện thoại này và khác với khóa trên tài khoản của bạn. Dùng thiết bị này để trò chuyện?",

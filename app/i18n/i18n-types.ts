@@ -7467,6 +7467,10 @@ type RootTranslation = {
 		 */
 		keyMismatchRelinkFailed: string
 		/**
+		 * T​h​i​s​ ​p​h​o​n​e​'​s​ ​c​h​a​t​ ​k​e​y​ ​i​s​ ​d​i​f​f​e​r​e​n​t​ ​f​r​o​m​ ​t​h​e​ ​o​n​e​ ​o​n​ ​y​o​u​r​ ​a​c​c​o​u​n​t​.​ ​T​o​ ​u​s​e​ ​t​h​i​s​ ​p​h​o​n​e​ ​f​o​r​ ​c​h​a​t​,​ ​g​o​ ​t​o​ ​S​o​c​i​a​l​ ​S​e​t​t​i​n​g​s​ ​›​ ​A​d​v​a​n​c​e​d​ ​N​o​s​t​r​ ​S​e​t​t​i​n​g​s​ ​›​ ​R​e​c​o​n​n​e​c​t​ ​P​r​o​f​i​l​e​.
+		 */
+		profileKeyNotLinked: string
+		/**
 		 * T​h​i​s​ ​c​h​a​t​ ​k​e​y​ ​i​s​ ​r​e​g​i​s​t​e​r​e​d​ ​t​o​ ​a​n​o​t​h​e​r​ ​a​c​c​o​u​n​t​.​ ​D​e​l​e​t​e​ ​t​h​e​ ​c​h​a​t​ ​k​e​y​s​ ​u​n​d​e​r​ ​S​e​t​t​i​n​g​s​ ​›​ ​N​o​s​t​r​ ​›​ ​A​d​v​a​n​c​e​d​ ​t​o​ ​c​r​e​a​t​e​ ​a​ ​n​e​w​ ​o​n​e​.
 		 */
 		keyMismatchRelinkRefused: string
@@ -16464,6 +16468,10 @@ export type TranslationFunctions = {
 		 * This device could not be set as your chat device. Check your connection and try again from Settings › Nostr › Advanced › Reconnect profile.
 		 */
 		keyMismatchRelinkFailed: () => LocalizedString
+		/**
+		 * This phone's chat key is different from the one on your account. To use this phone for chat, go to Social Settings › Advanced Nostr Settings › Reconnect Profile.
+		 */
+		profileKeyNotLinked: () => LocalizedString
 		/**
 		 * This chat key is registered to another account. Delete the chat keys under Settings › Nostr › Advanced to create a new one.
 		 */

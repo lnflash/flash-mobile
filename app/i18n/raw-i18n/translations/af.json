@@ -1809,6 +1809,7 @@
     "keyMismatchMessage": "Hierdie toestel se kletssleutel verskil van dié op jou rekening. Gebruik hierdie toestel vir klets?",
     "keyMismatchUseThisDevice": "Gebruik hierdie toestel",
     "keyMismatchRelinkFailed": "Hierdie toestel kon nie as jou kletstoestel gestel word nie. Gaan jou verbinding na en probeer weer vanaf Instellings › Nostr › Gevorderd › Herkoppel profiel.",
+    "profileKeyNotLinked": "Hierdie foon se kletssleutel verskil van die een op jou rekening. Om hierdie foon vir klets te gebruik, gaan na Social Settings › Advanced Nostr Settings › Reconnect Profile.",
     "keyMismatchRelinkRefused": "Hierdie kletssleutel is by 'n ander rekening geregistreer. Vee die kletssleutels uit onder Instellings › Nostr › Gevorderd om 'n nuwe een te skep.",
     "keyForeignMessage": "Die kletssleutel op hierdie toestel is deur 'n ander rekening op hierdie foon geskep. Gebruik dit vir hierdie rekening?",
     "keyForeignMismatchMessage": "Die kletssleutel op hierdie toestel is deur 'n ander rekening op hierdie foon geskep en verskil van dié op jou rekening. Gebruik hierdie toestel vir klets?",
