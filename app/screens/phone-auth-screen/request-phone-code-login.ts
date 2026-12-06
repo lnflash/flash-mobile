@@ -1,3 +1,5 @@
+import { demoPhone } from "@app/review-demo/book"
+import { enterDemo } from "@app/review-demo/session"
 import { useAppConfig, useGeetestCaptcha } from "@app/hooks"
 import { useEffect, useMemo, useState } from "react"
 import parsePhoneNumber, {
@@ -192,6 +194,10 @@ export const useRequestPhoneCodeLogin = (): UseRequestPhoneCodeReturn => {
 
     const parsedPhoneNumber = parsePhoneNumber(rawPhoneNumber, countryCode)
     phoneCodeChannel && setPhoneCodeChannel(phoneCodeChannel)
+    if (parsedPhoneNumber && demoPhone(parsedPhoneNumber.number)) {
+      enterDemo("code")
+      return
+    }
     if (parsedPhoneNumber?.isValid()) {
       if (
         !parsedPhoneNumber.country ||

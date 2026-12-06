@@ -1,5 +1,6 @@
+import { enterDemo } from "@app/review-demo/session"
 import React, { useEffect, useState } from "react"
-import { Image, Pressable, StyleSheet, View } from "react-native"
+import { Image, Pressable, StyleSheet, Text, View } from "react-native"
 import LinearGradient from "react-native-linear-gradient"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { StackScreenProps } from "@react-navigation/stack"
@@ -230,6 +231,17 @@ export const GetStartedScreen: React.FC<Props> = ({ navigation }) => {
             style={stackedAction}
             testID="get-started-login"
           />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Try demo"
+            testID="get-started-demo"
+            onPress={() => enterDemo("phone")}
+            style={styles.demoAction}
+          >
+            <Text style={[styles.demoActionText, { color: sg.color.text }]}>
+              Try demo
+            </Text>
+          </Pressable>
           <LinearGradient
             colors={firstOpen.divider}
             {...gradientPoints(90)}
@@ -280,6 +292,8 @@ export const GetStartedScreen: React.FC<Props> = ({ navigation }) => {
 }
 
 const styles = StyleSheet.create({
+  demoAction: { alignItems: "center", justifyContent: "center", minHeight: 44 },
+  demoActionText: { fontFamily: "Inter-SemiBold", fontSize: 16 },
   page: {
     flex: 1,
   },
