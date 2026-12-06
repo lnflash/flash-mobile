@@ -844,6 +844,10 @@ export const FlashcardProvider = ({ children }: Props) => {
   }
 
   const readFlashcard: ReadFlashcard = async (isPayment, onUnverified) => {
+    // Derive the seed before the tap, off it: its PBKDF2 is synchronous and runs
+    // once a session, so an owned card's first read does not derive while the
+    // card is held. It is local; the clock header is fetched only for Cashu.
+    loadSeed().catch(() => undefined)
     // A development build's simulated card (cardsim) needs no NFC: a
     // simulator has none.
     if (getCardBridge()) return handleTag(isPayment, onUnverified)

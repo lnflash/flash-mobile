@@ -21,7 +21,7 @@ import {
   type SendTransport,
 } from "./usdt-send-engine"
 
-// build/R/orders/send-contract.md, v2 (backend schema). The server decides LIVE,
+// The server's USDT Send API (schema v2). The server decides LIVE,
 // SIMULATED or UNAVAILABLE; every payload says whether it is simulated.
 gql`
   fragment usdtSendFields on UsdtSend {

@@ -235,6 +235,21 @@ describe("FlashcardProvider Cashu card orchestration", () => {
     expect(card.sent.map((apdu) => apdu[1])).toEqual([0xa4, 0x10, 0x15, 0x01, 0x16])
   })
 
+  it("starts deriving the seed before it asks for the card, so a tap never waits on it", async () => {
+    const ownerStore = jest.requireActual("@app/utils/cashu-card-owner-store")
+    const loadSeed = jest.spyOn(ownerStore, "loadSeed")
+    tapCashuCard()
+
+    await tapOnce()
+
+    expect(loadSeed).toHaveBeenCalled()
+    expect(requestTechnology).toHaveBeenCalled()
+    expect(loadSeed.mock.invocationCallOrder[0]).toBeLessThan(
+      requestTechnology.mock.invocationCallOrder[0],
+    )
+    loadSeed.mockRestore()
+  })
+
   it("reads a Cashu card through the manager's IsoDep handler when the request resolves IsoDep", async () => {
     tapCashuCard()
 

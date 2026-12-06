@@ -31,7 +31,7 @@ const hash = (...parts: Uint8Array[]) => sha256(concatBytes(...parts))
 // eslint-disable-next-line no-bitwise -- XOR of the protocol keystream and message
 const xor = (a: Uint8Array, b: Uint8Array) => a.map((v, i) => v ^ b[i])
 
-/** The 3.1 applet's domain-separated owner recovery material (D202). */
+/** The 3.1 applet's domain-separated owner recovery material. */
 export function deriveHolderSecret(seed: Uint8Array, pubkey: string): Uint8Array {
   if (seed.length !== 64 || !/^0[23][0-9a-f]{64}$/.test(pubkey)) {
     throw new CardProtocolError("invalid holder key material")
@@ -47,7 +47,7 @@ function oneTimeAgreement(pinKey: number[], secret: Uint8Array) {
   }
 }
 
-/** A D202 envelope is independent of the nonce. It uses its own fresh E. */
+/** An owner-recovery envelope is independent of the nonce. It uses its own fresh E. */
 export function sealHolderSecret(
   s: Uint8Array,
   pinKey: number[],

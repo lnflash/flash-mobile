@@ -7,8 +7,12 @@ import { DEMO_STORE, fresh } from "../book"
 const mockHide = jest.fn(async () => undefined)
 jest.mock("react-native-bootsplash", () => ({ hide: () => mockHide() }))
 const mockKv = new Map<string, string>()
+let mockReadFails = false
 jest.mock("@react-native-async-storage/async-storage", () => ({
-  getItem: async (k: string) => mockKv.get(k) ?? null,
+  getItem: async (k: string) => {
+    if (mockReadFails) throw new Error("storage unavailable")
+    return mockKv.get(k) ?? null
+  },
   setItem: async (k: string, v: string) => {
     mockKv.set(k, v)
   },
@@ -43,7 +47,22 @@ jest.mock("../controls", () => {
     ),
   }
 })
-beforeEach(() => mockKv.clear())
+beforeEach(() => {
+  mockKv.clear()
+  mockReadFails = false
+})
+it("opens the live wallet when storage cannot be read", async () => {
+  mockReadFails = true
+  const view = render(<ReviewBoundary>{() => <Text>Live</Text>}</ReviewBoundary>)
+  await view.findByText("Live")
+  expect(view.queryByText(/could not be opened/)).toBeNull()
+})
+it("still reports a saved demo that cannot be parsed", async () => {
+  mockKv.set(DEMO_STORE, "{not json")
+  const view = render(<ReviewBoundary>{() => <Text>Live</Text>}</ReviewBoundary>)
+  await view.findByText(/could not be opened/)
+  expect(view.queryByText("Live")).toBeNull()
+})
 it("relaunches a valid saved demo without mounting the live wallet at all", async () => {
   mockKv.set(DEMO_STORE, JSON.stringify(fresh(10)))
   const live = jest.fn(() => <Text>Live</Text>)

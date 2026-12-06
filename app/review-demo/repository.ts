@@ -30,7 +30,15 @@ export class DemoRepository {
   }
   load = () =>
     this.run(async () => {
-      const s = await this.storage.getItem(DEMO_STORE)
+      let s: string | null
+      try {
+        s = await this.storage.getItem(DEMO_STORE)
+      } catch {
+        // An unreadable store holds no demo to restore. It must not keep a real
+        // user out of their wallet, so the live app opens instead.
+        this.set(null)
+        return
+      }
       if (s === null) {
         this.set(null)
         return

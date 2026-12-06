@@ -30,7 +30,7 @@ export default function UsdtSendDetailScreen({ navigation, route }: Props) {
   )
 }
 
-/** Poll every 5 s for the first minute of watching, then every 30 s (contract §4). */
+/** Poll every 5 s for the first minute of watching, then every 30 s. */
 const pollDelay = (since: number) => (Date.now() - since < 60_000 ? 5_000 : 30_000)
 
 export function UsdtSendDetailView({

@@ -532,7 +532,7 @@ export type CardSetup = {
 export type SetupVerification = {
   /** ms since epoch */
   at: number
-  /** D202 derivation index verified under the 3.1 owner grant. */
+  /** Owner-recovery derivation index verified under the 3.1 owner grant. */
   ownerCCount?: number
   held: HeldByCard & { owner: true } & CardLimits
 }

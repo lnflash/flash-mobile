@@ -44,12 +44,7 @@ gql`
   }
 `
 
-/**
- * Production gate. IBEX has not shown that it binds the total debit or
- * recovers a transfer whose answer was lost (send-contract.md §6), so this
- * app refuses a server's LIVE capability. Turning it on is a production
- * decision for the owner, made in code review, not by a server flag.
- */
+/** Live USDT sends stay off in this app until enabled here in code review, not by a server flag. */
 export const LIVE_SENDS_ENABLED = false
 
 /** Where a send goes: the server's contract, or the simulator on this phone. */

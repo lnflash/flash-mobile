@@ -35,7 +35,7 @@ export const noRetryOperations = [
   "onChainUsdTxFeeAsBtcDenominated",
 
   // USDT Send (app/screens/usdt-send). The submit carries an idempotency key,
-  // but the provider's own idempotency is unproven (send-contract.md §6), so
+  // but provider-side idempotency is not guaranteed, so
   // only the Send engine decides when to re-submit, always with the stored
   // key. A replayed quote would mint a second quote the person never saw.
   "usdtSendQuote",

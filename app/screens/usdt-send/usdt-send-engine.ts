@@ -1,6 +1,6 @@
 /**
  * USDT Send (Ethereum ERC-20): quote, approve exactly that quote, and track
- * the one send it makes. Follows build/R/orders/send-contract.md (v2).
+ * the one send it makes. Follows the server's USDT Send API (v2).
  *
  * One approval is one idempotency key, stored on the phone before the submit
  * call leaves it. Every repeat, reopen and retry reuses that key, so it can

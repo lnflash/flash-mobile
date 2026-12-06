@@ -12,7 +12,7 @@ import {
 /**
  * SIMULATION ON THIS PHONE: NO FUNDS MOVE, NO NETWORK CALLS.
  *
- * A stand-in for the server simulation (send-contract.md §7) so the screens
+ * A stand-in for the server's simulated mode so the screens
  * can be checked on a phone before a server runs USDT_SEND_MODE=simulated.
  * The server simulation is the one that exercises the money path; this one
  * exercises the screens. It exists only in builds that honour
