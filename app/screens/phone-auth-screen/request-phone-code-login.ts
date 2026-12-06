@@ -1,5 +1,4 @@
-import { demoPhone } from "@app/review-demo/book"
-import { enterDemo } from "@app/review-demo/session"
+import { DEMO_PHONE, demoPhone } from "@app/review-demo/book"
 import { useAppConfig, useGeetestCaptcha } from "@app/hooks"
 import { useEffect, useMemo, useState } from "react"
 import parsePhoneNumber, {
@@ -54,6 +53,7 @@ export type UseRequestPhoneCodeReturn = {
   validatedPhoneNumber?: string
   isWhatsAppSupported: boolean
   isSmsSupported: boolean
+  isReviewerPhone: boolean
   phoneCodeChannel: PhoneCodeChannelType
   error?: ErrorType
   captchaLoading: boolean
@@ -184,6 +184,10 @@ export const useRequestPhoneCodeLogin = (): UseRequestPhoneCodeReturn => {
     setStatus(RequestPhoneCodeStatus.InputtingPhoneNumber)
   }
 
+  const isReviewerPhone =
+    demoPhone(rawPhoneNumber) &&
+    parsePhoneNumber(rawPhoneNumber, countryCode)?.number === DEMO_PHONE
+
   const submitPhoneNumber = (phoneCodeChannel: PhoneCodeChannelType) => {
     if (
       status === RequestPhoneCodeStatus.LoadingCountryCode ||
@@ -194,8 +198,14 @@ export const useRequestPhoneCodeLogin = (): UseRequestPhoneCodeReturn => {
 
     const parsedPhoneNumber = parsePhoneNumber(rawPhoneNumber, countryCode)
     phoneCodeChannel && setPhoneCodeChannel(phoneCodeChannel)
-    if (parsedPhoneNumber && demoPhone(parsedPhoneNumber.number)) {
-      enterDemo("code")
+    if (parsedPhoneNumber?.number === DEMO_PHONE) {
+      if (!isReviewerPhone) {
+        setStatus(RequestPhoneCodeStatus.Error)
+        setError(ErrorType.InvalidPhoneNumberError)
+        return
+      }
+      setValidatedPhoneNumber(DEMO_PHONE)
+      setStatus(RequestPhoneCodeStatus.SuccessRequestingCode)
       return
     }
     if (parsedPhoneNumber?.isValid()) {
@@ -307,6 +317,7 @@ export const useRequestPhoneCodeLogin = (): UseRequestPhoneCodeReturn => {
     phoneCodeChannel,
     isWhatsAppSupported,
     isSmsSupported,
+    isReviewerPhone,
     captchaLoading: loadingRegisterCaptcha,
     setCountryCode,
     setPhoneNumber,

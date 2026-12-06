@@ -19,7 +19,6 @@ import {
   type Proposal,
 } from "../book"
 import { DemoRepository } from "../repository"
-import { enterDemo, onDemoEntry } from "../session"
 const now = 1730000000000,
   start = () => fresh(now)
 const req: Proposal = {
@@ -45,14 +44,6 @@ it.each([
   "187655501100",
   "000000",
 ])("rejects a different phone %s", (n) => expect(demoPhone(n)).toBe(false))
-it("does not authenticate or retain an entry event", () => {
-  const f = jest.fn()
-  const off = onDemoEntry(f)
-  enterDemo("code")
-  off()
-  enterDemo()
-  expect(f.mock.calls).toEqual([["code"]])
-})
 it.each(["0", "-1", ".001", "0x7", "1e5", "Infinity", "1000000000", "1.239"])(
   "rejects invalid amounts %s",
   (s) => expect(parseAmount(s, "cash")).toBe(0),

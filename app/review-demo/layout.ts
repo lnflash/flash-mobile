@@ -12,7 +12,6 @@ export const layout = StyleSheet.create({
   },
   fill: { flex: 1 },
   errorBox: { margin: 24, gap: 16 },
-  entryForm: { flexGrow: 1, justifyContent: "center", padding: 24, gap: 18 },
   itemText: { flex: 1, gap: 3 },
   chevron: { fontSize: 25 },
   chip: {

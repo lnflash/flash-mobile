@@ -1,8 +1,8 @@
 import React from "react"
 import { Text } from "react-native"
-import { act, fireEvent, render, waitFor } from "@testing-library/react-native"
+import { act, render, waitFor } from "@testing-library/react-native"
 import { ReviewBoundary } from "../boundary"
-import { enterDemo } from "../session"
+import { openReviewWallet } from "../session"
 import { DEMO_STORE, fresh } from "../book"
 const mockHide = jest.fn(async () => undefined)
 jest.mock("react-native-bootsplash", () => ({ hide: () => mockHide() }))
@@ -56,18 +56,12 @@ it("rejects wrong credentials and writes only the demo record", async () => {
   mockKv.set("customer.example", "private")
   const view = render(<ReviewBoundary>{() => <Text>Live</Text>}</ReviewBoundary>)
   await view.findByText("Live")
-  act(() => enterDemo())
-  fireEvent.changeText(view.getByTestId("review-phone"), "+18765550111")
-  fireEvent.press(view.getByTestId("review-phone-next"))
-  expect(view.getByText("Use the demo number +1 876-555-0110.")).toBeTruthy()
-  fireEvent.changeText(view.getByTestId("review-phone"), "+18765550110")
-  fireEvent.press(view.getByTestId("review-phone-next"))
-  fireEvent.changeText(view.getByTestId("review-code"), "111111")
-  fireEvent.press(view.getByTestId("review-sign-in"))
-  expect(view.getByText("Incorrect demo code.")).toBeTruthy()
+  await expect(openReviewWallet("+18765550111", "000000")).resolves.toBe(false)
+  await expect(openReviewWallet("+18765550110", "111111")).resolves.toBe(false)
   expect(mockKv.has(DEMO_STORE)).toBe(false)
-  fireEvent.changeText(view.getByTestId("review-code"), "000000")
-  fireEvent.press(view.getByTestId("review-sign-in"))
+  await act(async () => {
+    expect(await openReviewWallet("+18765550110", "000000")).toBe(true)
+  })
   await waitFor(() => expect(view.getByText("Sample home")).toBeTruthy())
   expect(Array.from(mockKv.keys()).sort()).toEqual(
     ["customer.example", DEMO_STORE].sort(),

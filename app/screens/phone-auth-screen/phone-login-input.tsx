@@ -48,6 +48,7 @@ export const PhoneLoginInitiateScreen: React.FC<Props> = ({ navigation }) => {
     status,
     setPhoneNumber,
     isSmsSupported,
+    isReviewerPhone,
     isWhatsAppSupported,
     phoneInputInfo,
     phoneCodeChannel,
@@ -89,11 +90,16 @@ export const PhoneLoginInitiateScreen: React.FC<Props> = ({ navigation }) => {
         break
     }
   }
-  if (!isSmsSupported && !isWhatsAppSupported) {
+  if (
+    !loadingSupportedCountries &&
+    !isReviewerPhone &&
+    !isSmsSupported &&
+    !isWhatsAppSupported
+  ) {
     errorMessage = LL.PhoneLoginInitiateScreen.errorUnsupportedCountry()
   }
 
-  if (status === RequestPhoneCodeStatus.LoadingCountryCode || loadingSupportedCountries) {
+  if (status === RequestPhoneCodeStatus.LoadingCountryCode) {
     return (
       <Screen style={styles.loadingView}>
         <ActivityIndicator size="large" color={colors.primary} />
@@ -143,6 +149,7 @@ export const PhoneLoginInitiateScreen: React.FC<Props> = ({ navigation }) => {
             withCallingCode={true}
           />
           <Input
+            testID="phone-login-number"
             placeholder={PLACEHOLDER_PHONE_NUMBER}
             containerStyle={styles.inputComponentContainerStyle}
             inputContainerStyle={styles.inputContainerStyle}
@@ -161,15 +168,19 @@ export const PhoneLoginInitiateScreen: React.FC<Props> = ({ navigation }) => {
           </>
         )}
       </View>
-      {isSmsSupported && (
+      {(isSmsSupported || isReviewerPhone) && (
         <PrimaryBtn
-          label={LL.PhoneLoginInitiateScreen.sms()}
+          label={
+            isReviewerPhone
+              ? LL.TopupDetails.continue()
+              : LL.PhoneLoginInitiateScreen.sms()
+          }
           loading={captchaLoading && phoneCodeChannel === PhoneCodeChannelType.Sms}
           onPress={() => submitPhoneNumber(PhoneCodeChannelType.Sms)}
           btnStyle={isWhatsAppSupported ? { marginBottom: 10 } : {}}
         />
       )}
-      {isWhatsAppSupported && (
+      {isWhatsAppSupported && !isReviewerPhone && (
         <PrimaryBtn
           type={isSmsSupported ? "outline" : "solid"}
           label={LL.PhoneLoginInitiateScreen.whatsapp()}
