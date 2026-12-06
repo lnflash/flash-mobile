@@ -465,9 +465,9 @@ export const NostrSettingsScreen = () => {
           {/* Enable Chat */}
           <SettingsSwitchRow
             label={LL.SettingsScreen.enableChat()}
-            value={!!persistentState.chatEnabled}
+            value={Boolean(persistentState.chatEnabled)}
             onValueChange={(enabled) => {
-              updateState((state: any) => {
+              updateState((state) => {
                 if (state)
                   return {
                     ...state,

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react"
 import Rate from "react-native-rate"
-import { StyleSheet, View, Alert, InteractionManager } from "react-native"
+import { StyleSheet, View, InteractionManager } from "react-native"
 import { makeStyles, Text } from "@rneui/themed"
 import { StackScreenProps } from "@react-navigation/stack"
 import { getCrashlytics } from "@react-native-firebase/crashlytics"

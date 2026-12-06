@@ -124,7 +124,7 @@ const UnclaimedDepositsList: React.FC<Props> = ({ navigation }) => {
           gap: sg.space.md,
         }}
       >
-        <ColumnWrapper style={{ flex: 1, gap: sg.space.xs }}>
+        <ColumnWrapper style={[paymentLayout.flex1, { gap: sg.space.xs }]}>
           <Amount
             style={{
               ...paymentLayout.bottom0,
@@ -277,4 +277,5 @@ const paymentLayout = StyleSheet.create({
   bottom0: { marginBottom: 0 },
   justifyCenter: { justifyContent: "center" },
   grow1: { flexGrow: 1 },
+  flex1: { flex: 1 },
 })

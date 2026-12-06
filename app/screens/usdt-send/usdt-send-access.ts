@@ -10,7 +10,7 @@ import { getCashWallet } from "@app/graphql/wallets-utils"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { useAppConfig } from "@app/hooks/use-app-config"
 import { graphqlSendTransport } from "./graphql-transport"
-import { localSimulation, simulationInThisBuild } from "./local-simulation"
+import { localSimulation, simulationInThisBuild, type SimState } from "./local-simulation"
 import { serverSupportsUsdtSend, type SendSupportProbe } from "./server-support"
 import {
   approvalStore,
@@ -25,7 +25,6 @@ import {
   type Sender,
   type SendTransport,
 } from "./usdt-send-engine"
-import type { SimState } from "./local-simulation"
 
 gql`
   query usdtSendAccount {

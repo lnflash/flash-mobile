@@ -72,6 +72,7 @@ export function UsdtSendDetailView({
       setFailed(true)
       return undefined
     } finally {
+      // eslint-disable-next-line require-atomic-updates -- ref used as a re-entrancy flag, only this function sets it
       inFlight.current = false
       setBusy(false)
     }
@@ -125,7 +126,7 @@ export function UsdtSendDetailView({
   const fee = send?.fee ?? quote?.fee
   const total = send?.total ?? quote?.total
   const address = send?.address ?? quote?.address
-  const money = (v?: string) => (!v ? "" : hideAmount ? "••••" : formatUsdt(v))
+  const money = (v?: string) => (v ? (hideAmount ? "••••" : formatUsdt(v)) : "")
   const when = (iso?: string) =>
     iso
       ? new Date(iso).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" })

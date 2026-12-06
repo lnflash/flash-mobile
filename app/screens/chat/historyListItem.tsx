@@ -16,15 +16,15 @@ interface HistoryListItemProps {
   groups: Map<string, Rumor[]>
 }
 
-function formatRelativeTime(created_at: number): string {
+function formatRelativeTime(createdAt: number): string {
   const now = Math.floor(Date.now() / 1000)
-  const diff = now - created_at
+  const diff = now - createdAt
   if (diff < 60) return "now"
   if (diff < 3600) return `${Math.floor(diff / 60)}m ago`
   if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`
   if (diff < 172800) return "Yesterday"
   if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`
-  return new Date(created_at * 1000).toLocaleDateString([], {
+  return new Date(createdAt * 1000).toLocaleDateString([], {
     month: "short",
     day: "numeric",
   })

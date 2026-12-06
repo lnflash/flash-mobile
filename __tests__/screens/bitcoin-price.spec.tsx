@@ -24,8 +24,7 @@ jest.mock("@app/graphql/generated", () => ({
 const point = (
   timestamp: number,
   base: number,
-  offset = 4,
-  currencyUnit = "USDCENT",
+  { offset = 4, currencyUnit = "USDCENT" } = {},
 ) => ({
   __typename: "PricePoint" as const,
   timestamp,
@@ -48,10 +47,10 @@ it("uses each BTC observation's own scale, removes invalid points and keeps the 
       response[1],
       null,
       point(100, 0),
-      point(200, 10, 0, "JPY"),
+      point(200, 10, { offset: 0, currencyUnit: "JPY" }),
       point(0, 100),
       response[0],
-      point(response[1].timestamp, 6_050_000, 0),
+      point(response[1].timestamp, 6_050_000, { offset: 0 }),
     ]),
   ).toEqual([
     { time: response[0].timestamp, usd: 50_000 },

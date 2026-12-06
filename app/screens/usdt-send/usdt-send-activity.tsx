@@ -69,12 +69,14 @@ export function UsdtSendActivityView({
       style={{ paddingTop: sg.space.lg, gap: sg.space.sm }}
     >
       <Text
-        style={{
-          color: sg.color.textMuted,
-          fontFamily: sg.font.semibold,
-          fontSize: sg.type.caption.size,
-          letterSpacing: 0.4,
-        }}
+        style={[
+          rows.heading,
+          {
+            color: sg.color.textMuted,
+            fontFamily: sg.font.semibold,
+            fontSize: sg.type.caption.size,
+          },
+        ]}
       >
         {LL.UsdtSend.activityTitle()}
       </Text>
@@ -104,7 +106,7 @@ export function UsdtSendActivityView({
               },
             ]}
           >
-            <View style={[rows.grow, { gap: 2 }]}>
+            <View style={[rows.grow, rows.tightGap]}>
               <Text style={{ color: sg.color.text, fontFamily: sg.font.medium }}>
                 {LL.UsdtSend.activityRow({ address: shortAddress(address) })}
               </Text>
@@ -126,4 +128,6 @@ export function UsdtSendActivityView({
 const rows = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", paddingVertical: 8 },
   grow: { flex: 1 },
+  tightGap: { gap: 2 },
+  heading: { letterSpacing: 0.4 },
 })

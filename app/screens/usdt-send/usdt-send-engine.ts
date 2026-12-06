@@ -286,9 +286,11 @@ const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f
 /** 16 random bytes -> RFC 4122 version 4 UUID. */
 export function uuidV4(bytes: ArrayLike<number>): string {
   if (bytes.length !== 16) throw new SendInvalid("KEY")
-  const b = Array.from(bytes, (x) => x & 0xff)
-  b[6] = (b[6] & 0x0f) | 0x40
-  b[8] = (b[8] & 0x3f) | 0x80
+  // Arithmetic equivalents of the byte masks: x & 0xff, then the RFC 4122
+  // version (high nibble 4) and variant (high bits 10) are set.
+  const b = Array.from(bytes, (x) => ((Math.trunc(x) % 256) + 256) % 256 || 0)
+  b[6] = (b[6] % 16) + 0x40
+  b[8] = (b[8] % 64) + 0x80
   const h = b.map((x) => x.toString(16).padStart(2, "0")).join("")
   return [
     h.slice(0, 8),
@@ -478,18 +480,23 @@ export function makeSender({
         for (const approval of mine) {
           if (approval.refused) {
             out.push({ kind: "refused", approval, code: approval.refused })
-            continue
+          } else {
+            const match = server?.find((s) => s.quoteId === approval.quoteId)
+            out.push(
+              match ? await adopt(approval, match) : { kind: "checking", approval },
+            )
           }
-          const match = server?.find((s) => s.quoteId === approval.quoteId)
-          out.push(match ? await adopt(approval, match) : { kind: "checking", approval })
         }
         for (const send of server ?? []) {
-          if (mine.some((a) => a.quoteId === send.quoteId)) continue
-          if (send.simulated !== simulated) continue
-          try {
-            out.push({ kind: "send", send: verifySend(send) })
-          } catch {
-            // A malformed row is left out rather than shown with guessed values.
+          if (
+            !mine.some((a) => a.quoteId === send.quoteId) &&
+            send.simulated === simulated
+          ) {
+            try {
+              out.push({ kind: "send", send: verifySend(send) })
+            } catch {
+              // A malformed row is left out rather than shown with guessed values.
+            }
           }
         }
         return out.sort((x, y) => Date.parse(startedAt(y)) - Date.parse(startedAt(x)))

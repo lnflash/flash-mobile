@@ -229,9 +229,9 @@ export const useHomeWallets = (): HomeWallets => {
     card = {
       kind: "cashu",
       design:
-        currentCashuCard?.design !== undefined
-          ? currentCashuCard.design
-          : attachedCashuCard.design,
+        currentCashuCard?.design === undefined
+          ? attachedCashuCard.design
+          : currentCashuCard.design,
       text:
         (!attachedCashuCard.needsUpdate && cashuCardInDisplay) ||
         cashuCardOwn(attachedCashuCard),

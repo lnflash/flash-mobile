@@ -19,10 +19,12 @@ export const QrCodeComponent = ({ otpauth }: { otpauth: string }) => {
   )
 }
 
+const QR_BACKGROUND = "#FFFFFF"
+
 const styles = StyleSheet.create({
   field: {
     // The QR is drawn black on its invariant white background in either mode.
-    backgroundColor: "#FFFFFF",
+    backgroundColor: QR_BACKGROUND,
     alignSelf: "center",
   },
 })

@@ -96,7 +96,7 @@ export const AmountInputButton: React.FC<AmountInputButtonProps> = ({
         <Text
           type="bm"
           bold
-          color={!value ? sg.color.textMuted : sg.color.text}
+          color={value ? sg.color.text : sg.color.textMuted}
           style={styles.amountText}
           numberOfLines={1}
           adjustsFontSizeToFit

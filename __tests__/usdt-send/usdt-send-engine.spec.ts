@@ -63,14 +63,20 @@ function memoryFile(): SimFile {
 }
 
 let keyCount = 0
-const newKey = async () =>
-  uuidV4(Array.from({ length: 16 }, (_, i) => (i * 7 + ++keyCount) & 0xff))
+const newKey = async () => {
+  const start = keyCount
+  keyCount += 16
+  return uuidV4(Array.from({ length: 16 }, (_, i) => (i * 7 + start + i + 1) % 256))
+}
 
 function simulatedJourney(store = memoryStore(), file = memoryFile()) {
   const clock = { t: T0 }
   const now = () => clock.t
   let ids = 0
-  const sim = localSimulation(WALLET, file, now, () => String(++ids))
+  const sim = localSimulation(WALLET, file, now, () => {
+    ids += 1
+    return String(ids)
+  })
   const capability: Capability = {
     mode: "SIMULATED",
     simulated: true,
@@ -533,6 +539,7 @@ describe("server outcomes the simulator does not cover", () => {
     })
     expect((await sender.approve(quote)).kind).toBe("checking")
     expect((await sender.resume("q1")).kind).toBe("checking")
+    // eslint-disable-next-line require-atomic-updates -- t is a test-local fake no other code touches during the awaits
     t.submit = jest.fn(async (_q: string, key: string) => {
       t.keys.push(key)
       return sent
@@ -760,7 +767,7 @@ describe("account scope, sign-out and logs", () => {
       quoteId: "uncertain",
       refused: "TEMPORARILY_UNAVAILABLE",
     })
-    for (let i = 0; i < 100; i++)
+    for (let i = 0; i < 100; i += 1)
       await store.put({
         ...record,
         quoteId: "settled-" + i,

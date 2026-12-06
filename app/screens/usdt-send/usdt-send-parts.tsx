@@ -32,7 +32,7 @@ export function SimulationTag() {
   const sg = useStyleGuide()
   return (
     <View style={[banner.box, banner.tag, { paddingHorizontal: sg.space.sm }]}>
-      <Text style={[banner.text, { fontFamily: sg.font.semibold, fontSize: 11 }]}>
+      <Text style={[banner.text, banner.tagText, { fontFamily: sg.font.semibold }]}>
         {LL.UsdtSend.simulationTag()}
       </Text>
     </View>
@@ -53,6 +53,7 @@ export function DetailRow({
   first?: boolean
 }) {
   const sg = useStyleGuide()
+  const topWidth = first ? 0 : StyleSheet.hairlineWidth
   return (
     <View
       style={[
@@ -60,7 +61,7 @@ export function DetailRow({
         {
           minHeight: sg.size.rowHeight,
           gap: sg.space.md,
-          borderTopWidth: first ? 0 : StyleSheet.hairlineWidth,
+          borderTopWidth: topWidth,
           borderTopColor: sg.list.surface.borderColor,
         },
       ]}
@@ -153,6 +154,7 @@ const banner = StyleSheet.create({
   // eslint-disable-next-line react-native/no-color-literals -- white on the fixed warning fill
   text: { color: "#FFFFFF", textAlign: "center" },
   tag: { alignSelf: "flex-start", borderRadius: 4, paddingVertical: 2 },
+  tagText: { fontSize: 11 },
 })
 
 const rows = StyleSheet.create({

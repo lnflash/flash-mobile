@@ -42,15 +42,10 @@ const BackupComplete: React.FC<Props> = ({ navigation }) => {
         <SuccessIconAnimation>
           <GaloyIcon name={"send-success"} size={128} />
         </SuccessIconAnimation>
-        <Text
-          type="h02"
-          bold
-          color={guide.color.text}
-          style={{ marginTop: 30, marginBottom: 20 }}
-        >
+        <Text type="h02" bold color={guide.color.text} style={styles.title}>
           {LL.BackupComplete.title()}
         </Text>
-        <Text type="bl" color={guide.color.textMuted} style={{ textAlign: "center" }}>
+        <Text type="bl" color={guide.color.textMuted} style={styles.description}>
           {LL.BackupComplete.description()}
         </Text>
       </View>
@@ -79,5 +74,7 @@ const useStyles = makeStyles(({ mode }) => {
       alignItems: "center",
       justifyContent: "center",
     },
+    title: { marginTop: 30, marginBottom: 20 },
+    description: { textAlign: "center" },
   }
 })

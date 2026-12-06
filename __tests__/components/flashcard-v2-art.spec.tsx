@@ -8,6 +8,7 @@
  * file across and bump the other's. These specs also pin how this app frames
  * the art.
  */
+// eslint-disable-next-line import/no-extraneous-dependencies -- ships with jest; this repo types the ambient `it` as mocha's, so only this import types `.each`
 import { it } from "@jest/globals"
 import { createHash } from "crypto"
 import { readFileSync } from "fs"

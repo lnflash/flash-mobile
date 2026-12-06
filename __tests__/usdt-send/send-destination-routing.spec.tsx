@@ -33,7 +33,12 @@ async function enter(destination: string) {
     </ContextForScreen>,
   )
   // Let the mocked wallets and network load: validation waits for them.
-  await act(() => new Promise((r) => setTimeout(r, 100)))
+  await act(
+    () =>
+      new Promise((r) => {
+        setTimeout(r, 100)
+      }),
+  )
   const input = view.UNSAFE_getAllByType(TextInput)[0]
   fireEvent.changeText(input, destination)
   await act(async () => {
@@ -62,7 +67,12 @@ it("without the capability, an Ethereum address goes nowhere new", async () => {
 
 it("Bitcoin and Flash destinations never ask about USDT Send", async () => {
   const { view } = await enter("bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq")
-  await act(() => new Promise((r) => setTimeout(r, 100)))
+  await act(
+    () =>
+      new Promise((r) => {
+        setTimeout(r, 100)
+      }),
+  )
   expect(resolve).not.toHaveBeenCalled()
   view.unmount()
 })

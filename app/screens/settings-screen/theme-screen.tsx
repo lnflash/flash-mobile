@@ -53,11 +53,7 @@ export const ThemeScreen: React.FC = () => {
   ]
 
   return (
-    <Screen
-      style={styles.container}
-      preset="scroll"
-      backgroundColor={sg.color.page}
-    >
+    <Screen style={styles.container} preset="scroll" backgroundColor={sg.color.page}>
       <MenuSelect
         value={colorScheme}
         onChange={async (scheme) => updateColorScheme(client, scheme)}

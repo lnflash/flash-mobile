@@ -72,7 +72,13 @@ afterEach(async () => {
 
 const inApp = (ui: React.ReactElement) =>
   render(<ContextForScreen mocks={allMocks}>{ui}</ContextForScreen>)
-const settle = () => act(() => new Promise((r) => setTimeout(r, 50)))
+const settle = () =>
+  act(
+    () =>
+      new Promise((r) => {
+        setTimeout(r, 50)
+      }),
+  )
 
 async function switchOn() {
   const view = inApp(<UsdtSendSimulationSwitch />)
@@ -99,7 +105,12 @@ async function enterAddress(address: string) {
       navigation={{ navigate } as any}
     />,
   )
-  await act(() => new Promise((r) => setTimeout(r, 100)))
+  await act(
+    () =>
+      new Promise((r) => {
+        setTimeout(r, 100)
+      }),
+  )
   const input = view.UNSAFE_getAllByType(TextInput)[0]
   fireEvent.changeText(input, address)
   await act(async () => {
@@ -229,13 +240,23 @@ test("with the switch off, an Ethereum address does not open USDT Send", async (
       navigation={{ navigate } as any}
     />,
   )
-  await act(() => new Promise((r) => setTimeout(r, 100)))
+  await act(
+    () =>
+      new Promise((r) => {
+        setTimeout(r, 100)
+      }),
+  )
   const input = view.UNSAFE_getAllByType(TextInput)[0]
   fireEvent.changeText(input, TO)
   await act(async () => {
     fireEvent(input, "submitEditing")
   })
-  await act(() => new Promise((r) => setTimeout(r, 200)))
+  await act(
+    () =>
+      new Promise((r) => {
+        setTimeout(r, 200)
+      }),
+  )
   expect(navigate).not.toHaveBeenCalledWith("usdtSend", expect.anything())
   view.unmount()
   // The only network use is the schema probe, which finds no USDT Send here.

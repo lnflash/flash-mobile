@@ -1,7 +1,7 @@
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 import React, { useRef, useState } from "react"
 import styled from "styled-components/native"
-import { Alert, FlatList, TextInput } from "react-native"
+import { Alert, FlatList, StyleSheet, TextInput } from "react-native"
 import { StackScreenProps } from "@react-navigation/stack"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import * as Keychain from "react-native-keychain"
@@ -136,10 +136,10 @@ const ImportWallet: React.FC<Props> = ({ navigation, route }) => {
         showsVerticalScrollIndicator={false}
       >
         <Container>
-          <Text type="h01" bold style={{ textAlign: "center" }}>
+          <Text type="h01" bold style={centered.text}>
             {insideApp ? LL.ImportWallet.importTitle() : LL.ImportWallet.title()}
           </Text>
-          <Text type="p1" color={guide.color.textMuted} style={{ textAlign: "center" }}>
+          <Text type="p1" color={guide.color.textMuted} style={centered.text}>
             {LL.ImportWallet.description()}
           </Text>
           <FlatList
@@ -206,3 +206,7 @@ const Input = styled.TextInput`
   font-family: "Inter-Bold";
   padding-horizontal: 5px;
 `
+
+const centered = StyleSheet.create({
+  text: { textAlign: "center" },
+})

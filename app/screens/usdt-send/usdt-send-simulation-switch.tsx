@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react"
-import { Switch, View } from "react-native"
+import { StyleSheet, Switch, View } from "react-native"
 import { Text } from "@rneui/themed"
 import {
   useApolloClient,
@@ -47,8 +47,10 @@ export function UsdtSendSimulationSwitch() {
   if (!allowed || !authed || !scope) return null
   return (
     <View style={{ gap: sg.space.sm, paddingVertical: sg.space.md }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: sg.space.md }}>
-        <Text style={{ flex: 1, color: sg.color.text, fontFamily: sg.font.semibold }}>
+      <View style={[styles.row, { gap: sg.space.md }]}>
+        <Text
+          style={[styles.label, { color: sg.color.text, fontFamily: sg.font.semibold }]}
+        >
           {LL.UsdtSend.simulationSwitch()}
         </Text>
         <Switch
@@ -67,3 +69,8 @@ export function UsdtSendSimulationSwitch() {
     </View>
   )
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center" },
+  label: { flex: 1 },
+})

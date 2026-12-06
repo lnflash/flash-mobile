@@ -136,6 +136,7 @@ function SendForm({
     try {
       await action()
     } finally {
+      // eslint-disable-next-line require-atomic-updates -- ref used as a re-entrancy flag, only this function sets it
       locked.current = false
       if (alive.current) setBusy(false)
     }
@@ -199,48 +200,7 @@ function SendForm({
         />
         <DetailRow label={LL.UsdtSend.asset()} value="USDT" />
       </Surface>
-      {!quote ? (
-        <Surface look={sg.list.surface} contentStyle={section}>
-          <Text type="h2" style={{ color: sg.color.text }}>
-            {LL.UsdtSend.amount()}
-          </Text>
-          <TextInput
-            value={amount}
-            onChangeText={(v) => {
-              setAmount(v)
-              setError("")
-            }}
-            accessibilityLabel={LL.UsdtSend.amountHint()}
-            testID="usdt-send-amount"
-            keyboardType="decimal-pad"
-            placeholder="0.00"
-            placeholderTextColor={sg.color.textMuted}
-            maxLength={12}
-            editable={!busy}
-            style={{
-              color: sg.color.text,
-              fontFamily: sg.font.semibold,
-              fontSize: sg.type.balanceFraction.size,
-              minHeight: sg.size.rowHeight,
-            }}
-          />
-          <Text style={muted}>{LL.UsdtSend.amountHint()}</Text>
-          {limits && <Text style={muted}>{limits}</Text>}
-          {capability.simulated && capability.simulatedBalance && (
-            <Text style={muted} testID="usdt-send-sim-balance">
-              {LL.UsdtSend.simulatedBalance({
-                amount: formatUsdt(capability.simulatedBalance),
-              })}
-            </Text>
-          )}
-          <PrimaryBtn
-            label={LL.UsdtSend.review()}
-            onPress={review}
-            disabled={!amount || busy}
-            loading={busy}
-          />
-        </Surface>
-      ) : (
+      {quote ? (
         <Surface look={sg.list.surface} contentStyle={section}>
           <Text type="h2" style={{ color: sg.color.text }}>
             {LL.UsdtSend.reviewTitle()}
@@ -291,6 +251,47 @@ function SendForm({
               setQuote(undefined)
               setError("")
             }}
+          />
+        </Surface>
+      ) : (
+        <Surface look={sg.list.surface} contentStyle={section}>
+          <Text type="h2" style={{ color: sg.color.text }}>
+            {LL.UsdtSend.amount()}
+          </Text>
+          <TextInput
+            value={amount}
+            onChangeText={(v) => {
+              setAmount(v)
+              setError("")
+            }}
+            accessibilityLabel={LL.UsdtSend.amountHint()}
+            testID="usdt-send-amount"
+            keyboardType="decimal-pad"
+            placeholder="0.00"
+            placeholderTextColor={sg.color.textMuted}
+            maxLength={12}
+            editable={!busy}
+            style={{
+              color: sg.color.text,
+              fontFamily: sg.font.semibold,
+              fontSize: sg.type.balanceFraction.size,
+              minHeight: sg.size.rowHeight,
+            }}
+          />
+          <Text style={muted}>{LL.UsdtSend.amountHint()}</Text>
+          {limits && <Text style={muted}>{limits}</Text>}
+          {capability.simulated && capability.simulatedBalance && (
+            <Text style={muted} testID="usdt-send-sim-balance">
+              {LL.UsdtSend.simulatedBalance({
+                amount: formatUsdt(capability.simulatedBalance),
+              })}
+            </Text>
+          )}
+          <PrimaryBtn
+            label={LL.UsdtSend.review()}
+            onPress={review}
+            disabled={!amount || busy}
+            loading={busy}
           />
         </Surface>
       )}

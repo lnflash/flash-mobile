@@ -93,6 +93,8 @@ export const FlashcardV2Art: React.FC<Props> = ({
   )
 }
 
+const TRANSPARENT = "transparent"
+
 const styles = StyleSheet.create({
   card: {
     // The art's base under it, so an anti-aliased corner never fringes the
@@ -105,7 +107,7 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   face: { width: "100%", height: "100%" },
-  printed: { backgroundColor: "transparent" },
+  printed: { backgroundColor: TRANSPARENT },
   clip: {
     ...StyleSheet.absoluteFillObject,
     overflow: "hidden",

@@ -1,6 +1,7 @@
 import { WalletSection } from "@app/components/wallet-flow/wallet-section"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 import React from "react"
+import { StyleSheet } from "react-native"
 import styled from "styled-components/native"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { StackScreenProps } from "@react-navigation/stack"
@@ -26,10 +27,10 @@ const BackupStart: React.FC<Props> = ({ navigation }) => {
     <Wrapper style={{ backgroundColor: guide.color.page }}>
       <WalletSection>
         <Container>
-          <Text type="h01" bold style={{ textAlign: "center" }}>
+          <Text type="h01" bold style={centered.text}>
             {LL.BackupStart.title()}
           </Text>
-          <Text type="p1" color={guide.color.textMuted} style={{ textAlign: "center" }}>
+          <Text type="p1" color={guide.color.textMuted} style={centered.text}>
             {LL.BackupStart.description()}
           </Text>
         </Container>
@@ -54,3 +55,7 @@ const Wrapper = styled.View`
 const Container = styled.View`
   row-gap: 10px;
 `
+
+const centered = StyleSheet.create({
+  text: { textAlign: "center" },
+})

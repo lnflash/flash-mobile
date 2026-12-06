@@ -16,7 +16,7 @@ import {
   useRoute,
 } from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
-import { ChatStackParamList } from "@app/navigation/stack-param-lists"
+import { ChatStackParamList, RootStackParamList } from "@app/navigation/stack-param-lists"
 import Icon from "react-native-vector-icons/Ionicons"
 import Clipboard from "@react-native-clipboard/clipboard"
 
@@ -213,7 +213,11 @@ const ContactDetailsScreen: React.FC = () => {
                 </Text>
                 {isOwnProfile && (
                   <TouchableOpacity
-                    onPress={() => navigation.navigate("EditNostrProfile" as any)}
+                    onPress={() =>
+                      (
+                        navigation as unknown as StackNavigationProp<RootStackParamList>
+                      ).navigate("EditNostrProfile")
+                    }
                     style={styles.iconButton}
                     accessibilityRole="button"
                     accessibilityLabel="Edit profile"

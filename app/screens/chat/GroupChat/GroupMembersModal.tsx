@@ -183,7 +183,8 @@ export const GroupMembersModal: React.FC<Props> = ({ visible, onClose, profileMa
                       <Text
                         style={[
                           styles.adminTagText,
-                          { color: colors.primary, textTransform: "capitalize" },
+                          styles.capitalize,
+                          { color: colors.primary },
                         ]}
                       >
                         {roles.join(", ")}
@@ -212,6 +213,7 @@ export const GroupMembersModal: React.FC<Props> = ({ visible, onClose, profileMa
 const useStyles = makeStyles((theme) => {
   const sg = styleGuideFor(theme.mode)
   return {
+    capitalize: { textTransform: "capitalize" },
     backdrop: {
       flex: 1,
       backgroundColor: sg.sheet.scrim,

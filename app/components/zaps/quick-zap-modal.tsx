@@ -15,6 +15,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage"
 import Icon from "react-native-vector-icons/Ionicons"
 
 const STORAGE_KEY = "@quick_zap_presets"
+const TRANSPARENT = "transparent"
 const INITIAL_PRESETS = [21, 100, 500, 1000]
 
 type Props = {
@@ -95,6 +96,8 @@ export const QuickZapModal: React.FC<Props> = ({
       setLoading(false)
     }
   }
+
+  const zapOpacity = loading ? 0.7 : 1
 
   return (
     <Modal visible={visible} transparent animationType="slide">
@@ -185,7 +188,8 @@ export const QuickZapModal: React.FC<Props> = ({
                   <Text
                     style={[
                       styles.chipText,
-                      { color: guide.color.accent, marginLeft: 2 },
+                      styles.chipTextAdd,
+                      { color: guide.color.accent },
                     ]}
                   >
                     {sats}
@@ -206,7 +210,7 @@ export const QuickZapModal: React.FC<Props> = ({
                   styles.checkbox,
                   {
                     borderColor: guide.color.accent,
-                    backgroundColor: saveAsDefault ? guide.color.accent : "transparent",
+                    backgroundColor: saveAsDefault ? guide.color.accent : TRANSPARENT,
                   },
                 ]}
               />
@@ -219,7 +223,7 @@ export const QuickZapModal: React.FC<Props> = ({
                 styles.zapBtn,
                 {
                   backgroundColor: sats > 0 ? guide.color.accent : guide.color.divider,
-                  opacity: loading ? 0.7 : 1,
+                  opacity: zapOpacity,
                 },
               ]}
               onPress={handleZap}
@@ -292,6 +296,7 @@ const useStyles = makeStyles((_theme, guide: ReturnType<typeof useStyleGuide>) =
   },
   chipText: { fontFamily: guide.font.semibold, fontSize: 15 },
   chipX: { marginLeft: 4 },
+  chipTextAdd: { marginLeft: 2 },
   hintText: { fontSize: 11, color: guide.color.textMuted, marginBottom: 18 },
   defaultRow: { flexDirection: "row", alignItems: "center", marginBottom: 24 },
   checkbox: {

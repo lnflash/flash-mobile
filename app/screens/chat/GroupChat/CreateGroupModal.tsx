@@ -103,7 +103,8 @@ export const CreateGroupModal: React.FC<Props> = ({
           <TextInput
             style={[
               styles.input,
-              { color: colors.primary3, borderColor: colors.grey4, minHeight: 56 },
+              styles.descriptionInput,
+              { color: colors.primary3, borderColor: colors.grey4 },
             ]}
             placeholder="Optional description"
             placeholderTextColor={colors.grey3}
@@ -135,6 +136,7 @@ export const CreateGroupModal: React.FC<Props> = ({
 const useStyles = makeStyles((theme) => {
   const sg = styleGuideFor(theme.mode)
   return {
+    descriptionInput: { minHeight: 56 },
     backdrop: {
       flex: 1,
       backgroundColor: sg.sheet.scrim,

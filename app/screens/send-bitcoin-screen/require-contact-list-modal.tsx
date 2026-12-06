@@ -24,7 +24,7 @@ export const useRequireContactList = () => {
   }, [])
 
   const handleChoice = useCallback(
-    (goToSettings: boolean) => {
+    (_goToSettings: boolean) => {
       setVisible(false)
       // We resolve false regardless because the original action (adding a contact)
       // cannot proceed until the list is created in settings.

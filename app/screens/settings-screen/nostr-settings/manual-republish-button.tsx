@@ -1,6 +1,6 @@
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 import React, { useState } from "react"
-import { Pressable, ActivityIndicator, Alert } from "react-native"
+import { Pressable, ActivityIndicator, Alert, StyleSheet } from "react-native"
 import { Text } from "@rneui/themed"
 import Ionicons from "react-native-vector-icons/Ionicons"
 import { getSigner } from "@app/nostr/signer"
@@ -143,22 +143,23 @@ export const ManualRepublishButton: React.FC<ManualRepublishButtonProps> = ({
       disabled={isPublishing}
     >
       {isPublishing ? (
-        <ActivityIndicator
-          size="small"
-          color={guide.color.text}
-          style={{ marginRight: 10 }}
-        />
+        <ActivityIndicator size="small" color={guide.color.text} style={styles.icon} />
       ) : (
         <Ionicons
           name="refresh-outline"
           size={20}
           color={guide.color.text}
-          style={{ marginRight: 10 }}
+          style={styles.icon}
         />
       )}
-      <Text style={{ color: guide.color.text, fontWeight: "bold" }}>
+      <Text style={[styles.label, { color: guide.color.text }]}>
         {isPublishing ? "Publishing..." : "🔧 DEBUG: Republish Profile to Relays"}
       </Text>
     </Pressable>
   )
 }
+
+const styles = StyleSheet.create({
+  icon: { marginRight: 10 },
+  label: { fontWeight: "bold" },
+})

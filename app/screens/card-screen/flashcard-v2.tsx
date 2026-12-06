@@ -456,7 +456,7 @@ export const FlashcardV2Screen = () => {
                     {LL.FlashcardV2.topUpDismiss()}
                   </Text>
                 </TouchableOpacity>
-              ) : resume?.id !== record.id ? (
+              ) : resume?.id === record.id ? null : (
                 <TouchableOpacity
                   style={styles.unfinishedAction}
                   accessibilityRole="button"
@@ -469,7 +469,7 @@ export const FlashcardV2Screen = () => {
                     {LL.FlashcardV2.topUpResume()}
                   </Text>
                 </TouchableOpacity>
-              ) : null}
+              )}
             </View>
           </Surface>
         )

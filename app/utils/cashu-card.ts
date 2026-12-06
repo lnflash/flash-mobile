@@ -1468,7 +1468,7 @@ export async function getHolder31Record(
 export type WritableCardRecord = { mint: string; design?: string | null }
 
 export const cardRecordValue = ({ mint, design }: WritableCardRecord): number[] => {
-  if (design != null && !/^[A-Z0-9]{3}$/.test(design)) {
+  if (design !== null && design !== undefined && !/^[A-Z0-9]{3}$/.test(design)) {
     throw new CardProtocolError("SET_CARD: a design is three capital letters or digits")
   }
   if (mint.length < 1 || mint.length > RECORD_MINT_MAX || !/^[\x20-\x7e]+$/.test(mint)) {

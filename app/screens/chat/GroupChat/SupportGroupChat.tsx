@@ -240,7 +240,7 @@ const InnerGroupChat: React.FC = () => {
           name="information-circle-outline"
           size={22}
           color={colors.primary}
-          style={{ marginLeft: 4 }}
+          style={styles.infoIcon}
         />
       </View>
 
@@ -329,6 +329,7 @@ export const SupportGroupChatScreen: React.FC<SupportGroupChatScreenProps> = ({
 const useStyles = makeStyles((theme) => {
   const sg = styleGuideFor(theme.mode)
   return {
+    infoIcon: { marginLeft: 4 },
     header: {
       minHeight: sg.size.headerHeight,
       flexDirection: "row",

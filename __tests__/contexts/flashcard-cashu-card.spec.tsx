@@ -328,44 +328,51 @@ describe("FlashcardProvider Cashu card orchestration", () => {
     expect(latest?.balanceInSats).toBeUndefined()
   })
 
+  const resolvesDesign = async (
+    design: string | undefined,
+    legacy: boolean,
+    expected: string | null,
+  ) => {
+    tapCashuCard({ design })
+    store.dispatch(
+      cardSetupSaved({
+        v: 1,
+        status: "set-up",
+        updatedAt: 1,
+        intent: {
+          cardPubkey: PUBKEY_HEX,
+          mint: CARD_MINT,
+          unit: 0,
+          refundKey: null,
+          design: "EL1",
+          pinChosen: false,
+        },
+        progress: { pinSent: false, recordSent: true, ownerSent: true },
+      }),
+    )
+    if (legacy) {
+      transceive.mockImplementation(async (apdu: number[]) => {
+        const response = await currentCard.transceive(apdu)
+        return apdu[1] === 0x16
+          ? [...response.slice(0, -5), ...response.slice(-2)]
+          : response
+      })
+    }
+    const result = await tapOnce()
+    expect(result.cashuCard?.design).toBe(expected)
+    expect(latest?.cashuCard?.design).toBe(expected)
+    expect(knownCards()[PUBKEY_HEX].design).toBe(expected)
+    expect(transceive.mock.calls.some(([apdu]) => apdu[1] === 0x32)).toBe(false)
+  }
+
   for (const [design, legacy, expected] of [
     ["FX1", false, "FX1"],
     ["QZ9", false, "QZ9"],
     [undefined, false, null],
     [undefined, true, "EL1"],
   ] as const) {
-    it(`resolves ${design}, missing field ${legacy}, to ${expected} on the verified card and its saved entry`, async () => {
-      tapCashuCard({ design })
-      store.dispatch(
-        cardSetupSaved({
-          v: 1,
-          status: "set-up",
-          updatedAt: 1,
-          intent: {
-            cardPubkey: PUBKEY_HEX,
-            mint: CARD_MINT,
-            unit: 0,
-            refundKey: null,
-            design: "EL1",
-            pinChosen: false,
-          },
-          progress: { pinSent: false, recordSent: true, ownerSent: true },
-        }),
-      )
-      if (legacy) {
-        transceive.mockImplementation(async (apdu: number[]) => {
-          const response = await currentCard.transceive(apdu)
-          return apdu[1] === 0x16
-            ? [...response.slice(0, -5), ...response.slice(-2)]
-            : response
-        })
-      }
-      const result = await tapOnce()
-      expect(result.cashuCard?.design).toBe(expected)
-      expect(latest?.cashuCard?.design).toBe(expected)
-      expect(knownCards()[PUBKEY_HEX].design).toBe(expected)
-      expect(transceive.mock.calls.some(([apdu]) => apdu[1] === 0x32)).toBe(false)
-    })
+    it(`resolves ${design}, missing field ${legacy}, to ${expected} on the verified card and its saved entry`, () =>
+      resolvesDesign(design, legacy, expected))
   }
 
   // ENG-681: a J3R180 with cashu-javacard installed as documented has the

@@ -1,3 +1,4 @@
+// eslint-disable-next-line import/no-extraneous-dependencies -- ships with jest; this repo types the ambient `test` as mocha's, so only this import types `.each`
 import { test } from "@jest/globals"
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import type { ApolloClient, NormalizedCacheObject } from "@apollo/client"

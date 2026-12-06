@@ -101,7 +101,7 @@ export const AmountInputScreenUI: React.FC<AmountInputScreenUIProps> = ({
     <View
       style={[
         styles.amountInputScreenContainer,
-        { marginBottom: !bottom ? sg.space.page : sg.space.md },
+        { marginBottom: bottom ? sg.space.md : sg.space.page },
       ]}
     >
       <View style={styles.topContainer}>

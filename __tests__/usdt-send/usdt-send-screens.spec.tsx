@@ -61,7 +61,11 @@ function readyAccess(clock: () => number = Date.now): {
         approvals = [{ ...a }, ...approvals.filter((x) => x.quoteId !== a.quoteId)]
       },
     },
-    newKey: async () => uuidV4(Array.from({ length: 16 }, () => ++n)),
+    newKey: async () => {
+      const start = n
+      n += 16
+      return uuidV4(Array.from({ length: 16 }, (_, i) => start + i + 1))
+    },
     now: clock,
   })
   return {

@@ -188,7 +188,8 @@ export const GroupInfoModal: React.FC<Props> = ({
                 <TextInput
                   style={[
                     styles.input,
-                    { color: colors.primary3, borderColor: colors.grey4, minHeight: 56 },
+                    styles.descriptionInput,
+                    { color: colors.primary3, borderColor: colors.grey4 },
                   ]}
                   placeholder="Description"
                   placeholderTextColor={colors.grey3}
@@ -213,13 +214,13 @@ export const GroupInfoModal: React.FC<Props> = ({
                     title="Cancel"
                     type="outline"
                     onPress={() => setEditing(false)}
-                    containerStyle={{ flex: 1, marginRight: 6 }}
+                    containerStyle={styles.cancelButton}
                   />
                   <Button
                     title={saving ? "Saving..." : "Save"}
                     onPress={onSave}
                     disabled={saving}
-                    containerStyle={{ flex: 1, marginLeft: 6 }}
+                    containerStyle={styles.saveButton}
                   />
                 </View>
               </View>
@@ -259,7 +260,8 @@ export const GroupInfoModal: React.FC<Props> = ({
                         <Text
                           style={[
                             styles.adminTagText,
-                            { color: colors.primary, textTransform: "capitalize" },
+                            styles.capitalize,
+                            { color: colors.primary },
                           ]}
                         >
                           {roleLabel}
@@ -286,6 +288,10 @@ export const GroupInfoModal: React.FC<Props> = ({
 const useStyles = makeStyles((theme) => {
   const sg = styleGuideFor(theme.mode)
   return {
+    descriptionInput: { minHeight: 56 },
+    cancelButton: { flex: 1, marginRight: 6 },
+    saveButton: { flex: 1, marginLeft: 6 },
+    capitalize: { textTransform: "capitalize" },
     backdrop: {
       flex: 1,
       backgroundColor: sg.sheet.scrim,

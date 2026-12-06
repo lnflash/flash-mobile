@@ -244,12 +244,12 @@ export const FeedItem: React.FC<FeedItemProps> = ({
                   displayProfile?.picture ? { uri: displayProfile.picture } : undefined
                 }
                 title={
-                  !displayProfile?.picture
-                    ? displayName.charAt(0).toUpperCase()
-                    : undefined
+                  displayProfile?.picture
+                    ? undefined
+                    : displayName.charAt(0).toUpperCase()
                 }
                 containerStyle={
-                  !displayProfile?.picture ? styles.avatarFallback : undefined
+                  displayProfile?.picture ? undefined : styles.avatarFallback
                 }
                 titleStyle={styles.avatarTitle}
               />
