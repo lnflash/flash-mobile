@@ -7696,6 +7696,10 @@ type RootTranslation = {
 		 */
 		keyMismatchRelinkFailed: string
 		/**
+		 * T​h​i​s​ ​p​h​o​n​e​'​s​ ​c​h​a​t​ ​k​e​y​ ​i​s​ ​d​i​f​f​e​r​e​n​t​ ​f​r​o​m​ ​t​h​e​ ​o​n​e​ ​o​n​ ​y​o​u​r​ ​a​c​c​o​u​n​t​.​ ​T​o​ ​u​s​e​ ​t​h​i​s​ ​p​h​o​n​e​ ​f​o​r​ ​c​h​a​t​,​ ​g​o​ ​t​o​ ​S​o​c​i​a​l​ ​S​e​t​t​i​n​g​s​ ​›​ ​A​d​v​a​n​c​e​d​ ​N​o​s​t​r​ ​S​e​t​t​i​n​g​s​ ​›​ ​R​e​c​o​n​n​e​c​t​ ​P​r​o​f​i​l​e​.
+		 */
+		profileKeyNotLinked: string
+		/**
 		 * T​h​i​s​ ​c​h​a​t​ ​k​e​y​ ​i​s​ ​r​e​g​i​s​t​e​r​e​d​ ​t​o​ ​a​n​o​t​h​e​r​ ​a​c​c​o​u​n​t​.​ ​D​e​l​e​t​e​ ​t​h​e​ ​c​h​a​t​ ​k​e​y​s​ ​u​n​d​e​r​ ​S​e​t​t​i​n​g​s​ ​›​ ​N​o​s​t​r​ ​›​ ​A​d​v​a​n​c​e​d​ ​t​o​ ​c​r​e​a​t​e​ ​a​ ​n​e​w​ ​o​n​e​.
 		 */
 		keyMismatchRelinkRefused: string
@@ -7727,6 +7731,18 @@ type RootTranslation = {
 		 * G​e​n​e​r​a​t​e​ ​P​r​o​f​i​l​e
 		 */
 		generateProfile: string
+		/**
+		 * P​r​o​f​i​l​e​ ​n​o​t​ ​c​r​e​a​t​e​d
+		 */
+		profileNotCreatedTitle: string
+		/**
+		 * C​o​u​l​d​ ​n​o​t​ ​c​h​e​c​k​ ​t​h​e​ ​r​e​l​a​y​s​ ​f​o​r​ ​a​n​ ​e​x​i​s​t​i​n​g​ ​p​r​o​f​i​l​e​,​ ​s​o​ ​n​o​t​h​i​n​g​ ​w​a​s​ ​p​u​b​l​i​s​h​e​d​.​ ​C​h​e​c​k​ ​y​o​u​r​ ​c​o​n​n​e​c​t​i​o​n​ ​a​n​d​ ​t​r​y​ ​a​g​a​i​n​.
+		 */
+		profileCheckFailed: string
+		/**
+		 * S​e​t​ ​a​ ​u​s​e​r​n​a​m​e​ ​f​i​r​s​t​.​ ​Y​o​u​r​ ​p​r​o​f​i​l​e​ ​u​s​e​s​ ​i​t​ ​a​s​ ​y​o​u​r​ ​n​a​m​e​ ​a​n​d​ ​L​i​g​h​t​n​i​n​g​ ​a​d​d​r​e​s​s​.
+		 */
+		profileNeedsUsername: string
 		/**
 		 * F​i​n​d​i​n​g​ ​Y​o​u​.​.
 		 */
@@ -17199,6 +17215,10 @@ export type TranslationFunctions = {
 		 */
 		keyMismatchRelinkFailed: () => LocalizedString
 		/**
+		 * This phone's chat key is different from the one on your account. To use this phone for chat, go to Social Settings › Advanced Nostr Settings › Reconnect Profile.
+		 */
+		profileKeyNotLinked: () => LocalizedString
+		/**
 		 * This chat key is registered to another account. Delete the chat keys under Settings › Nostr › Advanced to create a new one.
 		 */
 		keyMismatchRelinkRefused: () => LocalizedString
@@ -17230,6 +17250,18 @@ export type TranslationFunctions = {
 		 * Generate Profile
 		 */
 		generateProfile: () => LocalizedString
+		/**
+		 * Profile not created
+		 */
+		profileNotCreatedTitle: () => LocalizedString
+		/**
+		 * Could not check the relays for an existing profile, so nothing was published. Check your connection and try again.
+		 */
+		profileCheckFailed: () => LocalizedString
+		/**
+		 * Set a username first. Your profile uses it as your name and Lightning address.
+		 */
+		profileNeedsUsername: () => LocalizedString
 		/**
 		 * Finding You..
 		 */

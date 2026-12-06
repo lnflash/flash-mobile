@@ -8,6 +8,7 @@ import type { TransactionRoute } from "@app/types/transactions"
 import Bitcoin from "./transaction-art/bitcoin.svg"
 import FlashBolt from "./transaction-art/flash-bolt.svg"
 import Lightning from "./transaction-art/lightning.svg"
+import Usdt from "./transaction-art/usdt.svg"
 
 type Props = {
   route: TransactionRoute
@@ -18,6 +19,7 @@ export const routeNames: Record<TransactionRoute, string> = {
   flash: "Flash",
   lightning: "Lightning",
   bitcoin: "Bitcoin",
+  usdt: "USDT",
   unknown: "",
 }
 
@@ -51,6 +53,7 @@ export const TransactionBadge = ({ route, direction }: Props) => {
       {route === "flash" && <FlashMark />}
       {route === "lightning" && <Lightning width={24} height={24} />}
       {route === "bitcoin" && <Bitcoin width={24} height={24} />}
+      {route === "usdt" && <Usdt width={24} height={24} />}
     </View>
   )
 }

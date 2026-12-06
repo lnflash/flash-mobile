@@ -1777,6 +1777,7 @@
     "keyMismatchMessage": "Кључ за ћаскање овог уређаја разликује се од оног на вашем налогу. Користити овај уређај за ћаскање?",
     "keyMismatchUseThisDevice": "Користи овај уређај",
     "keyMismatchRelinkFailed": "Овај уређај није могао да се подеси као ваш уређај за ћаскање. Проверите везу и покушајте поново у Подешавања › Nostr › Напредно › Поново повежи профил.",
+    "profileKeyNotLinked": "Кључ за ћаскање на овом телефону разликује се од оног на вашем налогу. Да бисте користили овај телефон за ћаскање, идите на Social Settings › Ностр Посоћене подешавања › Поново повезајте профил.",
     "keyMismatchRelinkRefused": "Овај кључ за ћаскање је регистрован на други налог. Обришите кључеве за ћаскање у Подешавања › Nostr › Напредно да бисте направили нови.",
     "keyForeignMessage": "Кључ за ћаскање на овом уређају направио је други налог на овом телефону. Користити га за овај налог?",
     "keyForeignMismatchMessage": "Кључ за ћаскање на овом уређају направио је други налог на овом телефону и разликује се од оног на вашем налогу. Користити овај уређај за ћаскање?",
@@ -1785,6 +1786,9 @@
     "creatingProfile": "Стварање профила...",
     "createNewProfile": "Стварити нови профил",
     "generateProfile": "Генерарајте профил",
+    "profileNotCreatedTitle": "Profil nije kreiran",
+    "profileCheckFailed": "Nije bilo moguće proveriti releje za postojeći profil, pa ništa nije objavljeno. Proverite vezu i pokušajte ponovo.",
+    "profileNeedsUsername": "Prvo podesite korisničko ime. Vaš profil ga koristi kao ime i Lightning adresu.",
     "findingYou": "Нађам те..",
     "advancedSettings": "Ностр Посоћене подешавања",
     "KeyModal": {

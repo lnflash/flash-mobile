@@ -42,6 +42,7 @@ fragment Transaction on Transaction {
     }
     ... on InitiationViaOnChain {
       address
+      network
       __typename
     }
     __typename

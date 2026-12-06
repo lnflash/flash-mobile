@@ -1,5 +1,5 @@
 import React, { useState } from "react"
-import { Image, Pressable, StyleSheet, View } from "react-native"
+import { Image, Pressable, StyleSheet, Text, View } from "react-native"
 
 import FedimintPicture from "@app/assets/images/fedimint-card-front.png"
 import FlashcardPicture from "@app/assets/images/flashcard-front.png"
@@ -66,6 +66,10 @@ export const HomeBalance: React.FC = () => {
   const wallet: WalletKey = wallets.showBitcoin ? chosen : "cash"
   const amount = (wallet === "cash" ? wallets.cashAmount : wallets.bitcoinAmount) ?? ""
   const openWallet = wallet === "cash" ? wallets.openCash : wallets.openBitcoin
+  // Under the sats, the same balance in the display currency. Nothing while
+  // balances are hidden or there is no price.
+  const converted =
+    wallet === "bitcoin" && !hideBalance ? wallets.bitcoinDisplayAmount : undefined
 
   const cardText =
     hideBalance && wallets.card?.kind !== "fedimint" ? HIDDEN_AMOUNT : wallets.card?.text
@@ -108,12 +112,34 @@ export const HomeBalance: React.FC = () => {
         onPress={openWallet}
         accessibilityRole="button"
         accessibilityLabel={
-          hideBalance ? LL.HomeScreen[wallet]() : `${LL.HomeScreen[wallet]()}, ${amount}`
+          hideBalance
+            ? LL.HomeScreen[wallet]()
+            : [LL.HomeScreen[wallet](), amount, converted].filter(Boolean).join(", ")
         }
         testID="home-balance-amount"
         style={styles.amount}
       >
         <BigAmount text={amount} hidden={hideBalance} />
+        {wallets.showBitcoin && (
+          // The line keeps its height on Cash too, so switching does not move
+          // the card. A no-break space, not "", so the empty line measures the
+          // same as a full one at every font scale.
+          <Text
+            testID="home-balance-converted"
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.2}
+            style={[
+              styles.converted,
+              {
+                color: sg.color.textMuted,
+                fontFamily: sg.font.medium,
+                fontSize: sg.type.label.size,
+              },
+            ]}
+          >
+            {converted ?? "\u00A0"}
+          </Text>
+        )}
       </Pressable>
       {wallets.card && (
         <CardPill
@@ -145,6 +171,12 @@ const styles = StyleSheet.create({
   },
   amount: {
     alignSelf: "stretch",
+  },
+  converted: {
+    fontVariant: ["tabular-nums"],
+    textAlign: "center",
+    lineHeight: 20,
+    minHeight: 20,
   },
   flat: {
     elevation: 0,

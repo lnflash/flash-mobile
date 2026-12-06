@@ -1777,6 +1777,7 @@
     "keyMismatchMessage": "Ennek az eszköznek a chatkulcsa eltér a fiókodéhoz tartozótól. Ezt az eszközt használod a csevegéshez?",
     "keyMismatchUseThisDevice": "Ezt az eszközt használom",
     "keyMismatchRelinkFailed": "Ezt az eszközt nem sikerült beállítani csevegőeszközként. Ellenőrizd a kapcsolatot, és próbáld újra a Beállítások › Nostr › Haladó › Profil újracsatlakoztatása menüpontban.",
+    "profileKeyNotLinked": "Ennek a telefonnak a chatkulcsa eltér a fiókodhoz tartozótól. Ha ezt a telefont szeretnéd csevegésre használni, nyisd meg: Social Settings › Nostr Advanced Settings › Újrahálózatos Profil.",
     "keyMismatchRelinkRefused": "Ez a chatkulcs egy másik fiókhoz van regisztrálva. Törölje a chatkulcsokat a Beállítások › Nostr › Haladó menüben egy új létrehozásához.",
     "keyForeignMessage": "Az eszközön lévő chatkulcsot egy másik fiók hozta létre ezen a telefonon. Használja ehhez a fiókhoz?",
     "keyForeignMismatchMessage": "Az eszközön lévő chatkulcsot egy másik fiók hozta létre ezen a telefonon, és eltér a fiókodban lévőtől. Használja ezt az eszközt a chathez?",
@@ -1785,6 +1786,9 @@
     "creatingProfile": "Profil létrehozása...",
     "createNewProfile": "Új profilot hozz létre",
     "generateProfile": "Generálj profilot",
+    "profileNotCreatedTitle": "A profil nem jött létre",
+    "profileCheckFailed": "Nem sikerült ellenőrizni a relayeket meglévő profil után, ezért semmi sem lett közzétéve. Ellenőrizd a kapcsolatot, és próbáld újra.",
+    "profileNeedsUsername": "Először állíts be felhasználónevet. A profilod ezt használja névként és Lightning-címként.",
     "findingYou": "Megtalálva téged..",
     "advancedSettings": "Nostr Advanced Settings",
     "KeyModal": {

@@ -1777,6 +1777,7 @@
     "keyMismatchMessage": "Klíč chatu tohoto zařízení se liší od klíče ve vašem účtu. Použít toto zařízení pro chat?",
     "keyMismatchUseThisDevice": "Použít toto zařízení",
     "keyMismatchRelinkFailed": "Toto zařízení se nepodařilo nastavit jako vaše chatovací zařízení. Zkontrolujte připojení a zkuste to znovu v Nastavení › Nostr › Pokročilé › Znovu připojit profil.",
+    "profileKeyNotLinked": "Klíč chatu v tomto telefonu se liší od klíče ve vašem účtu. Chcete-li tento telefon používat pro chat, přejděte do Social Settings › Nostr Advanced Settings › Reconnect Profile.",
     "keyMismatchRelinkRefused": "Tento klíč chatu je registrován k jinému účtu. Smažte klíče chatu v Nastavení › Nostr › Pokročilé a vytvořte nový.",
     "keyForeignMessage": "Klíč chatu v tomto zařízení vytvořil jiný účet na tomto telefonu. Použít ho pro tento účet?",
     "keyForeignMismatchMessage": "Klíč chatu v tomto zařízení vytvořil jiný účet na tomto telefonu a liší se od klíče ve vašem účtu. Použít toto zařízení pro chat?",
@@ -1785,6 +1786,9 @@
     "creatingProfile": "Vytváření profilu...",
     "createNewProfile": "Vytvořte nový profil",
     "generateProfile": "Generovat profil",
+    "profileNotCreatedTitle": "Profil nebyl vytvořen",
+    "profileCheckFailed": "Nepodařilo se ověřit relaye kvůli existujícímu profilu, proto nebylo nic zveřejněno. Zkontrolujte připojení a zkuste to znovu.",
+    "profileNeedsUsername": "Nejprve si nastavte uživatelské jméno. Profil ho používá jako vaše jméno a Lightning adresu.",
     "findingYou": "Hledám tě..",
     "advancedSettings": "Nostr Advanced Settings",
     "KeyModal": {

@@ -1777,6 +1777,7 @@
     "keyMismatchMessage": "Ključ za chat ovog uređaja razlikuje se od onog na vašem računu. Koristiti ovaj uređaj za chat?",
     "keyMismatchUseThisDevice": "Koristi ovaj uređaj",
     "keyMismatchRelinkFailed": "Ovaj se uređaj nije mogao postaviti kao vaš uređaj za chat. Provjerite vezu i pokušajte ponovno u Postavke › Nostr › Napredno › Ponovno poveži profil.",
+    "profileKeyNotLinked": "Ključ za chat na ovom telefonu razlikuje se od onog na vašem računu. Da biste koristili ovaj telefon za chat, idite na Social Settings › Nostr Advanced Settings › Reconnect Profile.",
     "keyMismatchRelinkRefused": "Ovaj ključ za chat registriran je na drugi račun. Izbrišite ključeve za chat u Postavke › Nostr › Napredno da biste stvorili novi.",
     "keyForeignMessage": "Ključ za chat na ovom uređaju stvorio je drugi račun na ovom telefonu. Koristiti ga za ovaj račun?",
     "keyForeignMismatchMessage": "Ključ za chat na ovom uređaju stvorio je drugi račun na ovom telefonu i razlikuje se od onog na vašem računu. Koristiti ovaj uređaj za chat?",
@@ -1785,6 +1786,9 @@
     "creatingProfile": "Stvaranje profila...",
     "createNewProfile": "Stvorite novi profil",
     "generateProfile": "Generirajte profil",
+    "profileNotCreatedTitle": "Profil nije stvoren",
+    "profileCheckFailed": "Nije bilo moguće provjeriti releje za postojeći profil, pa ništa nije objavljeno. Provjerite vezu i pokušajte ponovno.",
+    "profileNeedsUsername": "Najprije postavite korisničko ime. Vaš ga profil koristi kao ime i Lightning adresu.",
     "findingYou": "Naći vas..",
     "advancedSettings": "Nostr Advanced Settings",
     "KeyModal": {

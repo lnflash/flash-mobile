@@ -6,7 +6,7 @@ import {
   PaymentStatus,
 } from "@breeztech/breez-sdk-spark-react-native"
 import { address as bitcoinAddress, networks } from "bitcoinjs-lib"
-import type { TransactionFragment } from "@app/graphql/generated"
+import { OnChainNetwork, type TransactionFragment } from "@app/graphql/generated"
 
 // ============================================================================
 // Unified Transaction Types
@@ -97,7 +97,7 @@ export const getFlashCounterpartyUsername = (
   return undefined
 }
 
-export type TransactionRoute = "flash" | "lightning" | "bitcoin" | "unknown"
+export type TransactionRoute = "flash" | "lightning" | "bitcoin" | "usdt" | "unknown"
 
 // Classifying an address only needs its network and checksum. Building a
 // spending script for a Taproot address would also require a native ECC library.
@@ -139,9 +139,18 @@ export const getTransactionRoute = (tx: UnifiedTransaction): TransactionRoute =>
     case "SettlementViaLn":
       return "lightning"
     case "SettlementViaOnChain": {
-      // IBEX gives Bitcoin and USDT the same settlement type. Its history
-      // summaries can also omit the address for either network.
       if (transfer.initiationVia?.__typename !== "InitiationViaOnChain") return "unknown"
+      // The server names the network. Taproot rows are Bitcoin.
+      switch (transfer.initiationVia.network) {
+        case OnChainNetwork.Bitcoin:
+        case OnChainNetwork.Taproot:
+          return "bitcoin"
+        case OnChainNetwork.Usdt:
+          return "usdt"
+      }
+      // A server without the network field: IBEX gives Bitcoin and USDT the
+      // same settlement type and its history summaries can omit the address,
+      // so only a valid Bitcoin address earns the Bitcoin badge.
       const address = transfer.initiationVia.address
       return address && isBitcoinAddress(address) ? "bitcoin" : "unknown"
     }

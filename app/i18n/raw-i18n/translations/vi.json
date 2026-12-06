@@ -1777,6 +1777,7 @@
     "keyMismatchMessage": "Khóa trò chuyện của thiết bị này khác với khóa trên tài khoản của bạn. Dùng thiết bị này để trò chuyện?",
     "keyMismatchUseThisDevice": "Dùng thiết bị này",
     "keyMismatchRelinkFailed": "Không thể đặt thiết bị này làm thiết bị trò chuyện của bạn. Kiểm tra kết nối của bạn và thử lại từ Cài đặt › Nostr › Nâng cao › Kết nối lại hồ sơ.",
+    "profileKeyNotLinked": "Khóa trò chuyện của điện thoại này khác với khóa trong tài khoản của bạn. Để dùng điện thoại này để trò chuyện, hãy vào Social Settings › Nostr Advanced Settings › Reconnect Profile.",
     "keyMismatchRelinkRefused": "Khóa trò chuyện này đã được đăng ký cho tài khoản khác. Xóa các khóa trò chuyện trong Cài đặt › Nostr › Nâng cao để tạo khóa mới.",
     "keyForeignMessage": "Khóa trò chuyện trên thiết bị này được tạo bởi tài khoản khác trên điện thoại này. Dùng nó cho tài khoản này?",
     "keyForeignMismatchMessage": "Khóa trò chuyện trên thiết bị này được tạo bởi tài khoản khác trên điện thoại này và khác với khóa trên tài khoản của bạn. Dùng thiết bị này để trò chuyện?",
@@ -1785,6 +1786,9 @@
     "creatingProfile": "Tạo hồ sơ...",
     "createNewProfile": "Tạo hồ sơ mới",
     "generateProfile": "Generate Profile",
+    "profileNotCreatedTitle": "Chưa tạo hồ sơ",
+    "profileCheckFailed": "Không thể kiểm tra các relay để tìm hồ sơ hiện có, nên chưa có gì được đăng. Hãy kiểm tra kết nối và thử lại.",
+    "profileNeedsUsername": "Hãy đặt tên người dùng trước. Hồ sơ của bạn dùng tên này làm tên và địa chỉ Lightning.",
     "findingYou": "Tìm kiếm bạn..",
     "advancedSettings": "Nostr Advanced Settings",
     "KeyModal": {

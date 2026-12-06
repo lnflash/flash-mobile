@@ -1777,6 +1777,7 @@
     "keyMismatchMessage": "Isitshixo sencoko kwesi sixhobo sahlukile kwesise kwiakhawunti yakho. Sebenzisa esi sixhobo sencoko?",
     "keyMismatchUseThisDevice": "Sebenzisa esi sixhobo",
     "keyMismatchRelinkFailed": "Esi sixhobo asikwazanga ukumiselwa njengesixhobo sakho sencoko. Jonga uxhumo lwakho uze uzame kwakhona kwiSetingi › Nostr › Ephambili › Qhagamshela kwakhona iprofayile.",
+    "profileKeyNotLinked": "Isitshixo sencoko sale foni sahlukile kwesikwiakhawunti yakho. Ukuze usebenzise le foni encokweni, yiya ku-Social Settings › Izilungiselelo zeNostr eziPhambili › Qhagamshela kwakhona iProfayili.",
     "keyMismatchRelinkRefused": "Esi sitshixo sencoko sibhaliswe kwenye iakhawunti. Cima izitshixo zencoko phantsi kweSetingi › Nostr › Ephambili ukwenza esitsha.",
     "keyForeignMessage": "Isitshixo sencoko kwesi sixhobo senziwe yenye iakhawunti kule fowuni. Sisebenzise kule akhawunti?",
     "keyForeignMismatchMessage": "Isitshixo sencoko kwesi sixhobo senziwe yenye iakhawunti kule fowuni kwaye sahlukile kweso sikwiakhawunti yakho. Sebenzisa esi sixhobo kwincoko?",
@@ -1785,6 +1786,9 @@
     "creatingProfile": "Ukudala iProfayili...",
     "createNewProfile": "Yenza iprofayile entsha",
     "generateProfile": "Yenza iprofayile",
+    "profileNotCreatedTitle": "Iprofayile ayenziwanga",
+    "profileCheckFailed": "Asikwazanga ukujonga ii-relay ukuba ikhona iprofayile, ngoko akukho nto ipapashiweyo. Jonga uxhumo lwakho uze uzame kwakhona.",
+    "profileNeedsUsername": "Qala ngokuseta igama lomsebenzisi. Iprofayile yakho iyalisebenzisa njengegama lakho nedilesi yakho yeLightning.",
     "findingYou": "Ukufumana wena..",
     "advancedSettings": "Izilungiselelo zeNostr eziPhambili",
     "KeyModal": {

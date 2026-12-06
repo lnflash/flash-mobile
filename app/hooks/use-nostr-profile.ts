@@ -6,6 +6,7 @@ import {
   setPreferredRelay,
 } from "@app/utils/nostr"
 import { npubLinkState } from "@app/nostr/npub-link"
+import { ensureProfileExists, markProfileKnown } from "@app/nostr/ensure-profile"
 import {
   clearNostrKeyOwners,
   getNostrKeyOwner,
@@ -87,6 +88,9 @@ const useNostrProfile = () => {
   const saveNewNostrKey = async (
     progressCallback?: (message: string) => void,
     additionalContent?: any,
+    // The name screen calls this right after setting the username, before
+    // the HomeAuthed query has refetched it.
+    options?: { username?: string },
   ) => {
     // Only the signer lookup may fall through to generation. Anything that
     // fails *after* a local key is known to exist must never regenerate over
@@ -109,9 +113,14 @@ const useNostrProfile = () => {
       // would relink against unknown state. A key another account on this
       // device generated is also left alone: the keychain survives logout,
       // so registering it here would strand that account (see key-owner.ts).
+      // The npub the backend holds for this account once the relink below is
+      // done; a profile is published only for a key that is linked.
+      let registeredNpub: string | null = null
       try {
         const localNpub = nip19.npubEncode(await existingSigner.getPublicKey())
         const me = dataAuthed?.me
+        if (me && npubLinkState(localNpub, me.npub) === "linked")
+          registeredNpub = localNpub
         if (me && npubLinkState(localNpub, me.npub) === "unregistered") {
           const owner = await getNostrKeyOwner(localNpub)
           if (owner && owner !== me.id) {
@@ -124,6 +133,7 @@ const useNostrProfile = () => {
             if (errors.length > 0) {
               console.warn("Backend refused to relink local npub:", errors[0]?.code)
             } else {
+              registeredNpub = localNpub
               await setNostrKeyOwner(localNpub, me.id)
             }
           }
@@ -134,10 +144,22 @@ const useNostrProfile = () => {
         console.error("Failed to relink local npub with backend:", e)
       }
       await ensureContactListExists(existingSigner)
+      // Signup created this key without a profile; publish one if none exists.
+      if (registeredNpub) {
+        const result = await ensureProfileExists(
+          existingSigner,
+          {
+            username: options?.username ?? dataAuthed?.me?.username,
+            npub: registeredNpub,
+          },
+          lnDomain,
+        )
+        console.log("Profile check for existing key:", result)
+      }
       return
     }
 
-    const username = dataAuthed?.me?.username || undefined
+    const username = options?.username || dataAuthed?.me?.username || undefined
     let lud16
     if (username) lud16 = `${username}@${lnDomain}`
     let secretKey = generateSecretKey()
@@ -247,6 +269,7 @@ const useNostrProfile = () => {
 
       // Create and publish the profile event
       const pubKey = getPublicKey(secretKey)
+      markProfileKnown(pubKey)
       const kind0Event = {
         kind: 0,
         pubkey: pubKey,
@@ -302,6 +325,20 @@ const useNostrProfile = () => {
     }
 
     return secretKey
+  }
+
+  /**
+   * Publishes a minimal profile for this device's key when the account has a
+   * username, the key is linked to it, and no profile exists. Throws only when
+   * there is no local key.
+   */
+  const ensureProfile = async (username?: string) => {
+    const signer = await getSigner()
+    return ensureProfileExists(
+      signer,
+      { username: username ?? dataAuthed?.me?.username, npub: dataAuthed?.me?.npub },
+      lnDomain,
+    )
   }
 
   const generateProfileImages = async (
@@ -453,6 +490,8 @@ const useNostrProfile = () => {
     }
     const pubKey = await signer.getPublicKey()
     console.log(`🔑 Publishing with pubkey: ${pubKey}`)
+    // A profile check still running must not follow this with a minimal one.
+    markProfileKnown(pubKey)
 
     const kind0Event = {
       kind: 0,
@@ -515,6 +554,7 @@ const useNostrProfile = () => {
     fetchNostrUser,
     updateNostrProfile,
     saveNewNostrKey,
+    ensureProfile,
     deleteNostrKeys,
     deleteNostrData,
     verifyProfile,

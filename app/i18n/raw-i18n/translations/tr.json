@@ -1777,6 +1777,7 @@
     "keyMismatchMessage": "Bu cihazın sohbet anahtarı, hesabınızdakinden farklı. Bu cihaz sohbet için kullanılsın mı?",
     "keyMismatchUseThisDevice": "Bu cihazı kullan",
     "keyMismatchRelinkFailed": "Bu cihaz sohbet cihazınız olarak ayarlanamadı. Bağlantınızı kontrol edin ve Ayarlar › Nostr › Gelişmiş › Profili yeniden bağla bölümünden tekrar deneyin.",
+    "profileKeyNotLinked": "Bu telefonun sohbet anahtarı hesabınızdakinden farklı. Bu telefonu sohbet için kullanmak üzere Social Settings › Nostr Ayarları Gelişmiş Ayarlar › Reconnect Profile bölümüne gidin.",
     "keyMismatchRelinkRefused": "Bu sohbet anahtarı başka bir hesaba kayıtlı. Yeni bir tane oluşturmak için Ayarlar › Nostr › Gelişmiş altından sohbet anahtarlarını silin.",
     "keyForeignMessage": "Bu cihazdaki sohbet anahtarı bu telefondaki başka bir hesap tarafından oluşturuldu. Bu hesap için kullanılsın mı?",
     "keyForeignMismatchMessage": "Bu cihazdaki sohbet anahtarı bu telefondaki başka bir hesap tarafından oluşturuldu ve hesabınızdakinden farklı. Sohbet için bu cihaz kullanılsın mı?",
@@ -1785,6 +1786,9 @@
     "creatingProfile": "Profil Oluşturma...",
     "createNewProfile": "Yeni Bir Profil Oluşturun",
     "generateProfile": "Profil Oluştur  Profil Oluştur ",
+    "profileNotCreatedTitle": "Profil oluşturulmadı",
+    "profileCheckFailed": "Mevcut bir profil için relay'ler kontrol edilemedi, bu yüzden hiçbir şey yayınlanmadı. Bağlantını kontrol edip tekrar dene.",
+    "profileNeedsUsername": "Önce bir kullanıcı adı belirle. Profilin bunu adın ve Lightning adresin olarak kullanır.",
     "findingYou": "Seni bulmak..",
     "advancedSettings": "Nostr Ayarları  Gelişmiş Ayarlar ",
     "KeyModal": {

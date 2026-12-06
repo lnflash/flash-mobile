@@ -1,10 +1,11 @@
 import { WalletSection } from "@app/components/wallet-flow/wallet-section"
-import { View, Pressable, ActivityIndicator } from "react-native"
+import { View, Pressable, ActivityIndicator, Alert } from "react-native"
 import { Text, useTheme } from "@rneui/themed"
 import { useCallback, useEffect, useState } from "react"
 import { nip19 } from "nostr-tools"
 import Ionicons from "react-native-vector-icons/Ionicons"
 import { getSigner } from "@app/nostr/signer"
+import { profileProblemMessage } from "@app/nostr/profile-problem-message"
 import useNostrProfile from "@app/hooks/use-nostr-profile"
 import { setPreferredRelay } from "@app/utils/nostr"
 import { useNavigation } from "@react-navigation/native"
@@ -130,7 +131,7 @@ export const NostrSettingsScreen = () => {
     initialize()
   }, [initialize])
 
-  const { saveNewNostrKey, generateProfileImages } = useNostrProfile()
+  const { saveNewNostrKey, ensureProfile } = useNostrProfile()
   const { refreshUserProfile, resetChat } = useChatContext()
   const [isLoadingProfile, setIsLoadingProfile] = useState(true)
 
@@ -385,18 +386,18 @@ export const NostrSettingsScreen = () => {
               ]}
               onPress={async () => {
                 setIsGenerating(true)
-                setProgressMessage("Creating profile...")
+                setProgressMessage("Publishing profile to relays...")
                 try {
                   const signer = await getSigner()
                   await setPreferredRelay(signer)
-                  await generateProfileImages(
-                    {
-                      name: dataAuthed?.me?.username,
-                      username: dataAuthed?.me?.username,
-                      lud16: `${dataAuthed?.me?.username}@${lnDomain}`,
-                      nip05: `${dataAuthed?.me?.username}@${lnDomain}`,
-                    },
-                    (msg) => setProgressMessage(msg),
+                  // A text-only profile: no picture service can block it.
+                  const result = await ensureProfile()
+                  const problem = profileProblemMessage(LL, result)
+                  if (problem) Alert.alert(LL.Nostr.profileNotCreatedTitle(), problem)
+                } catch {
+                  Alert.alert(
+                    LL.Nostr.profileNotCreatedTitle(),
+                    LL.Nostr.profileCheckFailed(),
                   )
                 } finally {
                   setIsGenerating(false)

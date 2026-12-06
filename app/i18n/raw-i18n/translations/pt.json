@@ -1777,6 +1777,7 @@
     "keyMismatchMessage": "A chave de chat deste dispositivo é diferente da sua conta. Usar este dispositivo para o chat?",
     "keyMismatchUseThisDevice": "Usar este dispositivo",
     "keyMismatchRelinkFailed": "Não foi possível definir este dispositivo como seu dispositivo de chat. Verifique sua conexão e tente novamente em Configurações › Nostr › Avançado › Reconectar perfil.",
+    "profileKeyNotLinked": "A chave de chat deste telefone é diferente da chave da sua conta. Para usar este telefone no chat, vá para Social Settings › Nostr Configurações Avançadas › Reconnect Profile.",
     "keyMismatchRelinkRefused": "Esta chave de chat está registrada em outra conta. Exclua as chaves de chat em Configurações › Nostr › Avançado para criar uma nova.",
     "keyForeignMessage": "A chave de chat neste dispositivo foi criada por outra conta neste telefone. Usá-la para esta conta?",
     "keyForeignMismatchMessage": "A chave de chat neste dispositivo foi criada por outra conta neste telefone e é diferente da que está na sua conta. Usar este dispositivo para o chat?",
@@ -1785,6 +1786,9 @@
     "creatingProfile": "Criando um perfil...",
     "createNewProfile": "Criar um novo perfil",
     "generateProfile": "Gerar perfil",
+    "profileNotCreatedTitle": "Perfil não criado",
+    "profileCheckFailed": "Não foi possível verificar os relays em busca de um perfil existente, por isso nada foi publicado. Verifique a sua ligação e tente novamente.",
+    "profileNeedsUsername": "Defina primeiro um nome de utilizador. O seu perfil usa-o como nome e endereço Lightning.",
     "findingYou": "Encontrando-te..",
     "advancedSettings": "Nostr Configurações Avançadas",
     "KeyModal": {

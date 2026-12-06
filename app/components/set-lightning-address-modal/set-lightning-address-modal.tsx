@@ -48,16 +48,11 @@ export const SetLightningAddressModal = ({
   isVisible,
   toggleModal,
 }: SetLightningAddressModalProps) => {
-  const {
-    appConfig: {
-      galoyInstance: { lnAddressHostname: lnDomain },
-    },
-  } = useAppConfig()
   const dispatch = useAppDispatch()
   const [error, setError] = useState<SetAddressError | undefined>()
   const [lnAddress, setLnAddress] = useState("")
   const [nostrPubkey, setNostrPubkey] = useState("")
-  const { updateNostrProfile } = useNostrProfile()
+  const { ensureProfile } = useNostrProfile()
 
   useEffect(() => {
     async function getNostrPubkey() {
@@ -119,14 +114,6 @@ export const SetLightningAddressModal = ({
 
     console.log("Mutation response:", { data, errors }) // Log full response for debugging
     console.log("User update errors:", data?.userUpdateUsername?.errors) // Log the errors array
-    updateNostrProfile({
-      content: {
-        name: lnAddress,
-        username: lnAddress,
-        lud16: `${lnAddress}@${lnDomain}`,
-        nip05: lnAddress,
-      },
-    })
     getSigner()
       .then((signer) => setPreferredRelay(signer))
       .catch(console.warn)
@@ -140,6 +127,9 @@ export const SetLightningAddressModal = ({
     }
 
     dispatch(updateUserData({ username: lnAddress }))
+    // Publish a profile for the new name only if the key has none: never over
+    // a profile the user already has.
+    ensureProfile(lnAddress).catch(console.warn)
     toggleModal()
   }
 

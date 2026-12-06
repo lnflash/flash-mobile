@@ -1777,6 +1777,7 @@
     "keyMismatchMessage": "La clé de chat de cet appareil diffère de celle de votre compte. Utiliser cet appareil pour le chat ?",
     "keyMismatchUseThisDevice": "Utiliser cet appareil",
     "keyMismatchRelinkFailed": "Cet appareil n'a pas pu être défini comme votre appareil de chat. Vérifiez votre connexion et réessayez depuis Paramètres › Nostr › Avancé › Reconnecter le profil.",
+    "profileKeyNotLinked": "La clé de discussion de ce téléphone est différente de celle de votre compte. Pour utiliser ce téléphone pour la discussion, allez dans Social Settings › Nostr Paramètres avancés › Reconnectez le profil.",
     "keyMismatchRelinkRefused": "Cette clé de chat est enregistrée sur un autre compte. Supprimez les clés de chat dans Paramètres › Nostr › Avancé pour en créer une nouvelle.",
     "keyForeignMessage": "La clé de chat de cet appareil a été créée par un autre compte sur ce téléphone. L'utiliser pour ce compte ?",
     "keyForeignMismatchMessage": "La clé de chat de cet appareil a été créée par un autre compte sur ce téléphone et diffère de celle de votre compte. Utiliser cet appareil pour le chat ?",
@@ -1785,6 +1786,9 @@
     "creatingProfile": "Créer un profil...",
     "createNewProfile": "Créez un nouveau profil",
     "generateProfile": "Générer un profil",
+    "profileNotCreatedTitle": "Profil non créé",
+    "profileCheckFailed": "Impossible de vérifier les relais pour un profil existant, donc rien n'a été publié. Vérifiez votre connexion et réessayez.",
+    "profileNeedsUsername": "Choisissez d'abord un nom d'utilisateur. Votre profil l'utilise comme nom et adresse Lightning.",
     "findingYou": "Je vous trouve..",
     "advancedSettings": "Nostr Paramètres avancés",
     "KeyModal": {
