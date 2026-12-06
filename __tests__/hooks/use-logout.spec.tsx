@@ -30,6 +30,18 @@ jest.mock("@app/hooks/useFlashcard", () => ({
     forgetCashuCard: mockForgetCashuCard,
   }),
 }))
+const mockClearUsdtReceipts = jest.fn(async () => undefined)
+const mockStopUsdtLockScreens = jest.fn(async () => undefined)
+const mockClearUsdtSends = jest.fn(async () => undefined)
+jest.mock("@app/screens/usdt-receive/connected", () => ({
+  clearUsdtReceiptsOnLogout: () => mockClearUsdtReceipts(),
+}))
+jest.mock("@app/screens/usdt-receive/usdt-lock-screen", () => ({
+  stopAllUsdtLockScreens: () => mockStopUsdtLockScreens(),
+}))
+jest.mock("@app/screens/usdt-send/usdt-send-store", () => ({
+  clearUsdtSendsOnLogout: () => mockClearUsdtSends(),
+}))
 jest.mock("@apollo/client", () => ({
   useApolloClient: () => ({ cache: { reset: mockCacheReset } }),
 }))
@@ -80,6 +92,17 @@ describe("useLogout cleanUp", () => {
     )
     expect(mockResetState).toHaveBeenCalledTimes(1)
     expect(mockResetFlashcard).toHaveBeenCalledTimes(1)
+  })
+
+  it("clears USDT receipts, sends and lock-screen activities, so the next account sees none", async () => {
+    const { result } = renderHook(() => useLogout())
+    await act(async () => {
+      await result.current.cleanUp()
+    })
+
+    expect(mockStopUsdtLockScreens).toHaveBeenCalledTimes(1)
+    expect(mockClearUsdtReceipts).toHaveBeenCalledTimes(1)
+    expect(mockClearUsdtSends).toHaveBeenCalledTimes(1)
   })
 
   it("forgets every Cashu card this phone read, so the next account starts with none (ENG-616)", async () => {

@@ -33,6 +33,7 @@ module.exports = {
   moduleNameMapper: {
     "^@app/utils/breez-sdk$": ["<rootDir>__mocks__/breez-sdk.js"],
     "^react-native-config$": ["<rootDir>__mocks__/react-native-config.js"],
+    "^react-native-securerandom$": ["<rootDir>__mocks__/react-native-securerandom.js"],
     "^@app/(.*)$": ["<rootDir>app/$1"],
     "^@mocks/(.*)$": ["<rootDir>__mocks__/$1"],
     "^@env$": ["<rootDir>__mocks__/@env.js"],
