@@ -1863,7 +1863,6 @@ type Mutation {
   onChainUsdPaymentSend(input: OnChainUsdPaymentSendInput!): PaymentSendPayload!
   onChainUsdPaymentSendAsBtcDenominated(input: OnChainUsdPaymentSendAsBtcDenominatedInput!): PaymentSendPayload!
   posOnChainCheckoutCreate(input: PosOnChainCheckoutCreateInput!): PosOnChainCheckoutPayload!
-  posUsdtCheckoutCreate(input: PosUsdtCheckoutCreateInput!): PosUsdtCheckoutPayload!
   posUsdtLiveUpdateConsent(input: PosUsdtLiveUpdateConsentInput!): PosUsdtLiveUpdateConsentPayload!
   quizCompleted(input: QuizCompletedInput!): QuizCompletedPayload!
   redeemInvite(input: RedeemInviteInput!): RedeemInvitePayload!
@@ -2367,40 +2366,6 @@ input UsdtSendSubmitInput {
   quoteId: ID!
 }
 
-type PosUsdtCheckout {
-  address: String!
-  amountMinor: Int!
-  id: String!
-  network: PosUsdtNetwork!
-  recipientWalletId: WalletId!
-  status: PosUsdtPaymentStatus!
-}
-
-input PosUsdtCheckoutCreateInput {
-  amountMinor: Int!
-  recipientWalletId: WalletId!
-  requestId: String!
-}
-
-type PosUsdtCheckoutError {
-  message: String!
-}
-
-type PosUsdtCheckoutPayload {
-  checkout: PosUsdtCheckout
-  errors: [PosUsdtCheckoutError!]!
-}
-
-enum PosUsdtNetwork {
-  ETHEREUM
-}
-
-enum PosUsdtPaymentStatus {
-  AWAITING_PAYMENT
-  DETECTED
-  PAID
-}
-
 type Query {
   posUsdtCheckoutStatus(id: String!): PosUsdtCheckoutPayload!
   posUsdtCheckoutSupported(recipientWalletId: WalletId!): Boolean!
@@ -2445,8 +2410,6 @@ type Query {
   onChainUsdTxFeeAsBtcDenominated(address: OnChainAddress!, amount: SatAmount!, speed: PayoutSpeed = FAST, walletId: WalletId!): OnChainUsdTxFee!
   posOnChainCheckoutStatus(id: String!): PosOnChainCheckoutPayload!
   posOnChainCheckoutSupported(recipientWalletId: WalletId): Boolean!
-  posUsdtCheckoutStatus(id: String!): PosUsdtCheckoutPayload!
-  posUsdtCheckoutSupported(recipientWalletId: WalletId!): Boolean!
   quizQuestions: [QuizQuestion] @deprecated(reason: "TODO: remove. we don't need a non authenticated version of this query. the users can only do the query while authenticated")
 
   """Returns 1 Sat and 1 Usd Cent price for the given currency"""
