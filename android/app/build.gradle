@@ -95,7 +95,7 @@ android {
         applicationId "com.lnflash"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 96
+        versionCode 120
         versionName "0.9.1"
 
         // use google-service.dev.json if google-service.json is not exits
