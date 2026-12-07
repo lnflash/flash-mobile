@@ -52,7 +52,11 @@
     "noChatsTitle": "Nem találtak cátokat",
     "noChatsYet": "Jelentse be a Flash felhasználónevet vagy a nostr pubkeyet, hogy kezdje el a csevegést",
     "noMatchingChats": "Nem találtak olyan csevegéseket, amelyek megfelelnének a keresésednek.",
-    "title": "Chat Chat Chat"
+    "title": "Chat Chat Chat",
+    "myGroups": "My groups",
+    "messagesHeading": "Messages",
+    "messageRequests": "Message requests",
+    "messageRequestsHint": "From people you have not added or replied to"
   },
   "ChatDetailsScreen": {
     "title": "Csatlakozz {username: string}-tel!"

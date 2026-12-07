@@ -52,7 +52,11 @@
     "noChatsTitle": "Hiç sohbet bulunamadı",
     "noChatsYet": "Bir sohbet başlatmak için bir Flash kullanıcı adını veya nostr pubkey'i girin",
     "noMatchingChats": "Aramalarınızla eşleşen sohbetler bulunamadı.",
-    "title": "Chat  Chat "
+    "title": "Chat  Chat ",
+    "myGroups": "My groups",
+    "messagesHeading": "Messages",
+    "messageRequests": "Message requests",
+    "messageRequestsHint": "From people you have not added or replied to"
   },
   "ChatDetailsScreen": {
     "title": "{username: string} ile sohbet edin"

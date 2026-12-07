@@ -52,7 +52,11 @@
     "noChatsTitle": "Δεν βρέθηκαν καμιά συνομιλία",
     "noChatsYet": "Εισάγετε ένα όνομα χρήστη Flash ή pubkey nostr για να ξεκινήσετε μια συνομιλία",
     "noMatchingChats": "Δεν βρέθηκαν συνομιλίες που να ταιριάζουν με την αναζήτηση σας.",
-    "title": "Το Chat Chat"
+    "title": "Το Chat Chat",
+    "myGroups": "My groups",
+    "messagesHeading": "Messages",
+    "messageRequests": "Message requests",
+    "messageRequestsHint": "From people you have not added or replied to"
   },
   "ChatDetailsScreen": {
     "title": "Μιλήστε με τον {username: string}"

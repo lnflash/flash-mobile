@@ -14,7 +14,7 @@ import { useI18nContext } from "@app/i18n/i18n-react"
 import { nip19 } from "nostr-tools"
 import { convertRumorsToGroups, fetchSecretFromLocalStorage } from "@app/utils/nostr"
 import { useStyles } from "./style"
-import { HistoryListItem } from "./historyListItem"
+import { MessagesSection } from "./messagesSection"
 import { useChatContext } from "./chatContext"
 import { useFocusEffect, useNavigation } from "@react-navigation/native"
 import { useAppSelector } from "@app/store/redux"
@@ -283,7 +283,9 @@ export const NIP17Chat: React.FC = () => {
 
                       {/* My NIP-29 groups (created or joined) */}
                       <View style={styles.groupsHeaderRow}>
-                        <Text style={styles.groupsHeaderText}>My groups</Text>
+                        <Text style={styles.groupsHeaderText}>
+                          {LL.ChatScreen.myGroups()}
+                        </Text>
                         <TouchableOpacity
                           onPress={() => setShowCreateGroup(true)}
                           hitSlop={8}
@@ -347,23 +349,13 @@ export const NIP17Chat: React.FC = () => {
                         </Surface>
                       ))}
 
-                      <Surface
-                        look={sg.list.surface}
-                        style={styles.listCard}
-                        contentStyle={styles.listCardContent}
-                      >
-                        <FlatList
-                          style={styles.flex}
-                          contentContainerStyle={styles.listContainer}
-                          data={groupIds}
-                          ListEmptyComponent={ListEmptyContent}
-                          scrollEnabled={true}
-                          renderItem={({ item }) => (
-                            <HistoryListItem item={item} groups={groups} />
-                          )}
-                          keyExtractor={(item) => item}
-                        />
-                      </Surface>
+                      {/* NIP-17 direct messages, with message requests from
+                          strangers folded away below them */}
+                      <MessagesSection
+                        groups={groups}
+                        groupIds={groupIds}
+                        emptyComponent={ListEmptyContent}
+                      />
                     </View>
                   )}
                 </View>

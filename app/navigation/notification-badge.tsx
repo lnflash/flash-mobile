@@ -1,15 +1,19 @@
 import { useChatContext } from "@app/screens/chat/chatContext"
-import { getUnreadChatsCount } from "@app/screens/chat/utils"
+import { getUnreadConversationsCount } from "@app/screens/chat/utils"
 import { convertRumorsToGroups } from "@app/utils/nostr"
 import React, { useEffect, useState } from "react"
 import { View, Text, StyleSheet } from "react-native"
 
 const NotificationBadge: React.FC = () => {
-  const { rumors } = useChatContext()
+  const { rumors, userPublicKey, contactsEvent } = useChatContext()
   const [count, setCount] = useState(0)
   useEffect(() => {
     async function initialize() {
-      let fetchedCount = await getUnreadChatsCount(convertRumorsToGroups(rumors))
+      // Message requests (strangers the user has not answered) never count.
+      const fetchedCount = await getUnreadConversationsCount(
+        convertRumorsToGroups(rumors),
+        { userPublicKey, contactsEvent },
+      )
       setCount(fetchedCount)
     }
     initialize()
