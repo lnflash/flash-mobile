@@ -4,6 +4,7 @@ import { makeStyles, useTheme, Text } from "@rneui/themed"
 import Clipboard from "@react-native-clipboard/clipboard"
 import Icon from "react-native-vector-icons/Ionicons"
 import { useI18nContext } from "@app/i18n/i18n-react"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // assets
 import ScanIcon from "@app/assets/icons/scan.svg"
@@ -28,7 +29,8 @@ const DestinationField: React.FC<Props> = ({
   setDestination,
   navigateToScanning,
 }) => {
-  const styles = usestyles()
+  const sg = useStyleGuide()
+  const styles = usestyles(sg)
   const { colors } = useTheme().theme
   const { LL } = useI18nContext()
 
@@ -76,9 +78,17 @@ const DestinationField: React.FC<Props> = ({
             <ScanIcon fill={colors.primary} />
           </View>
         </TouchableWithoutFeedback> */}
-        <TouchableWithoutFeedback onPress={onPaste}>
+        <TouchableWithoutFeedback
+          accessibilityRole="button"
+          accessibilityLabel={LL.ScanningQRCodeScreen.pasteFromClipboard()}
+          onPress={onPaste}
+        >
           <View style={styles.iconContainer}>
-            <Icon name="clipboard-outline" color={colors.primary} size={22} />
+            <Icon
+              name="clipboard-outline"
+              color={sg.color.accent}
+              size={sg.size.icon.header}
+            />
           </View>
         </TouchableWithoutFeedback>
       </View>
@@ -88,17 +98,17 @@ const DestinationField: React.FC<Props> = ({
 
 export default DestinationField
 
-const usestyles = makeStyles(({ colors }) => ({
+const usestyles = makeStyles(({ colors }, sg: ReturnType<typeof useStyleGuide>) => ({
   fieldBackground: {
     flexDirection: "row",
     borderStyle: "solid",
     overflow: "hidden",
-    backgroundColor: colors.grey5,
-    borderRadius: 10,
+    backgroundColor: sg.switchTrack.fill,
+    borderRadius: sg.space.md,
     justifyContent: "center",
     alignItems: "center",
-    height: 60,
-    marginBottom: 5,
+    minHeight: sg.size.rowHeight,
+    marginBottom: sg.space.xs,
   },
   enteringInputContainer: {},
   errorInputContainer: {
@@ -115,15 +125,19 @@ const usestyles = makeStyles(({ colors }) => ({
   },
   input: {
     flex: 1,
-    paddingHorizontal: 12,
-    color: colors.black,
+    paddingHorizontal: sg.space.lg,
+    color: sg.color.text,
+    fontFamily: sg.font.regular,
+    fontSize: sg.type.label.size,
   },
   fieldTitleText: {
-    fontWeight: "bold",
-    marginBottom: 10,
+    fontFamily: sg.font.semibold,
+    fontSize: sg.type.rowTitle.size,
+    color: sg.color.textMuted,
+    marginBottom: sg.space.sm,
   },
   iconContainer: {
-    width: 50,
+    width: sg.size.headerButton,
     justifyContent: "center",
     alignItems: "center",
   },

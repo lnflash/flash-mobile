@@ -84,6 +84,34 @@ fragment TransactionList on TransactionConnection {
   __typename
 }
 
+fragment receiveUsdtReceipt on PosUsdtCheckout {
+  id
+  recipientWalletId
+  amountMinor
+  address
+  network
+  status
+  __typename
+}
+
+fragment usdtSendFields on UsdtSend {
+  id
+  simulated
+  status
+  network
+  asset
+  address
+  amount
+  fee
+  total
+  quoteId
+  createdAt
+  updatedAt
+  txHash
+  failureReason
+  __typename
+}
+
 mutation BankAccountAdd($input: BankAccountAddInput!) {
   bankAccountAdd(input: $input) {
     errors {
@@ -873,10 +901,60 @@ mutation quizCompleted($input: QuizCompletedInput!) {
   }
 }
 
+mutation receiveUsdtCreate($input: PosUsdtCheckoutCreateInput!) {
+  posUsdtCheckoutCreate(input: $input) {
+    checkout {
+      ...receiveUsdtReceipt
+      __typename
+    }
+    errors {
+      message
+      __typename
+    }
+    __typename
+  }
+}
+
 mutation redeemInvite($input: RedeemInviteInput!) {
   redeemInvite(input: $input) {
     success
     errors
+    __typename
+  }
+}
+
+mutation usdtSendQuote($input: UsdtSendQuoteCreateInput!) {
+  usdtSendQuoteCreate(input: $input) {
+    errors {
+      code
+      __typename
+    }
+    quote {
+      id
+      simulated
+      network
+      asset
+      address
+      amount
+      fee
+      total
+      expiresAt
+      __typename
+    }
+    __typename
+  }
+}
+
+mutation usdtSendSubmit($input: UsdtSendSubmitInput!) {
+  usdtSendSubmit(input: $input) {
+    errors {
+      code
+      __typename
+    }
+    send {
+      ...usdtSendFields
+      __typename
+    }
     __typename
   }
 }
@@ -1241,6 +1319,8 @@ query BridgeWithdrawalRequest($id: ID!) {
     amount
     createdAt
     currency
+    estimatedCustomerFee
+    finalAmount
     externalAccountId
     failureReason
     id
@@ -1910,6 +1990,36 @@ query realtimePriceUnauthed($currency: DisplayCurrency!) {
   }
 }
 
+query receiveUsdtRecipient {
+  me {
+    id
+    defaultAccount {
+      id
+      publicWallet: defaultWalletId
+      __typename
+    }
+    __typename
+  }
+}
+
+query receiveUsdtStatus($id: String!) {
+  posUsdtCheckoutStatus(id: $id) {
+    checkout {
+      ...receiveUsdtReceipt
+      __typename
+    }
+    errors {
+      message
+      __typename
+    }
+    __typename
+  }
+}
+
+query receiveUsdtSupported($wallet: WalletId!) {
+  posUsdtCheckoutSupported(recipientWalletId: $wallet)
+}
+
 query referralRewardFlag {
   globals {
     referralRewardEnabled
@@ -2206,6 +2316,58 @@ query transferFlags {
       processorFeeFixed
       flashFeePercent
       flashFeeFixed
+      __typename
+    }
+    __typename
+  }
+}
+
+query usdtSendAccount {
+  me {
+    id
+    defaultAccount {
+      id
+      wallets {
+        id
+        balance
+        walletCurrency
+        isExternal
+        __typename
+      }
+      __typename
+    }
+    __typename
+  }
+}
+
+query usdtSendCapability {
+  usdtSendCapability {
+    mode
+    simulated
+    walletId
+    minAmount
+    maxAmount
+    simulatedBalance
+    unavailableReason
+    __typename
+  }
+}
+
+query usdtSendList {
+  usdtSends(first: 50) {
+    ...usdtSendFields
+    __typename
+  }
+}
+
+query usdtSendOne($id: ID!) {
+  usdtSend(id: $id) {
+    errors {
+      code
+      __typename
+    }
+    send {
+      ...usdtSendFields
       __typename
     }
     __typename

@@ -1,3 +1,5 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import * as React from "react"
 import { View } from "react-native"
 import Modal from "react-native-modal"
@@ -27,7 +29,7 @@ const SaveCardModal: React.FC<Props> = ({ isVisible, onSave, onCancel }) => {
       backdropColor={colors.grey3}
       onBackdropPress={onCancel}
     >
-      <View style={styles.modalCard}>
+      <WalletSection sheet style={styles.modalCard}>
         <CryptoWallet width={"100%"} height={150} />
         <Text style={styles.cardTitle} type={"h2"}>
           Would you like to save your flash card?
@@ -40,24 +42,29 @@ const SaveCardModal: React.FC<Props> = ({ isVisible, onSave, onCancel }) => {
           />
           <GaloySecondaryButton title={"Cancel"} onPress={onCancel} />
         </View>
-      </View>
+      </WalletSection>
     </Modal>
   )
 }
 
 export default SaveCardModal
 
-const useStyles = makeStyles(({ colors }) => ({
-  modalCard: {
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.white,
-    borderRadius: 16,
-    padding: 20,
-  },
-  cardTitle: {
-    textAlign: "center",
-    marginHorizontal: 20,
-    marginVertical: 20,
-  },
-}))
+const useStyles = makeStyles(({ colors, mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    modalCard: {
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.white,
+      borderRadius: 16,
+      padding: 20,
+    },
+    cardTitle: {
+      color: g.color.text,
+      fontFamily: g.font.semibold,
+      textAlign: "center",
+      marginHorizontal: 20,
+      marginVertical: 20,
+    },
+  }
+})

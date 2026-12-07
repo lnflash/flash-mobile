@@ -110,3 +110,11 @@ outlines of Figtree 2.002 (the variable font at weight 650; Copyright 2022 The
 Figtree Project Authors, https://github.com/erikdkennedy/figtree, SIL Open Font
 License 1.1). Per the OFL FAQ (1.1.1-1.1.2) the artwork needs no licence notice
 and Figtree is credited as a courtesy; the font itself is not bundled.
+
+
+## Foxy card illustrations
+
+The sleeping fox, Beaker, Forest (Offline Borderless Private), Ocean and Retro
+card faces are from [Foxy iOS](https://github.com/getfoxy/iOS/tree/2cb3fd1dbb4ea951caba47ed8a10a5561399a5c9/Web/img).
+Used in Flash Mobile with permission from Foxy. The images retain their original
+rights and are excluded from the app’s general source-code license.

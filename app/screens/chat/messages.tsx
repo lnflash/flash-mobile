@@ -1,3 +1,4 @@
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import "react-native-get-random-values"
 import * as React from "react"
 import { ActivityIndicator, Image, View, TouchableOpacity } from "react-native"
@@ -88,6 +89,7 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({
     theme: { colors, mode },
   } = useTheme()
   const styles = useStyles()
+  const sg = useStyleGuide()
   const { rumors, setRumors, reactions, addOptimisticReaction } = useChatContext()
   const navigation = useNavigation<StackNavigationProp<RootStackParamList, "Primary">>()
   const insets = useSafeAreaInsets()
@@ -316,7 +318,7 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({
   const chatBg = mode === "dark" ? "#0e1a16" : "#eef5f2"
 
   return (
-    <Screen>
+    <Screen backgroundColor={sg.color.page}>
       {/* Header */}
       {/* Status-bar offset comes from Screen's SafeAreaView on both platforms
           now (ENG-605); padding insets.top here as well would double it. */}
@@ -423,61 +425,70 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 12,
-    paddingBottom: 10,
-    borderBottomWidth: 0.5,
-    borderBottomColor: colors.grey4,
-    backgroundColor: colors.grey5,
-  },
-  backBtn: {
-    padding: 4,
-    marginRight: 4,
-  },
-  headerCenter: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    marginRight: 8,
-    overflow: "hidden",
-  },
-  headerAvatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1.5,
-    marginRight: 10,
-  },
-  headerNameCol: {
-    flex: 1,
-  },
-  headerName: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: colors.primary3,
-  },
-  headerSubtitle: {
-    fontSize: 12,
-    color: colors.grey2,
-    marginTop: 1,
-  },
-  lightningBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  listContent: {
-    paddingVertical: 8,
-  },
-  emptyContainer: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingTop: 60,
-  },
-}))
+const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
+  return {
+    header: {
+      minHeight: sg.size.headerHeight,
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: sg.space.lg,
+      paddingBottom: sg.space.md,
+      borderBottomWidth: 0.5,
+      borderBottomColor: sg.color.divider,
+      backgroundColor: sg.nameCard.field.fill,
+    },
+    backBtn: {
+      minWidth: sg.size.headerButton,
+      minHeight: sg.size.headerButton,
+      alignItems: "center",
+      justifyContent: "center",
+      padding: sg.space.xs,
+      marginRight: sg.space.xs,
+    },
+    headerCenter: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      marginRight: sg.space.sm,
+      overflow: "hidden",
+    },
+    headerAvatar: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      borderWidth: 1.5,
+      marginRight: sg.space.md,
+    },
+    headerNameCol: {
+      flex: 1,
+    },
+    headerName: {
+      fontSize: sg.type.button.size,
+      fontFamily: sg.font.semibold,
+      color: sg.color.text,
+    },
+    headerSubtitle: {
+      fontSize: sg.type.caption.size,
+      color: sg.color.textMuted,
+      marginTop: 1,
+    },
+    lightningBtn: {
+      width: sg.size.headerButton,
+      height: sg.size.headerButton,
+      borderRadius: sg.headerButton.radius,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    listContent: {
+      paddingHorizontal: sg.space.xs,
+      paddingVertical: sg.space.sm,
+    },
+    emptyContainer: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingTop: 60,
+    },
+  }
+})

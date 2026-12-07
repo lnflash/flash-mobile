@@ -1,22 +1,18 @@
-import React, { useCallback, useMemo, useState } from "react"
-import { Alert, RefreshControl, ScrollView, TouchableOpacity, View } from "react-native"
+import React, { useCallback, useState } from "react"
+import { ActivityIndicator, Alert, RefreshControl, ScrollView } from "react-native"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
-import { Icon, Text, makeStyles, useTheme } from "@rneui/themed"
+import { Text, makeStyles } from "@rneui/themed"
 import { StackScreenProps } from "@react-navigation/stack"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useFocusEffect } from "@react-navigation/native"
 
 // components
 import { Screen } from "@app/components/screen"
-import {
-  BridgeKycModal,
-  type TransferOption,
-  TransferOptionModal,
-} from "@app/components/topup-cashout-flow"
-
-// assets
-import ArrowDown from "@app/assets/icons/arrow-down-to-bracket.svg"
-import ArrowUp from "@app/assets/icons/arrow-up-from-bracket.svg"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
+import { BridgeKycModal } from "@app/components/topup-cashout-flow"
+import TransferMethods, {
+  TransferMethod,
+} from "@app/components/topup-cashout-flow/TransferMethods"
 
 // hooks
 import {
@@ -35,17 +31,16 @@ const TopupCashout: React.FC<Props> = ({ navigation }) => {
   const styles = useStyles()
   const { LL } = useI18nContext()
   const { currentLevel } = useLevel()
-  const { colors } = useTheme().theme
+  const guide = useStyleGuide()
   const { toggleActivityIndicator } = useActivityIndicator()
   const {
     topupEnabled,
     cashoutEnabled,
     bridgeEnabled,
+    loading,
     refetch: refetchFlags,
   } = useTransferFlags()
 
-  const [topupModalVisible, setTopupModalVisible] = useState(false)
-  const [settleModalVisible, setSettleModalVisible] = useState(false)
   const [bridgeKycModalVisible, setBridgeKycModalVisible] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
 
@@ -63,24 +58,25 @@ const TopupCashout: React.FC<Props> = ({ navigation }) => {
 
   useFocusEffect(
     useCallback(() => {
-      refetchFlags()
+      refetchFlags().catch(() => undefined)
       if (!bridgeEnabled) return
-      refetchKycStatus()
-      refetchExternalAccounts()
+      refetchKycStatus().catch(() => undefined)
+      refetchExternalAccounts().catch(() => undefined)
     }, [bridgeEnabled, refetchFlags, refetchKycStatus, refetchExternalAccounts]),
   )
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
-    await refetchFlags()
-    if (!bridgeEnabled) {
+    try {
+      await refetchFlags()
+      if (bridgeEnabled)
+        await Promise.all([refetchKycStatus(), refetchExternalAccounts()])
+    } catch {
+      Alert.alert(LL.common.error(), LL.BridgeKyc.genericError())
+    } finally {
       setRefreshing(false)
-      return
     }
-    await refetchKycStatus()
-    await refetchExternalAccounts()
-    setRefreshing(false)
-  }, [bridgeEnabled, refetchFlags, refetchKycStatus, refetchExternalAccounts])
+  }, [LL, bridgeEnabled, refetchFlags, refetchKycStatus, refetchExternalAccounts])
 
   const checkAccountLevel = useCallback(
     (type: "card" | "bankTransfer" | "cashout") => {
@@ -88,11 +84,14 @@ const TopupCashout: React.FC<Props> = ({ navigation }) => {
         navigation.navigate("TopupDetails", { paymentType: type })
       } else if (currentLevel === AccountLevel.One) {
         Alert.alert(
-          "Account upgrade required",
-          "You should upgrade your account to use this feature",
+          LL.TopupDetails.upgradeRequiredTitle(),
+          LL.TransferScreen.upgradeForBank(),
           [
-            { text: "Continue", onPress: () => navigation.navigate("AccountType") },
-            { text: "Cancel", style: "cancel" },
+            {
+              text: LL.TopupDetails.continue(),
+              onPress: () => navigation.navigate("AccountType"),
+            },
+            { text: LL.common.cancel(), style: "cancel" },
           ],
         )
       } else if (type === "cashout") {
@@ -107,7 +106,7 @@ const TopupCashout: React.FC<Props> = ({ navigation }) => {
         navigation.navigate("TopupDetails", { paymentType: type })
       }
     },
-    [currentLevel, navigation],
+    [LL, currentLevel, navigation],
   )
 
   // Plaid Link + server-side public_token exchange (ENG-524); the linked
@@ -121,12 +120,18 @@ const TopupCashout: React.FC<Props> = ({ navigation }) => {
   const checkBridgeKyc = useCallback(
     async (type: "topup" | "settle") => {
       if (!bridgeEnabled) return
+      if (
+        !kycStatusData ||
+        (type === "settle" &&
+          kycStatusData.bridgeKycStatus === "approved" &&
+          !externalAccountsData)
+      ) {
+        Alert.alert(LL.common.error(), LL.BridgeKyc.genericError())
+        return
+      }
 
       if (kycStatusData?.bridgeKycStatus === "pending") {
-        Alert.alert(
-          "KYC Pending",
-          "Your KYC status is pending. Please wait for approval.",
-        )
+        Alert.alert(LL.BridgeKyc.pendingTitle(), LL.BridgeKyc.pendingBody())
       } else if (kycStatusData?.bridgeKycStatus === "approved") {
         if (type === "topup") {
           navigation.navigate("TopupDetails", { paymentType: "bridge" })
@@ -142,101 +147,52 @@ const TopupCashout: React.FC<Props> = ({ navigation }) => {
         setBridgeKycModalVisible(true)
       }
     },
-    [
-      bridgeEnabled,
-      externalAccountsData?.bridgeExternalAccounts,
-      kycStatusData?.bridgeKycStatus,
-      linkBankAccount,
-      navigation,
-    ],
+    [LL, bridgeEnabled, externalAccountsData, kycStatusData, linkBankAccount, navigation],
   )
 
-  const topupOptions: TransferOption[] = useMemo(() => {
-    const options: TransferOption[] = []
-
-    if (topupEnabled) {
-      options.push(
-        {
-          icon: "card",
-          title: LL.TopUpScreen.debitCreditCard(),
-          description: LL.TopUpScreen.debitCreditCardDesc(),
-          onPress: () => {
-            setTopupModalVisible(false)
-            checkAccountLevel("card")
-          },
-        },
-        {
-          icon: "business",
-          title: LL.TopUpScreen.bankTransfer(),
-          description: LL.TopUpScreen.bankTransferDesc(),
-          onPress: () => {
-            setTopupModalVisible(false)
-            checkAccountLevel("bankTransfer")
-          },
-        },
-      )
-    }
-
-    if (bridgeEnabled) {
-      options.push({
-        icon: "globe",
-        title: LL.TransferScreen.internationalBankTransfer(),
-        description: LL.TransferScreen.internationalBankTransferDesc(),
-        pending: kycStatusData?.bridgeKycStatus === "pending",
-        onPress: () => {
-          setTopupModalVisible(false)
-          checkBridgeKyc("topup")
-        },
-      })
-    }
-
-    return options
-  }, [
-    LL,
-    bridgeEnabled,
-    checkAccountLevel,
-    checkBridgeKyc,
-    kycStatusData?.bridgeKycStatus,
-    topupEnabled,
-  ])
-
-  const settleOptions: TransferOption[] = useMemo(() => {
-    const options: TransferOption[] = []
-
-    if (cashoutEnabled) {
-      options.push({
-        icon: "business",
-        title: LL.TransferScreen.jmdBankAccount(),
-        description: LL.TransferScreen.jmdBankAccountDesc(),
-        onPress: () => {
-          setSettleModalVisible(false)
-          checkAccountLevel("cashout")
-        },
-      })
-    }
-
-    if (bridgeEnabled) {
-      options.push({
-        icon: "globe",
-        title: LL.TransferScreen.internationalBankAccount(),
-        description: LL.TransferScreen.internationalBankAccountDesc(),
-        pending: kycStatusData?.bridgeKycStatus === "pending",
-        onPress: () => {
-          setSettleModalVisible(false)
-          checkBridgeKyc("settle")
-        },
-      })
-    }
-
-    return options
-  }, [
-    LL,
-    bridgeEnabled,
-    cashoutEnabled,
-    checkAccountLevel,
-    checkBridgeKyc,
-    kycStatusData?.bridgeKycStatus,
-  ])
+  const topupOptions: TransferMethod[] = []
+  const cashoutOptions: TransferMethod[] = []
+  if (topupEnabled) {
+    topupOptions.push(
+      {
+        id: "card",
+        icon: "contactlessCard",
+        title: LL.TopUpScreen.debitCreditCard(),
+        onPress: () => checkAccountLevel("card"),
+      },
+      {
+        id: "local-topup",
+        icon: "bank",
+        title: LL.TopUpScreen.bankTransfer(),
+        onPress: () => checkAccountLevel("bankTransfer"),
+      },
+    )
+  }
+  if (cashoutEnabled) {
+    cashoutOptions.push({
+      id: "local-cashout",
+      icon: "bank",
+      title: LL.TransferScreen.jmdBankAccount(),
+      onPress: () => checkAccountLevel("cashout"),
+    })
+  }
+  if (bridgeEnabled) {
+    const pending = kycStatusData?.bridgeKycStatus === "pending"
+    topupOptions.push({
+      id: "bridge-topup",
+      icon: "globe",
+      title: LL.TransferScreen.internationalBankTransfer(),
+      pending,
+      onPress: () => checkBridgeKyc("topup"),
+    })
+    cashoutOptions.push({
+      id: "bridge-cashout",
+      icon: "globe",
+      title: LL.TransferScreen.internationalBankAccount(),
+      pending,
+      onPress: () => checkBridgeKyc("settle"),
+    })
+  }
 
   const getBridgeKycLink = async (data: {
     fullName: string
@@ -258,7 +214,7 @@ const TopupCashout: React.FC<Props> = ({ navigation }) => {
       toggleActivityIndicator(false)
       const errors = res.data?.bridgeInitiateKyc?.errors
       if (errors && errors.length > 0) {
-        Alert.alert("Error", errors[0].message)
+        Alert.alert(LL.common.error(), errors[0].message)
         return
       }
       const kycLink = res.data?.bridgeInitiateKyc?.kycLink
@@ -270,7 +226,7 @@ const TopupCashout: React.FC<Props> = ({ navigation }) => {
       }
     } catch (err) {
       toggleActivityIndicator(false)
-      Alert.alert("Error", "Something went wrong. Please try again.")
+      Alert.alert(LL.common.error(), LL.BridgeKyc.genericError())
     }
   }
 
@@ -280,50 +236,27 @@ const TopupCashout: React.FC<Props> = ({ navigation }) => {
         contentContainerStyle={styles.container}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        <Text type="h02" bold style={styles.title}>
-          {LL.TransferScreen.title()}
+        <Text accessibilityRole="header" type="h02" bold style={styles.title}>
+          {LL.HomeScreen.topUpCashOut()}
         </Text>
-        {topupOptions.length > 0 && (
-          <TouchableOpacity style={styles.btn} onPress={() => setTopupModalVisible(true)}>
-            <ArrowDown color={colors.black} width={40} height={40} />
-            <View style={styles.btnTextWrapper}>
-              <Text type="p1">{LL.TransferScreen.topUp()}</Text>
-              <Text type="p3" color={colors.grey2}>
-                {LL.TransferScreen.topUpDesc()}
-              </Text>
-            </View>
-            <Icon type="ionicon" name={"chevron-forward"} size={20} />
-          </TouchableOpacity>
-        )}
-        {settleOptions.length > 0 && (
-          <TouchableOpacity
-            style={styles.btn}
-            onPress={() => setSettleModalVisible(true)}
-          >
-            <ArrowUp color={colors.black} width={40} height={40} />
-            <View style={styles.btnTextWrapper}>
-              <Text type="p1"> {LL.TransferScreen.settle()}</Text>
-              <Text type="p3" color={colors.grey2}>
-                {LL.TransferScreen.settleDesc()}
-              </Text>
-            </View>
-            <Icon type="ionicon" name={"chevron-forward"} size={20} />
-          </TouchableOpacity>
-        )}
+        <TransferMethods
+          title={LL.TransferScreen.topUp()}
+          options={topupOptions}
+          pendingLabel={LL.BridgeKyc.pendingTitle()}
+        />
+        <TransferMethods
+          title={LL.TransferScreen.settle()}
+          options={cashoutOptions}
+          pendingLabel={LL.BridgeKyc.pendingTitle()}
+        />
+        {!topupOptions.length &&
+          !cashoutOptions.length &&
+          (loading ? (
+            <ActivityIndicator color={guide.color.textMuted} />
+          ) : (
+            <Text style={styles.empty}>{LL.TransferScreen.noMethods()}</Text>
+          ))}
       </ScrollView>
-
-      <TransferOptionModal
-        visible={topupModalVisible}
-        title={LL.TransferScreen.selectTopUpMethod()}
-        options={topupOptions}
-        onClose={() => setTopupModalVisible(false)}
-      />
-      <TransferOptionModal
-        visible={settleModalVisible}
-        title={LL.TransferScreen.selectSettleMethod()}
-        options={settleOptions}
-        onClose={() => setSettleModalVisible(false)}
-      />
       <BridgeKycModal
         visible={bridgeKycModalVisible}
         onClose={() => setBridgeKycModalVisible(false)}
@@ -336,30 +269,23 @@ const TopupCashout: React.FC<Props> = ({ navigation }) => {
   )
 }
 
-const useStyles = makeStyles(() => ({
-  container: {
-    flexGrow: 1,
-    paddingHorizontal: 20,
-  },
-  title: {
-    textAlign: "center",
-    marginBottom: 30,
-  },
-  btn: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "#dedede",
-    marginBottom: 20,
-    minHeight: 100,
-    paddingHorizontal: 20,
-  },
-  btnTextWrapper: {
-    flex: 1,
-    rowGap: 5,
-    marginHorizontal: 15,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const sg = styleGuideFor(mode)
+  return {
+    container: {
+      flexGrow: 1,
+      padding: sg.space.page,
+      gap: sg.space.page,
+    },
+    title: {
+      color: sg.color.text,
+      fontFamily: sg.font.bold,
+    },
+    empty: {
+      color: sg.color.textMuted,
+      fontFamily: sg.font.regular,
+    },
+  }
+})
 
 export default TopupCashout

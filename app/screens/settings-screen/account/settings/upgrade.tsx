@@ -17,7 +17,7 @@ export const UpgradeAccountLevelOne: React.FC = () => {
   return (
     <SettingsRow
       title={LL.AccountScreen.upgrade()}
-      leftIcon="person-outline"
+      leftIcon="person"
       action={() => navigate("AccountType")}
     />
   )

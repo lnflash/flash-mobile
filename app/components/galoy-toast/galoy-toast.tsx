@@ -1,24 +1,16 @@
 import * as React from "react"
 import { StyleSheet, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import Toast, {
-  SuccessToast,
-  ErrorToast,
-  BaseToast,
-  BaseToastProps,
-} from "react-native-toast-message"
+import Toast, { BaseToast, BaseToastProps } from "react-native-toast-message"
+import { useTheme } from "@rneui/themed"
+import { light } from "@app/rne-theme/colors"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 
 import { TOAST_LAYER_Z } from "@app/constants/layers"
 
-// Same palette the success/error presets above use inline (grandfathered);
-// new entries go through StyleSheet + named colors to satisfy lint.
-const warningAccentColor = "#ffb020"
-const toastTextColor = "#2a2a2a"
-
 const styles = StyleSheet.create({
-  text1: { fontSize: 16 },
-  text2: { color: toastTextColor, fontSize: 14 },
-  warning: { borderLeftColor: warningAccentColor },
+  card: { width: "90%", maxWidth: 480, height: "auto" },
+  title: { fontWeight: "normal" },
   // The host's own layer. Without it, a top toast on iOS is drawn behind any
   // stack screen that shows a navigation header (react-native-screens puts
   // the active screen above a later sibling that has no zIndex), while the
@@ -36,35 +28,56 @@ const styles = StyleSheet.create({
   },
 })
 
-const toastConfig = {
-  success: (props: BaseToastProps) => (
-    <SuccessToast
-      {...props}
-      text2NumberOfLines={2}
-      text1Style={{ fontSize: 16 }}
-      text2Style={{ fontSize: 14, color: "#2a2a2a" }}
-    />
-  ),
-  error: (props: BaseToastProps) => (
-    <ErrorToast
-      {...props}
-      text2NumberOfLines={2}
-      text1Style={{ fontSize: 16 }}
-      text2Style={{ fontSize: 14, color: "#2a2a2a" }}
-    />
-  ),
-  // toastShow's type union includes "warning"; react-native-toast-message
-  // THROWS in render on any type missing from this config (tearing the app
-  // down to the root ErrorBoundary), so every advertised type must be here.
-  warning: (props: BaseToastProps) => (
+type Status = "success" | "error" | "warning"
+
+const StatusToast = ({ status, ...props }: BaseToastProps & { status: Status }) => {
+  const { theme } = useTheme()
+  const guide = styleGuideFor(theme?.mode)
+  const colors = theme?.colors ?? light
+  const surface = guide.list.surface
+  const accent = {
+    success: guide.color.accentText,
+    error: colors.error,
+    warning: colors.warning,
+  }
+  return (
     <BaseToast
       {...props}
-      style={styles.warning}
-      text2NumberOfLines={2}
-      text1Style={styles.text1}
-      text2Style={styles.text2}
+      style={[
+        styles.card,
+        {
+          minHeight: guide.size.rowHeight,
+          paddingVertical: guide.space.lg,
+          backgroundColor:
+            surface.fill ?? surface.gradient?.colors[0] ?? guide.color.page,
+          borderRadius: guide.space.xl,
+          borderLeftColor: accent[status],
+        },
+      ]}
+      text1NumberOfLines={0}
+      text2NumberOfLines={0}
+      text1Style={[
+        styles.title,
+        {
+          fontFamily: guide.font.semibold,
+          color: guide.color.text,
+          fontSize: guide.type.button.size,
+        },
+      ]}
+      text2Style={{
+        fontFamily: guide.font.regular,
+        color: guide.color.textMuted,
+        fontSize: guide.type.rowTitle.size,
+      }}
     />
-  ),
+  )
+}
+
+// Keep each advertised status registered. An unknown type throws in the toast host.
+const toastConfig = {
+  success: (props: BaseToastProps) => <StatusToast {...props} status="success" />,
+  error: (props: BaseToastProps) => <StatusToast {...props} status="error" />,
+  warning: (props: BaseToastProps) => <StatusToast {...props} status="warning" />,
 }
 
 export const GaloyToast = () => {

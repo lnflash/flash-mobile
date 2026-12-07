@@ -1,18 +1,15 @@
-import { useState } from "react"
 import { ActivityIndicator, Pressable, View } from "react-native"
-
-import { testProps } from "@app/utils/testProps"
-import { makeStyles, Icon, Text, Skeleton } from "@rneui/themed"
+import { makeStyles, Skeleton, Text } from "@rneui/themed"
+import { SgIcon, SgIconName } from "@app/components/style-guide/sg-icon"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
 type Props = {
   title: string
   subtitle?: string
   subtitleShorter?: boolean
-  leftIcon: string
-  rightIcon?: string | null | React.ReactElement
-  extraComponentBesideTitle?: React.ReactElement
+  leftIcon: SgIconName
+  rightIcon?: SgIconName | null | React.ReactElement
   action: (() => void | Promise<void>) | null
-  rightIconAction?: () => void | Promise<void>
   loading?: boolean
   spinner?: boolean
   shorter?: boolean
@@ -23,103 +20,112 @@ export const SettingsRow: React.FC<Props> = ({
   subtitle,
   subtitleShorter,
   leftIcon,
-  rightIcon = "",
+  rightIcon = "chevron",
   action,
-  rightIconAction = action,
-  extraComponentBesideTitle = <></>,
   loading,
   spinner,
   shorter,
 }) => {
-  const [hovering, setHovering] = useState(false)
-  const styles = useStyles({ hovering, shorter })
+  const styles = useStyles()
+  const sg = useStyleGuide()
+  const rowSize = shorter ? styles.short : styles.regular
 
-  if (loading) return <Skeleton style={styles.container} animation="pulse" />
-  if (spinner)
+  if (loading) return <Skeleton style={rowSize} animation="pulse" />
+  if (spinner) {
     return (
-      <View style={[styles.container, styles.center]}>
-        <ActivityIndicator />
+      <View
+        style={[rowSize, styles.center]}
+        accessible
+        accessibilityLabel={title}
+        accessibilityState={{ busy: true }}
+      >
+        <ActivityIndicator color={sg.row.glyph.color} />
       </View>
     )
+  }
 
-  const RightIcon =
-    rightIcon !== null &&
-    (typeof rightIcon === "string" ? (
-      <Icon name={rightIcon ? rightIcon : "chevron-forward"} type="ionicon" />
-    ) : (
-      rightIcon
-    ))
+  const trailingControl = rightIcon && typeof rightIcon !== "string" ? rightIcon : null
+  const body = (
+    <>
+      <SgIcon name={leftIcon} size={sg.size.icon.row} look={sg.row.glyph} />
+      <View style={styles.labels}>
+        <Text style={styles.title}>{title}</Text>
+        {Boolean(subtitle) && (
+          <Text
+            style={[styles.subtitle, subtitleShorter && styles.small]}
+            numberOfLines={1}
+          >
+            {subtitle}
+          </Text>
+        )}
+      </View>
+      {action && typeof rightIcon === "string" && (
+        <SgIcon name={rightIcon} size={sg.size.icon.row} look={sg.row.glyph} />
+      )}
+    </>
+  )
+
+  const label = {
+    testID: title,
+    accessibilityLabel: title,
+    accessibilityValue: subtitle ? { text: subtitle } : undefined,
+  }
 
   return (
-    <Pressable
-      onPressIn={action ? () => setHovering(true) : () => {}}
-      onPressOut={action ? () => setHovering(false) : () => {}}
-      onPress={action ? action : undefined}
-      {...testProps(title)}
-    >
-      <View style={[styles.container, styles.spacing]}>
-        <View style={[styles.container, styles.spacing, styles.internalContainer]}>
-          <Icon name={leftIcon} type="ionicon" />
-          <View>
-            <View style={styles.sidetoside}>
-              <Text type="p2">{title}</Text>
-              <Text>{extraComponentBesideTitle}</Text>
-            </View>
-            {subtitle && (
-              <Text
-                type={subtitleShorter ? "p4" : "p3"}
-                ellipsizeMode="tail"
-                numberOfLines={1}
-              >
-                {subtitle}
-              </Text>
-            )}
-          </View>
-        </View>
+    <View style={styles.row}>
+      {action ? (
         <Pressable
-          onPress={rightIconAction ? rightIconAction : undefined}
-          {...testProps(title + "-right")}
+          {...label}
+          accessible
+          accessibilityRole="button"
+          onPress={action}
+          style={({ pressed }) => [styles.body, rowSize, pressed && styles.pressed]}
         >
-          <View style={styles.rightActionTouchArea}>{RightIcon}</View>
+          {body}
         </Pressable>
-      </View>
-    </Pressable>
+      ) : (
+        <View {...label} accessible style={[styles.body, rowSize]}>
+          {body}
+        </View>
+      )}
+      {trailingControl && <View style={styles.trailing}>{trailingControl}</View>}
+    </View>
   )
 }
 
-const useStyles = makeStyles(
-  ({ colors }, { hovering, shorter }: { hovering: boolean; shorter?: boolean }) => ({
-    container: {
-      display: "flex",
+const useStyles = makeStyles(({ mode }) => {
+  const sg = styleGuideFor(mode)
+  return {
+    row: { flexDirection: "row", alignItems: "center" },
+    body: {
+      flex: 1,
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "space-between",
-      columnGap: 16,
-      backgroundColor: hovering ? colors.grey4 : undefined,
-      minHeight: shorter ? 56 : 64,
+      columnGap: sg.space.lg,
+      paddingHorizontal: sg.space.xl,
+      paddingVertical: sg.space.sm,
     },
-    spacing: {
-      paddingHorizontal: 8,
-      paddingRight: 12,
+    labels: { flex: 1, rowGap: sg.space.xs },
+    regular: { minHeight: sg.size.rowHeight },
+    short: { minHeight: sg.size.listHeaderHeight },
+    center: { alignItems: "center", justifyContent: "center" },
+    pressed: { backgroundColor: sg.row.avatarFill },
+    trailing: {
+      justifyContent: "center",
+      minHeight: sg.size.headerButton,
+      paddingRight: sg.space.lg,
     },
-    center: {
-      justifyContent: "space-around",
+    title: {
+      fontFamily: sg.font.medium,
+      fontSize: sg.type.label.size,
+      color: sg.color.text,
     },
-    rightActionTouchArea: {
-      padding: 12,
-      marginRight: -12,
-      position: "relative",
+    subtitle: {
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.rowTitle.size,
+      lineHeight: sg.type.rowTitle.lineHeight,
+      color: sg.color.textMuted,
     },
-    sidetoside: {
-      display: "flex",
-      flexDirection: "row",
-      alignItems: "center",
-      columnGap: 5,
-    },
-    internalContainer: {
-      flex: 2,
-      justifyContent: "flex-start",
-      paddingRight: 16,
-    },
-  }),
-)
+    small: { fontSize: sg.type.caption.size, lineHeight: sg.type.caption.lineHeight },
+  }
+})

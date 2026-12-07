@@ -1,5 +1,7 @@
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
+import { Surface } from "@app/components/style-guide/surface"
 import React from "react"
-import { Linking, View } from "react-native"
+import { StyleSheet, Linking, View } from "react-native"
 import ReactNativeModal from "react-native-modal"
 import { useModalInsetStyle } from "@app/hooks/use-modal-insets"
 
@@ -41,6 +43,7 @@ const ContactModal: React.FC<Props> = ({
 }) => {
   const { LL } = useI18nContext()
   const styles = useStyles()
+  const sg = useStyleGuide()
   const sheetInsetStyle = useModalInsetStyle()
   const {
     theme: { colors },
@@ -124,6 +127,7 @@ const ContactModal: React.FC<Props> = ({
       {/* Wrapper carries the bottom safe-area inset; the sheet has no
           content container of its own. */}
       <View style={sheetInsetStyle} testID="contact-modal-sheet">
+        <Surface look={sg.sheet.surface} style={StyleSheet.absoluteFill} />
         {contactOptionList.map((item) => {
           if (item.hidden) return null
           return (
@@ -148,19 +152,23 @@ const ContactModal: React.FC<Props> = ({
 
 export default ContactModal
 
-const useStyles = makeStyles(({ colors }) => ({
-  modal: {
-    justifyContent: "flex-end",
-    flexGrow: 1,
-    marginHorizontal: 0,
-  },
-  listItemContainer: {
-    backgroundColor: colors.white,
-  },
-  listItemTitle: {
-    color: colors.black,
-  },
-  icons: {
-    color: colors.black,
-  },
-}))
+const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
+  return {
+    modal: {
+      justifyContent: "flex-end",
+      flexGrow: 1,
+      marginHorizontal: 0,
+    },
+    listItemContainer: {
+      backgroundColor: "transparent",
+      minHeight: sg.size.rowHeight,
+    },
+    listItemTitle: {
+      color: sg.color.text,
+    },
+    icons: {
+      color: sg.color.text,
+    },
+  }
+})

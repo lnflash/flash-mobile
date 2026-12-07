@@ -8,6 +8,7 @@ import { useStyles } from "./style"
 import { useAppConfig } from "@app/hooks"
 import { testProps } from "@app/utils/testProps"
 import Icon from "react-native-vector-icons/Ionicons"
+import { Pressable } from "react-native"
 import { SubCloser } from "nostr-tools/abstract-pool"
 
 interface UserSearchBarProps {
@@ -105,7 +106,14 @@ export const UserSearchBar: React.FC<UserSearchBarProps> = ({ setSearchedUsers }
       rightIconContainerStyle={styles.searchBarRightIconStyle}
       searchIcon={<Icon name="search" size={24} color={styles.icon.color} />}
       clearIcon={
-        <Icon name="close" size={24} onPress={reset} color={styles.icon.color} />
+        <Pressable
+          onPress={reset}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel={LL.common.close()}
+        >
+          <Icon name="close" size={24} color={styles.icon.color} />
+        </Pressable>
       }
     />
   ) : null

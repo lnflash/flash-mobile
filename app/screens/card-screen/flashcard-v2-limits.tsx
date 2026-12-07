@@ -5,10 +5,11 @@ import {
   Platform,
   ScrollView,
   TextInput,
+  TextStyle,
   View,
 } from "react-native"
 import { NfcError } from "react-native-nfc-manager"
-import { makeStyles, Text, useTheme } from "@rneui/themed"
+import { makeStyles, Text } from "@rneui/themed"
 import { useNavigation } from "@react-navigation/native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { StackNavigationProp } from "@react-navigation/stack"
@@ -19,6 +20,7 @@ import { useFlashcard } from "@app/hooks"
 import { Animated, useKeyboardPaddingStyle } from "@app/hooks/use-keyboard-padding"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import { useAppDispatch, useAppSelector } from "@app/store/redux"
 import { cardLimitsSet } from "@app/store/redux/slices/flashcardV2Slice"
 import {
@@ -111,7 +113,7 @@ export const limitsFromFields = (fields: {
 export const FlashcardV2LimitsScreen = () => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
   const styles = useStyles()
-  const { colors } = useTheme().theme
+  const guide = useStyleGuide()
   const { LL } = useI18nContext()
   const dispatch = useAppDispatch()
   const { cashuCard, runCardOperation } = useFlashcard()
@@ -265,11 +267,11 @@ export const FlashcardV2LimitsScreen = () => {
   }
 
   return (
-    <Screen preset="fixed" backgroundColor={colors.background}>
+    <Screen preset="fixed" backgroundColor={guide.color.page}>
       <ScrollView ref={scroller} automaticallyAdjustKeyboardInsets testID="limits-scroll">
         <Animated.View style={keyboardPadding} testID="limits-keyboard-padding">
           <View style={styles.container}>
-            <Text type="p2" testID="limits-intro">
+            <Text type="p2" style={styles.intro} testID="limits-intro">
               {LL.FlashcardV2.limitsIntro()}
             </Text>
             <LimitField
@@ -373,23 +375,23 @@ export const LimitField: React.FC<{
   onFocus,
 }) => {
   const styles = useStyles()
-  const { colors } = useTheme().theme
+  const guide = useStyleGuide()
   return (
     <View
       style={styles.field}
       onLayout={(e) => onLayout?.(e.nativeEvent.layout.y)}
       testID={`${testID}-field`}
     >
-      <Text type="p2" bold testID={`${testID}-label`}>
+      <Text type="p2" bold style={styles.label} testID={`${testID}-label`}>
         {label}
       </Text>
       <TextInput
-        style={[styles.input, { color: colors.black, borderColor: colors.grey4 }]}
+        style={[styles.input, !editable && styles.inputOff]}
         value={value}
         onChangeText={onChange}
         keyboardType="number-pad"
         placeholder={placeholder}
-        placeholderTextColor={colors.grey3}
+        placeholderTextColor={guide.nameCard.field.placeholder}
         accessibilityLabel={label}
         accessibilityHint={remark ?? placeholder}
         editable={editable}
@@ -427,29 +429,59 @@ const limitsFailure = (err: unknown, LL: LLType): string => {
   return LL.FlashcardV2.cardNotFound()
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  container: {
-    padding: 20,
-    gap: 16,
-  },
-  field: {
-    gap: 6,
-  },
-  input: {
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 18,
-  },
-  note: {
-    color: colors.grey2,
-  },
-  status: {
-    alignItems: "center",
-  },
-  error: {
-    color: colors.error,
-    textAlign: "center",
-  },
-}))
+/** Equal-width digits (style guide rule 8). */
+const TABULAR_NUMS: TextStyle["fontVariant"] = ["tabular-nums"]
+
+const useStyles = makeStyles(({ mode }) => {
+  const guide = styleGuideFor(mode)
+  const field = guide.nameCard.field
+  return {
+    container: {
+      padding: guide.space.page,
+      gap: guide.space.xl,
+    },
+    intro: {
+      color: guide.color.textMuted,
+      fontFamily: guide.font.regular,
+    },
+    field: {
+      gap: guide.space.tight,
+    },
+    label: {
+      color: guide.color.text,
+      fontFamily: guide.font.semibold,
+      fontSize: guide.type.label.size,
+    },
+    // The style guide's number field, at the height of a touch target.
+    input: {
+      minHeight: guide.size.headerButton,
+      borderWidth: field.border,
+      borderColor: field.idleBorder,
+      borderRadius: guide.headerButton.radius,
+      backgroundColor: field.fill,
+      paddingHorizontal: field.paddingLeft,
+      paddingVertical: guide.space.md,
+      color: guide.color.text,
+      fontFamily: guide.font.medium,
+      fontSize: guide.type.button.size,
+      fontVariant: TABULAR_NUMS,
+    },
+    inputOff: {
+      opacity: guide.disabledOpacity,
+    },
+    note: {
+      color: guide.color.textMuted,
+      fontFamily: guide.font.regular,
+      fontSize: guide.type.caption.size,
+      lineHeight: guide.type.caption.lineHeight,
+    },
+    status: {
+      alignItems: "center",
+    },
+    error: {
+      color: guide.nameCard.danger,
+      fontFamily: guide.font.medium,
+      textAlign: "center",
+    },
+  }
+})

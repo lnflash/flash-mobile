@@ -5,8 +5,9 @@ import {
   View,
   TouchableOpacity,
   ScrollView,
+  Text as NativeText,
 } from "react-native"
-import { makeStyles, Text, useTheme, Card } from "@rneui/themed"
+import { makeStyles, Text, useTheme } from "@rneui/themed"
 import { StackScreenProps } from "@react-navigation/stack"
 import Icon from "react-native-vector-icons/Ionicons"
 import { useNavigation } from "@react-navigation/native"
@@ -15,6 +16,9 @@ import moment from "moment"
 // components
 import { IconTransaction } from "../../components/icon-transactions"
 import { Screen } from "../../components/screen"
+import { Surface } from "@app/components/style-guide/surface"
+import { SgIcon } from "@app/components/style-guide/sg-icon"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // hooks
 import { useAppConfig, useDisplayCurrency, usePriceConversion } from "@app/hooks"
@@ -26,7 +30,7 @@ import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import {
   PaymentType,
   PaymentStatus,
-  PaymentDetails_Tags,
+  PaymentDetails_Tags as PaymentDetailsTags,
   PaymentMethod,
 } from "@breeztech/breez-sdk-spark-react-native"
 
@@ -38,7 +42,8 @@ type RowProps = {
 }
 
 const Row = ({ entry, value, isOnChain, content }: RowProps) => {
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { colors } = useTheme().theme
 
   return (
@@ -116,7 +121,8 @@ type Props = StackScreenProps<RootStackParamList, "breezTransactionDetail">
 export const BreezTransactionDetailScreen: React.FC<Props> = ({ route }) => {
   const { payment } = route.params
 
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { colors } = useTheme().theme
   const { LL } = useI18nContext()
   const navigation = useNavigation()
@@ -171,18 +177,18 @@ export const BreezTransactionDetailScreen: React.FC<Props> = ({ route }) => {
   let onChainTxId: string | undefined
 
   if (details) {
-    if (details.tag === PaymentDetails_Tags.Lightning) {
+    if (details.tag === PaymentDetailsTags.Lightning) {
       description = details.inner.description ?? undefined
       paymentHash = details.inner.htlcDetails.paymentHash
       preimage = details.inner.htlcDetails.preimage ?? undefined
       invoice = details.inner.invoice
       destinationPubkey = details.inner.destinationPubkey
-    } else if (details.tag === PaymentDetails_Tags.Spark) {
+    } else if (details.tag === PaymentDetailsTags.Spark) {
       description = details.inner.invoiceDetails?.description ?? undefined
       invoice = details.inner.invoiceDetails?.invoice
     } else if (
-      details.tag === PaymentDetails_Tags.Deposit ||
-      details.tag === PaymentDetails_Tags.Withdraw
+      details.tag === PaymentDetailsTags.Deposit ||
+      details.tag === PaymentDetailsTags.Withdraw
     ) {
       onChainTxId = details.inner.txId
     }
@@ -192,18 +198,24 @@ export const BreezTransactionDetailScreen: React.FC<Props> = ({ route }) => {
     Linking.openURL(galoyInstance.blockExplorer + hash)
 
   return (
-    <Screen unsafe preset="fixed">
+    <Screen unsafe preset="fixed" backgroundColor={sg.color.page}>
       <View style={styles.closeButtonWrapper}>
         <TouchableOpacity
           style={styles.closeButton}
+          accessibilityLabel={LL.common.close()}
+          accessibilityRole="button"
           onPress={() => navigation.goBack()}
           activeOpacity={0.7}
         >
-          <Icon name="close" size={24} color={colors.black} />
+          <SgIcon name="close" size={sg.size.icon.header} look={sg.headerIcon} />
         </TouchableOpacity>
       </View>
       <ScrollView style={styles.scrollContent}>
-        <Card containerStyle={styles.headerCard}>
+        <Surface
+          look={sg.list.surface}
+          style={styles.headerCard}
+          contentStyle={styles.headerContent}
+        >
           <View style={styles.amountView}>
             <IconTransaction
               isReceive={isReceive}
@@ -214,9 +226,14 @@ export const BreezTransactionDetailScreen: React.FC<Props> = ({ route }) => {
             <Text type="h2" style={styles.spendReceiveText}>
               {spendOrReceiveText}
             </Text>
-            <Text type="h1" style={styles.displayAmount}>
+            <NativeText
+              testID="receipt-primary-amount"
+              style={styles.displayAmount}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
               {displayAmount}
-            </Text>
+            </NativeText>
             <Text type="p2" style={styles.btcAmount}>
               {btcAmount}
             </Text>
@@ -266,9 +283,13 @@ export const BreezTransactionDetailScreen: React.FC<Props> = ({ route }) => {
               </View>
             )}
           </View>
-        </Card>
+        </Surface>
 
-        <Card containerStyle={styles.detailsCard}>
+        <Surface
+          look={sg.list.surface}
+          style={styles.detailsCard}
+          contentStyle={styles.detailsContent}
+        >
           {/* Date */}
           <Row
             entry={LL.common.date()}
@@ -318,15 +339,15 @@ export const BreezTransactionDetailScreen: React.FC<Props> = ({ route }) => {
 
           {/* Transaction ID */}
           <Row entry={LL.TransactionDetailScreen.transactionId()} value={payment.id} />
-        </Card>
+        </Surface>
       </ScrollView>
     </Screen>
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors }, sg: ReturnType<typeof useStyleGuide>) => ({
   closeButtonWrapper: {
-    backgroundColor: colors.white,
+    backgroundColor: sg.color.page,
     position: "absolute",
     zIndex: 1,
     top: 0,
@@ -337,10 +358,10 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   closeButton: {
     zIndex: 100,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.white,
+    width: sg.size.headerButton,
+    height: sg.size.headerButton,
+    borderRadius: sg.size.headerButton / 2,
+    backgroundColor: sg.color.page,
     justifyContent: "center",
     alignItems: "center",
     shadowColor: colors.black,
@@ -352,26 +373,18 @@ const useStyles = makeStyles(({ colors }) => ({
   scrollContent: {
     flex: 1,
   },
+  headerContent: { padding: sg.space.xl },
   headerCard: {
-    marginHorizontal: 16,
-    marginTop: 82,
-    marginBottom: 8,
-    borderRadius: 16,
-    elevation: 2,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    marginHorizontal: sg.space.page,
+    marginTop: sg.size.headerButton + sg.space.page * 2,
+    marginBottom: sg.space.lg,
   },
   detailsCard: {
-    marginHorizontal: 16,
-    marginBottom: 26,
-    borderRadius: 16,
-    elevation: 2,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    marginHorizontal: sg.space.page,
+    marginBottom: sg.space.xxl,
+  },
+  detailsContent: {
+    padding: sg.space.xl,
   },
   amountView: {
     alignItems: "center",
@@ -379,17 +392,23 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   spendReceiveText: {
     marginTop: 12,
-    marginBottom: 8,
-    color: colors.grey2,
+    marginBottom: sg.space.sm,
+    color: sg.color.textMuted,
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.label.size,
   },
   displayAmount: {
-    marginTop: 4,
-    fontSize: 32,
-    fontWeight: "bold",
+    width: "100%",
+    marginTop: sg.space.xs,
+    fontSize: sg.type.balanceFraction.size,
+    fontFamily: sg.font.bold,
+    color: sg.color.text,
+    textAlign: "center",
   },
   btcAmount: {
-    marginTop: 4,
-    color: colors.grey2,
+    marginTop: sg.space.xs,
+    color: sg.color.textMuted,
+    fontFamily: sg.font.regular,
   },
   statusBadge: {
     flexDirection: "row",
@@ -436,8 +455,9 @@ const useStyles = makeStyles(({ colors }) => ({
     marginBottom: 8,
   },
   entryLabel: {
-    color: colors.grey2,
-    fontWeight: "500",
+    color: sg.color.textMuted,
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.caption.size,
   },
   externalIcon: {
     marginLeft: 6,
@@ -451,13 +471,13 @@ const useStyles = makeStyles(({ colors }) => ({
     justifyContent: "center",
   },
   valueText: {
-    fontSize: 15,
-    fontWeight: "500",
-    color: colors.black,
+    fontSize: sg.type.rowTitle.size,
+    fontFamily: sg.font.medium,
+    color: sg.color.text,
   },
   separator: {
     height: 1,
-    backgroundColor: colors.grey4,
-    marginVertical: 8,
+    backgroundColor: sg.color.divider,
+    marginVertical: sg.space.sm,
   },
 }))

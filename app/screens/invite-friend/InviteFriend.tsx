@@ -1,6 +1,6 @@
 import React, { useState } from "react"
 import { View, Alert, TouchableOpacity } from "react-native"
-import { makeStyles, Text, useTheme } from "@rneui/themed"
+import { makeStyles, Text } from "@rneui/themed"
 import { StackScreenProps } from "@react-navigation/stack"
 import { CountryCode } from "react-native-country-picker-modal"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
@@ -18,6 +18,8 @@ import { Screen } from "@app/components/screen"
 import { PrimaryBtn } from "@app/components/buttons"
 import { EmailInput, PhoneNumberInput } from "@app/components/input"
 import { ContactPicker } from "@app/components/contact-picker"
+import { Surface } from "@app/components/style-guide/surface"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
 type Props = StackScreenProps<RootStackParamList, "InviteFriend">
 type InputMethod = "contacts" | "phone" | "email"
@@ -25,7 +27,7 @@ type InputMethod = "contacts" | "phone" | "email"
 const InviteFriend: React.FC<Props> = ({ navigation }) => {
   const { LL } = useI18nContext()
   const styles = useStyles()
-  const { colors } = useTheme().theme
+  const sg = useStyleGuide()
 
   // State for input method selection
   const [inputMethod, setInputMethod] = useState<InputMethod>("contacts")
@@ -170,6 +172,15 @@ const InviteFriend: React.FC<Props> = ({ navigation }) => {
     return true
   }
 
+  // Method circles: the chosen one is raised, the others sit recessed. Green
+  // stays reserved for the Invite action.
+  const circleLook = (active: boolean) => ({
+    ...(active ? sg.secondaryButton.surface : sg.switchTrack),
+    radius: sg.size.actionHeight / 2,
+  })
+  const iconColor = (active: boolean) =>
+    active ? sg.secondaryButton.icon.color : sg.color.textMuted
+
   const renderInputContent = () => {
     switch (inputMethod) {
       case "contacts":
@@ -177,23 +188,31 @@ const InviteFriend: React.FC<Props> = ({ navigation }) => {
           <View style={styles.inputContent}>
             <TouchableOpacity
               style={styles.selectContactButton}
+              accessibilityRole="button"
               onPress={() => setShowContactPicker(true)}
             >
-              <Icon
-                name="people-outline"
-                size={48}
-                color={styles.selectContactIcon.color}
-              />
-              <Text style={styles.selectContactText}>
-                {phoneNumber || email
-                  ? phoneNumber
-                    ? `Phone: ${phoneNumber}`
-                    : `Email: ${email}`
-                  : "Tap to select from contacts"}
-              </Text>
-              <Text style={styles.selectContactSubtext}>
-                Choose a friend from your phone's contact list
-              </Text>
+              <Surface look={sg.list.surface} contentStyle={styles.selectContactContent}>
+                <Surface
+                  look={sg.nameCard.avatar.surface}
+                  contentStyle={styles.selectContactBadge}
+                >
+                  <Icon
+                    name="people-outline"
+                    size={sg.nameCard.avatar.iconSize}
+                    color={styles.selectContactIcon.color}
+                  />
+                </Surface>
+                <Text style={styles.selectContactText}>
+                  {phoneNumber || email
+                    ? phoneNumber
+                      ? `Phone: ${phoneNumber}`
+                      : `Email: ${email}`
+                    : "Tap to select from contacts"}
+                </Text>
+                <Text style={styles.selectContactSubtext}>
+                  Choose a friend from your phone's contact list
+                </Text>
+              </Surface>
             </TouchableOpacity>
           </View>
         )
@@ -210,12 +229,21 @@ const InviteFriend: React.FC<Props> = ({ navigation }) => {
             />
 
             {/* WhatsApp indicator */}
-            <View style={styles.whatsappIndicator}>
-              <Icon name="logo-whatsapp" size={18} color={colors.success} />
+            <Surface
+              look={sg.cardPill.surface}
+              style={styles.whatsappIndicatorSurface}
+              contentStyle={styles.whatsappIndicator}
+            >
+              <Icon
+                name="logo-whatsapp"
+                size={sg.size.icon.prompt}
+                color={sg.row.glyph.color}
+                importantForAccessibility="no"
+              />
               <Text style={styles.whatsappText}>
                 Invitation will be sent via WhatsApp
               </Text>
-            </View>
+            </Surface>
           </View>
         )
 
@@ -235,11 +263,11 @@ const InviteFriend: React.FC<Props> = ({ navigation }) => {
   }
 
   return (
-    <Screen preset="scroll" style={styles.screenStyle}>
+    <Screen preset="scroll" style={styles.screenStyle} backgroundColor={sg.color.page}>
       <View style={styles.main}>
         {/* Header */}
         <View style={styles.header}>
-          <Text type="h1" bold style={styles.title}>
+          <Text type="h1" bold style={styles.title} accessibilityRole="header">
             {LL.InviteFriend.title()}
           </Text>
           <Text type="p1" style={styles.subtitle}>
@@ -256,20 +284,20 @@ const InviteFriend: React.FC<Props> = ({ navigation }) => {
                 styles.iconButton,
                 inputMethod === "contacts" && styles.iconButtonActive,
               ]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: inputMethod === "contacts" }}
               onPress={() => setInputMethod("contacts")}
             >
-              <View
-                style={[
-                  styles.iconCircle,
-                  inputMethod === "contacts" && styles.iconCircleActive,
-                ]}
+              <Surface
+                look={circleLook(inputMethod === "contacts")}
+                contentStyle={styles.iconCircle}
               >
                 <Icon
                   name="people"
-                  size={32}
-                  color={inputMethod === "contacts" ? "#fff" : colors.grey2}
+                  size={sg.size.icon.action}
+                  color={iconColor(inputMethod === "contacts")}
                 />
-              </View>
+              </Surface>
               <Text
                 style={[
                   styles.iconLabel,
@@ -285,20 +313,20 @@ const InviteFriend: React.FC<Props> = ({ navigation }) => {
                 styles.iconButton,
                 inputMethod === "phone" && styles.iconButtonActive,
               ]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: inputMethod === "phone" }}
               onPress={() => setInputMethod("phone")}
             >
-              <View
-                style={[
-                  styles.iconCircle,
-                  inputMethod === "phone" && styles.iconCircleActive,
-                ]}
+              <Surface
+                look={circleLook(inputMethod === "phone")}
+                contentStyle={styles.iconCircle}
               >
                 <Icon
                   name="logo-whatsapp"
-                  size={32}
-                  color={inputMethod === "phone" ? "#fff" : colors.grey2}
+                  size={sg.size.icon.action}
+                  color={iconColor(inputMethod === "phone")}
                 />
-              </View>
+              </Surface>
               <Text
                 style={[
                   styles.iconLabel,
@@ -314,20 +342,20 @@ const InviteFriend: React.FC<Props> = ({ navigation }) => {
                 styles.iconButton,
                 inputMethod === "email" && styles.iconButtonActive,
               ]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: inputMethod === "email" }}
               onPress={() => setInputMethod("email")}
             >
-              <View
-                style={[
-                  styles.iconCircle,
-                  inputMethod === "email" && styles.iconCircleActive,
-                ]}
+              <Surface
+                look={circleLook(inputMethod === "email")}
+                contentStyle={styles.iconCircle}
               >
                 <Icon
                   name="mail"
-                  size={32}
-                  color={inputMethod === "email" ? "#fff" : colors.grey2}
+                  size={sg.size.icon.action}
+                  color={iconColor(inputMethod === "email")}
                 />
-              </View>
+              </Surface>
               <Text
                 style={[
                   styles.iconLabel,
@@ -356,11 +384,18 @@ const InviteFriend: React.FC<Props> = ({ navigation }) => {
       {/* The user's own invite history + earnings */}
       <TouchableOpacity
         style={styles.myReferralsLink}
+        accessibilityRole="button"
         onPress={() => navigation.navigate("MyReferrals")}
       >
-        <Text type="p2" bold color={colors.primary}>
+        <Text type="p2" bold color={sg.color.text} style={styles.myReferralsText}>
           {LL.MyReferrals.viewMine()}
         </Text>
+        <Icon
+          name="chevron-forward"
+          size={sg.size.icon.row}
+          color={sg.color.textMuted}
+          importantForAccessibility="no"
+        />
       </TouchableOpacity>
 
       {/* Contact Picker Modal */}
@@ -373,144 +408,151 @@ const InviteFriend: React.FC<Props> = ({ navigation }) => {
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  screenStyle: {
-    padding: 20,
-    flexGrow: 1,
-  },
-  main: {
-    flex: 1,
-  },
-  header: {
-    marginBottom: 24,
-  },
-  title: {
-    marginBottom: 12,
-    fontSize: 28,
-  },
-  subtitle: {
-    color: colors.grey3,
-    fontSize: 16,
-    lineHeight: 22,
-  },
-  selectorContainer: {
-    marginBottom: 32,
-  },
-  selectorTitle: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: colors.black,
-    marginBottom: 20,
-    textAlign: "center",
-  },
-  iconSelector: {
-    flexDirection: "row",
-    justifyContent: "space-around",
-    paddingHorizontal: 10,
-  },
-  iconButton: {
-    alignItems: "center",
-    opacity: 0.7,
-  },
-  iconButtonActive: {
-    opacity: 1,
-  },
-  iconCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: colors.grey5,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 2,
-    borderColor: colors.grey4,
-    marginBottom: 8,
-  },
-  iconCircleActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-    shadowColor: colors.primary,
-    shadowOffset: {
-      width: 0,
-      height: 4,
+const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
+  return {
+    screenStyle: {
+      padding: sg.space.page,
+      flexGrow: 1,
     },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
-  },
-  iconLabel: {
-    fontSize: 14,
-    fontWeight: "500",
-    color: colors.grey2,
-  },
-  iconLabelActive: {
-    color: colors.primary,
-    fontWeight: "700",
-  },
-  inputContainer: {
-    minHeight: 200,
-    marginBottom: 24,
-  },
-  inputContent: {
-    paddingTop: 16,
-  },
-  selectContactButton: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 32,
-    paddingHorizontal: 24,
-    borderRadius: 12,
-    backgroundColor: colors.grey5,
-    borderWidth: 2,
-    borderColor: colors.primary,
-    borderStyle: "dashed",
-  },
-  selectContactIcon: {
-    color: colors.primary,
-  },
-  selectContactText: {
-    marginTop: 16,
-    fontSize: 18,
-    fontWeight: "600",
-    color: colors.black,
-    textAlign: "center",
-  },
-  selectContactSubtext: {
-    marginTop: 8,
-    fontSize: 14,
-    color: colors.grey3,
-    textAlign: "center",
-  },
-  whatsappIndicator: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 16,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    backgroundColor: colors.grey5,
-    borderRadius: 8,
-  },
-  whatsappText: {
-    fontSize: 14,
-    color: colors.grey1,
-    marginLeft: 8,
-    fontWeight: "500",
-  },
-  inputHint: {
-    marginTop: 12,
-    fontSize: 14,
-    color: colors.grey3,
-    textAlign: "center",
-    paddingHorizontal: 16,
-  },
-  myReferralsLink: {
-    alignItems: "center",
-    paddingVertical: 14,
-  },
-  submitButton: {
-    marginBottom: 10,
-  },
-}))
+    main: {
+      flex: 1,
+    },
+    header: {
+      marginBottom: sg.space.page + sg.space.xs,
+      gap: sg.space.sm,
+    },
+    title: {
+      color: sg.color.text,
+      fontFamily: sg.font.bold,
+    },
+    subtitle: {
+      color: sg.color.textMuted,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.label.size,
+    },
+    selectorContainer: {
+      marginBottom: sg.space.page + sg.space.lg,
+    },
+    selectorTitle: {
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.label.size,
+      color: sg.color.text,
+      marginBottom: sg.space.page,
+      textAlign: "center",
+    },
+    iconSelector: {
+      flexDirection: "row",
+      justifyContent: "space-around",
+      paddingHorizontal: sg.space.md,
+    },
+    iconButton: {
+      alignItems: "center",
+      minWidth: sg.size.moreItemWidth,
+      minHeight: sg.size.headerButton,
+      gap: sg.space.sm,
+    },
+    iconButtonActive: {
+      opacity: 1,
+    },
+    iconCircle: {
+      width: sg.size.actionHeight,
+      height: sg.size.actionHeight,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    iconLabel: {
+      fontFamily: sg.font.medium,
+      fontSize: sg.type.rowTitle.size,
+      lineHeight: sg.type.rowTitle.lineHeight,
+      color: sg.color.textMuted,
+    },
+    iconLabelActive: {
+      color: sg.color.text,
+      fontFamily: sg.font.semibold,
+    },
+    inputContainer: {
+      minHeight: sg.size.heroHeight - sg.size.headerHeight - sg.space.page,
+      marginBottom: sg.space.page + sg.space.xs,
+    },
+    inputContent: {
+      paddingTop: sg.space.xl,
+    },
+    selectContactButton: {
+      minHeight: sg.size.headerButton,
+    },
+    selectContactContent: {
+      alignItems: "center",
+      justifyContent: "center",
+      paddingVertical: sg.space.page + sg.space.lg,
+      paddingHorizontal: sg.space.page,
+      gap: sg.space.sm,
+    },
+    selectContactBadge: {
+      width: sg.nameCard.avatar.size,
+      height: sg.nameCard.avatar.size,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: sg.space.sm,
+    },
+    selectContactIcon: {
+      color: sg.nameCard.avatar.icon.color,
+    },
+    selectContactText: {
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.button.size,
+      color: sg.color.text,
+      textAlign: "center",
+      fontVariant: ["tabular-nums"],
+    },
+    selectContactSubtext: {
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.rowTitle.size,
+      lineHeight: sg.type.rowTitle.lineHeight,
+      color: sg.color.textMuted,
+      textAlign: "center",
+    },
+    whatsappIndicatorSurface: {
+      alignSelf: "center",
+      marginTop: sg.space.xl,
+    },
+    whatsappIndicator: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      minHeight: sg.size.cardPillHeight - sg.space.sm,
+      paddingHorizontal: sg.space.xl,
+      gap: sg.space.sm,
+    },
+    whatsappText: {
+      fontFamily: sg.font.medium,
+      fontSize: sg.type.rowTitle.size,
+      color: sg.color.text,
+    },
+    inputHint: {
+      marginTop: sg.space.lg,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.rowTitle.size,
+      lineHeight: sg.type.rowTitle.lineHeight,
+      color: sg.color.textMuted,
+      textAlign: "center",
+      paddingHorizontal: sg.space.xl,
+    },
+    myReferralsLink: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      minHeight: sg.size.headerButton,
+      gap: sg.space.xs,
+    },
+    myReferralsText: {
+      fontFamily: sg.font.semibold,
+    },
+    submitButton: {
+      marginBottom: sg.space.md,
+      minHeight: sg.size.headerButton,
+    },
+  }
+})
 
 export default InviteFriend

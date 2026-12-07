@@ -1,9 +1,12 @@
 import React from "react"
-import { Linking, TouchableOpacity, View } from "react-native"
+import { Linking, TouchableOpacity } from "react-native"
 import Modal from "react-native-modal"
 import { makeStyles, Text, useTheme } from "@rneui/themed"
 import { StackNavigationProp } from "@react-navigation/stack"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
+import { SgIcon } from "@app/components/style-guide/sg-icon"
 
 // components
 import { GaloyIcon } from "../atomic/galoy-icon"
@@ -21,7 +24,8 @@ type Props = {
 }
 
 const SuccessModal: React.FC<Props> = ({ txId, isVisible, setIsVisible }) => {
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { colors } = useTheme().theme
   const { galoyInstance } = useAppConfig().appConfig
   const { LL } = useI18nContext()
@@ -40,9 +44,18 @@ const SuccessModal: React.FC<Props> = ({ txId, isVisible, setIsVisible }) => {
       animationOut={"fadeOut"}
       onModalHide={() => navigation.popToTop()}
     >
-      <View style={styles.container}>
-        <TouchableOpacity style={styles.close} onPress={() => setIsVisible(false)}>
-          <GaloyIcon name="close" size={30} />
+      <Surface
+        look={sg.list.surface}
+        style={styles.container}
+        contentStyle={styles.content}
+      >
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={LL.common.close()}
+          style={styles.close}
+          onPress={() => setIsVisible(false)}
+        >
+          <SgIcon name="close" size={sg.size.icon.header} look={sg.headerIcon} />
         </TouchableOpacity>
         <SuccessIconAnimation>
           <GaloyIcon name={"payment-success"} size={128} />
@@ -55,35 +68,47 @@ const SuccessModal: React.FC<Props> = ({ txId, isVisible, setIsVisible }) => {
             </TouchableOpacity>
           </>
         )}
-      </View>
+      </Surface>
     </Modal>
   )
 }
 
 export default SuccessModal
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   container: {
     height: "50%",
+  },
+  content: {
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.white,
-    borderRadius: 20,
+    padding: sg.space.page,
   },
   close: {
     position: "absolute",
-    top: 20,
-    right: 20,
+    top: sg.space.page,
+    right: sg.space.page,
+    width: sg.size.headerButton,
+    height: sg.size.headerButton,
+    alignItems: "center",
+    justifyContent: "center",
   },
   title: {
-    marginTop: 50,
+    marginTop: sg.space.xxl,
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.label.size,
+    color: sg.color.textMuted,
   },
   textBtn: {
-    marginTop: 5,
-    marginHorizontal: 30,
+    marginTop: sg.space.xs,
+    marginHorizontal: sg.space.xl,
+    paddingVertical: sg.space.sm,
   },
   text: {
     textAlign: "center",
-    color: "#60aa55",
+    fontFamily: sg.font.regular,
+    fontSize: sg.type.rowTitle.size,
+    color: sg.color.accent,
   },
 }))

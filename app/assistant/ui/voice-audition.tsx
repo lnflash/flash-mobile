@@ -1,3 +1,4 @@
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import React, {
   useCallback,
   useEffect,
@@ -6,7 +7,7 @@ import React, {
   useSyncExternalStore,
 } from "react"
 import { AppState, NativeModules, ScrollView, TouchableOpacity, View } from "react-native"
-import { Icon, makeStyles, Text, useTheme } from "@rneui/themed"
+import { Icon, makeStyles, Text } from "@rneui/themed"
 import type { TranslationFunctions } from "@app/i18n/i18n-types"
 import { nativeSpeechOutput } from "./native-speech-output"
 import { createAuditionDownload, AuditionFS } from "./voice-audition-download"
@@ -55,8 +56,8 @@ export const VoiceAudition = ({
   LL: TranslationFunctions
   onBack: () => void
 }) => {
-  const styles = useStyles()
-  const { colors } = useTheme().theme
+  const guide = useStyleGuide()
+  const styles = useStyles(guide)
   const [download] = useState(auditionStore)
   const state = useSyncExternalStore(download.subscribe, download.get)
   const [script, setScript] = useState<(typeof AUDITION_SCRIPTS)[number]>(
@@ -143,14 +144,14 @@ export const VoiceAudition = ({
           style={styles.back}
           onPress={() => leave().catch(() => setFailed(true))}
         >
-          <Icon type="ionicon" name="chevron-back" size={24} color={colors.black} />
+          <Icon type="ionicon" name="chevron-back" size={24} color={guide.color.text} />
         </TouchableOpacity>
         <Text type="h2" bold style={styles.label}>
           {LL.AskFlashSpeech.auditionTitle()}
         </Text>
       </View>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text type="p3" color={colors.grey1}>
+        <Text type="p3" color={guide.color.textMuted}>
           {LL.AskFlashSpeech.auditionDescription()}
         </Text>
         {state.phase === "ready" ? (
@@ -194,7 +195,7 @@ export const VoiceAudition = ({
                   <Text type="p2" bold>
                     {voice.name}
                   </Text>
-                  <Text type="p3" color={colors.grey1}>
+                  <Text type="p3" color={guide.color.textMuted}>
                     {voice.language === "en-GB"
                       ? LL.AskFlashSpeech.accentGB()
                       : LL.AskFlashSpeech.accentUS()}
@@ -204,11 +205,11 @@ export const VoiceAudition = ({
                   type="ionicon"
                   name={playing === voice.id ? "stop-circle" : "play-circle"}
                   size={32}
-                  color={colors.primary}
+                  color={guide.color.accent}
                 />
               </TouchableOpacity>
             ))}
-            <Text type="p3" color={colors.grey1}>
+            <Text type="p3" color={guide.color.textMuted}>
               {script.text}
             </Text>
             <TouchableOpacity
@@ -265,7 +266,7 @@ export const VoiceAudition = ({
                 disabled={busy}
                 onPress={() => download.download()}
               >
-                <Text type="p3" bold color={colors.textInverse}>
+                <Text type="p3" bold color={guide.color.accentOnFill}>
                   {state.phase === "error"
                     ? LL.AskFlashSpeech.auditionRetry()
                     : LL.AskFlashSpeech.auditionDownload()}
@@ -288,24 +289,29 @@ export const VoiceAudition = ({
     </View>
   )
 }
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles((_theme, guide: ReturnType<typeof useStyleGuide>) => ({
   container: { flex: 1, minWidth: 0 },
   header: { flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 10 },
   back: { minHeight: 48, width: 44, justifyContent: "center" },
   label: { flex: 1, minWidth: 0, flexShrink: 1 },
   content: { gap: 12, paddingBottom: 16 },
-  card: { backgroundColor: colors.grey5, borderRadius: 16, padding: 16, gap: 12 },
+  card: {
+    backgroundColor: guide.row.avatarFill,
+    borderRadius: guide.list.surface.radius,
+    padding: 16,
+    gap: 12,
+  },
   action: { minHeight: 48, justifyContent: "center", alignItems: "center" },
   primary: {
     minHeight: 48,
-    backgroundColor: colors.primary,
+    backgroundColor: guide.color.accent,
     justifyContent: "center",
     alignItems: "center",
     borderRadius: 12,
   },
   segments: {
     flexDirection: "row",
-    backgroundColor: colors.grey5,
+    backgroundColor: guide.row.avatarFill,
     borderRadius: 12,
     padding: 4,
   },
@@ -316,12 +322,12 @@ const useStyles = makeStyles(({ colors }) => ({
     alignItems: "center",
     borderRadius: 8,
   },
-  selected: { backgroundColor: colors.layer },
+  selected: { backgroundColor: guide.color.page },
   voice: {
     minHeight: 64,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.grey5,
+    backgroundColor: guide.row.avatarFill,
     borderRadius: 14,
     padding: 12,
     gap: 12,

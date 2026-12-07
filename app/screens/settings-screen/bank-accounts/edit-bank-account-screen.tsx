@@ -1,3 +1,5 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useMemo, useState } from "react"
 import { Alert, Pressable, Switch, View } from "react-native"
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view"
@@ -245,6 +247,8 @@ export const EditBankAccountScreen: React.FC<Props> = ({ route, navigation }) =>
               hitSlop={12}
               onPress={retryBanks}
               {...testProps("supported-banks-retry")}
+              accessibilityRole="button"
+              accessibilityLabel={LL.BankAccountsScreen.banksLoadRetry()}
             >
               <Text type="caption" bold color={colors.primary}>
                 {LL.BankAccountsScreen.banksLoadRetry()}
@@ -296,7 +300,7 @@ export const EditBankAccountScreen: React.FC<Props> = ({ route, navigation }) =>
           keyboardType="number-pad"
         />
         {isAdd && (
-          <View style={styles.defaultRow}>
+          <WalletSection style={styles.defaultRow}>
             <View style={styles.defaultText}>
               <Text type="bl" bold>
                 {LL.BankAccountsScreen.setAsDefault()}
@@ -307,10 +311,14 @@ export const EditBankAccountScreen: React.FC<Props> = ({ route, navigation }) =>
             </View>
             <Switch
               {...testProps("bank-account-set-default")}
+              accessibilityRole="switch"
+              accessibilityLabel={LL.BankAccountsScreen.setAsDefault()}
+              accessibilityHint={LL.BankAccountsScreen.setAsDefaultHint()}
+              accessibilityState={{ checked: makeDefault }}
               value={makeDefault}
               onValueChange={setMakeDefault}
             />
-          </View>
+          </WalletSection>
         )}
       </KeyboardAwareScrollView>
       <PrimaryBtn
@@ -328,45 +336,53 @@ export const EditBankAccountScreen: React.FC<Props> = ({ route, navigation }) =>
 
 export default EditBankAccountScreen
 
-const useStyles = makeStyles(() => ({
-  container: {
-    flex: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-  },
-  content: {
-    paddingBottom: 32,
-  },
-  subtitle: {
-    marginBottom: 16,
-  },
-  banksError: {
-    flexDirection: "row",
-    alignItems: "center",
-    columnGap: 12,
-    marginTop: -8,
-    marginBottom: 15,
-  },
-  banksErrorText: {
-    flex: 1,
-  },
-  lockNote: {
-    marginTop: -8,
-    marginBottom: 15,
-  },
-  defaultRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    columnGap: 12,
-    marginBottom: 24,
-  },
-  defaultText: {
-    flex: 1,
-    rowGap: 2,
-  },
-  btn: {
-    marginVertical: 10,
-    marginHorizontal: 20,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    container: {
+      backgroundColor: g.color.page,
+      flex: 1,
+      paddingVertical: g.space.md,
+      paddingHorizontal: g.space.page,
+    },
+    content: {
+      paddingBottom: g.space.page,
+    },
+    subtitle: {
+      color: g.color.textMuted,
+      fontFamily: g.font.regular,
+      marginBottom: g.space.xl,
+    },
+    banksError: {
+      flexDirection: "row",
+      alignItems: "center",
+      columnGap: 12,
+      marginTop: -8,
+      marginBottom: 15,
+    },
+    banksErrorText: {
+      flex: 1,
+    },
+    lockNote: {
+      color: g.color.textMuted,
+      fontFamily: g.font.regular,
+      marginTop: -8,
+      marginBottom: 15,
+    },
+    defaultRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      columnGap: 12,
+      marginBottom: 24,
+    },
+    defaultText: {
+      flex: 1,
+      rowGap: 2,
+    },
+    btn: {
+      marginVertical: g.space.md,
+      marginHorizontal: g.space.page,
+    },
+  }
+})

@@ -17,9 +17,9 @@ export const AdvancedModeToggle: React.FC = () => {
     <>
       <SettingsRow
         title={title}
-        leftIcon={mode.enabled ? "eye-off" : "eye"}
+        leftIcon={mode.enabled ? "eyeOff" : "eye"}
         action={() => mode.request(!mode.enabled)}
-        rightIcon="sync-outline"
+        rightIcon="swap"
       />
       <AdvancedModeModal
         hasRecoveryPhrase={mode.hasRecoveryPhrase}

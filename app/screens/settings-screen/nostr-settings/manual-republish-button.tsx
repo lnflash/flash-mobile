@@ -1,10 +1,15 @@
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import React, { useState } from "react"
-import { Pressable, ActivityIndicator, Alert } from "react-native"
-import { Text, useTheme } from "@rneui/themed"
+import { Pressable, ActivityIndicator, Alert, StyleSheet } from "react-native"
+import { Text } from "@rneui/themed"
 import Ionicons from "react-native-vector-icons/Ionicons"
 import { getSigner } from "@app/nostr/signer"
 import { pool } from "@app/utils/nostr/pool"
-import { publishEventToRelays, verifyEventOnRelays, getPublishingRelays } from "@app/utils/nostr/publish-helpers"
+import {
+  publishEventToRelays,
+  verifyEventOnRelays,
+  getPublishingRelays,
+} from "@app/utils/nostr/publish-helpers"
 import { useI18nContext } from "@app/i18n/i18n-react"
 
 interface ManualRepublishButtonProps {
@@ -18,8 +23,8 @@ export const ManualRepublishButton: React.FC<ManualRepublishButtonProps> = ({
   lnDomain = "flashapp.me",
   onSuccess,
 }) => {
-  const { theme: { colors } } = useTheme()
   const { LL } = useI18nContext()
+  const guide = useStyleGuide()
   const [isPublishing, setIsPublishing] = useState(false)
 
   const handleRepublishProfile = async () => {
@@ -44,7 +49,7 @@ export const ManualRepublishButton: React.FC<ManualRepublishButtonProps> = ({
       const nip05 = `${username}@${lnDomain}`
 
       console.log("\n🔄 MANUAL PROFILE REPUBLISH")
-      console.log("=" .repeat(60))
+      console.log("=".repeat(60))
       console.log("Username:", username)
       console.log("Lightning address:", lud16)
       console.log("NIP-05:", nip05)
@@ -80,7 +85,7 @@ export const ManualRepublishButton: React.FC<ManualRepublishButtonProps> = ({
         pool,
         signedEvent,
         relays,
-        "Manual Profile Republish"
+        "Manual Profile Republish",
       )
 
       console.log(`\n✅ Published to ${result.successCount}/${relays.length} relays`)
@@ -90,25 +95,28 @@ export const ManualRepublishButton: React.FC<ManualRepublishButtonProps> = ({
         const verification = await verifyEventOnRelays(
           pool,
           signedEvent.id,
-          ["wss://relay.damus.io", "wss://relay.primal.net", "wss://relay.islandbitcoin.com"],
-          0
+          [
+            "wss://relay.damus.io",
+            "wss://relay.primal.net",
+            "wss://relay.islandbitcoin.com",
+          ],
+          0,
         )
 
         if (verification.found) {
           Alert.alert(
             "Success!",
             `Profile republished to ${result.successCount} relays and verified on major relays.\n\nLightning address: ${lud16}`,
-            [{ text: "OK", onPress: onSuccess }]
+            [{ text: "OK", onPress: onSuccess }],
           )
         } else {
           Alert.alert(
             "Partial Success",
             `Profile published to ${result.successCount} relays but verification failed. You may need to try again.`,
-            [{ text: "OK" }]
+            [{ text: "OK" }],
           )
         }
       }, 2000)
-
     } catch (error) {
       console.error("Failed to republish profile:", error)
       Alert.alert("Error", "Failed to republish profile. Please try again.")
@@ -124,28 +132,34 @@ export const ManualRepublishButton: React.FC<ManualRepublishButtonProps> = ({
         alignItems: "center",
         paddingHorizontal: 16,
         paddingVertical: 12,
-        backgroundColor: colors.warning,
-        borderRadius: 16,
+        backgroundColor: guide.list.surface.fill,
+        borderRadius: guide.secondaryButton.surface.radius,
+        minHeight: guide.size.headerButton,
         marginTop: 10,
         marginHorizontal: 16,
-        opacity: isPublishing ? 0.7 : 1,
+        opacity: isPublishing ? guide.disabledOpacity : 1,
       }}
       onPress={handleRepublishProfile}
       disabled={isPublishing}
     >
       {isPublishing ? (
-        <ActivityIndicator size="small" color={colors.white} style={{ marginRight: 10 }} />
+        <ActivityIndicator size="small" color={guide.color.text} style={styles.icon} />
       ) : (
         <Ionicons
           name="refresh-outline"
           size={20}
-          color={colors.white}
-          style={{ marginRight: 10 }}
+          color={guide.color.text}
+          style={styles.icon}
         />
       )}
-      <Text style={{ color: colors.white, fontWeight: "bold" }}>
+      <Text style={[styles.label, { color: guide.color.text }]}>
         {isPublishing ? "Publishing..." : "🔧 DEBUG: Republish Profile to Relays"}
       </Text>
     </Pressable>
   )
 }
+
+const styles = StyleSheet.create({
+  icon: { marginRight: 10 },
+  label: { fontWeight: "bold" },
+})

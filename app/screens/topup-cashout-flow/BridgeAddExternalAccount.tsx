@@ -1,3 +1,5 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useState } from "react"
 import {
   Alert,
@@ -150,7 +152,7 @@ const BridgeAddExternalAccount: React.FC<Props> = ({ navigation, route }) => {
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
           >
-            <View style={styles.headerRow}>
+            <WalletSection style={styles.headerRow}>
               <Text type="h1" style={styles.title}>
                 {LL.BridgeAddExternalAccount.title()}
               </Text>
@@ -160,7 +162,7 @@ const BridgeAddExternalAccount: React.FC<Props> = ({ navigation, route }) => {
               >
                 <Text style={styles.cancelText}>{LL.common.cancel()}</Text>
               </TouchableOpacity>
-            </View>
+            </WalletSection>
             <Text style={styles.subtitle}>{LL.BridgeAddExternalAccount.subtitle()}</Text>
 
             <View style={styles.fieldGroup}>
@@ -342,111 +344,123 @@ const BridgeAddExternalAccount: React.FC<Props> = ({ navigation, route }) => {
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  container: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: 20,
-  },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 8,
-  },
-  title: {
-    flex: 1,
-  },
-  cancelText: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: colors.primary,
-  },
-  subtitle: {
-    color: colors.grey2,
-    marginBottom: 24,
-  },
-  fieldGroup: {
-    marginBottom: 16,
-  },
-  fieldRow: {
-    flexDirection: "row",
-    marginBottom: 0,
-  },
-  fieldRowLeft: {
-    flex: 1,
-    marginRight: 8,
-  },
-  fieldRowRight: {
-    flex: 1,
-    marginLeft: 8,
-  },
-  fieldRowCity: {
-    flex: 2,
-    marginRight: 8,
-  },
-  fieldRowState: {
-    flex: 1,
-    marginLeft: 8,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: "600",
-    marginBottom: 6,
-    color: colors.grey0,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.grey3,
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 16,
-    color: colors.grey0,
-    backgroundColor: colors.white,
-  },
-  segmentRow: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  segmentButton: {
-    flex: 1,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.grey3,
-    alignItems: "center",
-  },
-  segmentButtonActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  segmentText: {
-    fontSize: 15,
-    fontWeight: "500",
-    color: colors.grey1,
-  },
-  segmentTextActive: {
-    color: colors.white,
-  },
-  sectionTitle: {
-    marginTop: 8,
-    marginBottom: 16,
-  },
-  submitButton: {
-    backgroundColor: colors.primary,
-    paddingVertical: 16,
-    borderRadius: 12,
-    alignItems: "center",
-    marginTop: 24,
-    marginBottom: 40,
-  },
-  submitText: {
-    color: colors.white,
-    fontSize: 17,
-    fontWeight: "600",
-  },
-}))
+const useStyles = makeStyles(({ colors, mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    container: {
+      flex: 1,
+    },
+    scrollContent: {
+      padding: 20,
+    },
+    headerRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: 8,
+    },
+    title: {
+      flex: 1,
+    },
+    cancelText: {
+      fontSize: 16,
+      fontWeight: "600",
+      color: colors.primary,
+    },
+    subtitle: {
+      fontFamily: g.font.regular,
+      color: g.color.textMuted,
+      marginBottom: 24,
+    },
+    fieldGroup: {
+      marginBottom: 16,
+    },
+    fieldRow: {
+      flexDirection: "row",
+      marginBottom: 0,
+    },
+    fieldRowLeft: {
+      flex: 1,
+      marginRight: 8,
+    },
+    fieldRowRight: {
+      flex: 1,
+      marginLeft: 8,
+    },
+    fieldRowCity: {
+      flex: 2,
+      marginRight: 8,
+    },
+    fieldRowState: {
+      flex: 1,
+      marginLeft: 8,
+    },
+    label: {
+      fontFamily: g.font.semibold,
+      fontSize: 14,
+      fontWeight: "600",
+      marginBottom: 6,
+      color: g.color.text,
+    },
+    input: {
+      minHeight: g.size.headerButton,
+      paddingHorizontal: g.space.lg,
+      fontFamily: g.font.regular,
+      borderWidth: g.nameCard.field.border,
+      borderColor: g.nameCard.field.idleBorder,
+      borderRadius: g.space.lg,
+      padding: 12,
+      fontSize: 16,
+      color: g.color.text,
+      backgroundColor: g.nameCard.field.fill,
+    },
+    segmentRow: {
+      flexDirection: "row",
+      gap: 8,
+    },
+    segmentButton: {
+      flex: 1,
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.grey3,
+      alignItems: "center",
+    },
+    segmentButtonActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    segmentText: {
+      fontSize: 15,
+      fontWeight: "500",
+      color: colors.grey1,
+    },
+    segmentTextActive: {
+      color: colors.white,
+    },
+    sectionTitle: {
+      color: g.color.text,
+      fontFamily: g.font.semibold,
+      marginTop: 8,
+      marginBottom: 16,
+    },
+    submitButton: {
+      minHeight: g.size.headerButton,
+      backgroundColor: g.color.accent,
+      paddingVertical: 16,
+      borderRadius: g.primaryButton.surface.radius,
+      alignItems: "center",
+      marginTop: 24,
+      marginBottom: 40,
+    },
+    submitText: {
+      fontFamily: g.font.semibold,
+      color: g.color.accentOnFill,
+      fontSize: 17,
+      fontWeight: "600",
+    },
+  }
+})
 
 export default BridgeAddExternalAccount

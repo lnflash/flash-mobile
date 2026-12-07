@@ -1,3 +1,4 @@
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import React, { useEffect, useRef, useState } from "react"
 import { Alert, View, Image, TouchableOpacity } from "react-native"
 import { makeStyles, useTheme, Text, Button } from "@rneui/themed"
@@ -9,7 +10,11 @@ import { StackNavigationProp } from "@react-navigation/stack"
 import Icon from "react-native-vector-icons/Ionicons"
 import type { StackScreenProps } from "@react-navigation/stack"
 import type { RootStackParamList } from "../../../navigation/stack-param-lists"
-import { useNostrGroupChat, GroupMessage, NostrGroupChatProvider } from "./GroupChatProvider"
+import {
+  useNostrGroupChat,
+  GroupMessage,
+  NostrGroupChatProvider,
+} from "./GroupChatProvider"
 import { NIP29_DEFAULT_GROUP_ID, NIP29_DEFAULT_RELAY_URL } from "./constants"
 import { useChatContext } from "../chatContext"
 import { nostrRuntime } from "@app/nostr/runtime/NostrRuntime"
@@ -53,13 +58,31 @@ function toRumor(msg: GroupMessage): Rumor {
 
 const InnerGroupChat: React.FC = () => {
   const styles = useStyles()
-  const { theme: { colors, mode } } = useTheme()
+  const sg = useStyleGuide()
+  const {
+    theme: { colors, mode },
+  } = useTheme()
   const insets = useSafeAreaInsets()
   // Android edge-to-edge ignores adjustResize; see app/hooks/use-keyboard-padding.ts.
   // Screen already pads insets.bottom, so the hook subtracts it from the IME height.
   const composerPaddingStyle = useKeyboardPaddingStyle(insets.bottom)
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
-  const { messages, isMember, isAdmin, canModerate, isKing, adminList, roleMap, knownMembers, sendMessage, requestJoin, removeMessage, removeMember, setRole, groupMetadata } = useNostrGroupChat()
+  const {
+    messages,
+    isMember,
+    isAdmin,
+    canModerate,
+    isKing,
+    adminList,
+    roleMap,
+    knownMembers,
+    sendMessage,
+    requestJoin,
+    removeMessage,
+    removeMember,
+    setRole,
+    groupMetadata,
+  } = useNostrGroupChat()
   const { userPublicKey } = useChatContext()
   const [replyTo, setReplyTo] = useState<Rumor | null>(null)
   const [infoVisible, setInfoVisible] = useState(false)
@@ -106,7 +129,11 @@ const InnerGroupChat: React.FC = () => {
   const handleAdminPress = (msg: GroupMessage) => {
     const isOwnMessage = msg.authorId === userPublicKey
     const targetIsAdmin = adminList.includes(msg.authorId)
-    const options: { text: string; onPress: () => void; style?: "destructive" | "cancel" }[] = []
+    const options: {
+      text: string
+      onPress: () => void
+      style?: "destructive" | "cancel"
+    }[] = []
 
     // Delete is available to any moderator (king or bishop).
     if (canModerate) {
@@ -126,7 +153,11 @@ const InnerGroupChat: React.FC = () => {
           onPress: () => {
             Alert.alert("Remove User", "Remove this user from the group?", [
               { text: "Cancel", style: "cancel" },
-              { text: "Remove", style: "destructive", onPress: () => removeMember(msg.authorId) },
+              {
+                text: "Remove",
+                style: "destructive",
+                onPress: () => removeMember(msg.authorId),
+              },
             ])
           },
         })
@@ -135,10 +166,14 @@ const InnerGroupChat: React.FC = () => {
           options.push({
             text: "Make Bishop",
             onPress: () => {
-              Alert.alert("Make Bishop", "Grant this user moderator (bishop) permissions?", [
-                { text: "Cancel", style: "cancel" },
-                { text: "Make Bishop", onPress: () => setRole(msg.authorId, "bishop") },
-              ])
+              Alert.alert(
+                "Make Bishop",
+                "Grant this user moderator (bishop) permissions?",
+                [
+                  { text: "Cancel", style: "cancel" },
+                  { text: "Make Bishop", onPress: () => setRole(msg.authorId, "bishop") },
+                ],
+              )
             },
           })
           options.push({
@@ -160,7 +195,9 @@ const InnerGroupChat: React.FC = () => {
   }
 
   // Build a map of rumor-shaped messages for parent lookup
-  const rumorMap = new Map(messages.filter((m) => !m.isSystem).map((m) => [m.id, toRumor(m)]))
+  const rumorMap = new Map(
+    messages.filter((m) => !m.isSystem).map((m) => [m.id, toRumor(m)]),
+  )
 
   const getParentRumor = (rumor: Rumor): Rumor | null => {
     const replyTag = rumor.tags.find((t) => t[0] === "e" && t[3] === "reply")
@@ -169,7 +206,7 @@ const InnerGroupChat: React.FC = () => {
   }
 
   return (
-    <Screen>
+    <Screen backgroundColor={sg.color.page}>
       {/* Header */}
       {/* Status-bar offset comes from Screen's SafeAreaView on both platforms
           now (ENG-605); padding insets.top here as well would double it. */}
@@ -177,7 +214,11 @@ const InnerGroupChat: React.FC = () => {
         <TouchableOpacity onPress={navigation.goBack} style={styles.backBtn} hitSlop={8}>
           <Icon name="arrow-back-outline" size={24} color={colors.primary3} />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.headerCenter} activeOpacity={0.7} onPress={() => setInfoVisible(true)}>
+        <TouchableOpacity
+          style={styles.headerCenter}
+          activeOpacity={0.7}
+          onPress={() => setInfoVisible(true)}
+        >
           <Image
             source={
               groupMetadata.picture
@@ -195,7 +236,12 @@ const InnerGroupChat: React.FC = () => {
             </Text>
           </View>
         </TouchableOpacity>
-        <Icon name="information-circle-outline" size={22} color={colors.primary} style={{ marginLeft: 4 }} />
+        <Icon
+          name="information-circle-outline"
+          size={22}
+          color={colors.primary}
+          style={styles.infoIcon}
+        />
       </View>
 
       {/* Message list */}
@@ -226,7 +272,9 @@ const InnerGroupChat: React.FC = () => {
               onReply={setReplyTo}
               onReact={() => {}}
               isGroupChat
-              onAdminPress={canModerate || isKing ? () => handleAdminPress(msg) : undefined}
+              onAdminPress={
+                canModerate || isKing ? () => handleAdminPress(msg) : undefined
+              }
             />
           )
         }}
@@ -267,7 +315,9 @@ const InnerGroupChat: React.FC = () => {
   )
 }
 
-export const SupportGroupChatScreen: React.FC<SupportGroupChatScreenProps> = ({ route }) => {
+export const SupportGroupChatScreen: React.FC<SupportGroupChatScreenProps> = ({
+  route,
+}) => {
   const groupId = route.params?.groupId || NIP29_DEFAULT_GROUP_ID
   return (
     <NostrGroupChatProvider groupId={groupId} relayUrls={[NIP29_DEFAULT_RELAY_URL]}>
@@ -276,76 +326,86 @@ export const SupportGroupChatScreen: React.FC<SupportGroupChatScreenProps> = ({ 
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 12,
-    paddingBottom: 10,
-    borderBottomWidth: 0.5,
-    borderBottomColor: colors.grey4,
-    backgroundColor: colors.grey5,
-  },
-  backBtn: {
-    padding: 4,
-    marginRight: 4,
-  },
-  headerCenter: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    overflow: "hidden",
-  },
-  headerAvatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1.5,
-    marginRight: 10,
-  },
-  headerNameCol: {
-    flex: 1,
-  },
-  headerName: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: colors.primary3,
-  },
-  headerSubtitle: {
-    fontSize: 12,
-    color: colors.grey2,
-    marginTop: 1,
-  },
-  listContent: {
-    paddingVertical: 8,
-  },
-  emptyContainer: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingTop: 60,
-  },
-  systemRow: {
-    alignItems: "center",
-    marginVertical: 6,
-    paddingHorizontal: 16,
-  },
-  systemPill: {
-    backgroundColor: colors.grey4,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-  },
-  systemText: {
-    fontSize: 12,
-    color: colors.grey1,
-    textAlign: "center",
-  },
-  joinContainer: {
-    padding: 16,
-    alignItems: "center",
-    backgroundColor: colors.grey5,
-    borderTopWidth: 0.5,
-    borderTopColor: colors.grey4,
-  },
-}))
+const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
+  return {
+    infoIcon: { marginLeft: 4 },
+    header: {
+      minHeight: sg.size.headerHeight,
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: sg.space.lg,
+      paddingBottom: sg.space.md,
+      borderBottomWidth: 0.5,
+      borderBottomColor: sg.color.divider,
+      backgroundColor: sg.nameCard.field.fill,
+    },
+    backBtn: {
+      minWidth: sg.size.headerButton,
+      minHeight: sg.size.headerButton,
+      alignItems: "center",
+      justifyContent: "center",
+      padding: sg.space.xs,
+      marginRight: sg.space.xs,
+    },
+    headerCenter: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      overflow: "hidden",
+    },
+    headerAvatar: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      borderWidth: 1.5,
+      marginRight: sg.space.md,
+    },
+    headerNameCol: {
+      flex: 1,
+    },
+    headerName: {
+      fontSize: sg.type.button.size,
+      fontFamily: sg.font.semibold,
+      color: sg.color.text,
+    },
+    headerSubtitle: {
+      fontSize: sg.type.caption.size,
+      color: sg.color.textMuted,
+      marginTop: 1,
+    },
+    listContent: {
+      paddingHorizontal: sg.space.xs,
+      paddingVertical: sg.space.sm,
+    },
+    emptyContainer: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingTop: 60,
+    },
+    systemRow: {
+      alignItems: "center",
+      marginVertical: sg.space.tight,
+      paddingHorizontal: sg.space.xl,
+    },
+    systemPill: {
+      backgroundColor: sg.row.avatarFill,
+      borderRadius: 12,
+      paddingHorizontal: sg.space.lg,
+      paddingVertical: sg.space.xs,
+    },
+    systemText: {
+      fontSize: sg.type.caption.size,
+      color: sg.color.textMuted,
+      textAlign: "center",
+    },
+    joinContainer: {
+      padding: sg.space.xl,
+      alignItems: "center",
+      backgroundColor: sg.nameCard.field.fill,
+      borderTopWidth: 0.5,
+      borderTopColor: sg.color.divider,
+    },
+  }
+})

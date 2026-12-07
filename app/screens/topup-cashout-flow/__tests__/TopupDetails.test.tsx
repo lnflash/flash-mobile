@@ -1476,3 +1476,34 @@ describe("estimateTopupNet", () => {
     expect(net).toBe(0)
   })
 })
+
+describe("TopupDetails decimal amount", () => {
+  it("uses the same amount for a comma-decimal quote and checkout", () => {
+    const screen = renderTopupDetails({ paymentType: "card" })
+    fireEvent.changeText(
+      screen.getByPlaceholderText(en.TopupDetails.amountPlaceholder()),
+      "10,25",
+    )
+    expect(
+      screen.getByText(en.TopupDetails.youllReceive({ amount: "$9.24" })),
+    ).toBeTruthy()
+    expect(screen.getByText("US$1.01")).toBeTruthy()
+    fireEvent.press(screen.getAllByText(en.TopupDetails.continue())[0])
+    expect(screen.navigate).toHaveBeenCalledWith("CardPayment", {
+      amount: 10.25,
+      wallet: "USD",
+    })
+  })
+  for (const input of ["10.25.8", "10,000", "10.257", "10oops"]) {
+    it(`refuses ambiguous or sub-cent entry ${input}`, () => {
+      const screen = renderTopupDetails({ paymentType: "card" })
+      fireEvent.changeText(
+        screen.getByPlaceholderText(en.TopupDetails.amountPlaceholder()),
+        input,
+      )
+      expect(screen.queryByText(en.TopupDetails.feeNote())).toBeNull()
+      fireEvent.press(screen.getAllByText(en.TopupDetails.continue())[0])
+      expect(screen.navigate).not.toHaveBeenCalled()
+    })
+  }
+})

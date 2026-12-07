@@ -1,5 +1,6 @@
 import React from "react"
 import { useTheme, Text, makeStyles } from "@rneui/themed"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { Pressable, PressableProps, StyleProp, View, ViewStyle } from "react-native"
 
 // components
@@ -40,7 +41,8 @@ export const AmountInputButton: React.FC<AmountInputButtonProps> = ({
   const {
     theme: { colors },
   } = useTheme()
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
 
   const pressableStyle = ({ pressed }: { pressed: boolean }): StyleProp<ViewStyle> => {
     let colorStyles = {}
@@ -69,10 +71,10 @@ export const AmountInputButton: React.FC<AmountInputButtonProps> = ({
     }
 
     const sizeStyles = {
-      paddingVertical: 8,
-      paddingHorizontal: 12,
-      borderRadius: 8,
-      minHeight: big ? 60 : 50,
+      paddingVertical: sg.space.sm,
+      paddingHorizontal: sg.space.lg,
+      borderRadius: sg.space.lg,
+      minHeight: big ? 60 : sg.size.headerButton,
       justifyContent: "center",
     }
 
@@ -91,10 +93,18 @@ export const AmountInputButton: React.FC<AmountInputButtonProps> = ({
   if (newDesign) {
     return (
       <Pressable {...props} style={styles.amount} disabled={disabled}>
-        <Text type="bm" bold color={!value ? colors.placeholder : colors.black}>
+        <Text
+          type="bm"
+          bold
+          color={value ? sg.color.text : sg.color.textMuted}
+          style={styles.amountText}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+        >
           {primaryText}
         </Text>
-        <Edit color={colors.accent02} />
+        <Edit color={sg.color.accent} />
       </Pressable>
     )
   }
@@ -120,7 +130,11 @@ export const AmountInputButton: React.FC<AmountInputButtonProps> = ({
         )}
       </View>
       {secondaryValue && (
-        <Text type="p4" color={error ? colors.error : undefined}>
+        <Text
+          type="p4"
+          color={error ? colors.error : sg.color.textMuted}
+          style={styles.secondaryText}
+        >
           {secondaryValue}
         </Text>
       )}
@@ -128,18 +142,31 @@ export const AmountInputButton: React.FC<AmountInputButtonProps> = ({
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   contentContainerStyle: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    gap: sg.space.sm,
+  },
+  amountText: {
+    flexShrink: 1,
+    fontFamily: sg.font.bold,
+    fontSize: sg.type.label.size,
+  },
+  secondaryText: {
+    marginTop: sg.space.xs,
+    fontFamily: sg.font.regular,
+    fontSize: sg.type.caption.size,
   },
   amount: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    padding: 20,
+    gap: sg.space.sm,
+    minHeight: sg.size.rowHeight,
+    padding: sg.space.page,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border01,
+    borderBottomColor: sg.color.divider,
   },
 }))

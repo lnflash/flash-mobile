@@ -25,6 +25,9 @@ import { isIOS } from "@rneui/base"
 import { Text, makeStyles, useTheme } from "@rneui/themed"
 
 import { GaloySecondaryButton } from "../atomic/galoy-secondary-button"
+import { Surface } from "@app/components/style-guide/surface"
+import { SgIcon } from "@app/components/style-guide/sg-icon"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { lnurlWithdraw } from "@app/utils/breez-sdk"
 
 export const ModalNfc: React.FC<{
@@ -44,7 +47,8 @@ export const ModalNfc: React.FC<{
     fetchPolicy: "no-cache",
   })
 
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const {
     theme: { colors },
   } = useTheme()
@@ -226,13 +230,15 @@ export const ModalNfc: React.FC<{
       <Pressable style={styles.flex} onPress={dismiss}></Pressable>
       <SafeAreaView style={styles.modalForeground}>
         <View style={styles.iconContainer}>
-          <Icon name="remove" size={72} color={colors.grey3} style={styles.icon} />
+          <Icon name="remove" size={72} color={sg.color.divider} style={styles.icon} />
         </View>
-        <Text type="h1" bold style={styles.message}>
+        <Text type="h1" style={styles.message} accessibilityRole="header">
           {LL.SettingsScreen.nfcScanNow()}
         </Text>
         <View style={styles.scanIconContainer}>
-          <Icon name="scan" size={140} color={colors.grey1} />
+          <Surface look={sg.list.surface} contentStyle={styles.scanSurfaceContent}>
+            <SgIcon name="scan" size={140} look={sg.headerIcon} />
+          </Surface>
         </View>
         <View style={styles.buttonContainer}>
           <GaloySecondaryButton title={LL.common.cancel()} onPress={dismiss} />
@@ -242,14 +248,15 @@ export const ModalNfc: React.FC<{
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   flex: {
     maxHeight: "25%",
     flex: 1,
   },
 
   buttonContainer: {
-    marginBottom: 32,
+    alignSelf: "stretch",
+    marginBottom: sg.space.xxl + sg.space.lg,
   },
 
   icon: {
@@ -264,10 +271,21 @@ const useStyles = makeStyles(({ colors }) => ({
   scanIconContainer: {
     height: 40,
     flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  scanSurfaceContent: {
+    alignItems: "center",
+    justifyContent: "center",
+    padding: sg.space.xl,
   },
 
   message: {
-    marginVertical: 8,
+    marginVertical: sg.space.sm,
+    color: sg.color.text,
+    fontFamily: sg.font.bold,
+    textAlign: "center",
   },
 
   modal: {
@@ -277,10 +295,11 @@ const useStyles = makeStyles(({ colors }) => ({
 
   modalForeground: {
     alignItems: "center",
-    paddingHorizontal: 20,
-    paddingTop: 10,
+    paddingHorizontal: sg.space.page,
+    paddingTop: sg.space.md,
+    gap: sg.space.lg,
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: sg.color.page,
   },
 
   modalContent: {

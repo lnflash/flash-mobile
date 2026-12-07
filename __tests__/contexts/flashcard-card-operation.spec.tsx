@@ -19,6 +19,7 @@ import {
   keysetUnitsLearned,
   resetFlashcardV2,
 } from "@app/store/redux/slices/flashcardV2Slice"
+import { holder31ReadFixture } from "../helpers/holder31-read"
 import { createFakeCard } from "../helpers/fake-cashu"
 import {
   FlashcardSnapshot,
@@ -229,6 +230,65 @@ describe("FlashcardProvider runCardOperation", () => {
   afterEach(() => {
     warn.mockRestore()
     jest.clearAllMocks()
+  })
+
+  it("refuses a legacy operation on 3.1 before the callback or any other APDU", async () => {
+    const card = holder31ReadFixture()
+    transceive.mockImplementation(card.transceive)
+    await mount()
+    const op = jest.fn()
+    expect(await runAndCatch(op, card.pubkey)).toMatchObject({
+      name: "CardNeedsUpdateError",
+    })
+    expect(card.sent.map((apdu) => apdu[1])).toEqual([0xa4])
+    expect(op).not.toHaveBeenCalled()
+  })
+
+  it("prompts for the original card when a 2.x card is tapped for 3.1 setup", async () => {
+    const op = jest.fn()
+    await mount()
+    expect(
+      await runAndCatch(op, "00".repeat(33), { holder31Setup: true }),
+    ).toBeInstanceOf(WrongCardError)
+    expect(transceive.mock.calls.map(([apdu]) => apdu[1])).toEqual([0xa4, 0x10])
+    expect(op).not.toHaveBeenCalled()
+  })
+
+  it("authenticates the expected 3.1 key before a dedicated setup callback", async () => {
+    const card = holder31ReadFixture()
+    transceive.mockImplementation(card.transceive)
+    await mount()
+    const op = jest.fn(async () => {
+      expect(card.sent.map((apdu) => apdu[1])).toEqual([0xa4, 0x10, 0x15])
+    })
+    expect(
+      await runAndCatch(op, card.pubkey, {
+        holder31Setup: true,
+        initialMessage: "Hold this card",
+      }),
+    ).toBeUndefined()
+    expect(requestTechnology).toHaveBeenCalledWith(NfcTech.IsoDep, {
+      alertMessage: "Hold this card",
+    })
+    expect(op).toHaveBeenCalledTimes(1)
+    expect(card.sent.map((apdu) => apdu[1])).toEqual([0xa4, 0x10, 0x15, 0x01, 0x16])
+  })
+
+  it("refuses a wrong card and a failed proof before 3.1 setup", async () => {
+    const card = holder31ReadFixture()
+    transceive.mockImplementation(async (apdu) =>
+      apdu[1] === 0x15 ? [0x69, 0x85] : card.transceive(apdu),
+    )
+    await mount()
+    const op = jest.fn()
+    expect(
+      await runAndCatch(op, "00".repeat(33), { holder31Setup: true }),
+    ).toBeInstanceOf(WrongCardError)
+    expect(await runAndCatch(op, card.pubkey, { holder31Setup: true })).toMatchObject({
+      name: "CardAuthError",
+    })
+    expect(op).not.toHaveBeenCalled()
+    expect(card.sent.map((apdu) => apdu[1])).toEqual([0xa4, 0x10, 0xa4, 0x10])
   })
 
   it("opens one IsoDep session, sends SELECT first, checks the card, runs the op, re-reads, releases once", async () => {

@@ -1,5 +1,5 @@
 import useNostrProfile from "@app/hooks/use-nostr-profile"
-import { useTheme, makeStyles, Button, Input } from "@rneui/themed"
+import { makeStyles, Button, Input } from "@rneui/themed"
 import { Event, nip19 } from "nostr-tools"
 import React, { useState, useEffect } from "react"
 import {
@@ -12,6 +12,9 @@ import {
   ScrollView,
 } from "react-native"
 import { Image } from "react-native"
+
+import { Surface } from "@app/components/style-guide/surface"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
 type NostrProfile = {
   pubkey?: string
@@ -31,7 +34,7 @@ interface EditProfileUIProps {
 
 export const EditProfileUI: React.FC<EditProfileUIProps> = ({ profileEvent }) => {
   const styles = useStyles()
-  const { theme } = useTheme()
+  const sg = useStyleGuide()
   const [formData, setFormData] = useState<NostrProfile>({
     username: "",
     name: "",
@@ -110,17 +113,42 @@ export const EditProfileUI: React.FC<EditProfileUIProps> = ({ profileEvent }) =>
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
       <>
-        {profileEvent?.pubkey && (
-          <TouchableOpacity onPress={copyToClipboard}>
-            <View style={styles.pubkeyContainer}>
-              <Text style={styles.pubkeyText}>
-                {profileEvent?.pubkey ? nip19.npubEncode(profileEvent.pubkey) : null}
-              </Text>
-            </View>
-          </TouchableOpacity>
-        )}
+        {/* Identity: the picture and the key it belongs to */}
+        <Surface
+          look={sg.list.surface}
+          style={styles.panel}
+          contentStyle={styles.identityContent}
+        >
+          <Surface look={sg.nameCard.avatar.surface} style={styles.profileImageFrame}>
+            <Image
+              source={{
+                uri:
+                  formData.picture ||
+                  "https://pfp.nostr.build/520649f789e06c2a3912765c0081584951e91e3b5f3366d2ae08501162a5083b.jpg",
+              }}
+              style={styles.profileImage}
+              resizeMode="cover"
+            />
+          </Surface>
+          {profileEvent?.pubkey && (
+            <TouchableOpacity
+              onPress={copyToClipboard}
+              style={styles.pubkeyButton}
+              accessibilityRole="button"
+            >
+              <Surface
+                look={sg.nameCard.pill.normal}
+                contentStyle={styles.pubkeyContainer}
+              >
+                <Text style={styles.pubkeyText} numberOfLines={1} ellipsizeMode="middle">
+                  {profileEvent?.pubkey ? nip19.npubEncode(profileEvent.pubkey) : null}
+                </Text>
+              </Surface>
+            </TouchableOpacity>
+          )}
+        </Surface>
 
         <ProfileForm
           formData={formData}
@@ -160,190 +188,278 @@ const ProfileForm: React.FC<ProfileFormProps> = ({
   onGenerateImages,
 }) => {
   const styles = useStyles()
-  const { theme } = useTheme()
+  const sg = useStyleGuide()
+
+  // Every field shares the guide's field look.
+  const fieldProps = {
+    containerStyle: styles.inputContainer,
+    inputContainerStyle: styles.inputField,
+    inputStyle: styles.inputText,
+    placeholderTextColor: sg.nameCard.field.placeholder,
+    selectionColor: sg.color.accent,
+    renderErrorMessage: false,
+  }
 
   return (
     <View style={styles.formContainer}>
-      <Image
-        source={{
-          uri:
-            formData.picture ||
-            "https://pfp.nostr.build/520649f789e06c2a3912765c0081584951e91e3b5f3366d2ae08501162a5083b.jpg",
-        }}
-        style={styles.profileImage}
-        resizeMode="cover"
-      />
-      <View style={styles.inputGroup}>
-        <Text style={styles.label}>Username</Text>
-        <Input
-          style={styles.input}
-          placeholder="Username"
-          value={formData.username}
-          onChangeText={(text) => handleInputChange("username", text)}
-        />
-      </View>
-
-      <View style={styles.inputGroup}>
-        <Text style={styles.label}>Name</Text>
-        <Input
-          style={styles.input}
-          placeholder="Name"
-          value={formData.name}
-          onChangeText={(text) => handleInputChange("name", text)}
-        />
-      </View>
-
-      <View style={styles.inputGroup}>
-        <Text style={styles.label}>NIP-05</Text>
-        <Input
-          style={styles.input}
-          placeholder="NIP-05"
-          value={formData.nip05}
-          onChangeText={(text) => handleInputChange("nip05", text)}
-        />
-      </View>
-
-      <View style={styles.inputGroup}>
-        <Text style={styles.label}>Picture URL</Text>
-        <Input
-          style={styles.input}
-          placeholder="Picture URL"
-          value={formData.picture}
-          onChangeText={(text) => handleInputChange("picture", text)}
-        />
-      </View>
-
-      <View style={styles.inputGroup}>
-        <Text style={styles.label}>Banner URL</Text>
-        <Input
-          style={styles.input}
-          placeholder="Banner URL"
-          value={formData.banner}
-          onChangeText={(text) => handleInputChange("banner", text)}
-        />
-      </View>
-
-      {/* Generate Images Button */}
-      <View style={styles.inputGroup}>
-        {generatingImages ? (
-          <View style={styles.generatingContainer}>
-            <ActivityIndicator size="small" color={theme.colors.primary} />
-            <Text style={styles.generatingText}>{imageProgressMessage}</Text>
-          </View>
-        ) : (
-          <Button
-            title="Generate Profile Images"
-            onPress={onGenerateImages}
-            type="outline"
-            containerStyle={styles.generateButton}
-            icon={{
-              name: "image",
-              type: "ionicon",
-              size: 18,
-              color: theme.colors.primary,
-            }}
+      <Surface
+        look={sg.list.surface}
+        style={styles.panel}
+        contentStyle={styles.fieldsContent}
+      >
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Username</Text>
+          <Input
+            {...fieldProps}
+            style={styles.input}
+            placeholder="Username"
+            value={formData.username}
+            onChangeText={(text) => handleInputChange("username", text)}
           />
-        )}
-      </View>
+        </View>
 
-      <View style={styles.inputGroup}>
-        <Text style={styles.label}>LUD-16</Text>
-        <Input
-          style={styles.input}
-          placeholder="LUD-16"
-          value={formData.lud16}
-          onChangeText={(text) => handleInputChange("lud16", text)}
-        />
-      </View>
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Name</Text>
+          <Input
+            {...fieldProps}
+            style={styles.input}
+            placeholder="Name"
+            value={formData.name}
+            onChangeText={(text) => handleInputChange("name", text)}
+          />
+        </View>
 
-      <View style={styles.inputGroup}>
-        <Text style={styles.label}>Website</Text>
-        <Input
-          style={styles.input}
-          placeholder="Website"
-          value={formData.website}
-          onChangeText={(text) => handleInputChange("website", text)}
-        />
-      </View>
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>NIP-05</Text>
+          <Input
+            {...fieldProps}
+            style={styles.input}
+            placeholder="NIP-05"
+            value={formData.nip05}
+            onChangeText={(text) => handleInputChange("nip05", text)}
+          />
+        </View>
+      </Surface>
+
+      <Surface
+        look={sg.list.surface}
+        style={styles.panel}
+        contentStyle={styles.fieldsContent}
+      >
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Picture URL</Text>
+          <Input
+            {...fieldProps}
+            style={styles.input}
+            placeholder="Picture URL"
+            value={formData.picture}
+            onChangeText={(text) => handleInputChange("picture", text)}
+          />
+        </View>
+
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Banner URL</Text>
+          <Input
+            {...fieldProps}
+            style={styles.input}
+            placeholder="Banner URL"
+            value={formData.banner}
+            onChangeText={(text) => handleInputChange("banner", text)}
+          />
+        </View>
+
+        {/* Generate Images Button */}
+        <View style={styles.inputGroup}>
+          {generatingImages ? (
+            <View style={styles.generatingContainer} accessibilityLiveRegion="polite">
+              <ActivityIndicator size="small" color={sg.color.textMuted} />
+              <Text style={styles.generatingText}>{imageProgressMessage}</Text>
+            </View>
+          ) : (
+            <Surface look={sg.secondaryButton.surface} style={styles.generateButton}>
+              <Button
+                title="Generate Profile Images"
+                onPress={onGenerateImages}
+                type="clear"
+                buttonStyle={styles.surfaceButton}
+                titleStyle={styles.generateTitle}
+                icon={{
+                  name: "image",
+                  type: "ionicon",
+                  size: sg.size.icon.row,
+                  color: sg.secondaryButton.icon.color,
+                }}
+              />
+            </Surface>
+          )}
+        </View>
+      </Surface>
+
+      <Surface
+        look={sg.list.surface}
+        style={styles.panel}
+        contentStyle={styles.fieldsContent}
+      >
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>LUD-16</Text>
+          <Input
+            {...fieldProps}
+            style={styles.input}
+            placeholder="LUD-16"
+            value={formData.lud16}
+            onChangeText={(text) => handleInputChange("lud16", text)}
+          />
+        </View>
+
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Website</Text>
+          <Input
+            {...fieldProps}
+            style={styles.input}
+            placeholder="Website"
+            value={formData.website}
+            onChangeText={(text) => handleInputChange("website", text)}
+          />
+        </View>
+      </Surface>
 
       {updating ? (
-        <ActivityIndicator size="large" color={theme.colors.primary} />
+        <View style={styles.savingContainer}>
+          <ActivityIndicator size="large" color={sg.color.textMuted} />
+        </View>
       ) : (
-        <Button
-          title="Save Changes"
-          onPress={onSubmit}
-          color={theme.colors.primary}
-          containerStyle={styles.saveButton}
-        />
+        <Surface look={sg.primaryButton.surface} style={styles.saveButton}>
+          <Button
+            title="Save Changes"
+            onPress={onSubmit}
+            type="clear"
+            buttonStyle={styles.surfaceButton}
+            titleStyle={styles.saveTitle}
+          />
+        </Surface>
       )}
     </View>
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  saveButton: {
-    marginBottom: 30,
-  },
-  profileImage: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    alignSelf: "center",
-    marginBottom: 15,
-  },
-  container: {
-    flexGrow: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingTop: 20,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: "bold",
-    marginBottom: 20,
-  },
-  pubkeyContainer: {
-    backgroundColor: colors.grey4,
-    borderRadius: 10,
-    marginBottom: 20,
-    padding: 10,
-    justifyContent: "center",
-  },
-  pubkeyText: {
-    fontSize: 16,
-    color: colors.primary3,
-  },
-  formContainer: {
-    width: "100%",
-  },
-  inputGroup: {
-    marginBottom: 15,
-    width: "100%",
-  },
-  label: {
-    fontSize: 12,
-    fontWeight: "600",
-    marginBottom: 5,
-    marginLeft: 5,
-  },
-  input: {
-    width: "100%",
-  },
-  generateButton: {
-    marginBottom: 10,
-  },
-  generatingContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 12,
-    backgroundColor: colors.grey5,
-    borderRadius: 8,
-  },
-  generatingText: {
-    marginLeft: 10,
-    fontSize: 14,
-    color: colors.grey1,
-  },
-}))
+const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
+  return {
+    scroll: {
+      backgroundColor: sg.color.page,
+    },
+    container: {
+      flexGrow: 1,
+      paddingHorizontal: sg.space.page,
+      paddingTop: sg.space.page,
+      paddingBottom: sg.size.actionHeight,
+    },
+    panel: {
+      marginBottom: sg.space.xl,
+    },
+    identityContent: {
+      alignItems: "center",
+      padding: sg.space.page,
+      gap: sg.space.xl,
+    },
+    profileImageFrame: {
+      width: sg.nameCard.avatar.size,
+      height: sg.nameCard.avatar.size,
+    },
+    profileImage: {
+      width: sg.nameCard.avatar.size,
+      height: sg.nameCard.avatar.size,
+      borderRadius: sg.nameCard.avatar.surface.radius,
+    },
+    pubkeyButton: {
+      alignSelf: "stretch",
+      borderRadius: sg.nameCard.pill.normal.radius,
+    },
+    pubkeyContainer: {
+      minHeight: sg.nameCard.pill.height,
+      paddingHorizontal: sg.nameCard.pill.paddingRight,
+      justifyContent: "center",
+    },
+    pubkeyText: {
+      fontFamily: sg.font.medium,
+      fontSize: sg.type.rowTitle.size,
+      color: sg.color.text,
+      fontVariant: ["tabular-nums" as const],
+      textAlign: "center",
+    },
+    formContainer: {
+      width: "100%",
+    },
+    fieldsContent: {
+      padding: sg.space.xl,
+      gap: sg.space.xl,
+    },
+    inputGroup: {
+      width: "100%",
+    },
+    label: {
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.caption.size,
+      lineHeight: sg.type.caption.lineHeight,
+      color: sg.color.textMuted,
+      marginBottom: sg.space.tight,
+      marginLeft: sg.space.xs,
+    },
+    inputContainer: {
+      paddingHorizontal: 0,
+    },
+    inputField: {
+      minHeight: sg.size.cardPillHeight + sg.space.xs,
+      paddingHorizontal: sg.space.lg,
+      borderRadius: sg.space.lg,
+      borderBottomWidth: 0,
+      backgroundColor: sg.row.avatarFill,
+    },
+    inputText: {
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.label.size,
+      color: sg.color.text,
+    },
+    input: {
+      width: "100%",
+    },
+    surfaceButton: {
+      minHeight: sg.size.actionHeight,
+      gap: sg.space.sm,
+    },
+    generateButton: {
+      alignSelf: "stretch",
+    },
+    generateTitle: {
+      fontFamily: sg.font[sg.secondaryButton.weight],
+      fontSize: sg.type.button.size,
+      color: sg.secondaryButton.text,
+    },
+    generatingContainer: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      minHeight: sg.size.actionHeight,
+      gap: sg.space.md,
+    },
+    generatingText: {
+      flexShrink: 1,
+      fontFamily: sg.font.medium,
+      fontSize: sg.type.rowTitle.size,
+      color: sg.color.textMuted,
+    },
+    savingContainer: {
+      minHeight: sg.size.actionHeight,
+      justifyContent: "center",
+      marginBottom: sg.space.page,
+    },
+    saveButton: {
+      marginBottom: sg.space.page,
+    },
+    saveTitle: {
+      fontFamily: sg.font[sg.primaryButton.weight],
+      fontSize: sg.type.button.size,
+      color: sg.primaryButton.text,
+    },
+  }
+})

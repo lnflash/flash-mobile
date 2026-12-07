@@ -420,6 +420,8 @@ export type FakeCardOptions = {
   owner?: string | null
   /** The record (SET_CARD) is set: by default when the card has an owner. */
   record?: boolean
+  /** Three-character optional GET_CARD/SET_CARD design, as on a physical card. */
+  design?: string
   /** Capability bit 7: the card takes its PIN sealed. Off by default. */
   sealed?: boolean
   /** The card's own secp256k1 key (hex). */
@@ -519,6 +521,7 @@ export const createFakeCard = (
     pin: initialPin,
     owner: ownerOption = FAKE_OWNER_KEY,
     record: recordOption,
+    design: initialDesign,
     sealed = false,
     cardKey = FAKE_CARD_KEY,
     version = [2, 0],
@@ -551,6 +554,7 @@ export const createFakeCard = (
     ownerOption === null ? undefined : Array.from(p256.getPublicKey(ownerOption, false))
   let recordSet = recordOption ?? owner !== undefined
   let mintUrl = recordSet ? "https://mint.test" : ""
+  let design = initialDesign ? ascii(initialDesign) : [0, 0, 0]
   let now = 0
   let rolls = initialRolls
   let limits = { day: 0, payment: 0, allowance: 0, rollBudget: 7, ...initialLimits }
@@ -798,9 +802,7 @@ export const createFakeCard = (
           ...new Array(26).fill(0),
           mint.length,
           ...mint,
-          0,
-          0,
-          0,
+          ...design,
           ...SW_OK,
         ]
       }
@@ -876,6 +878,14 @@ export const createFakeCard = (
         if (counts()[1] > 0) return sw(0x6a8d)
         if (value.length < 101) return sw(0x6700)
         const length = value[99]
+        const suffix = value.slice(100 + length)
+        if (value.length !== 100 + length && suffix.length !== 3) return sw(0x6700)
+        if (
+          suffix.some((b) => b !== 0) &&
+          !/^[A-Z0-9]{3}$/.test(String.fromCharCode(...suffix))
+        )
+          return sw(0x6a80)
+        design = suffix.length ? suffix : [0, 0, 0]
         mintUrl = String.fromCharCode(...value.slice(100, 100 + length))
         recordSet = true
         return SW_OK

@@ -1,8 +1,10 @@
 import React, { useState } from "react"
 import { TouchableWithoutFeedback, View } from "react-native"
-import { makeStyles, Text, useTheme } from "@rneui/themed"
+import { makeStyles, Text } from "@rneui/themed"
 import { useI18nContext } from "@app/i18n/i18n-react"
-import Icon from "react-native-vector-icons/Ionicons"
+import { Surface } from "@app/components/style-guide/surface"
+import { SgIcon } from "@app/components/style-guide/sg-icon"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import ReactNativeModal from "react-native-modal"
 
 // hooks
@@ -11,8 +13,7 @@ import { useDisplayCurrency } from "@app/hooks/use-display-currency"
 import { usePersistentStateContext } from "@app/store/persistent-state"
 
 // assets
-import Cash from "@app/assets/icons/cash.svg"
-import Bitcoin from "@app/assets/icons/bitcoin.svg"
+import { BitcoinCoin, CashCoin } from "@app/components/style-guide/coins"
 
 // types
 import {
@@ -38,8 +39,8 @@ const ChooseWallet: React.FC<Props> = ({
   paymentDetail,
   setPaymentDetail,
 }) => {
-  const styles = useStyles()
-  const { colors } = useTheme().theme
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { LL } = useI18nContext()
   const { btcWallet } = useBreez()
   const { persistentState } = usePersistentStateContext()
@@ -90,42 +91,51 @@ const ChooseWallet: React.FC<Props> = ({
   }
 
   const CurrencyIcon =
-    sendingWalletDescriptor.currency === WalletCurrency.Btc ? Bitcoin : Cash
+    sendingWalletDescriptor.currency === WalletCurrency.Btc ? BitcoinCoin : CashCoin
   return (
     <View style={styles.fieldContainer}>
       <Text style={styles.fieldTitleText}>{LL.common.from()}</Text>
       <TouchableWithoutFeedback onPress={toggleModal} accessible={false}>
-        <View style={styles.fieldBackground}>
-          <View style={styles.walletSelectorTypeContainer}>
-            <CurrencyIcon />
-          </View>
-          <View style={styles.walletSelectorInfoContainer}>
-            <View style={styles.walletSelectorTypeTextContainer}>
-              {sendingWalletDescriptor.currency === WalletCurrency.Btc ? (
-                <>
-                  <Text style={styles.walletCurrencyText}>{LL.common.btcAccount()}</Text>
-                </>
-              ) : (
-                <>
-                  <Text style={styles.walletCurrencyText}>{LL.common.usdAccount()}</Text>
-                </>
-              )}
+        <View>
+          <Surface look={sg.list.surface} contentStyle={styles.fieldBackground}>
+            <View style={styles.walletSelectorTypeContainer}>
+              <CurrencyIcon size={sg.size.rowAvatar} />
             </View>
-            <View style={styles.walletSelectorBalanceContainer}>
-              <Text {...testProps(`${sendingWalletDescriptor.currency} Wallet Balance`)}>
-                {sendingWalletDescriptor.currency === WalletCurrency.Btc
-                  ? btcWalletText
-                  : usdWalletText}
-              </Text>
+            <View style={styles.walletSelectorInfoContainer}>
+              <View style={styles.walletSelectorTypeTextContainer}>
+                {sendingWalletDescriptor.currency === WalletCurrency.Btc ? (
+                  <>
+                    <Text style={styles.walletCurrencyText}>
+                      {LL.common.btcAccount()}
+                    </Text>
+                  </>
+                ) : (
+                  <>
+                    <Text style={styles.walletCurrencyText}>
+                      {LL.common.usdAccount()}
+                    </Text>
+                  </>
+                )}
+              </View>
+              <View style={styles.walletSelectorBalanceContainer}>
+                <Text
+                  style={styles.balanceText}
+                  {...testProps(`${sendingWalletDescriptor.currency} Wallet Balance`)}
+                >
+                  {sendingWalletDescriptor.currency === WalletCurrency.Btc
+                    ? btcWalletText
+                    : usdWalletText}
+                </Text>
+              </View>
+              <View />
             </View>
-            <View />
-          </View>
 
-          {persistentState.isAdvanceMode && (
-            <View style={styles.pickWalletIcon}>
-              <Icon name={"chevron-down"} size={24} color={colors.black} />
-            </View>
-          )}
+            {persistentState.isAdvanceMode && (
+              <View style={styles.pickWalletIcon}>
+                <SgIcon look={sg.row.glyph} name="chevron" size={sg.size.icon.header} />
+              </View>
+            )}
+          </Surface>
         </View>
       </TouchableWithoutFeedback>
 
@@ -140,7 +150,7 @@ const ChooseWallet: React.FC<Props> = ({
         <View>
           {wallets.map((wallet) => {
             const CurrencyIcon =
-              wallet.walletCurrency === WalletCurrency.Btc ? Bitcoin : Cash
+              wallet.walletCurrency === WalletCurrency.Btc ? BitcoinCoin : CashCoin
             return (
               <TouchableWithoutFeedback
                 key={wallet.id}
@@ -148,31 +158,37 @@ const ChooseWallet: React.FC<Props> = ({
                   chooseWallet(wallet)
                 }}
               >
-                <View style={styles.walletContainer}>
-                  <View style={styles.walletSelectorTypeContainer}>
-                    <CurrencyIcon />
-                  </View>
-                  <View style={styles.walletSelectorInfoContainer}>
-                    <View style={styles.walletSelectorTypeTextContainer}>
-                      {wallet.walletCurrency === WalletCurrency.Btc ? (
-                        <Text
-                          style={styles.walletCurrencyText}
-                        >{`${LL.common.btcAccount()}`}</Text>
-                      ) : (
-                        <Text
-                          style={styles.walletCurrencyText}
-                        >{`${LL.common.usdAccount()}`}</Text>
-                      )}
+                <View>
+                  <Surface
+                    look={sg.list.surface}
+                    style={styles.walletContainer}
+                    contentStyle={styles.fieldBackground}
+                  >
+                    <View style={styles.walletSelectorTypeContainer}>
+                      <CurrencyIcon size={sg.size.rowAvatar} />
                     </View>
-                    <View style={styles.walletSelectorBalanceContainer}>
-                      {wallet.walletCurrency === WalletCurrency.Btc ? (
-                        <Text>{btcWalletText}</Text>
-                      ) : (
-                        <Text>{usdWalletText}</Text>
-                      )}
+                    <View style={styles.walletSelectorInfoContainer}>
+                      <View style={styles.walletSelectorTypeTextContainer}>
+                        {wallet.walletCurrency === WalletCurrency.Btc ? (
+                          <Text
+                            style={styles.walletCurrencyText}
+                          >{`${LL.common.btcAccount()}`}</Text>
+                        ) : (
+                          <Text
+                            style={styles.walletCurrencyText}
+                          >{`${LL.common.usdAccount()}`}</Text>
+                        )}
+                      </View>
+                      <View style={styles.walletSelectorBalanceContainer}>
+                        {wallet.walletCurrency === WalletCurrency.Btc ? (
+                          <Text style={styles.balanceText}>{btcWalletText}</Text>
+                        ) : (
+                          <Text style={styles.balanceText}>{usdWalletText}</Text>
+                        )}
+                      </View>
+                      <View />
                     </View>
-                    <View />
-                  </View>
+                  </Surface>
                 </View>
               </TouchableWithoutFeedback>
             )
@@ -185,58 +201,53 @@ const ChooseWallet: React.FC<Props> = ({
 
 export default ChooseWallet
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   fieldBackground: {
     flexDirection: "row",
-    borderStyle: "solid",
-    overflow: "hidden",
-    backgroundColor: colors.grey5,
-    paddingHorizontal: 14,
-    borderRadius: 10,
     alignItems: "center",
-    height: 60,
+    minHeight: sg.size.rowHeight,
+    paddingHorizontal: sg.space.md,
+    paddingVertical: sg.space.sm,
+    gap: sg.space.md,
   },
   walletContainer: {
-    flexDirection: "row",
-    borderStyle: "solid",
-    overflow: "hidden",
-    backgroundColor: colors.grey5,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    alignItems: "center",
-    marginBottom: 10,
-    height: 60,
+    marginBottom: sg.space.md,
   },
-  walletSelectorTypeContainer: {
-    marginRight: 20,
+  walletSelectorTypeContainer: {},
+  balanceText: {
+    fontFamily: sg.font.regular,
+    fontSize: sg.type.caption.size,
+    color: sg.color.textMuted,
+    fontVariant: ["tabular-nums" as const],
   },
   walletSelectorInfoContainer: {
     flex: 1,
     flexDirection: "column",
   },
   walletCurrencyText: {
-    fontWeight: "bold",
-    fontSize: 18,
+    fontFamily: sg.font.semibold,
+    fontSize: sg.type.label.size,
+    color: sg.color.text,
   },
   walletSelectorTypeTextContainer: {
-    flex: 1,
-    justifyContent: "flex-end",
+    marginBottom: sg.space.xs,
   },
   walletSelectorBalanceContainer: {
-    flex: 1,
     flexDirection: "row",
   },
   fieldTitleText: {
-    fontWeight: "bold",
-    marginBottom: 4,
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.rowTitle.size,
+    color: sg.color.textMuted,
+    marginBottom: sg.space.xs,
   },
   fieldContainer: {
-    marginBottom: 12,
+    marginBottom: sg.space.lg,
   },
   modal: {
     marginBottom: "90%",
   },
   pickWalletIcon: {
-    marginRight: 12,
+    marginRight: sg.space.xs,
   },
 }))

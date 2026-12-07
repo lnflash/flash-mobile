@@ -46,21 +46,27 @@ import {
   CardTap,
   Transceiver,
   WrongCardError,
+  authenticateCard,
   getBalance as getCardBalance,
   getCardRecord,
   getInfo,
   getPubkey,
+  isHolder31Version,
+  readAuthenticatedHolder31,
   readCashuCard,
   readKeysetSplit,
   selectApplet,
   toHex,
 } from "../utils/cashu-card"
+import { FedimintCard, readFedimintFamily } from "../utils/fedimint-card"
+import { readCardDesign, savedSetupDesign } from "../utils/cashu-card-design"
 import { balanceLines } from "../utils/cashu-card-format"
 import { extendCardTimeout, setCardAlertMessage } from "../utils/cashu-card-nfc"
 import { bridgeTransceiver, getCardBridge } from "../utils/cashu-card-bridge"
 import { feedHeader, keptHeader, refreshTipHeader } from "../utils/cashu-card-headers"
 import { ownerSigner, refreshCard } from "../utils/cashu-card-owner"
 import {
+  CardSetup,
   OwnerKey,
   OwnerKeySource,
   confirmOwnerKey,
@@ -197,7 +203,8 @@ const relayUnit = (known?: CardUnitTotals, recorded?: KnownCard): string | undef
  * app cannot use.
  */
 const recordMintOf = (record: CashuCardInfo["record"]): { recordMint?: string } => {
-  const recordMint = record.recordSet ? mintOfCardOrUndefined(record) : undefined
+  const recordMint =
+    record.recordSet && record.mint !== "-" ? mintOfCardOrUndefined(record) : undefined
   return recordMint ? { recordMint } : {}
 }
 
@@ -442,6 +449,7 @@ type TransactionItem = {
  * (`useTapFlashcard`). Nothing in either field is secret.
  */
 export type FlashcardReadResult = {
+  fedimintCard?: FedimintCard
   /** A Cashu card (ENG-616): what the card screen will show. */
   cashuCard?: CashuCardInfo
   /**
@@ -460,7 +468,10 @@ export type FlashcardReadResult = {
  * nothing reads it to act, and nothing stores it. `unitTotals` is the unit
  * this phone recorded for the card when the balance is the one it recorded.
  */
-export type CashuCardPreview = ReadPreview & { unitTotals?: CardUnitTotals }
+export type CashuCardPreview = ReadPreview & {
+  unitTotals?: CardUnitTotals
+  design?: string | null
+}
 
 /** A Cashu card as the app holds it: what the card said, plus what the mint said. */
 export type CashuCardState = CashuCardInfo & {
@@ -544,7 +555,8 @@ export const cardOwnership = (
 const limitsOf = (info: CardInfo, record?: CardRecord, payment?: number) => ({
   day: info.dailyLimit,
   allowance: info.allowance,
-  ...(record ? { rollBudget: record.rollBudget, rolls: record.rolls } : {}),
+  ...(record ? { rollBudget: record.rollBudget } : {}),
+  ...(record && info.major === 2 ? { rolls: record.rolls } : {}),
   ...(payment === undefined ? {} : { payment }),
 })
 
@@ -569,6 +581,9 @@ export type CardOperation<T> = (
 
 /** How a caller of `runCardOperation` learns about, or vouches for, the card afterwards. */
 export type CardOperationOptions<T = unknown> = {
+  /** Only holder setup may operate on protocol 3.1. */
+  holder31Setup?: boolean
+  initialMessage?: string
   /**
    * What the operation proves about the card once it has succeeded: SET_PIN
    * or CHANGE_PIN answering 9000 proves a PIN is set. Applied to the card on
@@ -578,7 +593,7 @@ export type CardOperationOptions<T = unknown> = {
    * record, and also stands in for a lost GET_CARD when the rest of the
    * re-read came back (SET_LIMIT's rollover budget, say).
    */
-  assume?: AssumedCard
+  assume?: AssumedCard | ((result: T) => AssumedCard)
   /**
    * What the operation taught this phone about the card that no re-read can
    * say (ENG-675): whose key its owner is (`ownerKeySource`, after a setup),
@@ -611,6 +626,8 @@ export type CardOperationOptions<T = unknown> = {
 }
 
 export interface FlashcardInterface {
+  /** Present while the latest recognized card is from the Fedimint family. */
+  fedimintCard?: FedimintCard
   tag?: TagEvent
   k1?: string
   callback?: string
@@ -706,12 +723,16 @@ export const FlashcardContext = createContext<FlashcardInterface>({
 export const previewWithKnownUnit = (
   preview: ReadPreview,
   cards?: Record<string, KnownCard>,
+  setup?: CardSetup,
 ): CashuCardPreview => {
-  if (preview.balance === 0) return { ...preview, unitTotals: { byUnit: [], unknown: 0 } }
   const known = cards?.[preview.pubkey]
-  if (!known?.unit) return preview
+  const design =
+    known?.design === undefined ? savedSetupDesign(preview.pubkey, setup) : known.design
+  const result = design === undefined ? preview : { ...preview, design }
+  if (preview.balance === 0) return { ...result, unitTotals: { byUnit: [], unknown: 0 } }
+  if (!known?.unit) return result
   return {
-    ...preview,
+    ...result,
     unitTotals: { byUnit: [{ unit: known.unit, amount: preview.balance }], unknown: 0 },
   }
 }
@@ -768,6 +789,7 @@ export const FlashcardProvider = ({ children }: Props) => {
   const [transactions, setTransactions] = useState<TransactionItem[]>()
   const [loading, setLoading] = useState<boolean>()
   const [error, setError] = useState<string>()
+  const [fedimintCard, setFedimintCard] = useState<FedimintCard>()
   const [cashuCard, setCashuCardState] = useState<CashuCardState>()
   // The Cashu card as the last write left it. An async flow (a card
   // operation's re-read, a late mint answer) decides against this, never
@@ -789,6 +811,9 @@ export const FlashcardProvider = ({ children }: Props) => {
   knownKeysetUnitsRef.current = knownKeysetUnits
   const [cashuCardPreview, setCashuCardPreview] = useState<CashuCardPreview>()
   const knownCards = useAppSelector((state) => state.flashcardV2.cards)
+  const setups = useAppSelector((state) => state.flashcardV2.setups)
+  const setupsRef = useRef(setups)
+  setupsRef.current = setups
   const knownCardsRef = useRef(knownCards)
   knownCardsRef.current = knownCards
   const { client: apollo } = useContext(getApolloContext())
@@ -804,6 +829,10 @@ export const FlashcardProvider = ({ children }: Props) => {
     loadFlashcard()
   }, [])
 
+  useEffect(() => {
+    setFedimintCard(undefined)
+  }, [isAuthed])
+
   const loadFlashcard = async () => {
     const { flashcardTag, flashcardHtml } = persistentState
     if (flashcardTag && flashcardHtml) {
@@ -815,11 +844,9 @@ export const FlashcardProvider = ({ children }: Props) => {
   }
 
   const readFlashcard: ReadFlashcard = async (isPayment, onUnverified) => {
-    // The card's clock is fed from the newest header the phone holds; ask for
-    // the tip now, off the tap, which never waits for it.
-    refreshTipHeader().catch(() => undefined)
-    // The seed's PBKDF2 runs once a session, here, before the tap: the read
-    // tap derives an owned card's key from it (`confirmOwnerKey`).
+    // Derive the seed before the tap, off it: its PBKDF2 is synchronous and runs
+    // once a session, so an owned card's first read does not derive while the
+    // card is held. It is local; the clock header is fetched only for Cashu.
     loadSeed().catch(() => undefined)
     // A development build's simulated card (cardsim) needs no NFC: a
     // simulator has none.
@@ -888,7 +915,14 @@ export const FlashcardProvider = ({ children }: Props) => {
             afterAuth: (tap) => tendCard(tap, ownership),
             // Nothing proven yet: shown as "Verifying…", never stored.
             onUnverified: (read) => {
-              const preview = previewWithKnownUnit(read, knownCardsRef.current)
+              // Only Cashu needs a clock header and this phone's cached owner key.
+              refreshTipHeader().catch(() => undefined)
+              loadSeed().catch(() => undefined)
+              const preview = previewWithKnownUnit(
+                read,
+                knownCardsRef.current,
+                setupsRef.current?.[read.pubkey],
+              )
               setCashuCardPreview(preview)
               // iOS's own NFC sheet says it (iOS only, never awaited: the
               // helper ENG-706 added); Android's in-app sheet is below.
@@ -897,10 +931,20 @@ export const FlashcardProvider = ({ children }: Props) => {
               onUnverified?.()
             },
           })
+          if (!info) {
+            const family = await readFedimintFamily(cardTransceive)
+            if (family) {
+              cashuGeneration.current += 1
+              setCashuCard(undefined)
+              setFedimintCard(family)
+              return { fedimintCard: family }
+            }
+          }
         } catch (err) {
           // A card of an older protocol: nothing more was sent to it, and it
           // is not a BoltCard either. The notice, then the tap is over.
           if (err instanceof CardNeedsUpdateError) {
+            setFedimintCard(undefined)
             toastShow({
               position: "top",
               message: LL.FlashcardV2.needsUpdateBody(),
@@ -924,9 +968,18 @@ export const FlashcardProvider = ({ children }: Props) => {
           throw err
         }
         if (info) {
+          setFedimintCard(undefined)
           // The card screen renders this; the caller navigates on the result.
           cashuGeneration.current += 1
-          const known = knownUnitTotals(info.keysets, info.record)
+          info = {
+            ...info,
+            design: readCardDesign(
+              info.record,
+              info.pubkey,
+              setupsRef.current?.[info.pubkey],
+            ),
+          }
+          const known = info.unitTotals ?? knownUnitTotals(info.keysets, info.record)
           // Under the grant the read's GET_INFO said the card's payment limit.
           const ownerPaymentLimit = ownership.granted ? info.paymentLimit : undefined
           setCashuCard({
@@ -949,6 +1002,7 @@ export const FlashcardProvider = ({ children }: Props) => {
               cardSeen({
                 pubkey: info.pubkey,
                 version: info.version,
+                design: info.design,
                 pinState: info.pinState,
                 lastBalance: info.balance,
                 owned: info.hasOwner,
@@ -964,9 +1018,18 @@ export const FlashcardProvider = ({ children }: Props) => {
             // mint named for this same balance stands, even when no keyset
             // units were kept (a record from a build before `keysetUnits`).
             if (known) {
-              dispatch(cardUnitResolved({ pubkey: info.pubkey, unit: soleUnit(known) }))
+              const unit =
+                info.major === 3
+                  ? info.record.unit === 0
+                    ? "sat"
+                    : "usd"
+                  : soleUnit(known)
+              dispatch(cardUnitResolved({ pubkey: info.pubkey, unit }))
             }
           }
+          // 3.1 reports its units on-card. This tap must never request a grant,
+          // contact a mint or carry out an assisted payment on the reader's phone.
+          if (isHolder31Version([info.major, info.minor])) return { cashuCard: info }
           // The mint names the units: ask it off the NFC session, which the
           // finally below releases without waiting.
           resolveCashuUnits(info, cashuGeneration.current)
@@ -990,8 +1053,7 @@ export const FlashcardProvider = ({ children }: Props) => {
           }
           return { cashuCard: info }
         }
-        // The applet SELECT was refused: not a Cashu card. Parse the same
-        // tag's NDEF message below.
+        // Neither card applet was found. Try the same tag's NDEF record.
       }
       // A bridge carries APDUs only: there is no NDEF tag behind it.
       if (bridge) return {}
@@ -1033,6 +1095,7 @@ export const FlashcardProvider = ({ children }: Props) => {
       setCashuCardPreview(undefined)
       cancelTechnologyRequest()
     }
+    if (boltCard) setFedimintCard(undefined)
     return boltCard ? { boltCard } : {}
   }
 
@@ -1101,7 +1164,10 @@ export const FlashcardProvider = ({ children }: Props) => {
    */
   const recordCardOperation = (
     pubkey: string,
-    { record: recordUpdate, ...update }: AssumedCard & { balance?: number },
+    {
+      record: recordUpdate,
+      ...update
+    }: AssumedCard & { balance?: number; unitTotals?: CardUnitTotals },
     {
       slots,
       piecesChanged = false,
@@ -1127,13 +1193,14 @@ export const FlashcardProvider = ({ children }: Props) => {
       ...previous,
       ...update,
       record,
+      design: readCardDesign(record, pubkey, setupsRef.current?.[pubkey]),
       // A split read in the same session as the move replaces the old one.
       keysets: moved ? keysets : previous.keysets,
       spentSlots:
         moved || spentChanged || piecesChanged ? slots?.spentSlots : previous.spentSlots,
       pieces: reshaped ? slots?.pieces : previous.pieces,
       unspentSlots: reshaped ? slots?.unspent : previous.unspentSlots,
-      unitTotals: moved ? known : previous.unitTotals,
+      unitTotals: update.unitTotals ?? (moved ? known : previous.unitTotals),
       tidyOffer: reshaped ? undefined : previous.tidyOffer,
     }
     setCashuCard(card)
@@ -1149,6 +1216,7 @@ export const FlashcardProvider = ({ children }: Props) => {
         cardSeen({
           pubkey,
           version: card.version,
+          design: card.design,
           pinState: card.pinState,
           lastBalance: card.balance,
           owned: card.hasOwner,
@@ -1228,6 +1296,8 @@ export const FlashcardProvider = ({ children }: Props) => {
       learned,
       rereadSlots,
       changesSlots,
+      holder31Setup = false,
+      initialMessage,
     }: CardOperationOptions<T> = {},
   ): Promise<T> => {
     // Development builds only: the card is cardsim, over HTTP (ENG-634).
@@ -1237,7 +1307,7 @@ export const FlashcardProvider = ({ children }: Props) => {
       setOperationText(text)
       if (!bridge) setCardAlertMessage(text).catch(() => undefined)
     }
-    setOperationText(undefined)
+    setOperationText(initialMessage)
     setVisible(true)
     if (!bridge) NfcManager.start()
     try {
@@ -1246,7 +1316,13 @@ export const FlashcardProvider = ({ children }: Props) => {
         transceive = bridgeTransceiver(bridge.url)
       } else {
         // IsoDep only: this tap is for the applet, never for an NDEF tag.
-        await NfcManager.requestTechnology(NfcTech.IsoDep)
+        if (initialMessage) {
+          await NfcManager.requestTechnology(NfcTech.IsoDep, {
+            alertMessage: initialMessage,
+          })
+        } else {
+          await NfcManager.requestTechnology(NfcTech.IsoDep)
+        }
         // On-card work can outlive Android's 618 ms default (see the helper).
         await extendCardTimeout()
         transceive = (bytes) => NfcManager.isoDepHandler.transceive(bytes)
@@ -1256,12 +1332,17 @@ export const FlashcardProvider = ({ children }: Props) => {
       // the bridge, SELECT is what ends the previous "tap": it drops a
       // verified PIN as a new NFC session does.
       const version = await selectApplet(transceive)
-      const pubkey = toHex(await getPubkey(transceive))
+      const isHolder31 = isHolder31Version(version)
+      if (isHolder31 && !holder31Setup) throw new CardNeedsUpdateError("newer")
+      const key = await getPubkey(transceive)
+      const pubkey = toHex(key)
       if (pubkey !== expectedPubkey) throw new WrongCardError(pubkey)
+      if (holder31Setup && !isHolder31) throw new CardNeedsUpdateError("older")
+      if (isHolder31) await authenticateCard(transceive, key)
 
       // A 2.2 card's last payment goes to the mint before anything that
       // changes its slots (ENG-820).
-      if (versionSupportsOutbox(version)) {
+      if (!isHolder31 && versionSupportsOutbox(version)) {
         await relayBeforeOp(LL, {
           transceive,
           pubkey,
@@ -1274,6 +1355,18 @@ export const FlashcardProvider = ({ children }: Props) => {
       // After a refusal nothing the operation would prove holds, so a lost
       // GET_CARD keeps the record the card said before.
       const reread = async (assumeRecord?: Partial<CardRecord>) => {
+        if (isHolder31) {
+          // The setup engine verifies its own writes before returning. Update
+          // the screen from the public record if this hold still has the card.
+          const read = await readAuthenticatedHolder31(transceive, pubkey).catch(
+            () => undefined,
+          )
+          if (read) {
+            recordCardOperation(pubkey, read)
+            onReread?.(read)
+          }
+          return read
+        }
         const info = await rereadCard(transceive, expectedPubkey, {
           assumeRecord,
           rereadSlots,
@@ -1300,8 +1393,9 @@ export const FlashcardProvider = ({ children }: Props) => {
       // re-read must not turn a write that landed into a failure (a PIN the
       // holder would then retype as the old one). What the operation itself
       // proves stands in for the lost re-read.
-      if (!(await reread(assume?.record)) && assume) {
-        recordCardOperation(expectedPubkey, assume)
+      const assumed = typeof assume === "function" ? assume(result) : assume
+      if (!(await reread(assumed?.record)) && assumed) {
+        recordCardOperation(expectedPubkey, assumed)
       }
       if (learned) {
         const current = cashuCardRef.current
@@ -1469,6 +1563,7 @@ export const FlashcardProvider = ({ children }: Props) => {
         transactions,
         cashuCard,
         cashuCardPreview,
+        fedimintCard,
         loading,
         error,
         resetFlashcard,

@@ -1,7 +1,8 @@
 import React from "react"
-import { StyleProp, TouchableOpacity, View, ViewStyle } from "react-native"
-import { Text, makeStyles, useTheme } from "@rneui/themed"
+import { StyleProp, StyleSheet, TouchableOpacity, View, ViewStyle } from "react-native"
+import { Text } from "@rneui/themed"
 import Icon from "react-native-vector-icons/Ionicons"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { testProps } from "@app/utils/testProps"
 
 type ButtonForButtonGroupProps = {
@@ -18,36 +19,51 @@ type ButtonForButtonGroupProps = {
 const ButtonForButtonGroup: React.FC<
   ButtonForButtonGroupProps & {
     selected: boolean
+    disabled?: boolean
     onPress: () => void
   }
-> = ({ text, icon, selected, onPress }) => {
-  const { colors } = useTheme().theme
-  const styles = useStyles(Boolean(selected))
+> = ({ text, icon, selected, disabled, onPress }) => {
+  const guide = useStyleGuide()
+  const color = selected ? guide.color.accentText : guide.color.text
   return (
     <TouchableOpacity
+      {...testProps(text)}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected, disabled: Boolean(disabled) }}
+      disabled={disabled}
       onPress={onPress}
       style={[
-        styles.button,
-        selected && {
-          borderColor: colors.primary,
-          backgroundColor: colors.primary + "10",
+        styles.option,
+        {
+          minHeight: guide.size.headerButton,
+          paddingHorizontal: guide.space.lg,
+          paddingVertical: guide.space.sm,
+          gap: guide.space.tight,
+          borderRadius: guide.secondaryButton.surface.radius,
+
+          borderColor: selected ? guide.color.accentText : guide.row.avatarBorder,
+          backgroundColor: selected ? guide.tabBar.activeFill : guide.row.avatarFill,
         },
       ]}
       activeOpacity={0.7}
     >
       {icon &&
         (typeof icon === "string" ? (
-          <Icon style={styles.iconText} name={icon} />
+          <Icon size={guide.size.icon.row} color={color} name={icon} />
         ) : selected ? (
           icon.selected
         ) : (
           icon.normal
         ))}
       <Text
-        {...testProps(text)}
-        type="p2"
-        color={selected ? colors.primary : colors.black}
-        style={{ marginLeft: 10 }}
+        color={color}
+        style={[
+          styles.label,
+          {
+            fontFamily: selected ? guide.font.semibold : guide.font.medium,
+            fontSize: guide.type.label.size,
+          },
+        ]}
       >
         {text}
       </Text>
@@ -70,11 +86,14 @@ export const ButtonGroup: React.FC<ButtonGroupProps> = ({
   style,
   disabled,
 }) => {
-  const styles = useStyles()
+  const guide = useStyleGuide()
   const selectedButton = buttons.find(({ id }) => id === selectedId)
 
   return (
-    <View style={[styles.buttonGroup, style]}>
+    <View
+      accessibilityRole="radiogroup"
+      style={[styles.group, { gap: guide.space.sm }, style]}
+    >
       {!disabled &&
         buttons.map((props) => (
           <ButtonForButtonGroup
@@ -89,30 +108,22 @@ export const ButtonGroup: React.FC<ButtonGroupProps> = ({
           />
         ))}
       {disabled && selectedButton && (
-        <ButtonForButtonGroup {...selectedButton} selected={true} onPress={() => {}} />
+        <ButtonForButtonGroup {...selectedButton} selected disabled onPress={() => {}} />
       )}
     </View>
   )
 }
 
-const useStyles = makeStyles(({ colors }, selected: boolean) => ({
-  button: {
-    flex: 1,
+const styles = StyleSheet.create({
+  option: {
+    flexGrow: 1,
+    flexBasis: 112,
+    flexShrink: 1,
     flexDirection: "row",
     alignItems: "center",
-    padding: 15,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.grey4,
-    backgroundColor: colors.grey5,
+    justifyContent: "center",
+    borderWidth: 2,
   },
-  iconText: {
-    fontSize: 16,
-    color: selected ? colors.primary : colors.grey1,
-    marginRight: 8,
-  },
-  buttonGroup: {
-    flexDirection: "row",
-    gap: 10,
-  },
-}))
+  label: { flexShrink: 1, textAlign: "center", fontWeight: "normal" },
+  group: { flexDirection: "row", flexWrap: "wrap" },
+})

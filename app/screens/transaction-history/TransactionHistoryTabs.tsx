@@ -1,5 +1,5 @@
 import React from "react"
-import { useTheme } from "@rneui/themed"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { createMaterialTopTabNavigator } from "@react-navigation/material-top-tabs"
 import { StackScreenProps } from "@react-navigation/stack"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
@@ -18,7 +18,7 @@ type Props = StackScreenProps<RootStackParamList, "TransactionHistoryTabs">
 
 export const TransactionHistoryTabs: React.FC<Props> = ({ route }) => {
   const initialRouteName = route.params?.initialRouteName
-  const { colors } = useTheme().theme
+  const sg = useStyleGuide()
   const { LL } = useI18nContext()
   const { persistentState } = usePersistentStateContext()
 
@@ -26,22 +26,44 @@ export const TransactionHistoryTabs: React.FC<Props> = ({ route }) => {
     <Tab.Navigator
       initialRouteName={initialRouteName}
       screenOptions={{
-        tabBarLabelStyle: { fontSize: 18, fontWeight: "600" },
-        tabBarIndicatorStyle: { backgroundColor: colors.primary },
+        tabBarStyle: {
+          backgroundColor: sg.color.page,
+          borderBottomColor: sg.color.divider,
+          borderBottomWidth: 1,
+          elevation: 0,
+          shadowOpacity: 0,
+        },
+        tabBarLabelStyle: {
+          fontFamily: sg.font.semibold,
+          fontSize: sg.type.label.size,
+          textTransform: "none",
+        },
+        tabBarActiveTintColor: sg.color.text,
+        tabBarInactiveTintColor: sg.color.textMuted,
+        tabBarIndicatorStyle: { backgroundColor: sg.color.accent, height: 2 },
+        tabBarPressColor: sg.color.divider,
       }}
     >
       {persistentState.isAdvanceMode && (
         <Tab.Screen
           name="BTCTransactionHistory"
           component={BTCTransactionHistory}
-          options={{ title: LL.TransactionHistoryTabs.titleBTC() }}
+          options={{
+            title: LL.TransactionHistoryTabs.titleBTC(),
+            tabBarAccessibilityLabel: LL.TransactionHistoryTabs.titleBTC(),
+            tabBarTestID: "activity-btc-tab",
+          }}
         />
       )}
 
       <Tab.Screen
         name="USDTransactionHistory"
         component={USDTransactionHistory}
-        options={{ title: LL.TransactionHistoryTabs.titleUSD() }}
+        options={{
+          title: LL.TransactionHistoryTabs.titleUSD(),
+          tabBarAccessibilityLabel: LL.TransactionHistoryTabs.titleUSD(),
+          tabBarTestID: "activity-usd-tab",
+        }}
       />
     </Tab.Navigator>
   )

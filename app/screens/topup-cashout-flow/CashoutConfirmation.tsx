@@ -1,21 +1,18 @@
-import React, { useState } from "react"
-import { ScrollView, View } from "react-native"
+import React, { useEffect, useRef, useState } from "react"
+import { ActivityIndicator, ScrollView, View } from "react-native"
 import { makeStyles, Text, useTheme } from "@rneui/themed"
-import moment from "moment"
+import { StackScreenProps } from "@react-navigation/stack"
 
-// components
-import { Screen } from "@app/components/screen"
 import { PrimaryBtn } from "@app/components/buttons"
-import {
-  CashoutCard,
-  CashoutFromWallet,
-  CashoutWithdrawTo,
-} from "@app/components/topup-cashout-flow"
-
-// hooks
+import { Screen } from "@app/components/screen"
+import CashoutFromWallet from "@app/components/topup-cashout-flow/CashoutFromWallet"
+import CashoutQuote, {
+  CashoutSummary,
+} from "@app/components/topup-cashout-flow/CashoutQuote"
+import CashoutWithdrawTo from "@app/components/topup-cashout-flow/CashoutWithdrawTo"
+import { useCashoutAccounts } from "@app/components/topup-cashout-flow/use-cashout-accounts"
+import { useActivityIndicator } from "@app/hooks"
 import { useI18nContext } from "@app/i18n/i18n-react"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { useActivityIndicator, useDisplayCurrency } from "@app/hooks"
 import {
   useBridgeCancelWithdrawalRequestMutation,
   useBridgeInitiateWithdrawalMutation,
@@ -23,270 +20,309 @@ import {
   useCashoutScreenQuery,
   useInitiateCashoutMutation,
 } from "@app/graphql/generated"
-
-// utils
 import { getCashWallet } from "@app/graphql/wallets-utils"
-import { toUsdMoneyAmount } from "@app/types/amounts"
-import { StackScreenProps } from "@react-navigation/stack"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
+import { toUsdMoneyAmount } from "@app/types/amounts"
 
 type Props = StackScreenProps<RootStackParamList, "CashoutConfirmation">
-
-// The Bridge service fee charged by Flash (0.5%), included in the withdrawal amount.
-const FLASH_BRIDGE_FEE_RATE = 0.005
-
-const CashoutConfirmation: React.FC<Props> = (props) => {
-  if ("bridgeWithdrawalId" in props.route.params) {
-    return <BridgeCashoutConfirmation {...props} />
-  }
-  return <LocalCashoutConfirmation {...props} />
+const usd = (cents: number) => `US$${(cents / 100).toFixed(2)}`
+const dollarsToCents = (amount?: string | null) => {
+  if (!amount || !/^\d+(\.\d{1,2}0*)?$/.test(amount)) return undefined
+  const cents = Math.round(Number(amount) * 100)
+  return Number.isSafeInteger(cents) ? cents : undefined
 }
 
-export default CashoutConfirmation
-
-const LocalCashoutConfirmation: React.FC<Props> = ({ navigation, route }) => {
-  const styles = useStyles()
-  const { colors } = useTheme().theme
-  const { bottom } = useSafeAreaInsets()
-  const { LL } = useI18nContext()
-  const { moneyAmountToDisplayCurrencyString } = useDisplayCurrency()
-  const { toggleActivityIndicator } = useActivityIndicator()
-  const confirmButtonStyle = React.useMemo(
-    () => [styles.confirmButton, { marginBottom: bottom + 10 }],
-    [bottom, styles.confirmButton],
+export default function CashoutConfirmation(props: Props) {
+  const params = props.route.params
+  return "offer" in params ? (
+    <LocalConfirmation params={params} navigation={props.navigation} />
+  ) : (
+    <BridgeConfirmation params={params} navigation={props.navigation} />
   )
+}
 
-  const [errorMsg, setErrorMsg] = useState<string>()
-  const [isSubmitting, setIsSubmitting] = useState(false)
+function useReviewAction() {
+  const { LL } = useI18nContext()
+  const { toggleActivityIndicator } = useActivityIndicator()
+  const inFlight = useRef(false)
+  const [busy, setBusy] = useState(false)
+  const [uncertain, setUncertain] = useState(false)
+  const [error, setError] = useState<string>()
+  // Reserve the action synchronously. React state alone cannot stop two taps
+  // before the next render, or confirmation and cancellation racing each other.
+  const run = async (action: () => Promise<void>, unknownOnFailure = true) => {
+    if (inFlight.current || uncertain) return
+    inFlight.current = true
+    setBusy(true)
+    setError(undefined)
+    toggleActivityIndicator(true)
+    try {
+      await action()
+    } catch {
+      setError(unknownOnFailure ? LL.Cashout.unknownResult() : LL.common.error())
+      setUncertain(unknownOnFailure)
+    } finally {
+      // eslint-disable-next-line require-atomic-updates -- only the caller that acquired the lock reaches this finally
+      inFlight.current = false
+      setBusy(false)
+      toggleActivityIndicator(false)
+    }
+  }
+  return { run, error, setError, disabled: busy || uncertain }
+}
 
-  const [initiateCashout] = useInitiateCashoutMutation()
-
+function ReviewBalance() {
   const { data } = useCashoutScreenQuery({
     fetchPolicy: "cache-first",
     returnPartialData: true,
   })
+  const wallet = getCashWallet(data?.me?.defaultAccount?.wallets)
+  return wallet ? (
+    <CashoutFromWallet usdBalance={toUsdMoneyAmount(wallet.balance)} />
+  ) : null
+}
 
-  const usdWallet = getCashWallet(data?.me?.defaultAccount?.wallets)
-  const usdBalance = toUsdMoneyAmount(usdWallet?.balance ?? NaN)
-
-  // Narrowed by the dispatcher: this component only renders for the offer variant.
-  const params = route.params as Extract<typeof route.params, { offer: unknown }>
-  const {
-    walletId,
-    offerId,
-    expiresAt,
-    exchangeRate,
-    send,
-    receiveUsd,
-    receiveJmd,
-    flashFee,
-  } = params.offer
-
-  const onConfirm = async () => {
-    if (isSubmitting) {
+function LocalConfirmation({
+  navigation,
+  params,
+}: {
+  navigation: Props["navigation"]
+  params: Extract<Props["route"]["params"], { offer: unknown }>
+}) {
+  const { LL } = useI18nContext()
+  const { colors } = useTheme().theme
+  const s = useStyles()
+  const action = useReviewAction()
+  const [initiate] = useInitiateCashoutMutation()
+  const { offer, bankAccountId } = params
+  const { options } = useCashoutAccounts({
+    source: "local",
+    selectedAccountId: bankAccountId,
+  })
+  const chosen = options.find((account) => account.id === bankAccountId)
+  const currentLabel =
+    chosen?.bankName && chosen.last4 ? `${chosen.bankName} ••${chosen.last4}` : undefined
+  const accountLabel = params.bankAccountLabel || currentLabel
+  const showBankDetails = Boolean(chosen && currentLabel && currentLabel === accountLabel)
+  // The cashout resolver historically returned milliseconds for this Timestamp;
+  // the scalar also supports Unix seconds.
+  const expiresMs = offer.expiresAt < 1e12 ? offer.expiresAt * 1000 : offer.expiresAt
+  const [time, setTime] = useState(Date.now)
+  const expired = !Number.isFinite(expiresMs) || time >= expiresMs
+  useEffect(() => {
+    if (expired) return
+    const timer = setTimeout(
+      () => setTime(Date.now()),
+      Math.min(Math.max(expiresMs - Date.now(), 0), 2147483647),
+    )
+    return () => clearTimeout(timer)
+  }, [expiresMs, expired, time])
+  const receiveCents = offer.receiveJmd ?? offer.receiveUsd
+  const summary: CashoutSummary | undefined =
+    Number.isSafeInteger(offer.send) &&
+    offer.send > 0 &&
+    Number.isSafeInteger(offer.flashFee) &&
+    offer.flashFee >= 0 &&
+    offer.flashFee <= offer.send &&
+    typeof receiveCents === "number" &&
+    Number.isSafeInteger(receiveCents) &&
+    receiveCents >= 0 &&
+    accountLabel &&
+    offer.walletId &&
+    offer.offerId
+      ? {
+          total: usd(offer.send),
+          fee: usd(offer.flashFee),
+          payout:
+            typeof offer.receiveJmd === "number"
+              ? `J$${(receiveCents / 100).toFixed(2)}`
+              : usd(receiveCents),
+          accountLabel,
+        }
+      : undefined
+  const confirm = () => {
+    if (!summary || !Number.isFinite(expiresMs) || Date.now() >= expiresMs) {
+      setTime(Date.now())
       return
     }
-    setErrorMsg(undefined)
-    setIsSubmitting(true)
-    toggleActivityIndicator(true)
-    try {
-      const res = await initiateCashout({ variables: { input: { walletId, offerId } } })
-      if (res.data?.initiateCashout.id) {
-        navigation.navigate("CashoutSuccess")
-      } else {
-        setErrorMsg(res.data?.initiateCashout.errors[0]?.message ?? LL.common.error())
+    return action.run(async () => {
+      const result = await initiate({
+        variables: { input: { walletId: offer.walletId, offerId: offer.offerId } },
+      })
+      const payload = result.data?.initiateCashout
+      if (payload?.errors?.length) {
+        action.setError(payload.errors[0].message)
+        return
       }
-    } finally {
-      setIsSubmitting(false)
-      toggleActivityIndicator(false)
-    }
+      if (!payload?.id) throw new Error("Unconfirmed cashout")
+      navigation.replace("CashoutSuccess", summary)
+    })
   }
-
-  const formattedSendAmount = moneyAmountToDisplayCurrencyString({
-    moneyAmount: toUsdMoneyAmount(send ?? NaN),
-  })
-
-  const formattedReceiveUsdAmount =
-    receiveUsd !== undefined && receiveUsd !== null
-      ? moneyAmountToDisplayCurrencyString({
-          moneyAmount: toUsdMoneyAmount(receiveUsd),
-        })
-      : undefined
-
-  const formattedFeeAmount = moneyAmountToDisplayCurrencyString({
-    moneyAmount: toUsdMoneyAmount(flashFee ?? NaN),
-  })
-
   return (
     <Screen>
-      <ScrollView style={styles.scrollView}>
-        <Text type="caption" color={colors.placeholder} style={styles.valid}>
-          {LL.Cashout.valid({ time: moment(expiresAt).fromNow(true) })}
-        </Text>
-        <CashoutFromWallet usdBalance={usdBalance} />
-        {exchangeRate && (
-          <CashoutCard
-            title={LL.Cashout.exchangeRate()}
-            detail={`$1/J$${(exchangeRate / 100).toFixed(2)}`}
-          />
-        )}
-        <CashoutCard title={LL.Cashout.sendAmount()} detail={formattedSendAmount} />
-        {receiveJmd !== undefined && receiveJmd !== null && (
-          <CashoutCard
-            title={LL.Cashout.receiveAmount()}
-            detail={
-              formattedReceiveUsdAmount
-                ? `${formattedReceiveUsdAmount} (J$${(receiveJmd / 100).toFixed(2)})`
-                : `J$${(receiveJmd / 100).toFixed(2)}`
+      <ScrollView contentContainerStyle={s.content}>
+        <ReviewBalance />
+        {summary && (
+          <CashoutQuote
+            summary={showBankDetails ? { ...summary, accountLabel: undefined } : summary}
+            exchangeRate={
+              offer.exchangeRate
+                ? `US$1 = J$${(offer.exchangeRate / 100).toFixed(2)}`
+                : undefined
             }
           />
         )}
-        <CashoutCard title={LL.Cashout.fee()} detail={formattedFeeAmount} />
-        <CashoutWithdrawTo
-          selectedAccountId={params.bankAccountId}
-          preferredCurrency={receiveJmd ? "JMD" : undefined}
-        />
-        {Boolean(errorMsg) && (
-          <Text type="bm" color={colors.red}>
-            {errorMsg}
+        {showBankDetails && <CashoutWithdrawTo selectedAccountId={bankAccountId} />}
+        <Text style={s.note}>
+          {expired
+            ? LL.Cashout.offerExpired()
+            : LL.Cashout.validUntil({
+                time: new Date(expiresMs).toLocaleTimeString([], {
+                  hour: "numeric",
+                  minute: "2-digit",
+                }),
+              })}
+        </Text>
+        {(!summary || action.error) && (
+          <Text accessibilityRole="alert" color={colors.error}>
+            {action.error ?? LL.Cashout.quoteUnavailable()}
           </Text>
         )}
       </ScrollView>
-      <PrimaryBtn
-        label={LL.common.confirm()}
-        btnStyle={confirmButtonStyle}
-        disabled={isSubmitting}
-        onPress={onConfirm}
-      />
-    </Screen>
-  )
-}
-
-const BridgeCashoutConfirmation: React.FC<Props> = ({ navigation, route }) => {
-  const styles = useStyles()
-  const { colors } = useTheme().theme
-  const { bottom } = useSafeAreaInsets()
-  const { LL } = useI18nContext()
-  const { moneyAmountToDisplayCurrencyString } = useDisplayCurrency()
-  const { toggleActivityIndicator } = useActivityIndicator()
-  const actionButtonsStyle = React.useMemo(
-    () => [styles.actionButtons, { marginBottom: bottom + 10 }],
-    [bottom, styles.actionButtons],
-  )
-
-  const [errorMsg, setErrorMsg] = useState<string>()
-
-  // Narrowed by the dispatcher: this component only renders for the bridge variant.
-  const params = route.params as Extract<
-    typeof route.params,
-    { bridgeWithdrawalId: string }
-  >
-  const { bridgeWithdrawalId, bridgeAccountLabel } = params
-
-  const [initiateWithdrawal] = useBridgeInitiateWithdrawalMutation()
-  const [cancelWithdrawal] = useBridgeCancelWithdrawalRequestMutation()
-
-  const { data: cashoutData } = useCashoutScreenQuery({
-    fetchPolicy: "cache-first",
-    returnPartialData: true,
-  })
-  const usdWallet = getCashWallet(cashoutData?.me?.defaultAccount?.wallets)
-  const usdBalance = toUsdMoneyAmount(usdWallet?.balance ?? NaN)
-
-  const { data, loading } = useBridgeWithdrawalRequestQuery({
-    variables: { id: bridgeWithdrawalId },
-    fetchPolicy: "network-only",
-  })
-
-  const withdrawal = data?.bridgeWithdrawalRequest
-  // Backend amount is a decimal USD-dollar string (e.g. "10.50"); convert to cents.
-  const amountCents = Math.round(parseFloat(withdrawal?.amount ?? "0") * 100)
-  const feeCents = Math.round(amountCents * FLASH_BRIDGE_FEE_RATE)
-
-  const formattedAmount = moneyAmountToDisplayCurrencyString({
-    moneyAmount: toUsdMoneyAmount(amountCents),
-  })
-  const formattedFee = moneyAmountToDisplayCurrencyString({
-    moneyAmount: toUsdMoneyAmount(feeCents),
-  })
-
-  const onConfirm = async () => {
-    setErrorMsg(undefined)
-    toggleActivityIndicator(true)
-    try {
-      const res = await initiateWithdrawal({
-        variables: { input: { withdrawalId: bridgeWithdrawalId } },
-      })
-      const errors = res.data?.bridgeInitiateWithdrawal.errors
-      if (errors?.length) {
-        setErrorMsg(errors[0].message)
-        return
-      }
-      navigation.navigate("CashoutSuccess")
-    } finally {
-      toggleActivityIndicator(false)
-    }
-  }
-
-  const onCancel = async () => {
-    setErrorMsg(undefined)
-    toggleActivityIndicator(true)
-    try {
-      await cancelWithdrawal({
-        variables: { input: { withdrawalId: bridgeWithdrawalId } },
-      })
-    } finally {
-      toggleActivityIndicator(false)
-      navigation.goBack()
-    }
-  }
-
-  return (
-    <Screen>
-      <ScrollView style={styles.scrollView}>
-        <CashoutFromWallet usdBalance={usdBalance} />
-        <CashoutCard
-          title={LL.Cashout.sendAmount()}
-          detail={loading ? "…" : formattedAmount}
-        />
-        <CashoutCard
-          title={LL.Cashout.fee()}
-          detail={loading ? "…" : `${formattedFee} (0.5%)`}
-        />
-        {Boolean(bridgeAccountLabel) && (
-          <CashoutCard title={LL.Cashout.withdrawTo()} detail={bridgeAccountLabel} />
-        )}
-        {Boolean(errorMsg) && (
-          <Text type="bm" color={colors.red}>
-            {errorMsg}
-          </Text>
-        )}
-      </ScrollView>
-      <View style={actionButtonsStyle}>
+      <View style={s.actions}>
         <PrimaryBtn
           label={LL.common.confirm()}
-          disabled={loading || !withdrawal}
-          onPress={onConfirm}
+          disabled={action.disabled || expired || !summary}
+          onPress={confirm}
         />
-        <PrimaryBtn type="outline" label={LL.common.cancel()} onPress={onCancel} />
       </View>
     </Screen>
   )
 }
 
-const useStyles = makeStyles(() => ({
-  scrollView: {
-    padding: 20,
-  },
-  valid: {
-    alignSelf: "center",
-    marginBottom: 10,
-  },
-  confirmButton: {
-    marginHorizontal: 20,
-  },
-  actionButtons: {
-    marginHorizontal: 20,
-    rowGap: 10,
-  },
-}))
+function BridgeConfirmation({
+  navigation,
+  params,
+}: {
+  navigation: Props["navigation"]
+  params: Extract<Props["route"]["params"], { bridgeWithdrawalId: string }>
+}) {
+  const { LL } = useI18nContext()
+  const { colors } = useTheme().theme
+  const s = useStyles()
+  const action = useReviewAction()
+  const { bridgeWithdrawalId: id } = params
+  const { options: accounts } = useCashoutAccounts({ source: "bridge" })
+  const [initiate] = useBridgeInitiateWithdrawalMutation()
+  const [cancel] = useBridgeCancelWithdrawalRequestMutation()
+  const { data, loading } = useBridgeWithdrawalRequestQuery({
+    variables: { id },
+    fetchPolicy: "network-only",
+  })
+  const withdrawal = data?.bridgeWithdrawalRequest
+  const linked = accounts.find((account) => account.id === withdrawal?.externalAccountId)
+  const accountLabel =
+    params.bridgeAccountLabel ||
+    (linked?.bankName && linked.last4
+      ? `${linked.bankName} ••${linked.last4}`
+      : undefined)
+  const total = dollarsToCents(withdrawal?.amount)
+  const fee = dollarsToCents(withdrawal?.estimatedCustomerFee)
+  const payout = dollarsToCents(withdrawal?.finalAmount)
+  const summary: CashoutSummary | undefined =
+    withdrawal?.id === id &&
+    withdrawal.status === "pending" &&
+    ["usd", "usdt"].includes(withdrawal.currency?.toLowerCase()) &&
+    total !== undefined &&
+    total > 0 &&
+    accountLabel
+      ? {
+          total: usd(total),
+          fee: fee === undefined ? undefined : usd(fee),
+          payout: payout === undefined ? undefined : usd(payout),
+          estimated: true,
+          accountLabel,
+        }
+      : undefined
+  const confirm = () => {
+    if (loading || !summary) return
+    return action.run(async () => {
+      const result = await initiate({ variables: { input: { withdrawalId: id } } })
+      const payload = result?.data?.bridgeInitiateWithdrawal
+      if (payload?.errors?.length) {
+        action.setError(payload.errors[0].message)
+        return
+      }
+      const accepted = payload?.withdrawal
+      if (accepted?.failureReason) {
+        action.setError(accepted.failureReason)
+        return
+      }
+      if (
+        accepted?.id !== id ||
+        !["usdt_sent", "submitted", "completed"].includes(accepted.status)
+      )
+        throw new Error("Unconfirmed withdrawal")
+      navigation.replace("CashoutSuccess", summary)
+    })
+  }
+  const onCancel = () =>
+    action.run(async () => {
+      const result = await cancel({ variables: { input: { withdrawalId: id } } })
+      const payload = result.data?.bridgeCancelWithdrawalRequest
+      if (payload?.errors?.length) {
+        action.setError(payload.errors[0].message)
+        return
+      }
+      if (!payload?.withdrawal) throw new Error("Unconfirmed cancellation")
+      navigation.goBack()
+    }, false)
+  return (
+    <Screen>
+      <ScrollView contentContainerStyle={s.content}>
+        <ReviewBalance />
+        {loading ? (
+          <ActivityIndicator color={colors.grey2} />
+        ) : (
+          summary && <CashoutQuote summary={summary} />
+        )}
+        {(action.error || (!loading && !summary)) && (
+          <Text accessibilityRole="alert" color={colors.error}>
+            {action.error ?? LL.Cashout.quoteUnavailable()}
+          </Text>
+        )}
+      </ScrollView>
+      <View style={s.actions}>
+        <PrimaryBtn
+          label={LL.common.confirm()}
+          disabled={loading || !summary || action.disabled}
+          onPress={confirm}
+        />
+        <PrimaryBtn
+          type="outline"
+          label={LL.common.cancel()}
+          disabled={action.disabled}
+          onPress={onCancel}
+        />
+      </View>
+    </Screen>
+  )
+}
+
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    content: { padding: g.space.page, gap: g.space.xl },
+    actions: {
+      paddingHorizontal: g.space.page,
+      paddingVertical: g.space.sm,
+      gap: g.space.sm,
+    },
+    note: {
+      color: g.color.textMuted,
+      fontFamily: g.font.regular,
+      fontSize: g.type.caption.size,
+    },
+  }
+})

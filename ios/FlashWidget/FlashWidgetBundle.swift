@@ -15,6 +15,7 @@ struct FlashWidgetBundle: WidgetBundle {
     FlashWidget()
     if #available(iOS 16.2, *) {
       PaymentFlightWidget()
+      UsdtFlightWidget()
     }
   }
 }

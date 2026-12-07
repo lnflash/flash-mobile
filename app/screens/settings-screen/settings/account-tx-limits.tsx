@@ -14,7 +14,7 @@ export const TxLimits: React.FC = () => {
     <SettingsRow
       shorter
       title={LL.common.transactionLimits()}
-      leftIcon="information-circle-outline"
+      leftIcon="alert"
       action={() => navigate("transactionLimitsScreen")}
     />
   )

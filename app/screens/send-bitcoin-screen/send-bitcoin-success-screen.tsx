@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react"
 import Rate from "react-native-rate"
-import { View, Alert, InteractionManager } from "react-native"
-import { makeStyles, Text, useTheme } from "@rneui/themed"
+import { StyleSheet, View, InteractionManager } from "react-native"
+import { makeStyles, Text } from "@rneui/themed"
 import { StackScreenProps } from "@react-navigation/stack"
 import { getCrashlytics } from "@react-native-firebase/crashlytics"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
@@ -22,18 +22,20 @@ import { Screen } from "@app/components/screen"
 import { PrimaryBtn } from "@app/components/buttons"
 import { SuggestionModal } from "./suggestion-modal"
 import { GaloyIcon } from "@app/components/atomic/galoy-icon"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
+import { statusBarTintFor } from "@app/utils/status-bar-tint"
 
 // utils
 import { testProps } from "../../utils/testProps"
-import { statusBarTintFor } from "@app/utils/status-bar-tint"
+import { Surface } from "@app/components/style-guide/surface"
 import { DisplayCurrency, isNonZeroMoneyAmount } from "@app/types/amounts"
 
 type Props = StackScreenProps<RootStackParamList, "sendBitcoinSuccess">
 
 const SendBitcoinSuccessScreen: React.FC<Props> = ({ navigation, route }) => {
   const client = useApolloClient()
-  const styles = useStyles()
-  const { colors } = useTheme().theme
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { bottom } = useSafeAreaInsets()
   const { LL } = useI18nContext()
   const { convertMoneyAmount } = usePriceConversion()
@@ -162,45 +164,53 @@ const SendBitcoinSuccessScreen: React.FC<Props> = ({ navigation, route }) => {
 
   return (
     <Screen
-      unsafe
-      backgroundColor={colors.accent02}
-      // accent02 is a dark green in the light theme and a light one in the dark
-      // theme, so the tint is derived from the colour rather than the mode.
-      statusBar={statusBarTintFor(colors.accent02)}
+      preset="scroll"
+      backgroundColor={sg.color.page}
+      statusBar={statusBarTintFor(sg.color.page)}
+      style={{ ...paymentLayout.grow1, padding: sg.space.page }}
     >
       <View style={styles.container}>
-        <SuccessIconAnimation>
-          <GaloyIcon name={"send-success"} size={128} />
-        </SuccessIconAnimation>
-        <SuccessTextAnimation>
-          <Text
-            {...testProps("Success Text")}
-            type="h01"
-            style={[styles.successText, { marginTop: 32 }]}
-          >
-            {LL.SendBitcoinScreen.success()}
-          </Text>
-          <Text {...testProps("Success Text")} type="h03" style={styles.successText}>
-            {formattedPrimaryAmount}
-          </Text>
-          <Text
-            {...testProps("Success Text")}
-            type="h01"
-            style={[styles.successText, { color: "rgba(255,255,255,.7)" }]}
-          >
-            {formattedSecondaryAmount}
-          </Text>
-        </SuccessTextAnimation>
+        <Surface
+          look={sg.list.surface}
+          style={paymentLayout.width100}
+          contentStyle={{
+            ...paymentLayout.alignCenter,
+            padding: sg.space.page,
+            gap: sg.space.lg,
+          }}
+        >
+          <SuccessIconAnimation>
+            <GaloyIcon name={"send-success"} size={sg.size.actionHeight} />
+          </SuccessIconAnimation>
+          <SuccessTextAnimation>
+            <Text
+              {...testProps("Success Text")}
+              type="h01"
+              style={[styles.successText, styles.title]}
+            >
+              {LL.SendBitcoinScreen.success()}
+            </Text>
+            <Text
+              {...testProps("Success Text")}
+              type="h03"
+              style={[styles.successText, styles.heroAmount]}
+            >
+              {formattedPrimaryAmount}
+            </Text>
+            <Text
+              {...testProps("Success Text")}
+              type="h01"
+              style={[styles.successText, styles.supportingAmount]}
+            >
+              {formattedSecondaryAmount}
+            </Text>
+          </SuccessTextAnimation>
+        </Surface>
       </View>
       <PrimaryBtn
         label="Done"
         onPress={onPressDone}
-        btnStyle={{
-          backgroundColor: "#fff",
-          marginHorizontal: 20,
-          marginBottom: bottom || 20,
-        }}
-        txtStyle={{ color: "#002118" }}
+        btnStyle={{ marginBottom: bottom ? sg.space.xs : sg.space.lg }}
       />
       <SuggestionModal
         navigation={navigation}
@@ -211,17 +221,42 @@ const SendBitcoinSuccessScreen: React.FC<Props> = ({ navigation, route }) => {
   )
 }
 
-const useStyles = makeStyles(() => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   container: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
+    paddingVertical: sg.space.page,
   },
   successText: {
     textAlign: "center",
-    color: "#fff",
-    marginBottom: 8,
+    color: sg.color.text,
+    marginBottom: sg.space.sm,
+  },
+  title: {
+    marginTop: sg.space.sm,
+    marginBottom: sg.space.xl,
+    fontFamily: sg.font.semibold,
+  },
+  heroAmount: {
+    fontFamily: sg.font.bold,
+    fontSize: sg.type.balance.size,
+    lineHeight: sg.type.balance.size + sg.space.md,
+    fontVariant: ["tabular-nums" as const],
+  },
+  supportingAmount: {
+    color: sg.color.textMuted,
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.label.size,
+    lineHeight: sg.type.label.size + sg.space.sm,
+    fontVariant: ["tabular-nums" as const],
   },
 }))
 
 export default SendBitcoinSuccessScreen
+
+const paymentLayout = StyleSheet.create({
+  grow1: { flexGrow: 1 },
+  width100: { width: "100%" },
+  alignCenter: { alignItems: "center" },
+})

@@ -13,7 +13,8 @@ export const AccountLNAddress: React.FC = () => {
   const { appConfig } = useAppConfig()
   const hostName = appConfig.galoyInstance.lnAddressHostname
 
-  const [isModalShown, setModalShown] = useState(false)
+  // The editor opens the signer when mounted. Wait for the user to ask to set a username.
+  const [isModalShown, setModalShown] = useState<boolean>()
   const toggleModalVisibility = () => setModalShown((x) => !x)
 
   const { data, loading } = useSettingsScreenQuery()
@@ -34,8 +35,8 @@ export const AccountLNAddress: React.FC = () => {
         }
         subtitle={hasUsername ? lnAddress : undefined}
         subtitleShorter={(data?.me?.username || "").length > 22}
-        leftIcon="at-outline"
-        rightIcon={hasUsername ? "copy-outline" : undefined}
+        leftIcon="at"
+        rightIcon={hasUsername ? "copy" : undefined}
         action={() => {
           if (hasUsername) {
             Clipboard.setString(lnAddress)
@@ -50,10 +51,12 @@ export const AccountLNAddress: React.FC = () => {
           }
         }}
       />
-      <SetLightningAddressModal
-        isVisible={isModalShown}
-        toggleModal={toggleModalVisibility}
-      />
+      {isModalShown !== undefined && (
+        <SetLightningAddressModal
+          isVisible={isModalShown}
+          toggleModal={toggleModalVisibility}
+        />
+      )}
     </>
   )
 }

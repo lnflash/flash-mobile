@@ -1,3 +1,4 @@
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import React, { useEffect, useState } from "react"
 import styled from "styled-components/native"
 import { FlatList } from "react-native"
@@ -6,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import * as Keychain from "react-native-keychain"
-import { Text, useTheme, useThemeMode } from "@rneui/themed"
+import { Text } from "@rneui/themed"
 
 // components
 import { PrimaryBtn } from "@app/components/buttons"
@@ -22,8 +23,7 @@ type ShuffledPhraseType = {
 
 const BackupVerify: React.FC<Props> = ({ navigation }) => {
   const bottom = useSafeAreaInsets().bottom
-  const { colors } = useTheme().theme
-  const { mode } = useThemeMode()
+  const guide = useStyleGuide()
   const { LL } = useI18nContext()
 
   const [selectOrder, setSelectOrder] = useState(0)
@@ -103,23 +103,42 @@ const BackupVerify: React.FC<Props> = ({ navigation }) => {
     item: ShuffledPhraseType
     index: number
   }) => {
+    const marker =
+      item.selectedInOrder === undefined
+        ? { backgroundColor: guide.row.avatarFill, color: guide.color.textMuted }
+        : item.selectedInOrder
+        ? { backgroundColor: guide.color.accent, color: guide.color.accentOnFill }
+        : {
+            backgroundColor: guide.nameCard.field.errorSoft,
+            color: guide.nameCard.address.errorName,
+          }
     return (
       <SeedPhrase
         onPress={() => onSelect(item, index)}
         disabled={wrongSelect || item.selectedInOrder}
-        style={{ backgroundColor: mode === "dark" ? "#5b5b5b" : "#ededed" }}
+        style={{ backgroundColor: guide.row.avatarFill }}
         marginRight={index % 2 === 0}
       >
         <SeedPhraseNum
-          style={{ borderRightColor: colors.white }}
-          selectedInOrder={item.selectedInOrder}
+          style={{
+            borderRightColor: guide.nameCard.field.idleBorder,
+            backgroundColor: marker.backgroundColor,
+          }}
         >
-          <Text type="p1" bold>
+          <Text
+            type="p1"
+            bold
+            style={{ color: marker.color, fontVariant: ["tabular-nums"] }}
+          >
             {item.displayOrder ?? ""}
           </Text>
         </SeedPhraseNum>
         <SeedPhraseText>
-          <Text type="p1" bold>
+          <Text
+            type="p1"
+            bold
+            style={{ color: guide.color.text, fontFamily: guide.font.semibold }}
+          >
             {item.key}
           </Text>
         </SeedPhraseText>
@@ -128,7 +147,7 @@ const BackupVerify: React.FC<Props> = ({ navigation }) => {
   }
 
   return (
-    <Wrapper style={{ backgroundColor: colors.white }}>
+    <Wrapper style={{ backgroundColor: guide.color.page }}>
       <Container>
         <Text type="h01" bold style={{ textAlign: "center" }}>
           {selectOrder === 12 && !wrongSelect
@@ -142,7 +161,7 @@ const BackupVerify: React.FC<Props> = ({ navigation }) => {
           numColumns={2}
           renderItem={renderItemHandler}
           columnWrapperStyle={{ justifyContent: "space-between" }}
-          scrollEnabled={false}
+          scrollEnabled
           style={{ marginVertical: 20 }}
         />
       </Container>
@@ -172,6 +191,8 @@ const Wrapper = styled.View`
 `
 
 const Container = styled.View`
+  flex: 1;
+  min-height: 0;
   row-gap: 10px;
   padding-horizontal: 20px;
 `
@@ -185,7 +206,7 @@ const SeedPhrase = styled.TouchableOpacity<{ marginRight: boolean }>`
   margin-right: ${({ marginRight }) => (marginRight ? 15 : 0)}px;
   overflow: hidden;
 `
-const SeedPhraseNum = styled.View<{ selectedInOrder?: boolean }>`
+const SeedPhraseNum = styled.View`
   width: 50px;
   height: 100%;
   flex-direction: row;
@@ -193,17 +214,11 @@ const SeedPhraseNum = styled.View<{ selectedInOrder?: boolean }>`
   justify-content: center;
   border-right-width: 2px;
   padding-left: 5px;
-  background-color: ${({ selectedInOrder }) =>
-    selectedInOrder === undefined
-      ? "transparent"
-      : selectedInOrder
-      ? "#34C571"
-      : "#EB5757"};
 `
 
 const SeedPhraseText = styled.View`
   flex: 1;
-  padding-horizontal: 15px;
+  padding-horizontal: 12px;
   padding-vertical: 14px;
 `
 

@@ -49,6 +49,9 @@ jest.mock("@app/hooks/use-price-conversion", () => ({
   }),
 }))
 jest.mock("@app/hooks", () => ({
+  useAppConfig: () => ({
+    appConfig: { galoyInstance: { lnAddressHostname: "example.invalid" } },
+  }),
   ...jest.requireActual("@app/hooks/use-display-currency"),
   useBreez: () => ({ btcWallet: { balance: 0 } }),
   usePriceConversion: () => ({ convertMoneyAmount: mockConvert }),
@@ -102,14 +105,14 @@ describe("the amount a Cash Account pays for an on-chain request that fixes its 
   it("shows the USD debit, the margin included, still approximate", () => {
     // 50,000 sats are 3,150 cents at the mid rate; the server debits 3,166.
     expect(texts(fixedRequest(WalletCurrency.Usd))).toEqual({
-      confirm: ["Amount", "~ $31.66"],
+      confirm: ["Amount", "~ $31.66", "Destination", ADDRESS],
       detail: ["Amount", "~ $31.66", "Note or label"],
     })
   })
 
   it("shows the USDT debit beside its display value", () => {
     expect(texts(fixedRequest(WalletCurrency.Usdt))).toEqual({
-      confirm: ["Amount", "$31.66", "~ $31.66 USD"],
+      confirm: ["Amount", "$31.66", "~ $31.66 USD", "Destination", ADDRESS],
       detail: ["Amount", "$31.66", "~ $31.66 USD", "Note or label"],
     })
   })
@@ -119,6 +122,8 @@ describe("the amount a Cash Account pays for an on-chain request that fixes its 
     expect(texts(fixedRequest(WalletCurrency.Usd, 6_800)).confirm).toEqual([
       "Amount",
       "~ $4.31",
+      "Destination",
+      ADDRESS,
     ])
   })
 })
@@ -126,7 +131,7 @@ describe("the amount a Cash Account pays for an on-chain request that fixes its 
 describe("every other payment shows its amount as before", () => {
   it("the Bitcoin Account paying the same request: the sats and their value", () => {
     expect(texts(fixedRequest(WalletCurrency.Btc))).toEqual({
-      confirm: ["Amount", "$31.50", "₿50,000"],
+      confirm: ["Amount", "$31.50", "₿50,000", "Destination", ADDRESS],
       detail: ["Amount", "$31.50", "₿50,000", "Note or label"],
     })
   })
@@ -138,7 +143,7 @@ describe("every other payment shows its amount as before", () => {
       convertMoneyAmount: mockConvert,
       sendingWalletDescriptor: { id: "USD-wallet", currency: WalletCurrency.Usd },
     })
-    expect(texts(typed).confirm).toEqual(["Amount", "$31.50"])
+    expect(texts(typed).confirm).toEqual(["Amount", "$31.50", "Destination", ADDRESS])
   })
 
   it("a Lightning invoice for a fixed number of sats from the Cash Account", () => {

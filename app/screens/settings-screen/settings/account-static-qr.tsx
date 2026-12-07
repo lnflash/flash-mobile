@@ -1,6 +1,5 @@
 import { Linking } from "react-native"
 
-import { GaloyIcon } from "@app/components/atomic/galoy-icon"
 import { useSettingsScreenQuery } from "@app/graphql/generated"
 import { useAppConfig } from "@app/hooks"
 import { useI18nContext } from "@app/i18n/i18n-react"
@@ -24,8 +23,8 @@ export const AccountStaticQR: React.FC = () => {
       title={LL.SettingsScreen.staticQr()}
       subtitle={qrUrl}
       subtitleShorter={true}
-      leftIcon="qr-code-outline"
-      rightIcon={<GaloyIcon name="link" size={24} />}
+      leftIcon="scan"
+      rightIcon="external"
       action={() => {
         Linking.openURL(qrUrl)
       }}

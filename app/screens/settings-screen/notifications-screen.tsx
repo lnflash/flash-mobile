@@ -1,5 +1,6 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import * as React from "react"
-import { View } from "react-native"
 
 import { gql } from "@apollo/client"
 import {
@@ -17,9 +18,10 @@ import {
 } from "@app/graphql/generated"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { useI18nContext } from "@app/i18n/i18n-react"
-import { makeStyles, Switch, Text } from "@rneui/themed"
+import { makeStyles } from "@rneui/themed"
 
 import { Screen } from "../../components/screen"
+import { SettingsSwitchRow } from "./settings-switch-row"
 
 gql`
   query notificationSettings {
@@ -217,26 +219,25 @@ export const NotificationSettingsScreen: React.FC = () => {
   const pushNotificationSettings = Object.values(NotificationCategories).map(
     (category) => {
       return (
-        <View style={styles.settingsRow} key={category}>
-          <Switch
-            value={pushNotificationCategoryEnabled(category)}
-            onValueChange={(value) =>
-              toggleCategory(category, value, NotificationChannel.Push)
-            }
-          />
-          <Text type="h2">
-            {LL.NotificationSettingsScreen.notificationCategories[category].title()}
-          </Text>
-        </View>
+        <SettingsSwitchRow
+          key={category}
+          label={LL.NotificationSettingsScreen.notificationCategories[category].title()}
+          value={pushNotificationCategoryEnabled(category)}
+          onValueChange={(value) =>
+            toggleCategory(category, value, NotificationChannel.Push)
+          }
+        />
       )
     },
   )
 
   return (
     <Screen style={styles.container} preset="scroll">
-      <View style={styles.settingsHeader}>
-        <Switch
-          value={pushNotificationsEnabled}
+      <WalletSection style={styles.section}>
+        <SettingsSwitchRow
+          label={LL.NotificationSettingsScreen.pushNotifications()}
+          value={Boolean(pushNotificationsEnabled)}
+          disabled={pushNotificationsEnabled === undefined}
           onValueChange={async (enabled) => {
             if (enabled) {
               await enableNotificationChannel({
@@ -257,37 +258,26 @@ export const NotificationSettingsScreen: React.FC = () => {
             }
           }}
         />
-        <Text type="h1">{LL.NotificationSettingsScreen.pushNotifications()}</Text>
-      </View>
-      {pushNotificationsEnabled && (
-        <View style={styles.settingsBody}>{pushNotificationSettings}</View>
-      )}
+        {pushNotificationsEnabled && pushNotificationSettings}
+      </WalletSection>
     </Screen>
   )
 }
 
-const useStyles = makeStyles(() => ({
-  container: {
-    padding: 20,
-    rowGap: 20,
-  },
-  settingsHeader: {
-    flexDirection: "row",
-    justifyContent: "flex-start",
-    columnGap: 10,
-  },
-  settingsBody: {
-    marginLeft: 40,
-    columnGap: 10,
-    rowGap: 20,
-  },
-  settingsRow: {
-    flexDirection: "row",
-    justifyContent: "flex-start",
-    alignItems: "center",
-    columnGap: 10,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    container: {
+      backgroundColor: g.color.page,
+      paddingHorizontal: g.space.page,
+      paddingVertical: g.space.page,
+      rowGap: g.space.page,
+    },
+    section: {
+      rowGap: g.space.xs,
+    },
+  }
+})
 
 const optimisticEnableChannelResponse = ({
   notificationSettings,

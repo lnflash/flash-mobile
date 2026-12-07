@@ -139,6 +139,7 @@ export const HomeScreen: React.FC = () => {
     <Screen backgroundColor={sg.color.page}>
       <HomeHeader />
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         refreshControl={renderRefreshControl()}
         contentContainerStyle={{
           paddingHorizontal: sg.space.xl,

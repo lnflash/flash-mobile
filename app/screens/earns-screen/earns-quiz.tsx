@@ -19,6 +19,8 @@ import { StackNavigationProp } from "@react-navigation/stack"
 import { CloseCross } from "../../components/close-cross"
 import { Screen } from "../../components/screen"
 import { statusBarTintFor } from "@app/utils/status-bar-tint"
+import { Surface } from "@app/components/style-guide/surface"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
 /**
  * What sits under the status bar while the answer sheet is open: the sheet's
@@ -35,135 +37,179 @@ import { augmentCardWithGqlData, getQuizQuestionsContent } from "./earns-utils"
 import { useQuizServer } from "../earns-map-screen/use-quiz-server"
 import { makeStyles, useTheme } from "@rneui/themed"
 
-const useStyles = makeStyles(({ colors }) => ({
-  answersView: {
-    flex: 1,
-    marginHorizontal: 48,
-    marginTop: 6,
-  },
+const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
+  const radius = sg.sheet.surface.radius
+  return {
+    answersView: {
+      flex: 1,
+      marginHorizontal: 48,
+      marginTop: 6,
+    },
 
-  bottomContainer: {
-    alignItems: "center",
-    backgroundColor: colors._white,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingTop: 0,
-    shadowColor: colors.grey2,
-    shadowOpacity: 5,
-    shadowRadius: 8,
-  },
+    bottomContainer: {
+      alignItems: "center",
+      paddingTop: 0,
+    },
 
-  buttonStyle: {
-    backgroundColor: colors._lightBlue,
-    borderRadius: 32,
-    width: 224,
-  },
+    bottomSurface: {
+      width: "100%",
+    },
 
-  completedTitleStyle: {
-    color: colors._lightBlue,
-    fontSize: 18,
-    fontWeight: "bold",
-  },
+    bottomContent: {
+      alignItems: "center",
+      paddingVertical: sg.space.lg,
+      paddingHorizontal: sg.space.page,
+    },
 
-  correctAnswerText: {
-    color: colors.green,
-    fontSize: 16,
-  },
+    buttonStyle: {
+      backgroundColor: sg.color.accent,
+      borderRadius: sg.primaryButton.surface.radius,
+      width: 224,
+    },
 
-  incorrectAnswerText: {
-    color: colors.error,
-    fontSize: 16,
-  },
+    completedTitleStyle: {
+      color: sg.color.accentText,
+      fontSize: sg.type.button.size,
+      fontFamily: sg.font.semibold,
+    },
 
-  keepDiggingContainerStyle: {
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 24,
-    marginTop: 18,
-    minHeight: 18,
-  },
+    correctAnswerText: {
+      color: sg.color.accentText,
+      fontSize: sg.type.label.size,
+      fontFamily: sg.font.regular,
+      marginLeft: sg.space.lg,
+    },
 
-  modalBackground: {
-    alignItems: "center",
-    backgroundColor: colors._white,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    justifyContent: "flex-end",
-    minHeight: 630,
-  },
+    incorrectAnswerText: {
+      color: sg.nameCard.danger,
+      fontSize: sg.type.label.size,
+      fontFamily: sg.font.regular,
+      marginLeft: sg.space.lg,
+    },
 
-  quizButtonContainerStyle: {
-    marginVertical: 12,
-    width: 48,
-  },
+    keepDiggingContainerStyle: {
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 24,
+      marginTop: 18,
+      minHeight: 48,
+    },
 
-  quizButtonStyle: {
-    backgroundColor: colors._lightBlue,
-    borderRadius: 32,
-    padding: 12,
-  },
+    modalBackground: {
+      alignItems: "center",
+      backgroundColor: sg.color.page,
+      borderTopLeftRadius: radius,
+      borderTopRightRadius: radius,
+      justifyContent: "flex-end",
+      minHeight: 630,
+      overflow: "hidden",
+    },
 
-  quizButtonTitleStyle: {
-    color: colors._white,
-    fontWeight: "bold",
-  },
+    sheet: {
+      width: "100%",
+      flexGrow: 1,
+    },
 
-  quizCorrectButtonStyle: {
-    backgroundColor: colors.green,
-    borderRadius: 32,
-    padding: 12,
-  },
+    sheetContent: {
+      flexGrow: 1,
+    },
 
-  quizTextAnswer: {
-    color: colors._darkGrey,
-    textAlign: "left",
-    width: "100%",
-  },
+    quizButtonContainerStyle: {
+      marginVertical: 12,
+      width: 48,
+    },
 
-  quizTextContainerStyle: {
-    alignItems: "flex-start",
-    marginLeft: 12,
-    marginRight: 36,
-  },
+    quizButtonStyle: {
+      backgroundColor: sg.row.avatarFill,
+      borderRadius: 32,
+      padding: 12,
+    },
 
-  quizWrongButtonStyle: {
-    backgroundColor: colors.error,
-    borderRadius: 32,
-    padding: 12,
-  },
+    quizButtonTitleStyle: {
+      color: sg.color.text,
+      fontFamily: sg.font.bold,
+    },
 
-  svgContainer: {
-    alignItems: "center",
-    paddingVertical: 16,
-  },
+    quizCorrectButtonStyle: {
+      backgroundColor: sg.color.accent,
+      borderRadius: 32,
+      padding: 12,
+    },
 
-  text: {
-    fontSize: 24,
-  },
+    quizCorrectButtonTitle: {
+      color: sg.color.accentOnFill,
+      fontFamily: sg.font.bold,
+    },
 
-  textContainer: {
-    marginHorizontal: 24,
-    paddingBottom: 48,
-  },
+    quizTextAnswer: {
+      color: sg.color.text,
+      textAlign: "left",
+      width: "100%",
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.label.size,
+    },
 
-  textEarn: {
-    color: colors._darkGrey,
-    fontSize: 16,
-    fontWeight: "bold",
-  },
+    quizTextContainerStyle: {
+      alignItems: "flex-start",
+      marginLeft: 12,
+      marginRight: 36,
+    },
 
-  title: {
-    fontSize: 32,
-    fontWeight: "bold",
-    paddingBottom: 12,
-  },
+    quizWrongButtonStyle: {
+      backgroundColor: sg.nameCard.danger,
+      borderRadius: 32,
+      padding: 12,
+    },
 
-  titleStyle: {
-    color: colors._white,
-    fontSize: 18,
-    fontWeight: "bold",
-  },
-}))
+    quizWrongButtonTitle: {
+      color: sg.color.accentOnFill,
+      fontFamily: sg.font.bold,
+    },
+
+    svgContainer: {
+      alignItems: "center",
+      paddingVertical: sg.space.xl,
+    },
+
+    textPanel: {
+      padding: sg.space.page,
+      gap: sg.space.lg,
+    },
+
+    text: {
+      color: sg.color.text,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.button.size,
+    },
+
+    textContainer: {
+      marginHorizontal: 24,
+      paddingBottom: 48,
+    },
+
+    textEarn: {
+      color: sg.color.text,
+      fontSize: sg.type.label.size,
+      fontFamily: sg.font.semibold,
+      fontVariant: ["tabular-nums"],
+    },
+
+    title: {
+      color: sg.color.text,
+      fontSize: sg.type.balanceFraction.size,
+      letterSpacing: sg.type.balanceFraction.tracking,
+      fontFamily: sg.font.bold,
+      paddingBottom: 12,
+    },
+
+    titleStyle: {
+      color: sg.color.accentOnFill,
+      fontSize: sg.type.button.size,
+      fontFamily: sg.font.bold,
+    },
+  }
+})
 
 const mappingLetter = { 0: "A", 1: "B", 2: "C" }
 
@@ -189,6 +235,7 @@ export const EarnQuiz = ({ route }: Props) => {
   const {
     theme: { colors },
   } = useTheme()
+  const sg = useStyleGuide()
   const styles = useStyles()
   const sheetInsetStyle = useModalInsetStyle(styles.modalBackground)
 
@@ -264,6 +311,14 @@ export const EarnQuiz = ({ route }: Props) => {
       : styles.quizWrongButtonStyle
   }
 
+  const buttonTitleStyleHelper = (i: ZeroTo2) => {
+    return recordedAnswer.indexOf(i) === -1
+      ? styles.quizButtonTitleStyle
+      : i === 0
+      ? styles.quizCorrectButtonTitle
+      : styles.quizWrongButtonTitle
+  }
+
   let j: ZeroTo2 = 0
   permutation.forEach((i) => {
     answersShuffled.push(
@@ -273,8 +328,8 @@ export const EarnQuiz = ({ route }: Props) => {
             title={mappingLetter[j]}
             buttonStyle={buttonStyleHelper(i)}
             disabledStyle={buttonStyleHelper(i)}
-            titleStyle={styles.quizButtonTitleStyle}
-            disabledTitleStyle={styles.quizButtonTitleStyle}
+            titleStyle={buttonTitleStyleHelper(i)}
+            disabledTitleStyle={buttonTitleStyleHelper(i)}
             containerStyle={styles.quizButtonContainerStyle}
             onPress={() => addRecordedAnswer(i)}
             disabled={recordedAnswer.indexOf(0) !== -1}
@@ -330,44 +385,56 @@ export const EarnQuiz = ({ route }: Props) => {
           </TouchableWithoutFeedback>
         </View>
         <View style={[styles.modalBackground, sheetInsetStyle]}>
-          <View style={{ height: 14 }}>
-            <Icon
-              name="remove"
-              size={72}
-              color={colors._lightGrey}
-              style={{ height: 40, top: -30 }}
-            />
-          </View>
-          <View style={styles.answersView}>
-            <Text style={styles.title}>{question ?? title}</Text>
-            {answersShuffled}
-          </View>
-          <View>
-            {recordedAnswer.indexOf(0) === -1 ? null : (
-              <Button
-                title={LL.EarnScreen.keepDigging()}
-                type="outline"
-                onPress={async () => close()}
-                containerStyle={styles.keepDiggingContainerStyle}
-                buttonStyle={styles.buttonStyle}
-                titleStyle={styles.titleStyle}
+          <Surface
+            look={sg.sheet.surface}
+            style={styles.sheet}
+            contentStyle={styles.sheetContent}
+          >
+            <View style={{ height: 14 }}>
+              <Icon
+                name="remove"
+                size={72}
+                color={sg.color.textMuted}
+                style={{ height: 40, top: -30 }}
               />
-            )}
-          </View>
+            </View>
+            <View style={styles.answersView}>
+              <Text style={styles.title}>{question ?? title}</Text>
+              {answersShuffled}
+            </View>
+            <View>
+              {recordedAnswer.indexOf(0) === -1 ? null : (
+                <Button
+                  title={LL.EarnScreen.keepDigging()}
+                  type="outline"
+                  onPress={async () => close()}
+                  containerStyle={styles.keepDiggingContainerStyle}
+                  buttonStyle={styles.buttonStyle}
+                  titleStyle={styles.titleStyle}
+                />
+              )}
+            </View>
+          </Surface>
         </View>
       </Modal>
       <SafeAreaView style={{ flex: 1, paddingBottom: 0 }}>
         <ScrollView persistentScrollbar showsVerticalScrollIndicator bounces>
           <View style={styles.svgContainer}>{SVGs({ name: id, theme: "dark" })}</View>
           <View style={styles.textContainer}>
-            <Text style={styles.title}>{title}</Text>
-            <Text style={styles.text}>{text}</Text>
+            <Surface look={sg.list.surface} contentStyle={styles.textPanel}>
+              <Text style={styles.title}>{title}</Text>
+              <Text style={styles.text}>{text}</Text>
+            </Surface>
           </View>
         </ScrollView>
       </SafeAreaView>
-      <CloseCross onPress={async () => close()} color={colors._darkGrey} />
+      <CloseCross onPress={async () => close()} color={sg.color.text} />
       <SafeAreaView style={styles.bottomContainer}>
-        <View style={{ paddingVertical: 12 }}>
+        <Surface
+          look={sg.sheet.surface}
+          style={styles.bottomSurface}
+          contentStyle={styles.bottomContent}
+        >
           {(completed && (
             <>
               <Text style={styles.textEarn}>
@@ -390,7 +457,7 @@ export const EarnQuiz = ({ route }: Props) => {
               onPress={() => setQuizVisible(true)}
             />
           )}
-        </View>
+        </Surface>
       </SafeAreaView>
     </Screen>
   )

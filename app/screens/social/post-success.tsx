@@ -1,14 +1,15 @@
 import React, { useMemo } from "react"
 import { View, ScrollView, TouchableOpacity, Linking, Image } from "react-native"
-import { Text, useTheme, makeStyles } from "@rneui/themed"
+import { Text, makeStyles } from "@rneui/themed"
 import { StackNavigationProp } from "@react-navigation/stack"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import Icon from "react-native-vector-icons/Ionicons"
 import { useAppSelector } from "@app/store/redux"
-import LinearGradient from "react-native-linear-gradient"
 import { FeedItem } from "@app/components/nostr-feed/FeedItem"
+import { Surface } from "@app/components/style-guide/surface"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import { Event, nip19 } from "nostr-tools"
 import { useChatContext } from "../chat/chatContext"
 
@@ -19,7 +20,7 @@ const PostSuccess = () => {
   const styles = useStyles()
   const navigation = useNavigation<PostSuccessNavigationProp>()
   const route = useRoute<PostSuccessRouteProp>()
-  const { theme } = useTheme()
+  const sg = useStyleGuide()
   const { LL } = useI18nContext()
   const { userData } = useAppSelector((state) => state.user)
 
@@ -63,27 +64,31 @@ const PostSuccess = () => {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.colors.grey5 }]}>
-      <LinearGradient
-        colors={["#60aa55", "#4a9044", "#357233"]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.headerGradient}
-      >
-        <View style={styles.headerContent}>
-          <View style={styles.successIconContainer}>
-            <Icon name="checkmark-circle" size={60} color="#FFFFFF" />
-          </View>
-          <Text style={styles.headerTitle}>{LL.Social.postSuccessTitle()}</Text>
-          <Text style={styles.headerSubtitle}>{LL.Social.postSuccessSubtitle()}</Text>
-        </View>
-      </LinearGradient>
-
+    <View style={styles.container}>
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {/* Success status */}
+        <Surface
+          look={sg.list.surface}
+          style={styles.successPanel}
+          contentStyle={styles.headerContent}
+        >
+          <View style={styles.successIconContainer}>
+            <Icon
+              name="checkmark"
+              size={sg.nameCard.field.statusIconSize}
+              color={sg.nameCard.field.okIcon.color}
+            />
+          </View>
+          <Text style={styles.headerTitle} accessibilityRole="header">
+            {LL.Social.postSuccessTitle()}
+          </Text>
+          <Text style={styles.headerSubtitle}>{LL.Social.postSuccessSubtitle()}</Text>
+        </Surface>
+
         {/* Post Preview using FeedItem */}
         <View style={styles.postCardWrapper}>
           <FeedItem event={event} profile={profile} compact={false} />
@@ -94,179 +99,194 @@ const PostSuccess = () => {
           style={styles.primalButton}
           onPress={handlePrimalClick}
           activeOpacity={0.8}
+          accessibilityRole="link"
         >
-          <LinearGradient
-            colors={["#FF6154", "#FE9F41"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.primalButtonGradient}
-          >
-            <View style={styles.primalButtonContent}>
-              <View style={styles.primalLogoContainer}>
-                <Image
-                  source={require("@app/assets/images/primal-logo-large.png")}
-                  style={styles.primalLogo}
-                  resizeMode="contain"
-                />
-              </View>
-              <View style={styles.primalTextContainer}>
-                <Text style={styles.primalTitle}>Explore more on Primal</Text>
-                <Text style={styles.primalSubtitle}>
-                  Full Nostr experience with feeds, notifications & more
-                </Text>
-              </View>
-              <View style={styles.primalArrowContainer}>
-                <Icon name="arrow-forward" size={22} color="#FFFFFF" />
-              </View>
+          <Surface look={sg.cardPill.surface} contentStyle={styles.primalButtonContent}>
+            <View style={styles.primalLogoContainer}>
+              <Image
+                source={require("@app/assets/images/primal-logo-large.png")}
+                style={styles.primalLogo}
+                resizeMode="contain"
+              />
             </View>
-          </LinearGradient>
+            <View style={styles.primalTextContainer}>
+              <Text style={styles.primalTitle}>Explore more on Primal</Text>
+              <Text style={styles.primalSubtitle}>
+                Full Nostr experience with feeds, notifications & more
+              </Text>
+            </View>
+            <View style={styles.primalArrowContainer}>
+              <Icon
+                name="arrow-forward"
+                size={sg.size.icon.seeAll}
+                color={sg.color.textMuted}
+              />
+            </View>
+          </Surface>
         </TouchableOpacity>
 
         {/* View Profile Button */}
         <TouchableOpacity
-          style={[styles.viewProfileButton, { backgroundColor: theme.colors.grey5 }]}
+          style={styles.viewProfileButton}
           onPress={handleViewProfile}
           activeOpacity={0.8}
+          accessibilityRole="button"
         >
-          <Icon name="person-outline" size={20} color={theme.colors.primary} />
-          <Text style={[styles.viewProfileText, { color: theme.colors.black }]}>
-            Show Recent Posts
-          </Text>
-          <Icon name="chevron-forward" size={20} color={theme.colors.grey3} />
+          <Surface
+            look={sg.secondaryButton.surface}
+            contentStyle={styles.viewProfileContent}
+          >
+            <Icon
+              name="person-outline"
+              size={sg.size.icon.more}
+              color={sg.secondaryButton.icon.color}
+            />
+            <Text style={styles.viewProfileText}>Show Recent Posts</Text>
+            <Icon
+              name="chevron-forward"
+              size={sg.size.icon.seeAll}
+              color={sg.color.textMuted}
+            />
+          </Surface>
         </TouchableOpacity>
 
         <TouchableOpacity
           onPress={() => navigation.navigate("Primary", { screen: "Home" })}
           style={styles.backHomeButton}
+          accessibilityRole="button"
         >
-          <Text style={[styles.backHomeText, { color: theme.colors.grey3 }]}>
-            {LL.common.backHome()}
-          </Text>
+          <Text style={styles.backHomeText}>{LL.common.backHome()}</Text>
         </TouchableOpacity>
       </ScrollView>
     </View>
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  container: {
-    flex: 1,
-  },
-  headerGradient: {
-    paddingTop: 60,
-    paddingBottom: 40,
-    paddingHorizontal: 20,
-  },
-  headerContent: {
-    alignItems: "center",
-  },
-  successIconContainer: {
-    marginBottom: 16,
-  },
-  headerTitle: {
-    fontSize: 28,
-    fontWeight: "bold",
-    color: "#FFFFFF",
-    marginBottom: 8,
-    textAlign: "center",
-  },
-  headerSubtitle: {
-    fontSize: 16,
-    color: "rgba(255, 255, 255, 0.9)",
-    textAlign: "center",
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: 20,
-    paddingTop: 30,
-  },
-  postCardWrapper: {
-    marginBottom: 24,
-  },
-  primalButton: {
-    borderRadius: 16,
-    overflow: "hidden",
-    marginBottom: 24,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 6,
-  },
-  primalButtonGradient: {
-    borderRadius: 16,
-  },
-  primalButtonContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 18,
-    gap: 14,
-  },
-  primalLogoContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: "#FFFFFF",
-    justifyContent: "center",
-    alignItems: "center",
-    overflow: "hidden",
-  },
-  primalLogo: {
-    width: 50,
-    height: 50,
-    borderRadius: 20,
-  },
-  primalTextContainer: {
-    flex: 1,
-  },
-  primalTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-    color: "#FFFFFF",
-    marginBottom: 4,
-  },
-  primalSubtitle: {
-    fontSize: 13,
-    color: "rgba(255, 255, 255, 0.95)",
-    lineHeight: 18,
-  },
-  primalArrowContainer: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: "rgba(255, 255, 255, 0.2)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  viewProfileButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 16,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  viewProfileText: {
-    flex: 1,
-    fontSize: 16,
-    fontWeight: "600",
-    marginLeft: 12,
-  },
-  backHomeButton: {
-    paddingVertical: 12,
-    alignItems: "center",
-  },
-  backHomeText: {
-    fontSize: 16,
-    textDecorationLine: "underline",
-  },
-}))
+const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
+  return {
+    container: {
+      flex: 1,
+      backgroundColor: sg.color.page,
+    },
+    successPanel: {
+      marginBottom: sg.space.xl,
+    },
+    headerContent: {
+      alignItems: "center",
+      paddingHorizontal: sg.space.page,
+      paddingVertical: sg.space.page + sg.space.xs,
+      gap: sg.space.sm,
+    },
+    successIconContainer: {
+      width: sg.nameCard.field.status,
+      height: sg.nameCard.field.status,
+      borderRadius: sg.nameCard.field.status / 2,
+      backgroundColor: sg.nameCard.field.okSoft,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: sg.space.xs,
+    },
+    headerTitle: {
+      fontFamily: sg.font.bold,
+      fontSize: sg.nameCard.address.size,
+      letterSpacing: sg.nameCard.address.nameTracking,
+      color: sg.color.text,
+      textAlign: "center",
+    },
+    headerSubtitle: {
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.rowTitle.size,
+      lineHeight: sg.type.rowTitle.lineHeight,
+      color: sg.color.textMuted,
+      textAlign: "center",
+    },
+    scrollView: {
+      flex: 1,
+    },
+    scrollContent: {
+      padding: sg.space.page,
+      paddingTop: sg.size.headerHeight,
+    },
+    postCardWrapper: {
+      marginBottom: sg.space.xl,
+    },
+    primalButton: {
+      borderRadius: sg.cardPill.surface.radius,
+      marginBottom: sg.space.lg,
+    },
+    primalButtonContent: {
+      flexDirection: "row",
+      alignItems: "center",
+      minHeight: sg.size.actionHeight,
+      paddingHorizontal: sg.space.xl,
+      paddingVertical: sg.space.lg,
+      gap: sg.space.lg,
+    },
+    primalLogoContainer: {
+      width: sg.size.headerButton,
+      height: sg.size.headerButton,
+      borderRadius: sg.size.headerButton / 2,
+      backgroundColor: sg.row.avatarFill,
+      justifyContent: "center",
+      alignItems: "center",
+      overflow: "hidden",
+    },
+    primalLogo: {
+      width: sg.size.headerButton,
+      height: sg.size.headerButton,
+      borderRadius: sg.size.headerButton / 2,
+    },
+    primalTextContainer: {
+      flex: 1,
+      gap: sg.space.xs / 2,
+    },
+    primalTitle: {
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.label.size,
+      color: sg.color.text,
+    },
+    primalSubtitle: {
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.caption.size,
+      lineHeight: sg.type.caption.lineHeight,
+      color: sg.color.textMuted,
+    },
+    primalArrowContainer: {
+      width: sg.size.coinSelected,
+      height: sg.size.coinSelected,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    viewProfileButton: {
+      borderRadius: sg.secondaryButton.surface.radius,
+      marginBottom: sg.space.sm,
+    },
+    viewProfileContent: {
+      flexDirection: "row",
+      alignItems: "center",
+      minHeight: sg.size.actionHeight,
+      paddingHorizontal: sg.space.page,
+      gap: sg.space.lg,
+    },
+    viewProfileText: {
+      flex: 1,
+      fontFamily: sg.font[sg.secondaryButton.weight],
+      fontSize: sg.type.button.size,
+      color: sg.secondaryButton.text,
+    },
+    backHomeButton: {
+      minHeight: sg.size.headerButton,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    backHomeText: {
+      fontFamily: sg.font.medium,
+      fontSize: sg.type.button.size,
+      color: sg.color.textMuted,
+      textDecorationLine: "underline",
+    },
+  }
+})
 
 export default PostSuccess

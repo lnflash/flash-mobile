@@ -11,15 +11,22 @@ import { useColorSchemeQuery } from "@app/graphql/generated"
 import { updateColorScheme } from "@app/graphql/client-only-query"
 import { GaloyInfo } from "@app/components/atomic/galoy-info"
 import { MenuSelect, MenuSelectItem } from "@app/components/menu-select"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
-const useStyles = makeStyles(() => ({
-  container: {
-    padding: 10,
-  },
-  info: {
-    marginTop: 20,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const sg = styleGuideFor(mode)
+
+  return {
+    container: {
+      paddingHorizontal: sg.space.page,
+      paddingTop: sg.space.md,
+      paddingBottom: sg.space.page,
+    },
+    info: {
+      marginTop: sg.space.page,
+    },
+  }
+})
 
 export const ThemeScreen: React.FC = () => {
   const client = useApolloClient()
@@ -28,6 +35,7 @@ export const ThemeScreen: React.FC = () => {
 
   const { LL } = useI18nContext()
   const styles = useStyles()
+  const sg = useStyleGuide()
 
   const Themes = [
     {
@@ -45,7 +53,7 @@ export const ThemeScreen: React.FC = () => {
   ]
 
   return (
-    <Screen style={styles.container} preset="scroll">
+    <Screen style={styles.container} preset="scroll" backgroundColor={sg.color.page}>
       <MenuSelect
         value={colorScheme}
         onChange={async (scheme) => updateColorScheme(client, scheme)}

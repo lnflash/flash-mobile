@@ -10,13 +10,14 @@ export const ChatSetting: React.FC = () => {
   return (
     <SettingsRow
       title={LL.SettingsScreen.enableChat()}
-      leftIcon="chatbubbles-outline"
-      action={() => {}}
+      leftIcon="chat"
+      action={null}
       rightIcon={
         <Switch
-          value={!!persistentState.chatEnabled}
+          accessibilityLabel={LL.SettingsScreen.enableChat()}
+          value={Boolean(persistentState.chatEnabled)}
           onValueChange={(enabled) => {
-            updateState((state: any) => {
+            updateState((state) => {
               if (state)
                 return {
                   ...state,

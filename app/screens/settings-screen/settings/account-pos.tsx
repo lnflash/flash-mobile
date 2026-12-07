@@ -1,6 +1,5 @@
 import { Linking } from "react-native"
 
-import { GaloyIcon } from "@app/components/atomic/galoy-icon"
 import { useSettingsScreenQuery } from "@app/graphql/generated"
 import { useAppConfig } from "@app/hooks"
 import { useI18nContext } from "@app/i18n/i18n-react"
@@ -26,8 +25,8 @@ export const AccountPOS: React.FC = () => {
       title={LL.SettingsScreen.pos()}
       subtitle={pos}
       subtitleShorter={data.me.username.length > 22}
-      leftIcon="calculator"
-      rightIcon={<GaloyIcon name="link" size={24} />}
+      leftIcon="store"
+      rightIcon="external"
       action={() => {
         Clipboard.setString(pos)
         toastShow({

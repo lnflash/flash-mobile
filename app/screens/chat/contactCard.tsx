@@ -1,15 +1,12 @@
 // ContactCard.tsx
 import React from "react"
-import { Image, View, Text } from "react-native"
-import { ListItem } from "@rneui/themed"
-import { useTheme } from "@rneui/themed"
+import { Image, Pressable, View, Text } from "react-native"
 import { nip19 } from "nostr-tools"
+import { useStyles } from "./style"
 
 interface ContactCardProps {
   item: any
   profileMap?: Map<string, NostrProfile>
-  style?: Object
-  containerStyle?: Object
   isSelf?: boolean
   onPress: () => void
 }
@@ -17,13 +14,10 @@ interface ContactCardProps {
 const ContactCard: React.FC<ContactCardProps> = ({
   item,
   profileMap,
-  style,
-  containerStyle,
   isSelf,
   onPress,
 }) => {
-  const { theme } = useTheme()
-  const colors = theme.colors
+  const styles = useStyles()
 
   const getContactMetadata = (contact: any) => {
     let profile = profileMap?.get(contact.pubkey || "")
@@ -49,13 +43,14 @@ const ContactCard: React.FC<ContactCardProps> = ({
   const metadata = getContactMetadata(item)
 
   return (
-    <ListItem
-      style={style}
-      containerStyle={[
-        containerStyle,
-        isSelf && { backgroundColor: colors._lighterGrey },
-      ]}
+    <Pressable
       onPress={onPress}
+      style={({ pressed }) => [
+        styles.contactRow,
+        isSelf && styles.contactSelfRow,
+        pressed && styles.pressed,
+      ]}
+      accessibilityRole="button"
     >
       <Image
         source={{
@@ -63,36 +58,26 @@ const ContactCard: React.FC<ContactCardProps> = ({
             profileMap?.get(item.pubkey!)?.picture ||
             "https://pfp.nostr.build/520649f789e06c2a3912765c0081584951e91e3b5f3366d2ae08501162a5083b.jpg",
         }}
-        style={{ width: 40, height: 40, borderRadius: 40 / 2 }}
+        style={styles.profilePicture}
       />
-      <ListItem.Content>
-        <View style={{ flexDirection: "row", alignItems: "center" }}>
-          <ListItem.Title
-            style={{ fontSize: 16, fontWeight: "600", color: colors.black }}
-          >
+      <View style={styles.contactText}>
+        <View style={styles.nameRow}>
+          <Text style={styles.contactName} numberOfLines={2}>
             {metadata.displayName}
-          </ListItem.Title>
+          </Text>
           {isSelf && (
-            <View
-              style={{
-                backgroundColor: colors.primary,
-                borderRadius: 4,
-                paddingHorizontal: 6,
-                paddingVertical: 1,
-                marginLeft: 8,
-              }}
-            >
-              <Text style={{ fontSize: 11, fontWeight: "700", color: "#fff" }}>You</Text>
+            <View style={styles.contactSelfBadge}>
+              <Text style={styles.contactSelfText}>You</Text>
             </View>
           )}
         </View>
         {metadata.nip05 && (
-          <ListItem.Subtitle style={{ fontSize: 13, color: colors.grey3, marginTop: 2 }}>
+          <Text style={styles.contactMeta} numberOfLines={1}>
             {metadata.nip05}
-          </ListItem.Subtitle>
+          </Text>
         )}
-      </ListItem.Content>
-    </ListItem>
+      </View>
+    </Pressable>
   )
 }
 

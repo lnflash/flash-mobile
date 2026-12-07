@@ -1,5 +1,6 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
 import { View, Pressable, ActivityIndicator, Alert } from "react-native"
-import { Switch, Text, useTheme } from "@rneui/themed"
+import { Text, useTheme } from "@rneui/themed"
 import { useCallback, useEffect, useState } from "react"
 import { nip19 } from "nostr-tools"
 import Ionicons from "react-native-vector-icons/Ionicons"
@@ -23,6 +24,7 @@ import { usePersistentStateContext } from "@app/store/persistent-state"
 import { useAppConfig } from "@app/hooks/use-app-config"
 import { ManualRepublishButton } from "./manual-republish-button"
 import { ImportNsecModal } from "@app/components/import-nsec/import-nsec-modal"
+import { SettingsSwitchRow } from "../settings-switch-row"
 
 const PROFILE_CREATION_STEPS = [
   "Creating Nostr profile...",
@@ -450,7 +452,7 @@ export const NostrSettingsScreen = () => {
         )}
 
         {/* Main Menu Items */}
-        <View style={styles.menuContainer}>
+        <WalletSection style={styles.menuContainer}>
           {/* Edit Profile */}
           <Pressable style={styles.menuItem} onPress={handleEditProfile}>
             <View style={styles.menuIconContainer}>
@@ -460,8 +462,30 @@ export const NostrSettingsScreen = () => {
             <Ionicons name="chevron-forward" size={24} color={colors.grey3} />
           </Pressable>
 
+          {/* Enable Chat */}
+          <SettingsSwitchRow
+            label={LL.SettingsScreen.enableChat()}
+            value={Boolean(persistentState.chatEnabled)}
+            onValueChange={(enabled) => {
+              updateState((state) => {
+                if (state)
+                  return {
+                    ...state,
+                    chatEnabled: enabled,
+                  }
+                return undefined
+              })
+            }}
+          />
+
           {/* Advanced Settings Toggle */}
-          <Pressable style={styles.menuItem} onPress={toggleAdvancedSettings}>
+          <Pressable
+            style={styles.menuItem}
+            onPress={toggleAdvancedSettings}
+            accessibilityRole="button"
+            accessibilityLabel={LL.Nostr.advancedSettings()}
+            accessibilityState={{ expanded: expandAdvanced }}
+          >
             <View style={styles.menuIconContainer}>
               <Ionicons name="settings-outline" size={24} color={colors.black} />
             </View>
@@ -480,26 +504,7 @@ export const NostrSettingsScreen = () => {
             copyToClipboard={copyToClipboard}
             accountLinked={linked}
           />
-          <View style={styles.menuItem}>
-            <View style={styles.menuIconContainer}>
-              <Ionicons name="chatbubbles-outline" size={24} color={colors.black} />
-            </View>
-            <Text style={styles.menuText}>{LL.SettingsScreen.enableChat()}</Text>
-            <Switch
-              value={!!persistentState.chatEnabled}
-              onValueChange={(enabled) => {
-                updateState((state: any) => {
-                  if (state)
-                    return {
-                      ...state,
-                      chatEnabled: enabled,
-                    }
-                  return undefined
-                })
-              }}
-            />
-          </View>
-        </View>
+        </WalletSection>
       </View>
     )
   }

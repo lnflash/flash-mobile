@@ -1,13 +1,16 @@
-import { makeStyles, Text, useTheme } from "@rneui/themed"
+import { Text } from "@rneui/themed"
 import React from "react"
 import {
   Pressable,
+  StyleSheet,
   PressableProps,
   StyleProp,
   TextStyle,
   View,
   ViewStyle,
 } from "react-native"
+
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 export type GaloyTertiaryButtonProps = {
   outline?: boolean
@@ -19,88 +22,60 @@ export type GaloyTertiaryButtonProps = {
 } & PressableProps
 
 export const GaloyTertiaryButton = (props: GaloyTertiaryButtonProps) => {
-  const { outline, clear, containerStyle, disabled, icon, ...remainingProps } = props
-  const styles = useStyles(props)
-  const {
-    theme: { colors },
-  } = useTheme()
-
-  const pressableStyle = ({ pressed }: { pressed: boolean }): StyleProp<ViewStyle> => {
-    let dynamicStyle
-    switch (true) {
-      case pressed && outline:
-        dynamicStyle = {
-          borderColor: colors.primary,
-          backgroundColor: colors.primary,
-          borderWidth: 1.5,
-        }
-        break
-      case pressed && !outline && !clear:
-        dynamicStyle = {
-          backgroundColor: colors.primary,
-        }
-        break
-      case pressed && clear:
-        dynamicStyle = {
-          opacity: 0.7,
-        }
-        break
-      case outline:
-        dynamicStyle = {
-          opacity: disabled ? 0.7 : 1,
-          backgroundColor: colors.transparent,
-          borderColor: colors.primary5,
-          borderWidth: 1.5,
-        }
-        break
-      case clear:
-        dynamicStyle = {
-          backgroundColor: colors.transparent,
-        }
-        break
-      default:
-        dynamicStyle = {
-          backgroundColor: colors.primary3,
-        }
-    }
-
-    return [dynamicStyle, containerStyle, styles.pressableStyle]
-  }
-
-  let textColor = colors.white
-  if (outline) textColor = colors.black
-  if (clear) textColor = colors.primary
+  const { outline, clear, containerStyle, title, titleStyle, disabled, icon, ...rest } =
+    props
+  const guide = useStyleGuide()
+  const text = clear
+    ? guide.color.accentText
+    : outline
+    ? guide.color.text
+    : guide.primaryButton.text
+  const backgroundColor = clear || outline ? "transparent" : guide.color.accent
 
   return (
-    <Pressable {...remainingProps} style={pressableStyle} disabled={disabled}>
-      <View style={styles.container}>
-        <Text color={textColor} style={[styles.buttonTitleStyle, props.titleStyle]}>
-          {props.title}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      hitSlop={clear ? guide.space.sm : undefined}
+      {...rest}
+      accessibilityState={{ ...rest.accessibilityState, disabled: Boolean(disabled) }}
+      disabled={disabled}
+      style={({ pressed }) => [
+        {
+          minHeight: clear ? undefined : guide.size.headerButton,
+          justifyContent: "center",
+          backgroundColor,
+          borderRadius: guide.secondaryButton.surface.radius,
+          borderWidth: outline ? 1 : 0,
+          borderColor: guide.row.avatarBorder,
+          paddingHorizontal: clear ? 0 : guide.space.xl,
+          opacity: disabled ? guide.disabledOpacity : pressed ? 0.75 : 1,
+        },
+        containerStyle,
+      ]}
+    >
+      <View style={styles.content}>
+        <Text
+          color={text}
+          style={[
+            {
+              fontFamily: guide.font.semibold,
+
+              fontSize: guide.type.label.size,
+            },
+            styles.label,
+            titleStyle,
+          ]}
+        >
+          {title}
         </Text>
-        {icon ? icon : null}
+        {icon}
       </View>
     </Pressable>
   )
 }
 
-const useStyles = makeStyles((_, props: GaloyTertiaryButtonProps) => ({
-  container: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  buttonTitleStyle: {
-    lineHeight: 20,
-    textAlign: "center",
-    fontSize: 14,
-    fontWeight: props.clear ? "bold" : "600",
-    opacity: props.disabled ? 0.7 : 1,
-  },
-
-  pressableStyle: {
-    paddingHorizontal: props.clear ? 0 : 16,
-    paddingVertical: props.clear ? 0 : 4,
-    borderRadius: 50,
-  },
-}))
+const styles = StyleSheet.create({
+  content: { flexDirection: "row", alignItems: "center", justifyContent: "center" },
+  label: { flexShrink: 1, textAlign: "center", fontWeight: "normal" },
+})

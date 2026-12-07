@@ -1,10 +1,21 @@
 import React from "react"
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native"
+import {
+  Modal,
+  PanResponder,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native"
 import ReactNativeModal from "react-native-modal"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
+import { ActionArtwork } from "@app/components/style-guide/action-artwork"
 import { RoundButton, SgIconName, Surface } from "@app/components/style-guide"
 import { useReduceMotion } from "@app/hooks/use-reduce-motion"
+import { useI18nContext } from "@app/i18n/i18n-react"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 export type MoreItem = {
@@ -38,8 +49,8 @@ export const MoreSheet: React.FC<Props> = ({ isVisible, onClose, items, onHidden
   const reduceMotion = useReduceMotion()
   const { bottom } = useSafeAreaInsets()
   const { width, fontScale } = useWindowDimensions()
-  const [measuredWidth, setMeasuredWidth] = React.useState(0)
-  const available = Math.max(1, (measuredWidth || width) - sg.space.xl * 2)
+  const { LL } = useI18nContext()
+  const available = Math.max(1, width - sg.space.xl * 2)
   const gap = sg.space.xs
   const minimumCell = Math.max(sg.size.actionHeight, 52 * fontScale)
   const capacity = Math.floor((available + gap) / (minimumCell + gap))
@@ -49,6 +60,100 @@ export const MoreSheet: React.FC<Props> = ({ isVisible, onClose, items, onHidden
     Math.max(sg.size.moreItemWidth, minimumCell),
     (available - (columns - 1) * gap) / columns,
   )
+
+  // Only claim a downward drag. An ordinary tap belongs to its action.
+  const swipeDown = React.useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, { dx, dy }) => dy > 12 && dy > Math.abs(dx),
+        onPanResponderRelease: (_, { dx, dy }) => {
+          if (dy > 60 && dy > Math.abs(dx)) onClose()
+        },
+      }),
+    [onClose],
+  )
+  const content = (
+    <Surface
+      look={sg.sheet.surface}
+      contentStyle={[
+        {
+          paddingHorizontal: sg.space.xl,
+          paddingTop: sg.space.page,
+          paddingBottom: bottom + sg.space.page,
+          gap: sg.space.xl,
+        },
+      ]}
+    >
+      {lengths.map((length, row) => {
+        const start = lengths.slice(0, row).reduce((sum, n) => sum + n, 0)
+        return (
+          <View key={row} style={[styles.row, { gap }]}>
+            {items.slice(start, start + length).map((item) => (
+              <Pressable
+                key={item.key}
+                onPress={item.onPress}
+                accessible={false}
+                style={[styles.item, { gap: sg.space.sm, width: cellWidth }]}
+              >
+                <RoundButton
+                  size="action"
+                  icon={item.icon}
+                  accessibilityLabel={item.label}
+                  onPress={item.onPress}
+                  testID={`home-more-${item.key}`}
+                >
+                  <ActionArtwork name={item.icon} size={32} />
+                </RoundButton>
+                <Text
+                  style={[
+                    styles.label,
+                    {
+                      color: sg.color.text,
+                      fontFamily: sg.font.medium,
+                      fontSize: sg.type.caption.size,
+                      lineHeight: sg.type.caption.lineHeight,
+                    },
+                  ]}
+                >
+                  {item.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        )
+      })}
+    </Surface>
+  )
+
+  if (Platform.OS === "ios") {
+    // Present the already-laid-out content and its backdrop in one native transition.
+    return (
+      <Modal
+        transparent
+        presentationStyle="overFullScreen"
+        animationType={reduceMotion === false ? "fade" : "none"}
+        visible={isVisible}
+        onRequestClose={onClose}
+        onDismiss={onHidden}
+        testID="home-more-sheet"
+      >
+        <View
+          style={[styles.iosOverlay, { backgroundColor: sg.sheet.scrim }]}
+          accessibilityViewIsModal
+          onAccessibilityEscape={onClose}
+        >
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            accessibilityRole="button"
+            accessibilityLabel={LL.common.close()}
+            onPress={onClose}
+            testID="home-more-dismiss"
+          />
+          <View {...swipeDown.panHandlers}>{content}</View>
+        </View>
+      </Modal>
+    )
+  }
 
   return (
     <ReactNativeModal
@@ -67,61 +172,13 @@ export const MoreSheet: React.FC<Props> = ({ isVisible, onClose, items, onHidden
       style={styles.modal}
       testID="home-more-sheet"
     >
-      <View onLayout={({ nativeEvent }) => setMeasuredWidth(nativeEvent.layout.width)}>
-        <Surface
-          look={sg.sheet.surface}
-          contentStyle={[
-            {
-              paddingHorizontal: sg.space.xl,
-              paddingTop: sg.space.page,
-              paddingBottom: bottom + sg.space.page,
-              gap: sg.space.xl,
-            },
-          ]}
-        >
-          {lengths.map((length, row) => {
-            const start = lengths.slice(0, row).reduce((sum, n) => sum + n, 0)
-            return (
-              <View key={row} style={[styles.row, { gap }]}>
-                {items.slice(start, start + length).map((item) => (
-                  <Pressable
-                    key={item.key}
-                    onPress={item.onPress}
-                    accessible={false}
-                    style={[styles.item, { gap: sg.space.sm, width: cellWidth }]}
-                  >
-                    <RoundButton
-                      size="action"
-                      icon={item.icon}
-                      accessibilityLabel={item.label}
-                      onPress={item.onPress}
-                      testID={`home-more-${item.key}`}
-                    />
-                    <Text
-                      style={[
-                        styles.label,
-                        {
-                          color: sg.color.text,
-                          fontFamily: sg.font.medium,
-                          fontSize: sg.type.caption.size,
-                          lineHeight: sg.type.caption.lineHeight,
-                        },
-                      ]}
-                    >
-                      {item.label}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            )
-          })}
-        </Surface>
-      </View>
+      {content}
     </ReactNativeModal>
   )
 }
 
 const styles = StyleSheet.create({
+  iosOverlay: { flex: 1, justifyContent: "flex-end" },
   modal: {
     justifyContent: "flex-end",
     margin: 0,

@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import { gql } from "@apollo/client"
 import { GaloyPrimaryButton } from "@app/components/atomic/galoy-primary-button"
 import { useUserEmailRegistrationInitiateMutation } from "@app/graphql/generated"
@@ -13,39 +14,45 @@ import { GaloyErrorBox } from "@app/components/atomic/galoy-error-box"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { testProps } from "@app/utils/testProps"
 
-const useStyles = makeStyles(({ colors }) => ({
-  screenStyle: {
-    padding: 20,
-    flexGrow: 1,
-  },
-  buttonsContainer: {
-    flex: 1,
-    justifyContent: "flex-end",
-  },
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    screenStyle: {
+      paddingHorizontal: g.space.page,
+      padding: 20,
+      flexGrow: 1,
+    },
+    buttonsContainer: {
+      flex: 1,
+      justifyContent: "flex-end",
+    },
 
-  inputContainer: {
-    marginBottom: 20,
-    flexDirection: "row",
-    alignItems: "stretch",
-    minHeight: 48,
-  },
-  textContainer: {
-    marginBottom: 20,
-  },
-  viewWrapper: { flex: 1 },
+    inputContainer: {
+      marginBottom: 20,
+      flexDirection: "row",
+      alignItems: "stretch",
+      minHeight: 48,
+    },
+    textContainer: {
+      marginBottom: 20,
+    },
+    viewWrapper: { flex: 1 },
 
-  inputContainerStyle: {
-    flex: 1,
-    borderWidth: 2,
-    borderBottomWidth: 2,
-    paddingHorizontal: 10,
-    borderColor: colors.primary5,
-    borderRadius: 8,
-  },
-  errorContainer: {
-    marginBottom: 20,
-  },
-}))
+    inputContainerStyle: {
+      minHeight: g.size.headerButton,
+      backgroundColor: g.nameCard.field.fill,
+      flex: 1,
+      borderWidth: g.nameCard.field.border,
+      borderBottomWidth: 2,
+      paddingHorizontal: g.space.lg,
+      borderColor: g.nameCard.field.idleBorder,
+      borderRadius: g.space.lg,
+    },
+    errorContainer: {
+      marginBottom: 20,
+    },
+  }
+})
 
 gql`
   mutation userEmailRegistrationInitiate($input: UserEmailRegistrationInitiateInput!) {

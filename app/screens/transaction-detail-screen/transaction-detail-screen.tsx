@@ -5,8 +5,12 @@ import {
   View,
   TouchableOpacity,
   ScrollView,
+  Text as NativeText,
 } from "react-native"
-import { makeStyles, Text, useTheme, Card } from "@rneui/themed"
+import { makeStyles, Text, useTheme } from "@rneui/themed"
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
+import { SgIcon } from "@app/components/style-guide/sg-icon"
 import { StackScreenProps } from "@react-navigation/stack"
 import Icon from "react-native-vector-icons/Ionicons"
 import { useNavigation } from "@react-navigation/native"
@@ -19,6 +23,7 @@ import { GaloyInfo } from "@app/components/atomic/galoy-info"
 import { Screen } from "../../components/screen"
 import { SwapDetails } from "./SwapDetails"
 import { hasSwapDetails } from "@app/types/transaction"
+import { getFlashCounterpartyUsername } from "@app/types/transactions"
 
 // hooks
 import { useDisplayCurrency } from "@app/hooks/use-display-currency"
@@ -69,7 +74,8 @@ type RowProps = {
 }
 
 const Row = ({ entry, value, __typename, content }: RowProps) => {
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { colors } = useTheme().theme
 
   return (
@@ -131,7 +137,8 @@ type Props = StackScreenProps<RootStackParamList, "transactionDetail">
 export const TransactionDetailScreen: React.FC<Props> = ({ route }) => {
   const { tx } = route.params
 
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { colors } = useTheme().theme
   const { galoyInstance } = useAppConfig().appConfig
   const { LL } = useI18nContext()
@@ -191,6 +198,12 @@ export const TransactionDetailScreen: React.FC<Props> = ({ route }) => {
     }),
   })
 
+  const flashUsername = getFlashCounterpartyUsername({
+    settlementVia,
+    initiationVia,
+    flashCounterpartyUsername: tx.flashCounterpartyUsername,
+  })
+
   const onChainTxBroadcasted =
     settlementVia?.__typename === "SettlementViaOnChain" &&
     settlementVia?.transactionHash !== null
@@ -214,18 +227,24 @@ export const TransactionDetailScreen: React.FC<Props> = ({ route }) => {
   })
 
   return (
-    <Screen unsafe preset="fixed">
+    <Screen unsafe preset="fixed" backgroundColor={sg.color.page}>
       <View style={styles.closeButtonWrapper}>
         <TouchableOpacity
           style={styles.closeButton}
+          accessibilityLabel={LL.common.close()}
+          accessibilityRole="button"
           onPress={() => navigation.goBack()}
           activeOpacity={0.7}
         >
-          <Icon name="close" size={24} color={colors.black} />
+          <SgIcon look={sg.headerIcon} name="close" size={sg.size.icon.header} />
         </TouchableOpacity>
       </View>
       <ScrollView style={styles.scrollContent}>
-        <Card containerStyle={styles.headerCard}>
+        <Surface
+          look={sg.list.surface}
+          style={styles.headerBlock}
+          contentStyle={styles.headerContent}
+        >
           <View style={styles.amountView}>
             <IconTransaction
               isReceive={isReceive}
@@ -236,9 +255,14 @@ export const TransactionDetailScreen: React.FC<Props> = ({ route }) => {
             <Text type="h2" style={styles.spendReceiveText}>
               {spendOrReceiveText}
             </Text>
-            <Text type="h1" style={styles.displayAmount}>
+            <NativeText
+              testID="receipt-primary-amount"
+              style={styles.displayAmount}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
               {displayAmount}
-            </Text>
+            </NativeText>
             {/* Show memo for Lightning or confirmations for onchain */}
             {(ibexDetails?.memo ||
               (settlementVia?.__typename === "SettlementViaOnChain" &&
@@ -259,7 +283,9 @@ export const TransactionDetailScreen: React.FC<Props> = ({ route }) => {
                       type="p1"
                       style={[
                         styles.memoText,
-                        { color: getConfirmationColor(ibexDetails.confirmations, colors) },
+                        {
+                          color: getConfirmationColor(ibexDetails.confirmations, colors),
+                        },
                       ]}
                     >
                       {ibexDetails.confirmations === 0
@@ -287,9 +313,13 @@ export const TransactionDetailScreen: React.FC<Props> = ({ route }) => {
               </View>
             )}
           </View>
-        </Card>
+        </Surface>
 
-        <Card containerStyle={styles.detailsCard}>
+        <Surface
+          look={sg.list.surface}
+          style={styles.detailsCard}
+          contentStyle={styles.detailsContent}
+        >
           {onChainTxNotBroadcasted && (
             <View style={styles.txNotBroadcast}>
               <GaloyInfo>{LL.TransactionDetailScreen.txNotBroadcast()}</GaloyInfo>
@@ -325,11 +355,19 @@ export const TransactionDetailScreen: React.FC<Props> = ({ route }) => {
 
           <Row entry={LL.common.description()} value={description} />
 
-          {settlementVia?.__typename === "SettlementViaIntraLedger" && (
+          {flashUsername ? (
             <Row
-              entry={LL.TransactionDetailScreen.paid()}
-              value={settlementVia?.counterPartyUsername || galoyInstance.name}
+              entry={
+                isReceive
+                  ? LL.HomeScreen.receivedFrom({ username: flashUsername })
+                  : LL.HomeScreen.sentTo({ username: flashUsername })
+              }
+              value=""
             />
+          ) : (
+            settlementVia?.__typename === "SettlementViaIntraLedger" && (
+              <Row entry={LL.TransactionDetailScreen.paid()} value={galoyInstance.name} />
+            )
           )}
 
           <Row entry={LL.common.type()} value={typeDisplay(settlementVia, LL)} />
@@ -339,27 +377,35 @@ export const TransactionDetailScreen: React.FC<Props> = ({ route }) => {
           {settlementVia?.__typename === "SettlementViaLn" &&
             initiationVia.__typename === "InitiationViaLn" &&
             initiationVia.paymentHash && (
-              <Row entry={LL.TransactionDetailScreen.hash()} value={initiationVia.paymentHash} />
+              <Row
+                entry={LL.TransactionDetailScreen.hash()}
+                value={initiationVia.paymentHash}
+              />
             )}
 
           {settlementVia?.__typename === "SettlementViaLn" &&
             ibexDetails?.paymentPreimage && (
-              <Row entry={LL.TransactionDetailScreen.preimage()} value={ibexDetails.paymentPreimage} />
+              <Row
+                entry={LL.TransactionDetailScreen.preimage()}
+                value={ibexDetails.paymentPreimage}
+              />
             )}
 
-          {onChainTxBroadcasted && settlementVia?.transactionHash && !hasSwapDetails(tx) && (
-            <TouchableWithoutFeedback
-              onPress={() => viewInExplorer(settlementVia?.transactionHash || "")}
-            >
-              <View>
-                <Row
-                  entry={LL.TransactionDetailScreen.hash()}
-                  value={settlementVia?.transactionHash}
-                  __typename={settlementVia?.__typename}
-                />
-              </View>
-            </TouchableWithoutFeedback>
-          )}
+          {onChainTxBroadcasted &&
+            settlementVia?.transactionHash &&
+            !hasSwapDetails(tx) && (
+              <TouchableWithoutFeedback
+                onPress={() => viewInExplorer(settlementVia?.transactionHash || "")}
+              >
+                <View>
+                  <Row
+                    entry={LL.TransactionDetailScreen.hash()}
+                    value={settlementVia?.transactionHash}
+                    __typename={settlementVia?.__typename}
+                  />
+                </View>
+              </TouchableWithoutFeedback>
+            )}
 
           {id && hasSwapDetails(tx) ? (
             <TouchableWithoutFeedback
@@ -376,7 +422,7 @@ export const TransactionDetailScreen: React.FC<Props> = ({ route }) => {
           ) : (
             id && <Row entry={LL.TransactionDetailScreen.transactionId()} value={id} />
           )}
-        </Card>
+        </Surface>
 
         {hasSwapDetails(tx) && <SwapDetails transaction={tx} />}
       </ScrollView>
@@ -384,9 +430,9 @@ export const TransactionDetailScreen: React.FC<Props> = ({ route }) => {
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors }, sg: ReturnType<typeof useStyleGuide>) => ({
   closeButtonWrapper: {
-    backgroundColor: colors.white,
+    backgroundColor: sg.color.page,
     position: "absolute",
     zIndex: 1,
     top: 0,
@@ -397,10 +443,10 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   closeButton: {
     zIndex: 100,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.white,
+    width: sg.size.headerButton,
+    height: sg.size.headerButton,
+    borderRadius: sg.size.headerButton / 2,
+    backgroundColor: sg.color.page,
     justifyContent: "center",
     alignItems: "center",
     shadowColor: colors.black,
@@ -412,26 +458,19 @@ const useStyles = makeStyles(({ colors }) => ({
   scrollContent: {
     flex: 1,
   },
-  headerCard: {
-    marginHorizontal: 16,
-    marginTop: 82, // Account for back button
-    marginBottom: 8,
-    borderRadius: 16,
-    elevation: 2,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+  headerContent: { padding: sg.space.xl },
+  headerBlock: {
+    marginTop: sg.size.headerButton + sg.space.page * 2,
+    marginBottom: sg.space.lg,
+    marginHorizontal: sg.space.page,
   },
   detailsCard: {
-    marginHorizontal: 16,
-    marginBottom: 26,
-    borderRadius: 16,
-    elevation: 2,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    marginHorizontal: sg.space.page,
+    marginBottom: sg.space.xxl,
+  },
+  detailsContent: {
+    padding: sg.space.xl,
+    gap: sg.space.xs,
   },
   amountView: {
     alignItems: "center",
@@ -439,13 +478,18 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   spendReceiveText: {
     marginTop: 12,
-    marginBottom: 8,
-    color: colors.grey2,
+    marginBottom: sg.space.sm,
+    color: sg.color.textMuted,
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.label.size,
   },
   displayAmount: {
-    marginTop: 4,
-    fontSize: 32,
-    fontWeight: "bold",
+    width: "100%",
+    textAlign: "center",
+    marginTop: sg.space.xs,
+    fontSize: sg.type.balance.size,
+    fontFamily: sg.font.bold,
+    color: sg.color.text,
   },
   memoContainer: {
     flexDirection: "row",
@@ -469,40 +513,36 @@ const useStyles = makeStyles(({ colors }) => ({
     textAlign: "center",
   },
   rowContainer: {
-    marginBottom: 16,
-    paddingVertical: 8,
+    paddingVertical: sg.space.sm,
   },
   entryContainer: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 8,
+    marginBottom: sg.space.xs,
   },
   entryLabel: {
-    color: colors.grey2,
-    fontWeight: "500",
+    color: sg.color.textMuted,
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.caption.size,
   },
   externalIcon: {
     marginLeft: 6,
   },
   valueContainer: {
-    backgroundColor: colors.grey5,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    minHeight: 48,
+    minHeight: sg.size.headerButton,
     justifyContent: "center",
   },
   valueText: {
-    fontSize: 15,
-    fontWeight: "500",
-    color: colors.black,
+    fontSize: sg.type.label.size,
+    fontFamily: sg.font.medium,
+    color: sg.color.text,
   },
   txNotBroadcast: {
     marginBottom: 20,
   },
   separator: {
     height: 1,
-    backgroundColor: colors.grey4,
-    marginVertical: 8,
+    backgroundColor: sg.color.divider,
+    marginVertical: sg.space.sm,
   },
 }))

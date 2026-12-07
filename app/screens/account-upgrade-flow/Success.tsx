@@ -1,6 +1,7 @@
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import React from "react"
 import { View } from "react-native"
-import { makeStyles, Text, useTheme } from "@rneui/themed"
+import { makeStyles, Text } from "@rneui/themed"
 import { StackScreenProps } from "@react-navigation/stack"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 
@@ -21,7 +22,8 @@ type Props = StackScreenProps<RootStackParamList, "AccountUpgradeSuccess">
 
 const Success: React.FC<Props> = ({ navigation, route }) => {
   const styles = useStyles()
-  const { colors } = useTheme().theme
+
+  const guide = useStyleGuide()
   const { LL } = useI18nContext()
 
   const { accountType } = useAppSelector((state) => state.accountUpgrade)
@@ -44,38 +46,41 @@ const Success: React.FC<Props> = ({ navigation, route }) => {
     : LL.AccountUpgrade.successVerified()
 
   return (
-    <Screen backgroundColor={colors.primary} statusBar={statusBarTintFor(colors.primary)}>
+    <Screen
+      backgroundColor={guide.color.page}
+      statusBar={statusBarTintFor(guide.color.page)}
+    >
       <View style={styles.wrapper}>
         <Text type="h02" bold style={styles.header}>
           {successText}
         </Text>
         <Account />
       </View>
-      <PrimaryBtn
-        label="Complete"
-        onPress={onComplete}
-        btnStyle={styles.btn}
-        txtStyle={{ color: "#002118" }}
-      />
+      <PrimaryBtn label="Complete" onPress={onComplete} btnStyle={styles.btn} />
     </Screen>
   )
 }
 
 export default Success
 
-const useStyles = makeStyles(() => ({
-  wrapper: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  header: {
-    textAlign: "center",
-    color: "#fff",
-  },
-  btn: {
-    backgroundColor: "#fff",
-    marginHorizontal: 20,
-    marginBottom: 10,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    wrapper: {
+      backgroundColor: g.color.page,
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    header: {
+      fontFamily: g.font.semibold,
+      textAlign: "center",
+      color: g.color.text,
+    },
+    btn: {
+      minHeight: g.size.headerButton,
+      marginHorizontal: 20,
+      marginBottom: 10,
+    },
+  }
+})

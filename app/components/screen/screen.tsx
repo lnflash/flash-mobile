@@ -61,7 +61,7 @@ import { ScreenProps } from "./screen.props"
 import { isNonScrolling, offsets, presets } from "./screen.presets"
 import { isIos } from "../../utils/helper"
 import { FocusedStatusBar } from "../themed-status-bar"
-import { useTheme } from "@rneui/themed"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 /**
  * The per-screen half of the status-bar story (ENG-609).
@@ -115,15 +115,11 @@ const useSafeAreaEdges = (): Edge[] | undefined => {
 }
 
 function ScreenWithoutScrolling(props: ScreenProps) {
-  const {
-    theme: { colors },
-  } = useTheme()
+  const guide = useStyleGuide()
 
   const preset = presets.fixed
   const style = props.style || {}
-  const backgroundStyle = props.backgroundColor
-    ? { backgroundColor: props.backgroundColor }
-    : { backgroundColor: colors.white }
+  const backgroundStyle = { backgroundColor: props.backgroundColor ?? guide.color.page }
   const edges = useSafeAreaEdges()
 
   return (
@@ -148,15 +144,11 @@ function ScreenWithoutScrolling(props: ScreenProps) {
 }
 
 function ScreenWithScrolling(props: ScreenProps) {
-  const {
-    theme: { colors },
-  } = useTheme()
+  const guide = useStyleGuide()
 
   const preset = presets.scroll
   const style = props.style || {}
-  const backgroundStyle = props.backgroundColor
-    ? { backgroundColor: props.backgroundColor }
-    : { backgroundColor: colors.white }
+  const backgroundStyle = { backgroundColor: props.backgroundColor ?? guide.color.page }
   const edges = useSafeAreaEdges()
 
   const scroller = (

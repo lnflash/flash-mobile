@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react"
 import { AccessibilityInfo, Platform, View } from "react-native"
 import { NfcError } from "react-native-nfc-manager"
-import { makeStyles, Text, useTheme } from "@rneui/themed"
+import { makeStyles, Text } from "@rneui/themed"
 import { RouteProp, useNavigation, useRoute } from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
 
@@ -11,6 +11,7 @@ import { PinPad } from "@app/components/card/PinPad"
 import { useFlashcard } from "@app/hooks"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import {
   AppletNotSelectedError,
   CardError,
@@ -95,7 +96,7 @@ export const FlashcardV2PinScreen = () => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
   const { params } = useRoute<RouteProp<RootStackParamList, "FlashcardV2Pin">>()
   const styles = useStyles()
-  const { colors } = useTheme().theme
+  const guide = useStyleGuide()
   const { LL } = useI18nContext()
   const { cashuCard, runCardOperation } = useFlashcard()
 
@@ -219,14 +220,21 @@ export const FlashcardV2PinScreen = () => {
   // Plain testIDs below: `testProps` would label each element with its id, so
   // a screen reader would say "pin-error" instead of the error.
   return (
-    <Screen backgroundColor={colors.background}>
+    <Screen backgroundColor={guide.color.page}>
       <View style={styles.header}>
-        <Text type="h02" testID="pin-step-title" accessibilityRole="header">
+        <Text
+          type="h02"
+          style={styles.title}
+          testID="pin-step-title"
+          accessibilityRole="header"
+        >
           {title}
         </Text>
         {!finished && (
           <>
-            <Text type="caption">{LL.FlashcardV2.pinLength()}</Text>
+            <Text type="caption" style={styles.hint}>
+              {LL.FlashcardV2.pinLength()}
+            </Text>
             <Text
               type="h01"
               style={styles.dots}
@@ -255,7 +263,9 @@ export const FlashcardV2PinScreen = () => {
             </Text>
           )}
           {step === "confirm" && !error && (
-            <Text type="caption">{LL.FlashcardV2.tapToApply()}</Text>
+            <Text type="caption" style={styles.hint}>
+              {LL.FlashcardV2.tapToApply()}
+            </Text>
           )}
         </View>
       </View>
@@ -342,33 +352,55 @@ const describeFailure = (
   }
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  header: {
-    alignItems: "center",
-    paddingTop: 24,
-    paddingHorizontal: 20,
-    gap: 8,
-  },
-  dots: {
-    letterSpacing: 6,
-    marginVertical: 12,
-  },
-  empty: {
-    color: colors.grey3,
-  },
-  status: {
-    alignItems: "center",
-    gap: 8,
-  },
-  error: {
-    color: colors.error,
-    textAlign: "center",
-  },
-  warning: {
-    color: colors.grey2,
-    textAlign: "center",
-  },
-  footer: {
-    padding: 20,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const guide = styleGuideFor(mode)
+  return {
+    header: {
+      alignItems: "center",
+      paddingTop: guide.space.page,
+      paddingHorizontal: guide.space.page,
+      gap: guide.space.sm,
+    },
+    title: {
+      color: guide.color.text,
+      fontFamily: guide.font.semibold,
+      textAlign: "center",
+    },
+    hint: {
+      color: guide.color.textMuted,
+      fontFamily: guide.font.regular,
+      fontSize: guide.type.caption.size,
+      lineHeight: guide.type.caption.lineHeight,
+      textAlign: "center",
+    },
+    // Each digit typed fills one more dot, in the text colour; the ones still
+    // to type stay muted, so the count reads in both modes.
+    dots: {
+      color: guide.color.text,
+      letterSpacing: guide.space.tight,
+      marginVertical: guide.space.lg,
+    },
+    empty: {
+      color: guide.color.textMuted,
+    },
+    status: {
+      alignItems: "center",
+      gap: guide.space.sm,
+    },
+    error: {
+      color: guide.nameCard.danger,
+      fontFamily: guide.font.medium,
+      textAlign: "center",
+    },
+    warning: {
+      color: guide.color.textMuted,
+      fontFamily: guide.font.regular,
+      fontSize: guide.type.caption.size,
+      lineHeight: guide.type.caption.lineHeight,
+      textAlign: "center",
+    },
+    footer: {
+      padding: guide.space.page,
+    },
+  }
+})

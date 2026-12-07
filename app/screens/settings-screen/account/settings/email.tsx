@@ -1,7 +1,8 @@
 import { Alert, View } from "react-native"
 
 import { gql } from "@apollo/client"
-import { GaloyIconButton } from "@app/components/atomic/galoy-icon-button"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
+import { RoundButton } from "@app/components/style-guide/round-button"
 import {
   useUserEmailDeleteMutation,
   useUserEmailRegistrationInitiateMutation,
@@ -154,10 +155,20 @@ export const EmailSetting: React.FC = () => {
   const RightIcon = email ? (
     <View style={styles.sidetoside}>
       {!emailVerified && (
-        <GaloyIconButton name="refresh" size="medium" onPress={reVerifyEmailPrompt} />
+        <RoundButton
+          icon="swap"
+          size="header"
+          accessibilityLabel={LL.AccountScreen.confirmEmail()}
+          onPress={reVerifyEmailPrompt}
+        />
       )}
       {(bothEmailAndPhoneVerified || (email && !emailVerified)) && (
-        <GaloyIconButton name="close" size="medium" onPress={deleteEmailPrompt} />
+        <RoundButton
+          icon="close"
+          size="header"
+          accessibilityLabel={LL.AccountScreen.deleteEmailPromptTitle()}
+          onPress={deleteEmailPrompt}
+        />
       )}
     </View>
   ) : undefined
@@ -168,17 +179,16 @@ export const EmailSetting: React.FC = () => {
       spinner={emDelLoading || emRegLoading}
       title={title(email, emailVerified, LL)}
       subtitle={emailVerified ? email?.toString() : email}
-      leftIcon="mail-outline"
+      leftIcon="mail"
       action={email ? null : () => navigate("emailRegistrationInitiate")}
       rightIcon={RightIcon}
     />
   )
 }
 
-const useStyles = makeStyles(() => ({
+const useStyles = makeStyles(({ mode }) => ({
   sidetoside: {
-    display: "flex",
     flexDirection: "row",
-    columnGap: 10,
+    columnGap: styleGuideFor(mode).space.sm,
   },
 }))

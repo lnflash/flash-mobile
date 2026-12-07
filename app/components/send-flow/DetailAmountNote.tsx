@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react"
 import { makeStyles, Text } from "@rneui/themed"
 import { View } from "react-native"
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // hooks
 import { useI18nContext } from "@app/i18n/i18n-react"
@@ -58,7 +60,8 @@ const DetailAmountNote: React.FC<Props> = ({
   receiverLimits,
   maxAmountButton,
 }) => {
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { LL } = useI18nContext()
   const { btcWallet } = useBreez()
   const { convertMoneyAmount } = usePriceConversion()
@@ -260,7 +263,11 @@ const DetailAmountNote: React.FC<Props> = ({
 
   return (
     <>
-      <View style={styles.fieldContainer}>
+      <Surface
+        look={sg.list.surface}
+        style={styles.fieldContainer}
+        contentStyle={styles.surfaceContent}
+      >
         <View style={styles.amountRightMaxField}>
           <Text {...testProps(LL.SendBitcoinScreen.amount())} style={styles.amountText}>
             {LL.SendBitcoinScreen.amount()}
@@ -291,9 +298,13 @@ const DetailAmountNote: React.FC<Props> = ({
             maxAmountButton={maxAmountButton}
           />
         </View>
-      </View>
+      </Surface>
       {paymentDetail.canSetMemo && (
-        <View style={styles.fieldContainer}>
+        <Surface
+          look={sg.list.surface}
+          style={styles.fieldContainer}
+          contentStyle={styles.surfaceContent}
+        >
           <Text style={styles.fieldTitleText}>{LL.SendBitcoinScreen.note()}</Text>
           <NoteInput
             onChangeText={(text) =>
@@ -302,7 +313,7 @@ const DetailAmountNote: React.FC<Props> = ({
             value={paymentDetail.memo || ""}
             editable={paymentDetail.canSetMemo}
           />
-        </View>
+        </Surface>
       )}
     </>
   )
@@ -310,17 +321,22 @@ const DetailAmountNote: React.FC<Props> = ({
 
 export default DetailAmountNote
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
+  surfaceContent: {
+    padding: sg.space.lg,
+    gap: sg.space.sm,
+  },
   sendBitcoinAmountContainer: {
     flex: 1,
   },
 
   fieldTitleText: {
-    fontWeight: "bold",
-    marginBottom: 4,
+    fontFamily: sg.font.semibold,
+    fontSize: sg.type.label.size,
+    color: sg.color.textMuted,
   },
   fieldContainer: {
-    marginBottom: 12,
+    marginBottom: sg.space.lg,
   },
   currencyInputContainer: {
     flexDirection: "column",
@@ -341,13 +357,14 @@ const useStyles = makeStyles(({ colors }) => ({
     flexGrow: 1,
   },
   amountText: {
-    fontWeight: "bold",
+    fontFamily: sg.font.semibold,
+    fontSize: sg.type.label.size,
+    color: sg.color.textMuted,
   },
   amountRightMaxField: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 8,
-    height: 18,
+    minHeight: sg.size.headerButton,
   },
 }))

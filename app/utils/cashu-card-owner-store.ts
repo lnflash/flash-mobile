@@ -32,11 +32,17 @@ import {
   WrongCardError,
   cardRecordValue,
   getCardRecord,
+  getHolder31Info,
+  getHolder31Record,
+  isHolder31Version,
+  isValidCardPin,
+  MAX_SLOTS,
   getInfo,
   setCardPin,
   setOpenCardRecord,
   verifyCardPin,
 } from "./cashu-card"
+import { NEW_FLASHCARD_DESIGN } from "./cashu-card-design"
 import { getCardBridge } from "./cashu-card-bridge"
 import {
   CardLimits,
@@ -50,7 +56,15 @@ import {
   setLimits,
   setOwner,
 } from "./cashu-card-owner"
-import { sameMint } from "./cashu-card-topup/mint-url"
+import { checkHeader, targetOf } from "./cashu-card-headers"
+import {
+  claimHolder31,
+  confirmHolderSecret,
+  deriveHolderSecret,
+  grantHolder31,
+  setHolderLimits31,
+} from "./cashu-card-owner31"
+import { normalizeCardMint, sameMint } from "./cashu-card-topup/mint-url"
 
 const SERVER = "flashcard-v2-owner"
 const USERNAME = "owners"
@@ -348,7 +362,43 @@ export const refreshAsOwner = async (
  * Any other is refused before anything is written: older cards (2.0, 2.1)
  * and newer ones alike, until a version is checked and added here.
  */
-export const SETUP_APPLET_VERSIONS: readonly (readonly [number, number])[] = [[2, 2]]
+export const SETUP_APPLET_VERSIONS: readonly (readonly [number, number])[] = [
+  [2, 2],
+  [3, 1],
+]
+
+const blankDesignRecord = (record: CardRecord) =>
+  record.design === null &&
+  !record.recordSet &&
+  record.mint === "" &&
+  record.refundKey === undefined &&
+  record.unit === 0
+
+/** Fresh holder records shipped by the 3.1 provisioner, including its issuer design. */
+const holder31FactoryRecord = (record: CardRecord): boolean =>
+  record.unit === 0 &&
+  record.refundKey === undefined &&
+  (record.design === null ||
+    (typeof record.design === "string" && /^[A-Z0-9]{3}$/.test(record.design))) &&
+  (record.recordSet ? record.mint === "-" : record.mint === "")
+
+/** The code for a new setup, chosen from the authenticated GET_CARD. */
+export const newSetupDesign = (
+  card: Pick<CardInfo, "major" | "minor"> & { record: CardRecord },
+) => {
+  const { record } = card
+  if (isHolder31Version([card.major, card.minor]) && holder31FactoryRecord(record)) {
+    return record.design ?? NEW_FLASHCARD_DESIGN
+  }
+  if (
+    SETUP_APPLET_VERSIONS.some(
+      ([major, minor]) => major === card.major && minor === card.minor,
+    ) &&
+    blankDesignRecord(record)
+  )
+    return NEW_FLASHCARD_DESIGN
+  return record.design ?? null
+}
 
 /**
  * What a setup sets out to write, fixed at its first tap press (ENG-825) and
@@ -364,7 +414,7 @@ export type SetupIntent = Readonly<{
   unit: 0
   /** The app's pieces carry no date, so its cards take no refund key. */
   refundKey: null
-  design: null
+  design: string | null
   pinChosen: boolean
   /**
    * The owner's SET_LIMIT, sent in the same tap after SET_OWNER (ENG-827).
@@ -383,6 +433,8 @@ export type SetupIntent = Readonly<{
  */
 export type SetupProgress = {
   pinSent: boolean
+  /** Header actually sent with a 3.1 claim. Both values are public. */
+  anchor?: { time: number; hash: string }
   recordSent: boolean
   ownerSent: boolean
   limitsSent?: boolean
@@ -480,6 +532,8 @@ export type CardSetup = {
 export type SetupVerification = {
   /** ms since epoch */
   at: number
+  /** Owner-recovery derivation index verified under the 3.1 owner grant. */
+  ownerCCount?: number
   held: HeldByCard & { owner: true } & CardLimits
 }
 
@@ -537,13 +591,15 @@ export const freezeSetupIntent = ({
   mint,
   pin,
   limits = NO_LIMITS,
+  design = null,
 }: {
   cardPubkey: string
   mint: string
   pin?: string
   limits?: CardLimits
+  design?: string | null
 }): SetupIntent => {
-  cardRecordValue({ mint })
+  cardRecordValue({ mint, design })
   limitValue(limits)
   if (limits.allowance > 0 && !pin) {
     // eslint-disable-next-line @typescript-eslint/no-use-before-define
@@ -554,7 +610,7 @@ export const freezeSetupIntent = ({
     mint,
     unit: 0,
     refundKey: null,
-    design: null,
+    design,
     pinChosen: Boolean(pin),
     limits: Object.freeze({
       day: limits.day,
@@ -720,6 +776,7 @@ export const checkSetupState = ({
 }): void => {
   if (tap.pubkey !== intent.cardPubkey) throw new WrongCardError(tap.pubkey)
   checkSetupVersion(tap.version)
+  if (isHolder31Version(tap.version)) throw new CardNotOpenError("unreadable")
   if (
     info.major !== tap.version[0] ||
     info.minor !== tap.version[1] ||
@@ -756,6 +813,15 @@ export const checkSetupState = ({
   }
   if (record.recordSet && !sameMint(record.mint, intent.mint)) {
     throw new CardNotOpenError("other-mint", record.mint)
+  }
+  // The setup allowlist contains only 2.2, which carries three design bytes.
+  // Read the field again before any PIN or record write. Only a fresh blank
+  // record can acquire FL2. Retrying must preserve any code already present.
+  if (
+    record.design !== intent.design &&
+    !(intent.design === NEW_FLASHCARD_DESIGN && blankDesignRecord(record))
+  ) {
+    throw new CardNotOpenError("unreadable")
   }
 }
 
@@ -803,12 +869,11 @@ export const isAwaitingHolder = (
     card.allowance === 0 &&
     card.nopinSpent === 0 &&
     card.spentToday === 0 &&
-    card.recordSet === false &&
     record !== undefined &&
-    record.recordSet === false &&
-    record.mint === "" &&
-    record.refundKey === undefined &&
-    record.design === null &&
+    card.recordSet === record.recordSet &&
+    (isHolder31Version([card.major, card.minor])
+      ? holder31FactoryRecord(record)
+      : blankDesignRecord(record)) &&
     record.dailyLimit === 0 &&
     record.allowanceArmed === false &&
     rawSetup === undefined
@@ -1166,7 +1231,7 @@ export async function setUpCard(
     await verifyCardPin(transceive, pin, form)
   }
   await mark({ recordSent: true })
-  await setOpenCardRecord(transceive, { mint: intent.mint })
+  await setOpenCardRecord(transceive, { mint: intent.mint, design: intent.design })
   let readBack: CardRecord
   try {
     readBack = await getCardRecord(transceive)
@@ -1233,4 +1298,235 @@ export async function setUpCard(
     setUpAt: at,
     limitsWritten: true,
   })
+}
+
+export class Holder31RecoveryKeyError extends Error {
+  constructor() {
+    super("Set up or restore the Flash wallet used for this card.")
+    this.name = "Holder31RecoveryKeyError"
+  }
+}
+
+export class Holder31InterruptedError extends Error {
+  constructor() {
+    super("The card kept its PIN and the first setup session ended before the claim.")
+    this.name = "Holder31InterruptedError"
+  }
+}
+
+/** Resolve the wallet seed and any key staged for the same card before requesting a PIN. */
+async function holder31Credentials(pubkey: string) {
+  const seed = await loadSeed()
+  if (!seed) throw new Holder31RecoveryKeyError()
+  const saved = await ownerKeyStore.get(pubkey)
+  const privateKey = deriveOwnerKey(seed, pubkey)
+  if (saved && (saved.source !== "seed" || saved.privateKey !== privateKey)) {
+    throw new Holder31RecoveryKeyError()
+  }
+  const key: OwnerKey = { privateKey, source: "seed", saved: Boolean(saved) }
+  return { key, secret: deriveHolderSecret(seed, pubkey) }
+}
+
+export const holder31OwnerKey = async (pubkey: string): Promise<OwnerKey> =>
+  (await holder31Credentials(pubkey)).key
+
+const readHolder31State = async (transceive: Transceiver) => {
+  const state = {
+    info: await getHolder31Info(transceive),
+    record: await getHolder31Record(transceive),
+  }
+  const { info, record } = state
+  if (
+    !isHolder31Version([info.major, info.minor]) ||
+    !info.sealed ||
+    !info.schnorr ||
+    !info.secp256k1Native ||
+    // eslint-disable-next-line no-bitwise -- PIN, allowance window and claim profiles
+    (info.profiles[0] & 0x07) !== 0x07 ||
+    // eslint-disable-next-line no-bitwise -- per-load keys profile
+    (info.profiles[1] & 0x02) === 0 ||
+    info.format !== 4 ||
+    record.format !== 4 ||
+    info.recordSet !== record.recordSet ||
+    info.maxSlots !== MAX_SLOTS ||
+    info.empty + info.unspent + info.spent !== info.maxSlots
+  ) {
+    throw new CardNotOpenError("unreadable")
+  }
+  if (info.locked) throw new CardNotOpenError("locked")
+  if (info.unspent || info.changeOwed) throw new CardNotOpenError("in-use")
+  if (info.spent || info.keysetEntries > 0 || info.nopinSpent || info.spentToday)
+    throw new CardNotOpenError("used")
+  return state
+}
+
+/** All APDUs here follow AUTH on the selected 3.1 card in runCardOperation. */
+export async function setUpHolder31(
+  transceive: Transceiver,
+  {
+    tap,
+    key,
+    intent,
+    progress,
+    pin,
+    anchor,
+    persist,
+  }: Omit<SetUpArgs, "info" | "entered">,
+): Promise<SetupVerification> {
+  if (tap.pubkey !== intent.cardPubkey) throw new WrongCardError(tap.pubkey)
+  if (!isHolder31Version(tap.version)) throw new CardNeedsUpdateError("refused")
+  const { limits } = intent
+  if (
+    !limits ||
+    !intent.pinChosen ||
+    intent.unit !== 0 ||
+    intent.refundKey !== null ||
+    !intent.design ||
+    !normalizeCardMint(intent.mint, { allowHttp: Boolean(getCardBridge()) }).ok
+  ) {
+    throw new CardNotOpenError("unreadable")
+  }
+  cardRecordValue(intent)
+  limitValue(limits)
+  const wallet = await holder31Credentials(tap.pubkey)
+  if (key.source !== "seed" || key.privateKey !== wallet.key.privateKey)
+    throw new Holder31RecoveryKeyError()
+  const mark = async (next: Partial<SetupProgress>) => {
+    const state = { ...progress, ...next }
+    await persist(setupRecord(intent, state, { status: "started" }))
+    Object.assign(progress, state)
+  }
+  const state = await readHolder31State(transceive)
+  if (state.info.hasOwner) {
+    // Only a claim already journaled on this phone may finish its remaining work.
+    if (
+      !progress.ownerSent ||
+      !progress.pinSent ||
+      !progress.recordSent ||
+      !progress.anchor
+    ) {
+      throw new CardNotOpenError("owned")
+    }
+  } else {
+    if (state.info.pinState === "set" && progress.pinSent)
+      throw new Holder31InterruptedError()
+    if (state.info.pinState !== "unset") throw new CardNotOpenError("pin-set")
+    // An externally reset card must not acquire a second claim from an old journal.
+    if (progress.ownerSent || progress.recordSent)
+      throw new CardNotOpenError("unreadable")
+    if (!holder31FactoryRecord(state.record)) throw new CardNotOpenError("unreadable")
+    if (newSetupDesign({ ...state.info, record: state.record }) !== intent.design) {
+      throw new CardNotOpenError("unreadable")
+    }
+    if (
+      limitFields(NO_LIMITS, state.info, state.record).length ||
+      state.info.rate ||
+      state.record.noPinWindow ||
+      state.record.allowanceArmed
+    )
+      throw new CardNotOpenError("limits-set")
+    if (!pin || !isValidCardPin(pin)) throw new CardNotOpenError("pin-set")
+    if (!anchor)
+      throw new CardProtocolError("a checked tip header is required for 3.1 setup")
+    const checked = checkHeader(anchor)
+    const hardest = targetOf(state.record.hardestBits)
+    if (
+      state.record.hardestBits &&
+      (!hardest || (targetOf(checked.bits) as bigint) > BigInt(4) * hardest)
+    ) {
+      throw new CardProtocolError("the tip does not meet this card's header difficulty")
+    }
+    // Keychain and the journal must be durable before the PIN opens the single-selection ceremony.
+    await saveOwnerKey(tap.pubkey, wallet.key)
+    await mark({ pinSent: true, anchor: { time: checked.time, hash: checked.hash } })
+    await setCardPin(transceive, pin, { sealed: true, cardPubkey: tap.pubkey })
+    await mark({ recordSent: true })
+    await setOpenCardRecord(transceive, intent)
+    const readBack = await getHolder31Record(transceive)
+    const mismatch = compareReadBack(intent, readBack)
+    if (mismatch.length) {
+      await persist(
+        setupRecord(intent, progress, {
+          status: "mismatched",
+          heldByCard: heldByCard(readBack),
+          mismatch,
+        }),
+      )
+      throw new SetupReadBackError(mismatch)
+    }
+    await mark({ ownerSent: true })
+    await claimHolder31(transceive, {
+      pubkey: tap.pubkey,
+      ownerKey: wallet.key.privateKey,
+      anchor,
+      s: wallet.secret,
+    })
+  }
+
+  const sign = ownerSigner(wallet.key.privateKey)
+  try {
+    await grantHolder31(transceive, sign)
+  } catch (err) {
+    if (refusedAsNotOwner(err)) throw new CardNotOpenError("owned")
+    throw err
+  }
+
+  // Confirm the key, recovery secret, PIN, claim anchor and card record before any policy write.
+  const readClaim = async () => {
+    const snapshot = await readHolder31State(transceive)
+    if (
+      !snapshot.info.hasOwner ||
+      snapshot.info.pinState !== "set" ||
+      snapshot.info.now !== progress.anchor?.time ||
+      snapshot.record.lastHeader !== progress.anchor.hash ||
+      compareReadBack(intent, snapshot.record).length
+    ) {
+      throw new CardProtocolError("the card did not confirm the holder claim and record")
+    }
+    return snapshot
+  }
+  let verified = await readClaim()
+  const ownerCCount = await confirmHolderSecret(transceive, tap.pubkey, wallet.secret)
+  const fields = limitFields(limits, verified.info, verified.record)
+  if (
+    verified.info.rate !== 0 ||
+    verified.record.noPinWindow !== 0 ||
+    (fields.length && limitFields(NO_LIMITS, verified.info, verified.record).length)
+  ) {
+    throw new SetupUnconfirmedError(fields, { limitsChangedElsewhere: true })
+  }
+  if (fields.length) {
+    await mark({ limitsSent: true })
+    await setHolderLimits31(transceive, sign, limits)
+    await grantHolder31(transceive, sign)
+    verified = await readClaim()
+    const mismatch = limitFields(limits, verified.info, verified.record)
+    if (
+      mismatch.length ||
+      verified.info.rate !== 0 ||
+      verified.record.noPinWindow !== 0
+    ) {
+      throw new SetupUnconfirmedError(mismatch)
+    }
+  }
+  await saveOwnerKey(tap.pubkey, wallet.key)
+  const held = heldByCard(verified.record)
+  const at = Date.now()
+  const verification: SetupVerification = {
+    at,
+    ownerCCount,
+    held: { ...held, owner: true, ...limits },
+  }
+  const done = { ...progress, verified: true }
+  await persist(
+    setupRecord(intent, done, {
+      status: "set-up",
+      verification,
+      heldByCard: held,
+      setUpAt: at,
+      at,
+    }),
+  )
+  Object.assign(progress, done)
+  return verification
 }

@@ -13,7 +13,7 @@ import {
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { useLevel } from "@app/graphql/level-context"
 import { useBitcoinWalletMode } from "@app/hooks/use-bitcoin-wallet-mode"
-import { useTransferFlags } from "@app/hooks"
+import { useTapFlashcard, useTransferFlags } from "@app/hooks"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
@@ -40,6 +40,7 @@ export const HomeActions: React.FC<Props> = ({
   const sg = useStyleGuide()
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
   const isAuthed = useIsAuthed()
+  const scanCard = useTapFlashcard()
   const mode = useBitcoinWalletMode()
   const { LL } = useI18nContext()
   const { currentLevel } = useLevel()
@@ -103,6 +104,16 @@ export const HomeActions: React.FC<Props> = ({
           },
         ]
       : []),
+    {
+      key: "scan-card",
+      icon: "contactlessCard",
+      label: LL.HomeScreen.scanCard(),
+      onPress: fromMore(() => {
+        scanCard().catch(() =>
+          Alert.alert(LL.common.warning(), LL.GaloyAddressScreen.somethingWentWrong()),
+        )
+      }),
+    },
     ...(persistentState.isAdvanceMode
       ? [
           {

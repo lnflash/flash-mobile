@@ -19,6 +19,8 @@ import ErrorBoundary from "react-native-error-boundary"
 import { RootSiblingParent } from "react-native-root-siblings"
 import { GaloyToast } from "./components/galoy-toast"
 import { PushNotificationComponent } from "./components/push-notification"
+import { startDirectoryRefresh } from "./components/map-screen/world-directory"
+import { UsdtWalletScope } from "./screens/usdt-receive/usdt-wallet-scope"
 import { PaymentFlightWatcher } from "./live-status/flight-watcher"
 import { ThemedStatusBar } from "./components/themed-status-bar"
 import { GaloyClient } from "./graphql/client"
@@ -73,12 +75,16 @@ const CardTopUpMinter = () => {
   return null
 }
 
+// GaloyClient configures network reachability before mounting its children.
+const MerchantDirectoryUpdates = () => {
+  useEffect(startDirectoryRefresh, [])
+  return null
+}
+
 /**
  * This is the root component of our app.
  */
 export const App = () => {
-  /* eslint-disable-next-line react-native/no-inline-styles */
-
   useEffect(() => {
     nostrRuntime.start()
 
@@ -101,6 +107,7 @@ export const App = () => {
 
   return (
     <SafeAreaProvider>
+      {/* eslint-disable-next-line react-native/no-inline-styles */}
       <GestureHandlerRootView style={{ flex: 1 }}>
         <PolyfillCrypto />
         <Provider store={store}>
@@ -136,7 +143,9 @@ export const App = () => {
                                         gate. */}
                                     <NostrKeyEnsurer />
                                     <PushNotificationComponent />
+                                    <MerchantDirectoryUpdates />
                                     <PaymentFlightWatcher />
+                                    <UsdtWalletScope />
                                     <CardTopUpMinter />
                                     <BreezProvider>
                                       {/* Inside NavigationContainerWrapper on

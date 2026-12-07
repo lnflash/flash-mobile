@@ -1,10 +1,16 @@
 import React from "react"
-import { ViewStyle } from "react-native"
-import { Colors, Text, useTheme } from "@rneui/themed"
-import styled from "styled-components/native"
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  ViewStyle,
+} from "react-native"
 
-// hooks
+import { Surface } from "@app/components/style-guide/surface"
 import { useI18nContext } from "@app/i18n/i18n-react"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 type FeeType = "fast" | "medium" | "slow"
 
@@ -12,19 +18,11 @@ type Props = {
   wrapperStyle?: ViewStyle
   selectedFeeType?: FeeType
   onSelectFee: (type: FeeType) => void
-  // Optional: a line under a speed's name, such as its fee.
   feeLabels?: Partial<Record<FeeType, string>>
-  // Optional: speeds shown dimmed that cannot be picked.
   disabledFeeTypes?: readonly FeeType[]
 }
 
 const FEE_TYPES: readonly FeeType[] = ["fast", "medium", "slow"]
-
-const disabledProps = {
-  disabled: true,
-  accessibilityState: { disabled: true },
-  style: { opacity: 0.4 },
-}
 
 const Fees: React.FC<Props> = ({
   wrapperStyle,
@@ -34,8 +32,9 @@ const Fees: React.FC<Props> = ({
   disabledFeeTypes,
 }) => {
   const { LL } = useI18nContext()
-  const { colors } = useTheme().theme
-
+  const sg = useStyleGuide()
+  const { fontScale } = useWindowDimensions()
+  const stackValues = fontScale >= 1.4
   const names: Record<FeeType, string> = {
     fast: LL.RefundFlow.fast(),
     medium: LL.RefundFlow.medium(),
@@ -43,78 +42,123 @@ const Fees: React.FC<Props> = ({
   }
 
   return (
-    <Wrapper style={wrapperStyle}>
-      <Title>{LL.RefundFlow.recommendedFees()}</Title>
-      <ButtonsWrapper>
-        {FEE_TYPES.map((feeType) => {
-          const selected = selectedFeeType === feeType
-          const disabled = disabledFeeTypes?.includes(feeType) ?? false
-          const label = feeLabels?.[feeType]
-          return (
-            <FeeSelect
-              key={feeType}
-              colors={colors}
-              activeOpacity={0.5}
-              selected={selected}
-              onPress={() => onSelectFee(feeType)}
-              // Spread only when used, so the picker without these props
-              // renders exactly as it did before they existed.
-              {...(disabled ? disabledProps : {})}
-            >
-              <FeeText colors={colors} selected={selected}>
-                {names[feeType]}
-              </FeeText>
-              {label ? (
-                <FeeLabel
-                  colors={colors}
-                  selected={selected}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.7}
+    <View style={[{ marginVertical: sg.space.lg, gap: sg.space.sm }, wrapperStyle]}>
+      <Text
+        accessibilityRole="header"
+        style={{
+          color: sg.color.text,
+          fontFamily: sg.font.semibold,
+          fontSize: sg.type.label.size,
+        }}
+      >
+        {LL.RefundFlow.recommendedFees()}
+      </Text>
+      <Surface look={sg.list.surface} contentStyle={{ paddingHorizontal: sg.space.xl }}>
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel={LL.RefundFlow.recommendedFees()}
+        >
+          {FEE_TYPES.map((feeType, index) => {
+            const checked = selectedFeeType === feeType
+            const disabled = disabledFeeTypes?.includes(feeType) ?? false
+            const fee = feeLabels?.[feeType]
+            return (
+              <Pressable
+                key={feeType}
+                accessibilityRole="radio"
+                accessibilityState={{ checked, disabled }}
+                accessibilityLabel={fee ? `${names[feeType]}, ${fee}` : names[feeType]}
+                disabled={disabled}
+                onPress={() => onSelectFee(feeType)}
+                style={({ pressed }) => [
+                  styles.row,
+                  {
+                    gap: sg.space.lg,
+                    minHeight: sg.size.rowHeight,
+                    paddingVertical: sg.space.md,
+                    borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
+                    borderTopColor: sg.color.divider,
+                    opacity: pressed ? sg.idleCoinOpacity : 1,
+                  },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.radio,
+                    {
+                      width: sg.size.icon.row,
+                      height: sg.size.icon.row,
+                      borderRadius: sg.size.icon.row,
+                      borderColor: checked ? sg.color.accent : sg.color.textMuted,
+                    },
+                  ]}
                 >
-                  {label}
-                </FeeLabel>
-              ) : null}
-            </FeeSelect>
-          )
-        })}
-      </ButtonsWrapper>
-    </Wrapper>
+                  {checked && (
+                    <View
+                      style={{
+                        width: sg.space.md,
+                        height: sg.space.md,
+                        borderRadius: sg.space.md,
+                        backgroundColor: sg.color.accent,
+                      }}
+                    />
+                  )}
+                </View>
+                <View
+                  style={[
+                    styles.values,
+                    stackValues ? styles.stacked : styles.inline,
+                    { gap: stackValues ? sg.space.xs : sg.space.md },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      ...paymentLayout.shrink1,
+                      color: disabled ? sg.color.textMuted : sg.color.text,
+                      fontFamily: checked ? sg.font.bold : sg.font.medium,
+                      fontSize: sg.type.label.size,
+                    }}
+                  >
+                    {names[feeType]}
+                  </Text>
+                  {fee && (
+                    <Text
+                      style={{
+                        ...paymentLayout.shrink1,
+                        ...(stackValues
+                          ? paymentLayout.textLeft
+                          : paymentLayout.textRight),
+                        color: disabled ? sg.color.textMuted : sg.color.text,
+                        fontFamily: sg.font.medium,
+                        fontSize: sg.type.label.size,
+                        fontVariant: ["tabular-nums"],
+                      }}
+                    >
+                      {fee}
+                    </Text>
+                  )}
+                </View>
+              </Pressable>
+            )
+          })}
+        </View>
+      </Surface>
+    </View>
   )
 }
 
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center" },
+  radio: { borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  values: { flex: 1 },
+  inline: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  stacked: { alignItems: "flex-start" },
+})
+
 export default Fees
 
-const Wrapper = styled.View`
-  margin-top: 10px;
-  margin-bottom: 15px;
-`
-
-const ButtonsWrapper = styled.View`
-  flex-direction: row;
-  justify-content: space-between;
-`
-
-const Title = styled(Text)`
-  font-weight: bold;
-  margin-bottom: 10px;
-`
-
-const FeeSelect = styled.TouchableOpacity<{ colors: Colors; selected: boolean }>`
-  width: 30%;
-  background-color: ${({ colors, selected }) => (selected ? "#60aa55" : colors.grey4)};
-  border-radius: 10px;
-  align-items: center;
-  padding-vertical: 5px;
-`
-
-const FeeText = styled.Text<{ colors: Colors; selected: boolean }>`
-  font-size: 15px;
-  color: ${({ colors, selected }) => (selected ? colors.white : colors.black)};
-`
-
-const FeeLabel = styled.Text<{ colors: Colors; selected: boolean }>`
-  font-size: 12px;
-  padding-horizontal: 4px;
-  color: ${({ colors, selected }) => (selected ? colors.white : colors.black)};
-`
+const paymentLayout = StyleSheet.create({
+  shrink1: { flexShrink: 1 },
+  textLeft: { textAlign: "left" },
+  textRight: { textAlign: "right" },
+})

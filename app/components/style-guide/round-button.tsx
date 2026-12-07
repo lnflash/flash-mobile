@@ -14,6 +14,7 @@ type Props = {
   /** Says what the button does: a round button shows no words. */
   accessibilityLabel: string
   onPress: () => void
+  children?: React.ReactNode
   testID?: string
 }
 
@@ -23,6 +24,7 @@ export const RoundButton: React.FC<Props> = ({
   icon,
   accessibilityLabel,
   onPress,
+  children,
   testID,
 }) => {
   const sg = useStyleGuide()
@@ -46,15 +48,16 @@ export const RoundButton: React.FC<Props> = ({
         style={{ width: diameter, height: diameter }}
         contentStyle={styles.center}
       >
-        {icon === "more" ? (
-          <MoreDots size={sg.size.icon.more} color={iconLook.color} />
-        ) : (
-          <SgIcon
-            name={icon}
-            size={header ? sg.size.icon.header : sg.size.icon.more}
-            look={iconLook}
-          />
-        )}
+        {children ??
+          (icon === "more" ? (
+            <MoreDots size={sg.size.icon.more} color={iconLook.color} />
+          ) : (
+            <SgIcon
+              name={icon}
+              size={header ? sg.size.icon.header : sg.size.icon.more}
+              look={iconLook}
+            />
+          ))}
       </Surface>
     </Pressable>
   )

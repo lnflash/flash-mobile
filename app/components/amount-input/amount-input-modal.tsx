@@ -3,6 +3,8 @@ import { makeStyles } from "@rneui/themed"
 import { Modal } from "react-native"
 import { SafeAreaView } from "react-native-safe-area-context"
 
+import { useStyleGuide } from "@app/rne-theme/style-guide"
+
 // components
 import { AmountInputScreen, MaxAmountButton } from "../amount-input-screen"
 
@@ -37,7 +39,8 @@ export const AmountInputModal: React.FC<AmountInputModalProps> = ({
   isOpen,
   close,
 }) => {
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
 
   // Android's back key, and its back gesture (enableOnBackInvokedCallback is
   // off), reach a core Modal only as onRequestClose: without it, back does
@@ -66,10 +69,10 @@ export const AmountInputModal: React.FC<AmountInputModalProps> = ({
   )
 }
 
-const useStyles = makeStyles(({ colors, mode }) => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   amountInputScreenContainer: {
     flex: 1,
-    backgroundColor: mode === "light" ? colors.white : "#007856",
+    backgroundColor: sg.color.page,
   },
   modal: {
     margin: 0,

@@ -3,6 +3,7 @@ import { Alert, TouchableOpacity, View } from "react-native"
 import { makeStyles } from "@rneui/themed"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { launchImageLibrary } from "react-native-image-picker"
 import Clipboard from "@react-native-clipboard/clipboard"
 import { getCrashlytics } from "@react-native-firebase/crashlytics"
@@ -21,7 +22,8 @@ type Props = {
 }
 
 const ActionBtns: React.FC<Props> = ({ processInvoice, hidePaste }) => {
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { bottom } = useSafeAreaInsets()
   const { LL } = useI18nContext()
 
@@ -72,11 +74,21 @@ const ActionBtns: React.FC<Props> = ({ processInvoice, hidePaste }) => {
         },
       ]}
     >
-      <TouchableOpacity style={styles.padding} onPress={showImagePicker}>
+      <TouchableOpacity
+        style={styles.padding}
+        onPress={showImagePicker}
+        accessibilityLabel={LL.ScanningQRCodeScreen.chooseQrImage()}
+        accessibilityRole="button"
+      >
         <PhotoAdd />
       </TouchableOpacity>
       {!hidePaste && (
-        <TouchableOpacity style={styles.padding} onPress={handleInvoicePaste}>
+        <TouchableOpacity
+          style={styles.padding}
+          onPress={handleInvoicePaste}
+          accessibilityLabel={LL.ScanningQRCodeScreen.pasteFromClipboard()}
+          accessibilityRole="button"
+        >
           <Paste />
         </TouchableOpacity>
       )}
@@ -84,14 +96,25 @@ const ActionBtns: React.FC<Props> = ({ processInvoice, hidePaste }) => {
   )
 }
 
-const useStyles = makeStyles(() => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   bottom: {
     flexDirection: "row",
     justifyContent: "space-between",
+    alignItems: "center",
     backgroundColor: "#000",
+    paddingHorizontal: sg.space.page,
+    paddingTop: sg.space.md,
   },
   padding: {
-    padding: 24,
+    minWidth: sg.size.headerButton,
+    minHeight: sg.size.headerButton,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: sg.space.lg,
+    marginBottom: sg.space.md,
+    borderRadius: sg.size.headerButton,
+    borderWidth: 1,
+    borderColor: sg.color.divider,
   },
 }))
 

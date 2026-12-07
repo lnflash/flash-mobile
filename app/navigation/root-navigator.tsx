@@ -13,6 +13,7 @@ import { PinScreen } from "../screens/authentication-screen/pin-screen"
 import { ContactsDetailScreen, ContactsScreen } from "../screens/contacts-screen"
 import {
   CardScreen,
+  FedimintCardScreen,
   FlashcardTopup,
   FlashcardV2LimitsScreen,
   FlashcardV2PinScreen,
@@ -55,6 +56,9 @@ import {
 } from "@app/screens/phone-auth-screen"
 import { PhoneRegistrationInitiateScreen } from "@app/screens/phone-auth-screen/phone-registration-input"
 import { PhoneRegistrationValidateScreen } from "@app/screens/phone-auth-screen/phone-registration-validation"
+import UsdtReceiveScreen from "@app/screens/usdt-receive/usdt-receive-screen"
+import UsdtSendScreen from "@app/screens/usdt-send/usdt-send-screen"
+import UsdtSendDetailScreen from "@app/screens/usdt-send/usdt-send-detail-screen"
 import ReceiveScreen from "@app/screens/receive-bitcoin-screen/receive-screen"
 import RedeemBitcoinDetailScreen from "@app/screens/redeem-lnurl-withdrawal-screen/redeem-bitcoin-detail-screen"
 import RedeemBitcoinResultScreen from "@app/screens/redeem-lnurl-withdrawal-screen/redeem-bitcoin-result-screen"
@@ -73,6 +77,7 @@ import {
   TotpRegistrationValidateScreen,
 } from "@app/screens/totp-screen"
 import { makeStyles, useTheme } from "@rneui/themed"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { ScanningQRCodeScreen } from "../screens/send-bitcoin-screen"
 import { SettingsScreen } from "../screens/settings-screen"
 import { BankAccountsScreen } from "@app/screens/settings-screen/bank-accounts/bank-accounts-screen"
@@ -158,13 +163,24 @@ const useStyles = makeStyles(({ colors }) => ({
     backgroundColor: colors.white,
     borderTopColor: colors.grey4,
   },
-  headerStyle: {
-    backgroundColor: colors.white,
-  },
-  title: {
-    color: colors.black,
-  },
 }))
+
+const useStackAppearance = () => {
+  const guide = useStyleGuide()
+  const page = { backgroundColor: guide.color.page }
+  return {
+    cardStyle: page,
+    headerStyle: page,
+    headerTintColor: guide.color.text,
+    headerTitleStyle: {
+      color: guide.color.text,
+      fontFamily: guide.font.semibold,
+      fontWeight: "normal" as const,
+    },
+    headerBackTitleStyle: { color: guide.color.text, fontFamily: guide.font.medium },
+    headerShadowVisible: false,
+  }
+}
 
 const RootNavigator = createStackNavigator<RootStackParamList>()
 
@@ -172,7 +188,7 @@ export const RootStack = () => {
   const { persistentState } = usePersistentStateContext()
   const { LL } = useI18nContext()
   const { colors } = useTheme().theme
-  const styles = useStyles()
+  const stackAppearance = useStackAppearance()
   const isAuthed = useIsAuthed()
 
   // Check if intro screen is displayed twice.
@@ -184,11 +200,7 @@ export const RootStack = () => {
       screenOptions={{
         gestureEnabled: true,
         headerBackTitle: LL.common.back(),
-        headerStyle: styles.headerStyle,
-        headerTitleStyle: styles.title,
-        headerBackTitleStyle: styles.title,
-        headerTintColor: colors.black,
-        headerShadowVisible: false,
+        ...stackAppearance,
       }}
     >
       {/* Intro Screen route */}
@@ -280,6 +292,21 @@ export const RootStack = () => {
         }}
       />
       <RootNavigator.Screen
+        name="receiveUsdt"
+        component={UsdtReceiveScreen}
+        options={{ title: "Receive USDT" }}
+      />
+      <RootNavigator.Screen
+        name="usdtSend"
+        component={UsdtSendScreen}
+        options={{ title: LL.UsdtSend.title() }}
+      />
+      <RootNavigator.Screen
+        name="usdtSendDetail"
+        component={UsdtSendDetailScreen}
+        options={{ title: LL.UsdtSend.detailTitle() }}
+      />
+      <RootNavigator.Screen
         name="receiveBitcoin"
         component={ReceiveScreen}
         options={{
@@ -362,7 +389,7 @@ export const RootStack = () => {
         name="NostrSettingsScreen"
         component={NostrSettingsScreen}
         options={{
-          title: "Social Settings",
+          title: LL.SettingsScreen.showNostrSecret() || "Chat Settings",
           headerBackTitleVisible: false,
         }}
       />
@@ -631,6 +658,14 @@ export const RootStack = () => {
         options={{ title: "", headerStyle: { backgroundColor: colors.background } }}
       />
       <RootNavigator.Screen
+        name="FedimintCard"
+        component={FedimintCardScreen}
+        options={{
+          title: "Fedimint Card",
+          headerStyle: { backgroundColor: colors.background },
+        }}
+      />
+      <RootNavigator.Screen
         name="FlashcardV2"
         component={FlashcardV2Screen}
         options={{
@@ -681,7 +716,7 @@ export const RootStack = () => {
       <RootNavigator.Screen
         name="CashoutConfirmation"
         component={CashoutConfirmation}
-        options={{ title: LL.Cashout.title() }}
+        options={{ title: LL.Cashout.reviewTitle() }}
       />
       <RootNavigator.Screen
         name="CashoutSuccess"
@@ -826,8 +861,9 @@ const StackChats = createStackNavigator<ChatStackParamList>()
 
 export const ChatNavigator = () => {
   const { LL } = useI18nContext()
+  const appearance = useStackAppearance()
   return (
-    <StackChats.Navigator>
+    <StackChats.Navigator screenOptions={appearance}>
       <StackChats.Screen
         name="chatList"
         component={ChatList}
@@ -858,8 +894,9 @@ const StackContacts = createStackNavigator<ContactStackParamList>()
 
 export const ContactNavigator = () => {
   const { LL } = useI18nContext()
+  const appearance = useStackAppearance()
   return (
-    <StackContacts.Navigator>
+    <StackContacts.Navigator screenOptions={appearance}>
       <StackContacts.Screen
         name="contactList"
         component={ContactsScreen}

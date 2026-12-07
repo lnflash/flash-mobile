@@ -4,6 +4,10 @@ import React, { useState } from "react"
 import { View } from "react-native"
 import { makeStyles, Text } from "@rneui/themed"
 
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
+import { SgIcon } from "@app/components/style-guide/sg-icon"
+
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useDisplayCurrency } from "@app/hooks/use-display-currency"
 import type { WalletAmount } from "@app/types/amounts"
@@ -36,7 +40,8 @@ export const FollowOnChainReceive: React.FC<Props> = ({
   currency,
   settlementAmount,
 }) => {
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { LL } = useI18nContext()
   const { formatMoneyAmount } = useDisplayCurrency()
   const [result, setResult] = useState<FollowResult>()
@@ -78,15 +83,51 @@ export const FollowOnChainReceive: React.FC<Props> = ({
         />
       )}
       {message && (
-        <Text type="p3" style={styles.message} accessibilityLiveRegion="polite">
-          {message}
-        </Text>
+        <Surface
+          look={sg.list.surface}
+          style={styles.messageSurface}
+          contentStyle={styles.messageContent}
+        >
+          <SgIcon
+            name={result === "following" ? "bolt" : "clock"}
+            size={sg.type.label.size}
+            look={result === "following" ? sg.list.seeAll : sg.row.glyph}
+          />
+          <Text
+            type="p3"
+            style={result === "following" ? styles.messageActive : styles.message}
+            accessibilityLiveRegion="polite"
+          >
+            {message}
+          </Text>
+        </Surface>
       )}
     </View>
   )
 }
 
-const useStyles = makeStyles(() => ({
-  container: { marginTop: 16, alignItems: "center" },
-  message: { marginTop: 8, textAlign: "center" },
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
+  container: { marginTop: sg.space.xl, alignItems: "center", gap: sg.space.sm },
+  messageSurface: { alignSelf: "center", maxWidth: "100%" },
+  messageContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: sg.space.tight,
+    paddingHorizontal: sg.space.md,
+    paddingVertical: sg.space.sm,
+  },
+  message: {
+    flexShrink: 1,
+    textAlign: "center",
+    color: sg.color.textMuted,
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.rowTitle.size,
+  },
+  messageActive: {
+    flexShrink: 1,
+    textAlign: "center",
+    color: sg.color.text,
+    fontFamily: sg.font.semibold,
+    fontSize: sg.type.rowTitle.size,
+  },
 }))

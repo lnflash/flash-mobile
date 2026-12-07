@@ -434,6 +434,8 @@ gql`
       amount
       createdAt
       currency
+      estimatedCustomerFee
+      finalAmount
       externalAccountId
       failureReason
       id

@@ -2,6 +2,7 @@ import { i18nObject } from "../app/i18n/i18n-util"
 import { loadLocale } from "../app/i18n/i18n-util.sync"
 import {
   clickBackButton,
+  clickButton,
   clickIcon,
   clickOnSetting,
   waitTillOnHomeScreen,
@@ -141,50 +142,26 @@ describe("See transactions list", () => {
 })
 
 describe("Price graph flow", () => {
-  it("click on price graph button", async () => {
-    await clickIcon("graph")
+  it("opens Price from the More menu", async () => {
+    await clickButton(LL.HomeScreen.more())
+    await clickButton(LL.HomeScreen.price())
+    await waitTillScreenTitleShowing(LL.common.bitcoinPrice())
   })
 
-  it("check if price graph header is shown", async () => {
-    const priceGraphHeader = await $(selector(LL.PriceHistoryScreen.satPrice(), "Other"))
-    const rangeText = await $(selector("range", "StaticText"))
-    await priceGraphHeader.waitForDisplayed({ timeout })
-    expect(rangeText).toBeDisplayed()
-  })
+  for (const label of [
+    LL.PriceHistoryScreen.lastWeek(),
+    LL.PriceHistoryScreen.lastMonth(),
+    LL.PriceHistoryScreen.lastYear(),
+    LL.PriceHistoryScreen.lastFiveYears(),
+    LL.PriceHistoryScreen.last24Hours(),
+  ]) {
+    it(`shows the price for ${label}`, async () => {
+      await clickButton(label)
+      await waitTillTextDisplayed(label)
+    })
+  }
 
-  it("click on one week button", async () => {
-    const oneWeekButton = await $(selector(LL.PriceHistoryScreen.oneWeek(), "Button"))
-    const rangeText = await $(selector("range", "StaticText"))
-    await oneWeekButton.waitForDisplayed({ timeout })
-    await oneWeekButton.click()
-    expect(rangeText).toBeDisplayed()
-  })
-
-  it("click on one month button", async () => {
-    const oneMonthButton = await $(selector(LL.PriceHistoryScreen.oneMonth(), "Button"))
-    const rangeText = await $(selector("range", "Other"))
-    await oneMonthButton.waitForDisplayed({ timeout })
-    await oneMonthButton.click()
-    expect(rangeText).toBeDisplayed()
-  })
-
-  it("click on one year button", async () => {
-    const oneYearButton = await $(selector(LL.PriceHistoryScreen.oneYear(), "Button"))
-    const rangeText = await $(selector("range", "Other"))
-    await oneYearButton.waitForDisplayed({ timeout })
-    await oneYearButton.click()
-    expect(rangeText).toBeDisplayed()
-  })
-
-  it("click on five years button", async () => {
-    const fiveYearsButton = await $(selector(LL.PriceHistoryScreen.fiveYears(), "Button"))
-    const rangeText = await $(selector("range", "Other"))
-    await fiveYearsButton.waitForDisplayed({ timeout })
-    await fiveYearsButton.click()
-    expect(rangeText).toBeDisplayed()
-  })
-
-  it("go back to home screen", async () => {
+  it("goes back to the home screen", async () => {
     await clickBackButton()
   })
 })

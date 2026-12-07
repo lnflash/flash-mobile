@@ -1,12 +1,14 @@
 import { StackNavigationProp } from "@react-navigation/stack"
 import { SearchBar } from "@rneui/base"
-import { ListItem, makeStyles, useTheme } from "@rneui/themed"
+import { ListItem, makeStyles } from "@rneui/themed"
 import * as React from "react"
 import { useCallback, useMemo, useState } from "react"
-import { ActivityIndicator, Text, View } from "react-native"
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native"
 import { FlatList } from "react-native-gesture-handler"
 import Icon from "react-native-vector-icons/Ionicons"
 
+import { Surface } from "@app/components/style-guide/surface"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import { Screen } from "../../components/screen"
 import { ContactStackParamList } from "../../navigation/stack-param-lists"
 import { testProps } from "../../utils/testProps"
@@ -34,9 +36,7 @@ gql`
 
 export const ContactsScreen: React.FC = () => {
   const styles = useStyles()
-  const {
-    theme: { colors },
-  } = useTheme()
+  const sg = useStyleGuide()
 
   const navigation =
     useNavigation<StackNavigationProp<ContactStackParamList, "contactList">>()
@@ -123,9 +123,25 @@ export const ContactsScreen: React.FC = () => {
         inputContainerStyle={styles.searchBarInputContainerStyle}
         inputStyle={styles.searchBarText}
         rightIconContainerStyle={styles.searchBarRightIconStyle}
-        searchIcon={<Icon name="search" size={24} color={styles.icon.color} />}
+        placeholderTextColor={sg.color.textMuted}
+        searchIcon={
+          <Icon
+            name="search"
+            size={sg.size.icon.header}
+            color={styles.icon.color}
+            importantForAccessibility="no"
+          />
+        }
         clearIcon={
-          <Icon name="close" size={24} onPress={reset} color={styles.icon.color} />
+          <Icon
+            name="close"
+            size={sg.size.icon.header}
+            onPress={reset}
+            color={styles.icon.color}
+            style={styles.clearIcon}
+            accessibilityRole="button"
+            accessibilityLabel={LL.FlashcardV2.pinPadClear()}
+          />
         }
       />
     )
@@ -144,7 +160,7 @@ export const ContactsScreen: React.FC = () => {
   } else if (loading) {
     ListEmptyContent = (
       <View style={styles.activityIndicatorContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        <ActivityIndicator size="large" color={sg.color.textMuted} />
       </View>
     )
   } else {
@@ -162,98 +178,162 @@ export const ContactsScreen: React.FC = () => {
   }
 
   return (
-    <Screen>
+    <Screen backgroundColor={sg.color.page}>
       {SearchBarContent}
-      <FlatList
-        contentContainerStyle={styles.listContainer}
-        data={matchingContacts}
-        ListEmptyComponent={ListEmptyContent}
-        renderItem={({ item }) => (
-          <ListItem
-            key={item.username}
-            style={styles.item}
-            containerStyle={styles.itemContainer}
-            onPress={() => navigation.navigate("contactDetail", { contact: item })}
-          >
-            <Icon name={"person-outline"} size={24} color={colors.primary} />
-            <ListItem.Content>
-              <ListItem.Title style={styles.itemText}>{item.alias}</ListItem.Title>
-            </ListItem.Content>
-          </ListItem>
-        )}
-        keyExtractor={(item) => item.username}
-      />
+      <View style={styles.listSurface}>
+        <Surface look={sg.list.surface} style={StyleSheet.absoluteFill} />
+        <FlatList
+          style={styles.listViewport}
+          contentContainerStyle={styles.listContainer}
+          data={matchingContacts}
+          ListEmptyComponent={ListEmptyContent}
+          ItemSeparatorComponent={() => <View style={styles.separator} />}
+          renderItem={({ item }) => (
+            <ListItem
+              key={item.username}
+              style={styles.item}
+              containerStyle={styles.itemContainer}
+              accessibilityRole="button"
+              onPress={() => navigation.navigate("contactDetail", { contact: item })}
+            >
+              <View style={styles.avatar}>
+                <Icon
+                  name={"person-outline"}
+                  size={sg.size.icon.row}
+                  color={sg.row.glyph.color}
+                />
+              </View>
+              <ListItem.Content>
+                <ListItem.Title style={styles.itemText} numberOfLines={1}>
+                  {item.alias}
+                </ListItem.Title>
+              </ListItem.Content>
+              <Icon
+                name="chevron-forward"
+                size={sg.size.icon.row}
+                color={sg.color.textMuted}
+                importantForAccessibility="no"
+              />
+            </ListItem>
+          )}
+          keyExtractor={(item) => item.username}
+        />
+      </View>
     </Screen>
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  activityIndicatorContainer: {
-    alignItems: "center",
-    flex: 1,
-    justifyContent: "center",
-  },
+const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
+  return {
+    activityIndicatorContainer: {
+      alignItems: "center",
+      flex: 1,
+      justifyContent: "center",
+      paddingVertical: sg.space.page,
+    },
 
-  emptyListNoContacts: {
-    marginHorizontal: 12,
-    marginTop: 32,
-  },
+    emptyListNoContacts: {
+      paddingHorizontal: sg.space.page,
+      paddingVertical: sg.space.page,
+      gap: sg.space.sm,
+    },
 
-  emptyListNoMatching: {
-    marginHorizontal: 26,
-    marginTop: 8,
-  },
+    emptyListNoMatching: {
+      paddingHorizontal: sg.space.page,
+      paddingVertical: sg.space.page,
+    },
 
-  emptyListText: {
-    fontSize: 18,
-    marginTop: 30,
-    textAlign: "center",
-    color: colors.black,
-  },
+    emptyListText: {
+      color: sg.color.textMuted,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.label.size,
+      textAlign: "center",
+    },
 
-  emptyListTitle: {
-    color: colors.black,
-    fontSize: 24,
-    fontWeight: "bold",
-    textAlign: "center",
-  },
+    emptyListTitle: {
+      color: sg.color.text,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.button.size,
+      textAlign: "center",
+    },
 
-  item: {
-    marginHorizontal: 32,
-    marginVertical: 8,
-  },
+    listSurface: {
+      flexShrink: 1,
+      marginHorizontal: sg.space.page,
+      marginBottom: sg.space.page,
+    },
 
-  itemContainer: {
-    borderRadius: 8,
-    backgroundColor: colors.grey5,
-  },
+    listViewport: {
+      borderRadius: sg.list.surface.radius,
+      overflow: "hidden",
+    },
 
-  listContainer: { flexGrow: 1 },
+    item: {
+      marginHorizontal: 0,
+    },
 
-  searchBarContainer: {
-    backgroundColor: colors.white,
-    borderBottomColor: colors.white,
-    borderTopColor: colors.white,
-    marginHorizontal: 26,
-    marginVertical: 8,
-  },
+    itemContainer: {
+      backgroundColor: "transparent",
+      minHeight: sg.size.rowHeight,
+      paddingHorizontal: sg.space.xl,
+      paddingVertical: sg.space.sm,
+      gap: sg.space.lg,
+    },
 
-  searchBarInputContainerStyle: {
-    backgroundColor: colors.grey5,
-  },
+    avatar: {
+      width: sg.size.rowAvatar,
+      height: sg.size.rowAvatar,
+      borderRadius: sg.size.rowAvatar / 2,
+      backgroundColor: sg.row.avatarFill,
+      alignItems: "center",
+      justifyContent: "center",
+    },
 
-  searchBarRightIconStyle: {
-    padding: 8,
-  },
+    separator: {
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: sg.color.divider,
+      marginLeft: sg.space.xl + sg.size.rowAvatar + sg.space.lg,
+    },
 
-  searchBarText: {
-    color: colors.black,
-    textDecorationLine: "none",
-  },
+    listContainer: { flexGrow: 1, paddingVertical: sg.space.sm },
 
-  itemText: { color: colors.black },
+    searchBarContainer: {
+      backgroundColor: sg.color.page,
+      borderBottomColor: sg.color.page,
+      borderTopColor: sg.color.page,
+      marginHorizontal: sg.space.page - sg.space.sm,
+      marginVertical: sg.space.sm,
+    },
 
-  icon: {
-    color: colors.black,
-  },
-}))
+    searchBarInputContainerStyle: {
+      backgroundColor: sg.nameCard.pill.normal.fill,
+      minHeight: sg.size.headerButton,
+    },
+
+    searchBarRightIconStyle: {
+      padding: 0,
+    },
+
+    clearIcon: {
+      padding: sg.space.lg,
+    },
+
+    searchBarText: {
+      color: sg.color.text,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.label.size,
+      textDecorationLine: "none",
+    },
+
+    itemText: {
+      color: sg.color.text,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.label.size,
+    },
+
+    icon: {
+      color: sg.headerIcon.color,
+    },
+  }
+})

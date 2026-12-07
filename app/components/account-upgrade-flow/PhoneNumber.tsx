@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useState } from "react"
 import { TextInput, View } from "react-native"
 import { makeStyles, useTheme, Text } from "@rneui/themed"
@@ -106,35 +107,41 @@ const PhoneNumber: React.FC<Props> = ({
 
 export default PhoneNumber
 
-const useStyles = makeStyles(({ colors }) => ({
-  wrapper: {
-    marginBottom: 15,
-  },
-  container: {
-    flexDirection: "row",
-    marginTop: 5,
-    marginBottom: 2,
-  },
-  countryPicker: {
-    flex: 1,
-    paddingHorizontal: 15,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.grey4,
-    backgroundColor: colors.grey5,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  input: {
-    flex: 1,
-    padding: 15,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.grey4,
-    backgroundColor: colors.grey5,
-    fontSize: 16,
-    fontFamily: "Inter-Regular",
-    color: colors.black,
-    marginLeft: 10,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    wrapper: {
+      marginBottom: g.space.xl,
+    },
+    container: {
+      flexDirection: "row",
+      marginTop: 5,
+      marginBottom: 2,
+    },
+    countryPicker: {
+      minHeight: g.size.headerButton,
+      flex: 1,
+      paddingHorizontal: g.space.lg,
+      borderRadius: g.space.lg,
+      borderWidth: g.nameCard.field.border,
+      borderColor: g.nameCard.field.idleBorder,
+      backgroundColor: g.nameCard.field.fill,
+      flexDirection: "row",
+      alignItems: "center",
+    },
+    input: {
+      minHeight: g.size.headerButton,
+      paddingHorizontal: g.space.lg,
+      flex: 1,
+      padding: 15,
+      borderRadius: g.space.lg,
+      borderWidth: g.nameCard.field.border,
+      borderColor: g.nameCard.field.idleBorder,
+      backgroundColor: g.nameCard.field.fill,
+      fontSize: 16,
+      fontFamily: g.font.regular,
+      color: g.color.text,
+      marginLeft: 10,
+    },
+  }
+})

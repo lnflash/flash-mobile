@@ -9,12 +9,14 @@ import {
   Modal,
   ScrollView,
 } from "react-native"
-import { Text, Avatar, makeStyles, useTheme } from "@rneui/themed"
+import { Text, Avatar, makeStyles } from "@rneui/themed"
 import Icon from "react-native-vector-icons/Ionicons"
 import { Event } from "nostr-tools"
 import { nip19 } from "nostr-tools"
-import LinearGradient from "react-native-linear-gradient"
 import Video from "react-native-video"
+
+import { Surface } from "@app/components/style-guide/surface"
+import { obsidian, styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
 type FeedItemProps = {
   event: Event
@@ -32,17 +34,6 @@ type FeedItemProps = {
   }
 }
 
-const CARIBBEAN_COLORS = {
-  sunsetOrange: "#FF6B35",
-  oceanBlue: "#00B4D8",
-  tropicalGreen: "#06D6A0",
-  coralPink: "#FF8FAB",
-  sunYellow: "#FFD23F",
-  deepSea: "#023E8A",
-  sandBeige: "#F4E8C1",
-  palmGreen: "#2D6A4F",
-}
-
 // Component for rendering individual Nostr posts with support for text, media, reposts, and invoices
 export const FeedItem: React.FC<FeedItemProps> = ({
   event,
@@ -52,7 +43,7 @@ export const FeedItem: React.FC<FeedItemProps> = ({
   repostedProfile,
 }) => {
   const styles = useStyles()
-  const { theme } = useTheme()
+  const sg = useStyleGuide()
   const [selectedImage, setSelectedImage] = useState<string | null>(null)
   const [selectedVideo, setSelectedVideo] = useState<string | null>(null)
 
@@ -106,30 +97,6 @@ export const FeedItem: React.FC<FeedItemProps> = ({
       return "Nostr User"
     }
   })()
-
-  const gradients = [
-    [CARIBBEAN_COLORS.sunsetOrange, CARIBBEAN_COLORS.coralPink],
-    [CARIBBEAN_COLORS.oceanBlue, CARIBBEAN_COLORS.tropicalGreen],
-    [CARIBBEAN_COLORS.sunYellow, CARIBBEAN_COLORS.sunsetOrange],
-    [CARIBBEAN_COLORS.deepSea, CARIBBEAN_COLORS.oceanBlue],
-    [CARIBBEAN_COLORS.palmGreen, CARIBBEAN_COLORS.tropicalGreen],
-  ]
-
-  const gradientIndex = (() => {
-    try {
-      const idSlice = displayEvent.id.slice(0, 8)
-      const parsed = parseInt(idSlice, 16)
-      if (isNaN(parsed)) {
-        console.log("Invalid hex in event id, using default gradient")
-        return 0
-      }
-      return parsed % gradients.length
-    } catch (e) {
-      console.error("Error calculating gradientIndex:", e)
-      return 0
-    }
-  })()
-  const selectedGradient = gradients[gradientIndex] || gradients[0]
 
   // Extract media URLs (images/videos) and lightning invoices (LNURL/lnbc) from post content
   const extractMediaAndInvoices = (content: string) => {
@@ -220,7 +187,8 @@ export const FeedItem: React.FC<FeedItemProps> = ({
             return (
               <Text
                 key={index}
-                style={{ color: theme.colors.primary }}
+                style={styles.linkText}
+                accessibilityRole="link"
                 onPress={() => Linking.openURL(part)}
               >
                 {part}
@@ -231,7 +199,7 @@ export const FeedItem: React.FC<FeedItemProps> = ({
             const displayText = part.slice(0, 8) + "..." + part.slice(-4)
 
             return (
-              <Text key={index} style={{ color: "#60aa55", fontWeight: "600" }}>
+              <Text key={index} style={styles.mentionText}>
                 @{displayText}
               </Text>
             )
@@ -254,52 +222,47 @@ export const FeedItem: React.FC<FeedItemProps> = ({
 
   try {
     return (
-      <View style={styles.containerWrapper}>
-        <LinearGradient
-          colors={selectedGradient}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={styles.accentBar}
-        />
-
-        <View style={styles.container}>
+      <>
+        <Surface
+          look={sg.cardPill.surface}
+          style={styles.containerWrapper}
+          contentStyle={styles.container}
+        >
           {isRepost && reposterName && (
             <View style={styles.repostHeader}>
-              <Icon name="repeat" size={14} color="#60aa55" />
+              <Icon name="repeat" size={sg.size.icon.row} color={sg.color.textMuted} />
               <Text style={styles.repostText}>{reposterName} reposted</Text>
             </View>
           )}
 
           <View style={styles.header}>
-            <LinearGradient colors={selectedGradient} style={styles.avatarGradientBorder}>
-              <View style={styles.avatarInner}>
-                <Avatar
-                  size={36}
-                  rounded
-                  source={
-                    displayProfile?.picture ? { uri: displayProfile.picture } : undefined
-                  }
-                  title={
-                    !displayProfile?.picture
-                      ? displayName.charAt(0).toUpperCase()
-                      : undefined
-                  }
-                  containerStyle={
-                    !displayProfile?.picture
-                      ? { backgroundColor: selectedGradient[0] }
-                      : undefined
-                  }
-                />
-              </View>
-            </LinearGradient>
+            <View style={styles.avatarRing}>
+              <Avatar
+                size={sg.size.rowAvatar}
+                rounded
+                source={
+                  displayProfile?.picture ? { uri: displayProfile.picture } : undefined
+                }
+                title={
+                  displayProfile?.picture
+                    ? undefined
+                    : displayName.charAt(0).toUpperCase()
+                }
+                containerStyle={
+                  displayProfile?.picture ? undefined : styles.avatarFallback
+                }
+                titleStyle={styles.avatarTitle}
+              />
+            </View>
             <View style={styles.userInfo}>
-              <Text style={styles.username}>{displayName}</Text>
+              <Text style={styles.username} numberOfLines={1}>
+                {displayName}
+              </Text>
               <View style={styles.timestampContainer}>
                 <Icon
                   name="time-outline"
-                  size={12}
-                  color={CARIBBEAN_COLORS.oceanBlue}
-                  style={{ marginRight: 4 }}
+                  size={sg.type.caption.size}
+                  color={sg.color.textMuted}
                 />
                 <Text style={styles.timestamp}>
                   {formatTimestamp(displayEvent.created_at)}
@@ -322,6 +285,8 @@ export const FeedItem: React.FC<FeedItemProps> = ({
                     key={index}
                     onPress={() => setSelectedImage(imageUrl)}
                     style={styles.imageWrapper}
+                    accessibilityRole="imagebutton"
+                    accessibilityLabel="Open image"
                   >
                     <Image
                       source={{ uri: imageUrl }}
@@ -347,6 +312,8 @@ export const FeedItem: React.FC<FeedItemProps> = ({
                       key={index}
                       onPress={() => setSelectedVideo(videoUrl)}
                       style={styles.videoWrapper}
+                      accessibilityRole="button"
+                      accessibilityLabel={compact ? "Play video" : undefined}
                     >
                       <View
                         style={
@@ -357,8 +324,8 @@ export const FeedItem: React.FC<FeedItemProps> = ({
                       >
                         <Icon
                           name="play-circle"
-                          size={compact ? 32 : 48}
-                          color={theme.colors.grey3}
+                          size={compact ? sg.size.coinSelected : sg.size.headerButton}
+                          color={sg.color.textMuted}
                         />
                         {!compact && <Text style={styles.videoText}>Video</Text>}
                       </View>
@@ -374,10 +341,20 @@ export const FeedItem: React.FC<FeedItemProps> = ({
                     key={index}
                     style={styles.invoiceButton}
                     onPress={() => handleInvoicePress(invoice)}
+                    accessibilityRole="link"
                   >
-                    <Icon name="flash" size={20} color="#FF8C42" />
-                    <Text style={styles.invoiceText}>Pay Lightning Invoice</Text>
-                    <Icon name="open-outline" size={16} color={theme.colors.grey3} />
+                    <Surface
+                      look={sg.secondaryButton.surface}
+                      contentStyle={styles.invoiceContent}
+                    >
+                      <Icon name="flash" size={sg.size.icon.row} color={sg.color.text} />
+                      <Text style={styles.invoiceText}>Pay Lightning Invoice</Text>
+                      <Icon
+                        name="open-outline"
+                        size={sg.size.icon.row}
+                        color={sg.color.textMuted}
+                      />
+                    </Surface>
                   </TouchableOpacity>
                 ))}
                 {media.lnurls.map((lnurl, index) => (
@@ -385,16 +362,26 @@ export const FeedItem: React.FC<FeedItemProps> = ({
                     key={index}
                     style={styles.invoiceButton}
                     onPress={() => Linking.openURL(`lightning:${lnurl}`)}
+                    accessibilityRole="link"
                   >
-                    <Icon name="flash" size={20} color="#60aa55" />
-                    <Text style={styles.invoiceText}>Zap Request</Text>
-                    <Icon name="open-outline" size={16} color={theme.colors.grey3} />
+                    <Surface
+                      look={sg.secondaryButton.surface}
+                      contentStyle={styles.invoiceContent}
+                    >
+                      <Icon name="flash" size={sg.size.icon.row} color={sg.color.text} />
+                      <Text style={styles.invoiceText}>Zap Request</Text>
+                      <Icon
+                        name="open-outline"
+                        size={sg.size.icon.row}
+                        color={sg.color.textMuted}
+                      />
+                    </Surface>
                   </TouchableOpacity>
                 ))}
               </View>
             )}
           </View>
-        </View>
+        </Surface>
 
         {/* Image Modal */}
         <Modal
@@ -407,8 +394,19 @@ export const FeedItem: React.FC<FeedItemProps> = ({
             <TouchableOpacity
               style={styles.modalCloseButton}
               onPress={() => setSelectedImage(null)}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
             >
-              <Icon name="close" size={32} color="#FFFFFF" />
+              <Surface
+                look={obsidian.headerButton}
+                contentStyle={styles.modalCloseContent}
+              >
+                <Icon
+                  name="close"
+                  size={obsidian.size.icon.header}
+                  color={obsidian.headerIcon.color}
+                />
+              </Surface>
             </TouchableOpacity>
             <ScrollView
               contentContainerStyle={styles.modalScrollContent}
@@ -437,8 +435,19 @@ export const FeedItem: React.FC<FeedItemProps> = ({
             <TouchableOpacity
               style={styles.modalCloseButton}
               onPress={() => setSelectedVideo(null)}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
             >
-              <Icon name="close" size={32} color="#FFFFFF" />
+              <Surface
+                look={obsidian.headerButton}
+                contentStyle={styles.modalCloseContent}
+              >
+                <Icon
+                  name="close"
+                  size={obsidian.size.icon.header}
+                  color={obsidian.headerIcon.color}
+                />
+              </Surface>
             </TouchableOpacity>
             {selectedVideo && (
               <View style={styles.videoPlayerContainer}>
@@ -454,201 +463,220 @@ export const FeedItem: React.FC<FeedItemProps> = ({
             )}
           </View>
         </Modal>
-      </View>
+      </>
     )
   } catch (e) {
     console.error("Error rendering FeedItem:", e)
     console.error("Error stack:", e instanceof Error ? e.stack : e)
     return (
-      <View style={styles.containerWrapper}>
-        <Text style={{ padding: 20, color: "red" }}>Error displaying post</Text>
-      </View>
+      <Surface
+        look={sg.nameCard.pill.error}
+        style={styles.containerWrapper}
+        contentStyle={styles.container}
+      >
+        <Text style={styles.errorText}>Error displaying post</Text>
+      </Surface>
     )
   }
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  containerWrapper: {
-    marginHorizontal: 8,
-    marginVertical: 6,
-    borderRadius: 16,
-    backgroundColor: colors.background,
-    overflow: "hidden",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    elevation: 5,
-    borderWidth: 1,
-    borderColor: colors.grey5,
-  },
-  accentBar: {
-    height: 4,
-    width: "100%",
-  },
-  container: {
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-  },
-  repostHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 8,
-    gap: 6,
-  },
-  repostText: {
-    fontSize: 12,
-    color: "#60aa55",
-    fontWeight: "600",
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  avatarGradientBorder: {
-    borderRadius: 22,
-    padding: 2,
-  },
-  avatarInner: {
-    borderRadius: 20,
-    backgroundColor: colors.background,
-    padding: 2,
-  },
-  userInfo: {
-    marginLeft: 12,
-    flex: 1,
-  },
-  username: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: colors.black,
-    marginBottom: 2,
-  },
-  timestampContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  timestamp: {
-    fontSize: 11,
-    color: colors.grey3,
-    fontStyle: "italic",
-  },
-  content: {
-    marginBottom: 16,
-    paddingHorizontal: 4,
-  },
-  contentCompact: {
-    marginBottom: 8,
-    paddingHorizontal: 4,
-  },
-  contentText: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.black,
-  },
-  mediaContainer: {
-    marginTop: 12,
-    borderRadius: 12,
-    overflow: "hidden",
-  },
-  imageWrapper: {
-    marginBottom: 8,
-  },
-  mediaImage: {
-    width: "100%",
-    height: 200,
-    borderRadius: 12,
-    backgroundColor: colors.grey5,
-  },
-  mediaImageCompact: {
-    width: "100%",
-    height: 150,
-    borderRadius: 8,
-    backgroundColor: colors.grey5,
-  },
-  moreImagesText: {
-    fontSize: 12,
-    color: colors.grey3,
-    marginTop: 4,
-    fontStyle: "italic",
-  },
-  videoWrapper: {
-    marginBottom: 8,
-  },
-  videoPlaceholder: {
-    width: "100%",
-    height: 200,
-    borderRadius: 12,
-    backgroundColor: colors.grey5,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  videoPlaceholderCompact: {
-    width: "100%",
-    height: 150,
-    borderRadius: 8,
-    backgroundColor: colors.grey5,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  videoText: {
-    marginTop: 8,
-    fontSize: 14,
-    color: colors.grey3,
-  },
-  invoiceContainer: {
-    marginTop: 12,
-    gap: 8,
-  },
-  invoiceButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 12,
-    backgroundColor: colors.grey5,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.grey4,
-    gap: 8,
-  },
-  invoiceText: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.black,
-  },
-  modalContainer: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.95)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  modalCloseButton: {
-    position: "absolute",
-    top: 50,
-    right: 20,
-    zIndex: 10,
-    padding: 10,
-    borderRadius: 20,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-  },
-  modalScrollContent: {
-    flexGrow: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  modalImage: {
-    width: Dimensions.get("window").width,
-    height: Dimensions.get("window").height,
-  },
-  videoPlayerContainer: {
-    width: Dimensions.get("window").width,
-    height: Dimensions.get("window").height * 0.6,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  videoPlayer: {
-    width: "100%",
-    height: "100%",
-  },
-}))
+const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
+  return {
+    containerWrapper: {
+      marginVertical: sg.space.tight,
+    },
+    container: {
+      paddingVertical: sg.space.lg,
+      paddingHorizontal: sg.space.lg,
+    },
+    repostHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginBottom: sg.space.sm,
+      gap: sg.space.tight,
+    },
+    repostText: {
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.caption.size,
+      lineHeight: sg.type.caption.lineHeight,
+      color: sg.color.textMuted,
+    },
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginBottom: sg.space.sm,
+    },
+    avatarRing: {
+      borderRadius: sg.size.rowAvatar / 2,
+      backgroundColor: sg.row.avatarFill,
+    },
+    avatarFallback: {
+      backgroundColor: sg.row.avatarFill,
+    },
+    avatarTitle: {
+      fontFamily: sg.font.semibold,
+      color: sg.color.text,
+    },
+    userInfo: {
+      marginLeft: sg.space.lg,
+      flex: 1,
+      gap: sg.space.xs / 2,
+    },
+    username: {
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.rowTitle.size,
+      lineHeight: sg.type.rowTitle.lineHeight,
+      color: sg.color.text,
+    },
+    timestampContainer: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: sg.space.xs,
+    },
+    timestamp: {
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.caption.size,
+      lineHeight: sg.type.caption.lineHeight,
+      color: sg.color.textMuted,
+      fontVariant: ["tabular-nums" as const],
+    },
+    content: {
+      marginBottom: sg.space.xs,
+    },
+    contentCompact: {
+      marginBottom: 0,
+    },
+    contentText: {
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.label.size,
+      lineHeight: sg.type.rowTitle.lineHeight + sg.space.xs,
+      color: sg.color.text,
+    },
+    linkText: {
+      color: sg.color.text,
+      textDecorationLine: "underline",
+    },
+    mentionText: {
+      fontFamily: sg.font.semibold,
+      color: sg.color.text,
+    },
+    mediaContainer: {
+      marginTop: sg.space.lg,
+      borderRadius: sg.space.lg,
+      overflow: "hidden",
+    },
+    imageWrapper: {
+      marginBottom: sg.space.sm,
+    },
+    mediaImage: {
+      width: "100%",
+      height: sg.size.heroHeight - sg.size.rowHeight * 1.5,
+      borderRadius: sg.space.lg,
+      backgroundColor: sg.row.avatarFill,
+    },
+    mediaImageCompact: {
+      width: "100%",
+      height: sg.size.heroHeight / 2,
+      borderRadius: sg.space.sm,
+      backgroundColor: sg.row.avatarFill,
+    },
+    moreImagesText: {
+      fontFamily: sg.font.medium,
+      fontSize: sg.type.caption.size,
+      lineHeight: sg.type.caption.lineHeight,
+      color: sg.color.textMuted,
+      marginTop: sg.space.xs,
+      fontVariant: ["tabular-nums" as const],
+    },
+    videoWrapper: {
+      marginBottom: sg.space.sm,
+    },
+    videoPlaceholder: {
+      width: "100%",
+      height: sg.size.heroHeight - sg.size.rowHeight * 1.5,
+      borderRadius: sg.space.lg,
+      backgroundColor: sg.row.avatarFill,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    videoPlaceholderCompact: {
+      width: "100%",
+      height: sg.size.heroHeight / 2,
+      borderRadius: sg.space.sm,
+      backgroundColor: sg.row.avatarFill,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    videoText: {
+      marginTop: sg.space.sm,
+      fontFamily: sg.font.medium,
+      fontSize: sg.type.rowTitle.size,
+      color: sg.color.textMuted,
+    },
+    invoiceContainer: {
+      marginTop: sg.space.lg,
+      gap: sg.space.sm,
+    },
+    invoiceButton: {
+      borderRadius: sg.secondaryButton.surface.radius,
+    },
+    invoiceContent: {
+      flexDirection: "row",
+      alignItems: "center",
+      minHeight: sg.size.cardPillHeight,
+      paddingHorizontal: sg.space.xl,
+      gap: sg.space.sm,
+    },
+    invoiceText: {
+      flex: 1,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.rowTitle.size,
+      color: sg.color.text,
+    },
+    errorText: {
+      fontFamily: sg.font.medium,
+      fontSize: sg.type.rowTitle.size,
+      color: sg.nameCard.address.errorName,
+    },
+    // The media viewer is always a dark field, so it takes Obsidian's values.
+    modalContainer: {
+      flex: 1,
+      backgroundColor: obsidian.color.page,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    modalCloseButton: {
+      position: "absolute",
+      top: obsidian.size.headerHeight - obsidian.space.xs * 3,
+      right: obsidian.space.page,
+      zIndex: 10,
+      borderRadius: obsidian.headerButton.radius,
+    },
+    modalCloseContent: {
+      width: obsidian.size.headerButton,
+      height: obsidian.size.headerButton,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    modalScrollContent: {
+      flexGrow: 1,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    modalImage: {
+      width: Dimensions.get("window").width,
+      height: Dimensions.get("window").height,
+    },
+    videoPlayerContainer: {
+      width: Dimensions.get("window").width,
+      height: Dimensions.get("window").height * 0.6,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    videoPlayer: {
+      width: "100%",
+      height: "100%",
+    },
+  }
+})

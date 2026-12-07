@@ -1,3 +1,5 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import { Linking, Pressable, Share, View } from "react-native"
 
 import { GaloyIcon } from "@app/components/atomic/galoy-icon"
@@ -71,7 +73,7 @@ const AddressComponent: React.FC<AddressComponentprops> = ({
           <GaloyIcon name="question" color={styles.descriptionText.color} size={20} />
         </Pressable>
       </View>
-      <View style={styles.infoContainer}>
+      <WalletSection style={styles.infoContainer}>
         <Text style={styles.address} bold type="p3">
           {trimmedUrl}
         </Text>
@@ -95,68 +97,74 @@ const AddressComponent: React.FC<AddressComponentprops> = ({
             <GaloyIcon name="share" size={20} color={colors.black} />
           </Pressable>
         </View>
-      </View>
+      </WalletSection>
     </View>
   )
 }
 
 export default AddressComponent
 
-const useStyles = makeStyles(({ colors }) => ({
-  container: {
-    display: "flex",
-    flexDirection: "column",
-    rowGap: 20,
-    width: "100%",
-  },
-  titleContainer: {
-    display: "flex",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    width: "100%",
-  },
-  addressTitle: {
-    fontSize: 16,
-    lineHeight: 24,
-    flexShrink: 1,
-  },
-  infoContainer: {
-    display: "flex",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    width: "100%",
-    backgroundColor: colors.grey5,
-    paddingVertical: 16,
-    paddingHorizontal: 8,
-    borderRadius: 8,
-    columnGap: 20,
-  },
-  address: {
-    color: colors.black,
-    fontSize: 14,
-    lineHeight: 24,
-  },
-  descriptionContainer: {
-    display: "flex",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    columnGap: 5,
-  },
-  descriptionText: {
-    color: colors.primary,
-    textDecorationLine: "underline",
-    fontSize: 14,
-    lineHeight: 18,
-    fontWeight: "600",
-  },
-  iconsContainer: {
-    display: "flex",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    columnGap: 20,
-  },
-}))
+const useStyles = makeStyles(({ colors, mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    container: {
+      display: "flex",
+      flexDirection: "column",
+      rowGap: 20,
+      width: "100%",
+    },
+    titleContainer: {
+      display: "flex",
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      width: "100%",
+    },
+    addressTitle: {
+      fontSize: 16,
+      lineHeight: 24,
+      flexShrink: 1,
+    },
+    infoContainer: {
+      display: "flex",
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      width: "100%",
+      backgroundColor: colors.grey5,
+      paddingVertical: 16,
+      paddingHorizontal: 8,
+      borderRadius: 8,
+      columnGap: 20,
+    },
+    address: {
+      fontFamily: g.font.semibold,
+      fontVariant: ["tabular-nums"] as "tabular-nums"[],
+      color: g.color.text,
+      fontSize: 14,
+      lineHeight: 24,
+    },
+    descriptionContainer: {
+      display: "flex",
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      columnGap: 5,
+    },
+    descriptionText: {
+      fontFamily: g.font.regular,
+      color: g.color.textMuted,
+      textDecorationLine: "underline",
+      fontSize: 14,
+      lineHeight: 18,
+      fontWeight: "600",
+    },
+    iconsContainer: {
+      display: "flex",
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      columnGap: 20,
+    },
+  }
+})

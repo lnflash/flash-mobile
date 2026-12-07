@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useReducer, useState } from "react"
 import { View } from "react-native"
 import { makeStyles } from "@rneui/themed"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { StackScreenProps } from "@react-navigation/stack"
 
@@ -48,6 +49,13 @@ import {
 } from "./send-bitcoin-reducer"
 import { nip19 } from "nostr-tools"
 import { useChatContext } from "../chat/chatContext"
+import {
+  useApolloClient,
+  type ApolloClient,
+  type NormalizedCacheObject,
+} from "@apollo/client"
+import { ethereumSendAddress } from "../usdt-send/ethereum-destination"
+import { resolveUsdtSend } from "../usdt-send/usdt-send-access"
 
 export const defaultDestinationState: SendBitcoinDestinationState = {
   unparsedDestination: "",
@@ -59,7 +67,8 @@ type Props = StackScreenProps<RootStackParamList, "sendBitcoinDestination">
 const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) => {
   const { LL } = useI18nContext()
   const isAuthed = useIsAuthed()
-  const styles = usestyles()
+  const sg = useStyleGuide()
+  const styles = usestyles(sg)
   const { appConfig } = useAppConfig()
   const { toggleActivityIndicator } = useActivityIndicator()
   const { persistentState } = usePersistentStateContext()
@@ -78,6 +87,7 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
   })
   const [npubByUsernameQuery] = useNpubByUsernameLazyQuery()
   const { getContactPubkeys } = useChatContext()
+  const apolloClient = useApolloClient() as ApolloClient<NormalizedCacheObject>
 
   const { data } = useSendBitcoinDestinationQuery({
     fetchPolicy: "cache-and-network",
@@ -195,6 +205,25 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
           unparsedDestination: rawInput,
         },
       })
+      // An Ethereum address opens USDT Send, but only where this account has
+      // it (the server's capability, or this build's opted-in simulation).
+      // Everywhere else it falls through to the usual "invalid destination".
+      const ethereumAddress = ethereumSendAddress(rawInput)
+      if (ethereumAddress) {
+        const access = await resolveUsdtSend(
+          apolloClient,
+          appConfig.galoyInstance.graphqlUri,
+        ).catch(() => undefined)
+        if (access?.state === "ready") {
+          dispatchDestinationStateAction({
+            type: SendBitcoinActions.SetUnparsedDestination,
+            payload: { unparsedDestination: rawInput },
+          })
+          setGoToNextScreenWhenValid(false)
+          navigation.navigate("usdtSend", { address: ethereumAddress })
+          return
+        }
+      }
       const destination =
         (await maybeResolveManualUsernameToLnurl({
           rawInput,
@@ -303,6 +332,8 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
     persistentState.isAdvanceMode,
     dispatchDestinationStateAction,
     navigation,
+    apolloClient,
+    appConfig.galoyInstance.graphqlUri,
   ])
 
   const initiateGoToNextScreen =
@@ -316,6 +347,7 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
     <Screen
       preset="scroll"
       style={styles.screenStyle}
+      backgroundColor={sg.color.page}
       keyboardOffset="navigationHeader"
       keyboardShouldPersistTaps="handled"
     >
@@ -354,16 +386,18 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
 
 export default SendBitcoinDestinationScreen
 
-const usestyles = makeStyles(({ colors }) => ({
+const usestyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   screenStyle: {
-    padding: 20,
+    padding: sg.space.page,
     flexGrow: 1,
   },
   sendBitcoinDestinationContainer: {
     flex: 1,
+    gap: sg.space.lg,
   },
   buttonContainer: {
     flex: 1,
     justifyContent: "flex-end",
+    paddingTop: sg.space.xl,
   },
 }))

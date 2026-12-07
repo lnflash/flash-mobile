@@ -103,6 +103,9 @@ export type RootStackParamList = {
   // The assistant's thread (ENG-689): registered always, opened from the
   // home screen only while assistantEnabled is on.
   askFlash: undefined
+  receiveUsdt: undefined
+  usdtSend: { address: string }
+  usdtSendDetail: { quoteId?: string; sendId?: string }
   receiveBitcoin: undefined
   flashcardTopup: { flashcardLnurl: string }
   redeemBitcoinDetail: {
@@ -142,6 +145,7 @@ export type RootStackParamList = {
   Card: undefined
   /** The Cashu card screen (ENG-616). Reads the card from FlashcardContext. */
   FlashcardV2: undefined
+  FedimintCard: undefined
   /**
    * Set (a card with no PIN yet) or change the Cashu card's PIN, as its owner
    * (card protocol 2.0, ENG-675). Both end in a tap; the PIN itself never
@@ -184,12 +188,20 @@ export type RootStackParamList = {
   RefundDeposit: { deposit: DepositInfo }
   CashoutDetails: { type: "local" | "bridge" }
   CashoutConfirmation: // bankAccountId: the account the offer was requested for ("Withdraw to").
-  | { offer: CashoutOffer; bankAccountId?: string }
+  | { offer: CashoutOffer; bankAccountId?: string; bankAccountLabel?: string }
     | {
         bridgeWithdrawalId: string
         bridgeAccountLabel?: string
       }
-  CashoutSuccess: undefined
+  CashoutSuccess:
+    | {
+        total: string
+        fee?: string
+        payout?: string
+        estimated?: boolean
+        accountLabel?: string
+      }
+    | undefined
   EditNostrProfile: undefined
   NostrSettingsScreen: undefined
   Contacts: undefined

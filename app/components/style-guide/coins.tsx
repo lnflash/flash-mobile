@@ -52,18 +52,44 @@ const GOLD: Metal = {
   ringOpacity: 0.35,
 }
 
+const VIOLET: Metal = {
+  rim: ["#F2E7FF", "#A57AFF", "#4B277E", "#D3B5FF", "#7042B1"],
+  face: ["#B69AFF", "#8050D7", "#4A2796"],
+  signShadow: "#301263",
+  signShadowOpacity: 0.65,
+  ringOpacity: 0.36,
+}
+
+const AQUA: Metal = {
+  rim: ["#D4FFFA", "#40C7BB", "#045B62", "#8DE5D7", "#16877E"],
+  face: ["#60D7CA", "#009393", "#006C70"],
+  signShadow: "#004948",
+  signShadowOpacity: 0.45,
+  ringOpacity: 0.33,
+}
+
+const BOLT = ["M28.6 6.8 11.4 26.5h10l-2.1 15.7 17.4-22.8H26.6z"]
+
+// Original white token artwork from https://tether.to/images/tetherTokenWhite.svg
+const TETHER = [
+  "M744.2,233.3L634.5,48.4c-4.5-7.6-12.8-12.2-21.8-12.2H236.2c-8.7,0-16.8,4.4-21.4,11.6L97.6,233.1 c-6.1,9.6-4.6,22.1,3.8,30.1l301.5,289c9.8,9.4,25.5,9.4,35.3,0l301.9-289.4C748.2,255,749.9,242.9,744.2,233.3z M589.2,284.7 c-0.4,18.9-56.9,34.7-132.3,38.6v88.3h-71.2v-88.3c-75.3-3.8-131.8-19.6-132.3-38.6l0-39.5c0.4-18.9,56.9-34.7,132.3-38.6v-36 H278.4v-51.9h285.7v51.9H456.9v36c75.3,3.8,131.8,19.6,132.3,38.6L589.2,284.7z",
+  "M456.9,272.3c-11.5,0.6-23.4,0.9-35.6,0.9c-12.2,0-24.1-0.3-35.6-0.9v-37.7c-64,3.3-114.5,15.2-128.4,30.3 c16.4,17.8,83.6,31.2,164,31.2c80.4,0,147.6-13.4,164-31.2c-13.9-15.1-64.4-27-128.4-30.3V272.3z",
+]
+
 /** The sign at 78 % of the coin, about its centre (24, 24.5). */
 const SIGN_TRANSFORM = "translate(5.28 5.39) scale(0.78)"
 
 type CoinProps = { size: number; testID?: string }
 
-const Coin: React.FC<CoinProps & { metal: Metal; sign: string[]; id: string }> = ({
-  size,
-  metal,
-  sign,
-  id,
-  testID,
-}) => {
+const Coin: React.FC<
+  CoinProps & {
+    metal: Metal
+    sign: string[]
+    id: string
+    signTransform?: string
+    signFill?: string
+  }
+> = ({ size, metal, sign, id, signTransform = SIGN_TRANSFORM, signFill, testID }) => {
   const sg = useStyleGuide()
   return (
     <View
@@ -136,7 +162,7 @@ const Coin: React.FC<CoinProps & { metal: Metal; sign: string[]; id: string }> =
           strokeOpacity={metal.ringOpacity}
           strokeWidth={0.7}
         />
-        <G transform={SIGN_TRANSFORM}>
+        <G transform={signTransform}>
           {sign.map((d) => (
             <Path
               key={`shadow-${d.slice(0, 12)}`}
@@ -147,7 +173,11 @@ const Coin: React.FC<CoinProps & { metal: Metal; sign: string[]; id: string }> =
             />
           ))}
           {sign.map((d) => (
-            <Path key={`sign-${d.slice(0, 12)}`} d={d} fill={`url(#${id}W)`} />
+            <Path
+              key={`sign-${d.slice(0, 12)}`}
+              d={d}
+              fill={signFill ?? `url(#${id}W)`}
+            />
           ))}
         </G>
       </Svg>
@@ -163,4 +193,19 @@ export const CashCoin: React.FC<CoinProps> = ({ size, testID }) => (
 /** The Bitcoin coin: gold, with the Bitcoin sign. */
 export const BitcoinCoin: React.FC<CoinProps> = ({ size, testID }) => (
   <Coin size={size} metal={GOLD} sign={BITCOIN} id="btc" testID={testID} />
+)
+
+export const LightningCoin: React.FC<CoinProps> = (props) => (
+  <Coin {...props} metal={VIOLET} sign={BOLT} id="lightning" />
+)
+
+export const TetherCoin: React.FC<CoinProps> = (props) => (
+  <Coin
+    {...props}
+    metal={AQUA}
+    sign={TETHER}
+    id="tether"
+    signTransform="translate(7.8 12.6) scale(0.0385)"
+    signFill="#FFFFFF"
+  />
 )

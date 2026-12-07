@@ -200,6 +200,7 @@
     "topUpDismiss": "Dismiss",
     "topUpDismissRefused": "This top-up stays on this phone: its payment reached the mint, or still may.",
     "topUpFinish": "Finish",
+    "topUpResume": "Dokončit dobití",
     "topUpMemo": "Flashcard top-up",
     "topUpDone": "Done",
     "needsUpdate": "This card needs an update",
@@ -315,7 +316,27 @@
     "setUpFieldOwner": "its owner",
     "setUpFieldLimits": "its limits",
     "setUpFieldMint": "its eCash mint",
-    "setUpFieldRecord": "its record"
+    "setUpFieldRecord": "its record",
+    "holderTopUpUnavailable": "Top-up for Cashu Card 3.1 isn’t available in Flash Mobile yet.",
+    "holderForgeSats": "Flash (FORGE) · sats",
+    "holderMintSats": "{mint: string} · sats",
+    "holderOwnership": "This phone will own the card. Your wallet recovery phrase lets you recover ownership on another phone.",
+    "holderSettings": "Card settings",
+    "holderMintIntro": "Choose the mint that will issue this card’s sats. The mint stays with the card after setup.",
+    "holderBackToPin": "Back to PIN",
+    "holderConfirmHold": "Confirm and hold card",
+    "holderHold": "Hold the same card against the back of your phone until setup is verified.",
+    "holderHoldIos": "Hold the same card against the top of your iPhone until setup is verified.",
+    "holderWorking": "Keep holding the card while Flash sets it up and checks it.",
+    "holderPreparing": "Preparing card setup…",
+    "holderRetry": "Try the same card again",
+    "holderInterrupted": "Setup hasn’t been verified. Hold the same card again to check what it saved.",
+    "holderPinOnly": "Your card saved its PIN before it could link to this wallet. Contact Flash support about resetting this card.",
+    "holderNeedsWallet": "Set up or restore your Bitcoin wallet in Flash, then scan this card again.",
+    "holderNeedsConnection": "Flash needs a connection to prepare this card. Connect to the internet and try again.",
+    "holderNotReady": "This card isn’t ready for setup. Scan it again to check its current status.",
+    "holderSignIn": "Log in to Flash, then scan this card again to set it up.",
+    "holderReadBackMismatch": "The card returned different settings. Setup couldn’t be verified. Contact Flash support about this card."
   },
   "Cashout": {
     "title": "Settle",
@@ -340,7 +361,15 @@
     "estimatedReceiveNote": "Final amount is confirmed on the next screen",
     "chooseAccount": "Choose an account",
     "manageBankAccounts": "Manage bank accounts",
-    "defaultAccount": "Default"
+    "defaultAccount": "Default",
+    "notProvided": "Not provided",
+    "quoteUnavailable": "A complete quote is unavailable. Go back for a new quote.",
+    "internationalPending": "Your request was submitted. Your bank will process the payout.",
+    "estimatedPayout": "Estimated bank payout",
+    "validUntil": "Valid until {time: string}",
+    "offerExpired": "This quote has expired. Go back for a new quote.",
+    "unknownResult": "We couldn’t confirm the result. Check your activity before starting another cash out.",
+    "reviewTitle": "Review cash out"
   },
   "ConversionDetailsScreen": {
     "title": "Převod",
@@ -768,7 +797,17 @@
     "availableServices": "Available Services",
     "serviceFlashPay": "Flash Pay",
     "serviceCash": "Cash",
-    "serviceRewards": "Rewards"
+    "serviceRewards": "Rewards",
+    "merchantSearch": "Search merchants",
+    "mapView": "Show map",
+    "listView": "Show places",
+    "allPlaces": "All",
+    "btcUnavailable": "BTC Map is unavailable. Try refreshing.",
+    "sourceUnavailable": "{name: string} listings are unavailable.",
+    "noPlaces": "No matching places",
+    "zoomForMore": "Zoom in for more places",
+    "pay": "Pay",
+    "refresh": "Refresh"
   },
   "HomeScreen": {
     "cashout": "Vyplacená hotovost",
@@ -832,7 +871,8 @@
     "promptBitcoinWallet": "Bitcoin wallet",
     "promptPost": "Post",
     "promptInvite": "Invite friends",
-    "hidePrompt": "Hide this"
+    "hidePrompt": "Hide this",
+    "scanCard": "Scan card"
   },
   "PinScreen": {
     "attemptsRemaining": "Nesprávný kód PIN. {attemptsRemaining} zbývající pokusy.",
@@ -844,6 +884,10 @@
     "verifyPin": "Ověřte svůj PIN kód"
   },
   "PriceHistoryScreen": {
+    "up": "Růst",
+    "down": "Pokles",
+    "unchanged": "Beze změny",
+    "unavailable": "Historie ceny není dostupná",
     "oneDay": "1D",
     "oneMonth": "1M",
     "oneWeek": "1T",
@@ -932,6 +976,8 @@
     "redeemAmountFrom": "Vyzvednout {amountToRedeem: string} z {domain: string}"
   },
   "ScanningQRCodeScreen": {
+    "chooseQrImage": "Vybrat obrázek s QR kódem",
+    "pasteFromClipboard": "Vložit ze schránky",
     "invalidContent": "Našli jsme:\n\n{found}\n\nToto není platná bitcoinová adresa nebo Lightning faktura",
     "expiredContent": "Zjistili jsme:\n\n{found: string}\n\nTato faktura již vypršela",
     "invalidTitle": "Neplatný QR kód",
@@ -1092,7 +1138,9 @@
     "hideBtcAccount": "Skrýt Bitcoin",
     "flashcard": "Flashcard",
     "inviteFriend": "Invite a friend",
-    "enableChat": "Enable Chat"
+    "enableChat": "Enable Chat",
+    "paymentsHeading": "Payments",
+    "helpAndCommunity": "Help and community"
   },
   "NotificationSettingsScreen": {
     "title": "Notification Settings",
@@ -1365,7 +1413,9 @@
     "internationalBankAccount": "International Bank Account",
     "internationalBankAccountDesc": "Withdraw to your international bank account",
     "internationalBankTransfer": "International Bank Transfer",
-    "internationalBankTransferDesc": "Transfer from your international bank account"
+    "internationalBankTransferDesc": "Transfer from your international bank account",
+    "upgradeForBank": "Upgrade your account to use bank transfers.",
+    "noMethods": "No transfer methods available right now."
   },
   "UpgradeAccountModal": {
     "title": "Upgradujte svůj účet",
@@ -1624,7 +1674,7 @@
     "total": " Celkový výběr  Celkový výběr "
   },
   "support": {
-      "chatTitle": "Support Chat",
+    "chatTitle": "Support Chat",
     "contactUs": "Potřebujete poradit? Kontaktujte nás.",
     "appChat": "App chat",
     "chatUnavailableTitle": "Chat Unavailable",
@@ -1660,7 +1710,9 @@
     "viewPrintable": "Zobrazit verzi pro tisk"
   },
   "DisplayCurrencyScreen": {
-    "errorLoading": "Chyba při načítání seznamu měn"
+    "errorLoading": "Chyba při načítání seznamu měn",
+    "clearSearch": "Clear search",
+    "noMatches": "No matching currencies"
   },
   "AmountInputScreen": {
     "enterAmount": "Vložte částku",
@@ -2015,7 +2067,11 @@
     "backHome": "Back to Home",
     "virtualBankTransfer": "Virtual Bank Transfer",
     "bankName": "Bank Name",
-    "routingNumber": "Routing Number"
+    "routingNumber": "Routing Number",
+    "detailsUnavailable": "Bank details are unavailable. Try again before sending any money.",
+    "transferToAccount": "Send the total to the account below.",
+    "chatOnWhatsapp": "Chat on WhatsApp",
+    "localSupport": "Ask Flash support for the bank details to top up your wallet."
   },
   "PaymentSuccessScreen": {
     "title": "Top-up Complete",
@@ -2036,7 +2092,8 @@
     "destinationWallet": "Crediting to",
     "wallet": "Wallet",
     "amountCredited": "Credited",
-    "unaskableMessage": "We've received your payment. We'll confirm it and let you know once it's credited."
+    "unaskableMessage": "We've received your payment. We'll confirm it and let you know once it's credited.",
+    "enteredAmount": "Payment amount"
   },
   "BankAccountsScreen": {
     "title": "Bank accounts",
@@ -2108,7 +2165,9 @@
     "errorDuplicateNumber": "You already have a bank account with this number.",
     "errorInvalid": "Some of these details aren't valid. Check them and try again.",
     "errorTooManyRequests": "Too many attempts. Wait a moment and try again.",
-    "errorGeneric": "Something went wrong. Please try again."
+    "errorGeneric": "Something went wrong. Please try again.",
+    "hideAccountNumber": "Hide account number",
+    "showAccountNumber": "Show account number"
   },
   "BridgeAddExternalAccount": {
     "title": "Add Bank Account",
@@ -2276,27 +2335,27 @@
     "emptyHint": "Try “what's my balance”, “show my payments”, “bitcoin price”, “send 500 to Mom” or “make an invoice”."
   },
   "AskFlashActions": {
-      "merchantsTitle": "Flash merchants",
-      "noMerchants": "No matching merchants found.",
-      "moreMerchants": "More merchants are available on the map.",
-      "openMap": "Open Map",
-      "cardTopUpAmount": "Load {amount: string} {currency: string} to your Flashcard. Review the amount and tap your card in the top-up flow.",
-      "cardTopUpPrompt": "Open Flashcard top-up to choose an amount and load your card.",
-      "openCardTopUp": "Open card top-up",
-      "cashoutAmount": "How much would you like to cash out? Say or type an amount, for example 20 {currency: string}.",
-      "findingContact": "Finding this verified Flash profile…",
-      "contactNotFound": "I could not find a verified Flash profile for this username.",
-      "contactError": "Could not check this profile or update contacts. Try again.",
-      "contactsLoading": "Waiting for your Chat contacts to load.",
-      "alreadyContact": "Already in your Chat contacts.",
-      "notContact": "This person is not in your Chat contacts.",
-      "contactUpdated": "Your Chat contacts have been updated.",
-      "verifiedProfile": "Verified Flash profile: {handle: string}",
-      "openProfile": "Open profile",
-      "addContact": "Add to contacts",
-      "removeContact": "Remove from contacts",
-      "removeContactTitle": "Remove @{username: string}?",
-      "removeContactBody": "This removes the person from your Chat contacts."
+    "merchantsTitle": "Flash merchants",
+    "noMerchants": "No matching merchants found.",
+    "moreMerchants": "More merchants are available on the map.",
+    "openMap": "Open Map",
+    "cardTopUpAmount": "Load {amount: string} {currency: string} to your Flashcard. Review the amount and tap your card in the top-up flow.",
+    "cardTopUpPrompt": "Open Flashcard top-up to choose an amount and load your card.",
+    "openCardTopUp": "Open card top-up",
+    "cashoutAmount": "How much would you like to cash out? Say or type an amount, for example 20 {currency: string}.",
+    "findingContact": "Finding this verified Flash profile…",
+    "contactNotFound": "I could not find a verified Flash profile for this username.",
+    "contactError": "Could not check this profile or update contacts. Try again.",
+    "contactsLoading": "Waiting for your Chat contacts to load.",
+    "alreadyContact": "Already in your Chat contacts.",
+    "notContact": "This person is not in your Chat contacts.",
+    "contactUpdated": "Your Chat contacts have been updated.",
+    "verifiedProfile": "Verified Flash profile: {handle: string}",
+    "openProfile": "Open profile",
+    "addContact": "Add to contacts",
+    "removeContact": "Remove from contacts",
+    "removeContactTitle": "Remove @{username: string}?",
+    "removeContactBody": "This removes the person from your Chat contacts."
   },
   "AskFlashHelp": {
     "conversionAmount": "How much {from: string} would you like to convert to {to: string}? Say or type an amount, for example 20 {from}.",
@@ -2476,5 +2535,81 @@
     "following": "Following this payment on your lock screen.",
     "off": "Live status is off on this phone. The payment will show in your history.",
     "unavailable": "Live status is not available on this phone."
+  },
+  "UsdtSend": {
+    "title": "Send USDT",
+    "detailTitle": "USDT send",
+    "simulationServer": "SIMULATION — no funds move",
+    "simulationDevice": "SIMULATION on this phone — no funds move",
+    "simulationTag": "Simulation",
+    "checkingAccess": "Checking USDT sending for this account…",
+    "unavailable": "USDT sending isn’t available for this account.",
+    "signIn": "Sign in to send USDT.",
+    "tryAgain": "Try again",
+    "to": "To",
+    "network": "Network",
+    "networkValue": "Ethereum (ERC-20)",
+    "asset": "Asset",
+    "amount": "Amount",
+    "amountHint": "Amount the recipient receives, in USDT",
+    "limits": "Between {min} and {max}",
+    "simulatedBalance": "Simulation balance: {amount}",
+    "recipientGets": "Recipient gets",
+    "fee": "Network and Flash fee",
+    "total": "Total from your Cash account",
+    "review": "Review",
+    "reviewTitle": "Approve this exact send",
+    "reviewNote": "Only this amount, fee and total, to this address on Ethereum. USDT sent to a wrong address or network can’t be recovered.",
+    "quoteValid": "Quote valid for {seconds} s",
+    "quoteExpired": "This quote expired. Get a new one to continue.",
+    "newQuote": "Get a new quote",
+    "approve": "Approve and send",
+    "edit": "Change amount",
+    "invalidAmount": "Enter an amount in USDT, with up to 2 decimals.",
+    "invalidAddress": "This isn’t a valid Ethereum address.",
+    "belowMinimum": "The amount is below the minimum.",
+    "aboveMaximum": "The amount is above the maximum.",
+    "insufficientBalance": "Your Cash balance can’t cover the amount and fee.",
+    "feeUnavailable": "A fee quote isn’t available right now. Try again shortly.",
+    "rateLimited": "Too many attempts. Wait a moment and try again.",
+    "quoteFailed": "Couldn’t get a quote. Nothing was sent.",
+    "quoteMismatch": "The quote didn’t match your request, so it wasn’t used. Nothing was sent.",
+    "approveFailed": "We couldn’t confirm this send. Check Activity before trying again.",
+    "status": {
+      "checking": "Checking status",
+      "submitting": "Sending…",
+      "pending": "Pending",
+      "uncertain": "Checking status",
+      "completed": "Sent",
+      "failed": "Failed",
+      "refused": "Not sent"
+    },
+    "explain": {
+      "checking": "Approved. We haven’t heard back yet. Don’t send again: this approval can only ever make one transfer.",
+      "submitting": "Your approval is stored and the transfer is being sent.",
+      "pending": "The provider accepted this transfer. It isn’t complete yet.",
+      "uncertain": "The provider hasn’t confirmed what happened. Funds may have moved. Don’t send again: Flash is checking.",
+      "completed": "The provider reports this transfer completed.",
+      "failed": "The provider refused this transfer before any funds moved.",
+      "failedLater": "The provider accepted this transfer, then reported that it failed.",
+      "refused": "This approval was refused. No transfer was made."
+    },
+    "reason": "Reason",
+    "started": "Approved",
+    "updated": "Updated",
+    "txHash": "Network transaction",
+    "txHashPending": "Not reported yet",
+    "txHashSimulated": "None — simulated",
+    "reference": "Reference",
+    "checkAgain": "Check again",
+    "refreshFailed": "Couldn’t refresh. The last known status is shown.",
+    "done": "Done",
+    "activityTitle": "Ethereum USDT sends",
+    "activityRow": "To {address}",
+    "simulationSwitch": "USDT Send simulation (this account)",
+    "simulationSwitchNote": "On this phone only. No funds move and no server or provider is called. Start from Send with an Ethereum address. Amount cents pick the outcome: .12 no fee quote, .13 refused, .23 lost answer, .42 checking then sent, .43 short quote, .66 pending then failed, .77 sent after 10 s, .99 stays checking; others sent after 15 s.",
+    "reasonRejected": "Refused by the provider",
+    "reasonFailed": "Failed at the provider",
+    "unresolvedSend": "An earlier send of this amount to this address is still being checked. Open it in Activity. Don’t send again until it settles."
   }
 }

@@ -136,6 +136,14 @@ describe("GetStartedScreen: the coin switch", () => {
 })
 
 describe("GetStartedScreen: the signed-out actions", () => {
+  it("opens ordinary login and has no separate demo button", () => {
+    renderScreen()
+    expect(screen.queryByTestId("get-started-demo")).toBeNull()
+    expect(screen.queryByText(/try demo/i)).toBeNull()
+    fireEvent.press(screen.getByTestId("get-started-login"))
+    expect(navigation.navigate).toHaveBeenCalledWith("ImportWalletOptions")
+  })
+
   it("reserves the full drawn height for both Start and Login", () => {
     renderScreen()
     ;["get-started-start", "get-started-login"].forEach((testID) => {

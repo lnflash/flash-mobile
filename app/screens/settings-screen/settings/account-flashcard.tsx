@@ -11,7 +11,7 @@ export const AccountFlashcard: React.FC = () => {
   return (
     <SettingsRow
       title={LL.SettingsScreen.flashcard()}
-      leftIcon="card"
+      leftIcon="contactlessCard"
       action={openFlashcard}
     />
   )

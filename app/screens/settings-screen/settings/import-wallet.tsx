@@ -11,15 +11,13 @@ export const ImportWallet: React.FC = () => {
   const { navigate } = useNavigation<StackNavigationProp<RootStackParamList>>()
   const { persistentState } = usePersistentStateContext()
 
-  if (persistentState.isAdvanceMode) {
-    return (
-      <SettingsRow
-        title={LL.SettingsScreen.importWallet()}
-        leftIcon="grid-outline"
-        action={() => navigate("ImportWalletOptions", { insideApp: true })}
-      />
-    )
-  } else {
-    return null
-  }
+  if (!persistentState.isAdvanceMode) return null
+
+  return (
+    <SettingsRow
+      title={LL.SettingsScreen.importWallet()}
+      leftIcon="download"
+      action={() => navigate("ImportWalletOptions", { insideApp: true })}
+    />
+  )
 }

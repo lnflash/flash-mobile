@@ -1,8 +1,11 @@
 import React from "react"
 import moment from "moment"
 import { Share, TouchableOpacity, View } from "react-native"
-import { makeStyles, Text, useTheme } from "@rneui/themed"
+import { makeStyles, Text } from "@rneui/themed"
 import { useI18nContext } from "@app/i18n/i18n-react"
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
+import ShareIcon from "@app/assets/icons/share-new.svg"
 
 // types
 import {
@@ -13,9 +16,6 @@ import {
 // utils
 import { testProps } from "../../utils/testProps"
 
-// assets
-import ShareIcon from "@app/assets/icons/share-new.svg"
-
 type Props = {
   request: any
   lnurlp?: string
@@ -24,8 +24,8 @@ type Props = {
 
 const InvoiceInfo: React.FC<Props> = ({ request, lnurlp, handleCopy }) => {
   const { LL } = useI18nContext()
-  const { colors } = useTheme().theme
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
 
   const handleShare = async () => {
     if (!!lnurlp) {
@@ -41,23 +41,42 @@ const InvoiceInfo: React.FC<Props> = ({ request, lnurlp, handleCopy }) => {
     return (
       <View style={styles.wrapper}>
         {request.info?.data?.invoiceType === Invoice.Lightning && (
-          <Text type="caption" color={colors.placeholder} style={styles.invoiceDetails}>
+          <Text style={styles.invoiceDetails}>
             {request.state === PaymentRequestState.Expired
               ? LL.ReceiveScreen.invoiceHasExpired()
               : `Valid for ${moment(request.info.data.expiresAt).fromNow(true)}`}
           </Text>
         )}
         {request.readablePaymentRequest && (
-          <View style={styles.extraDetails}>
-            <TouchableOpacity onPress={handleCopy}>
-              <Text type="bl" {...testProps("readable-payment-request")}>
+          <Surface look={sg.list.surface} contentStyle={styles.extraDetails}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={request.readablePaymentRequest}
+              onPress={handleCopy}
+              style={styles.copyArea}
+            >
+              <Text
+                style={styles.paymentRequest}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                {...testProps("readable-payment-request")}
+              >
                 {request.readablePaymentRequest}
               </Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={handleShare} style={styles.shareInvoice}>
-              <ShareIcon color={colors.accent02} />
+            <TouchableOpacity
+              onPress={handleShare}
+              accessibilityLabel={LL.common.share()}
+              style={styles.shareInvoice}
+              accessibilityRole="button"
+            >
+              <ShareIcon
+                color={sg.color.text}
+                width={sg.size.icon.header}
+                height={sg.size.icon.header}
+              />
             </TouchableOpacity>
-          </View>
+          </Surface>
         )}
       </View>
     )
@@ -68,20 +87,40 @@ const InvoiceInfo: React.FC<Props> = ({ request, lnurlp, handleCopy }) => {
 
 export default InvoiceInfo
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   wrapper: {
-    marginBottom: 20,
+    marginBottom: sg.space.page,
+    gap: sg.space.sm,
   },
   invoiceDetails: {
     textAlign: "center",
-    marginBottom: 2,
+    color: sg.color.textMuted,
+    fontFamily: sg.font.regular,
+    fontSize: sg.type.caption.size,
   },
   extraDetails: {
     flexDirection: "row",
-    justifyContent: "center",
     alignItems: "center",
+    minHeight: sg.size.rowHeight,
+    paddingHorizontal: sg.space.lg,
+    gap: sg.space.md,
+  },
+  copyArea: {
+    flex: 1,
+    minWidth: 0,
+    justifyContent: "center",
+    minHeight: sg.size.headerButton,
+  },
+  paymentRequest: {
+    color: sg.color.text,
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.label.size,
+    textAlign: "center",
   },
   shareInvoice: {
-    marginLeft: 5,
+    width: sg.size.headerButton,
+    height: sg.size.headerButton,
+    alignItems: "center",
+    justifyContent: "center",
   },
 }))

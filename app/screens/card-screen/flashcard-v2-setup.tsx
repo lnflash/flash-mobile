@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useEffect, useRef, useState } from "react"
 import {
   AccessibilityInfo,
@@ -17,6 +18,7 @@ import { PinPad } from "@app/components/card/PinPad"
 import { Screen } from "@app/components/screen"
 import { CASHU_MINT_URL, DEFAULT_CARD_MINTS, mintDisplayName } from "@app/config/appinfo"
 import { useFlashcard } from "@app/hooks"
+import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import {
@@ -24,13 +26,13 @@ import {
   CardError,
   CardNeedsUpdateError,
   CardProtocolError,
-  CardTap,
   PIN_MAX_LENGTH,
   SW_PIN_BLOCKED,
   Transceiver,
   WrongCardError,
   getCardRecord,
   getInfo,
+  isHolder31Version,
   isValidCardPin,
   triesLeft,
 } from "@app/utils/cashu-card"
@@ -58,8 +60,11 @@ import {
   CardNotOpenError,
   CardNotOpenReason,
   CardSetup,
+  Holder31InterruptedError,
+  Holder31RecoveryKeyError,
   OwnerKey,
   PinResumeStop,
+  SetUpArgs,
   SetupIntent,
   SetupProgress,
   SetupReadBackError,
@@ -70,12 +75,15 @@ import {
   finishHolderSetup,
   freezeSetupIntent,
   heldByCard,
+  holder31OwnerKey,
   isAwaitingHolder,
   newOwnerKey,
+  newSetupDesign,
   newSetupProgress,
   ownerKeyFor,
   saveOwnerKey,
   setUpCard,
+  setUpHolder31,
   setupRecord,
   setupUnverified,
   setupWriteSent,
@@ -103,6 +111,7 @@ const SW_OWNER_PROOF = 0x6a91
 type Step =
   | { name: "preparing" }
   | { name: "intro" }
+  | { name: "settings" }
   /** "Change" on the intro (ENG-787): which mint the card's eCash comes from. */
   | { name: "mint" }
   /** "Change" beside the limits on the intro (ENG-827): the owner's limits setup writes. */
@@ -209,8 +218,6 @@ const answersAsMint = async (url: string): Promise<boolean> => {
   }
 }
 
-const MONOSPACE = Platform.select({ ios: "Menlo", default: "monospace" })
-
 /**
  * A card this sequence may have sent SET_OWNER to, found owned by this
  * phone (ENG-826): the record it read back, held to the intent, finishes
@@ -248,6 +255,54 @@ const recordAlreadyMine = async (
       }`,
     )
   }
+}
+
+async function setUpLegacyCard(
+  transceive: Transceiver,
+  args: Omit<SetUpArgs, "info">,
+  setUpAt?: number,
+): Promise<SetUpOutcome> {
+  const { key: owner, intent, progress, persist } = args
+  let info
+  try {
+    info = await getInfo(transceive)
+  } catch (err) {
+    if (err instanceof CardProtocolError) throw new CardNotOpenError("unreadable")
+    throw err
+  }
+  if (info.hasOwner) {
+    // Owned already: by this phone if it takes this phone's proof (a
+    // setup whose answer was lost landed), else by someone else.
+    try {
+      await allowLoad(transceive, ownerSigner(owner.privateKey))
+    } catch (err) {
+      if (err instanceof CardError && err.sw === SW_OWNER_PROOF) {
+        throw new CardNotOpenError("owned")
+      }
+      throw err
+    }
+    await saveOwnerKey(intent.cardPubkey, owner)
+    // ENG-827: a setup whose SET_OWNER went out finishes here: SET_LIMIT if
+    // the card's limits are a new card's, then the verifying read, under
+    // the grant just given.
+    if (progress.ownerSent && intent.limits) {
+      await finishHolderSetup(transceive, {
+        intent,
+        progress,
+        key: owner,
+        persist,
+        granted: true,
+        // When SET_OWNER went through, from the record on disk now: an
+        // in-session retry's own SET_OWNER time, not this tap's.
+        setUpAt,
+      })
+      return "verified"
+    }
+    await recordAlreadyMine(transceive, { intent, progress }, persist)
+    return "already-mine"
+  }
+  await setUpCard(transceive, { ...args, info }, saveOwnerKey)
+  return intent.limits ? "verified" : "set-up"
 }
 
 /**
@@ -313,7 +368,23 @@ export const FlashcardV2SetupScreen = () => {
   const styles = useStyles()
   const { colors } = useTheme().theme
   const { LL } = useI18nContext()
-  const { cashuCard, runCardOperation } = useFlashcard()
+  const { cashuCard: latestCard, runCardOperation } = useFlashcard()
+  const isAuthed = useIsAuthed()
+  // A new read can replace the card in context while the pad is open.
+  // Keep this setup, its key and every subsequent tap on the original card.
+  const [holderCard] = useState(() =>
+    latestCard && isHolder31Version([latestCard.major, latestCard.minor])
+      ? latestCard
+      : undefined,
+  )
+  const cashuCard = holderCard ?? latestCard
+  const holder31 = holderCard !== undefined
+  const authenticated = useRef(isAuthed)
+  authenticated.current = isAuthed
+  const mounted = useRef(true)
+  const tapInFlight = useRef(false)
+  const tipRequest = useRef<ReturnType<typeof refreshTipHeader>>()
+  const [holdStage, setHoldStage] = useState<HoldStage>("waiting")
   const dispatch = useAppDispatch()
   // The wallet's record of this card's setup (ENG-826), as it stood when the
   // screen opened: a setup cut short, even by a restart, resumes from it.
@@ -367,26 +438,25 @@ export const FlashcardV2SetupScreen = () => {
       : undefined,
   )
   const [mint, setMint] = useState(
-    () => resumed?.intent.mint ?? recordedMint ?? cardMintUrl(),
+    () =>
+      resumed?.intent.mint ?? recordedMint ?? (holder31 ? CASHU_MINT_URL : cardMintUrl()),
   )
-  // The mint step's own state; nothing reaches `mint` before Continue.
-  const [choice, setChoice] = useState<MintChoice>({ kind: "listed", url: mint })
   const [address, setAddress] = useState("https://")
-  const [addressError, setAddressError] = useState<string>()
-  const [checking, setChecking] = useState(false)
 
   useEffect(() => {
     if (error && Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(error)
   }, [error])
-  useEffect(() => {
-    if (addressError && Platform.OS === "ios") {
-      AccessibilityInfo.announceForAccessibility(addressError)
-    }
-  }, [addressError])
 
   useEffect(() => {
     if (!cashuCard) navigation.goBack()
   }, [cashuCard, navigation])
+
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
 
   // The key and the anchor, before any tap. The key saved for this card, if
   // an earlier tap was cut short after saving it, is the one to finish with.
@@ -394,6 +464,36 @@ export const FlashcardV2SetupScreen = () => {
     if (!cashuCard) return undefined
     let live = true
     ;(async () => {
+      if (holder31) {
+        if (!isAuthed) return
+        const stop = (message: string) => {
+          setError(message)
+          setStep({ name: "finished" })
+        }
+        if (stored?.status === "mismatched")
+          return stop(LL.FlashcardV2.holderReadBackMismatch())
+        if (
+          !cashuCard.hasOwner &&
+          cashuCard.pinState === "set" &&
+          resumed?.progress.pinSent
+        ) {
+          return stop(LL.FlashcardV2.holderPinOnly())
+        }
+        if (!awaiting && !resumed) return stop(LL.FlashcardV2.holderNotReady())
+        const refusal = refusalBeforeTap(cashuCard, resumed)
+        if (refusal) return stop(notOpenMessage(refusal, LL))
+        const chosen = await holder31OwnerKey(cashuCard.pubkey)
+        if (!live) return
+        setKey(chosen)
+        if (resumed?.progress.ownerSent && cashuCard.hasOwner) {
+          setStep({ name: "tap" })
+        } else {
+          // Fetch off-card while the holder chooses a PIN.
+          tipRequest.current = refreshTipHeader()
+          setStep({ name: "pin", confirm: false })
+        }
+        return
+      }
       const saved = await ownerKeyFor(cashuCard.pubkey).catch(() => undefined)
       const chosen =
         saved && (saved.saved || saved.source === "dev")
@@ -433,9 +533,13 @@ export const FlashcardV2SetupScreen = () => {
         return
       }
       setStep({ name: "intro" })
-    })().catch(() => {
+    })().catch((err) => {
       if (live) {
-        setError(LL.FlashcardV2.setUpFailed())
+        setError(
+          err instanceof Holder31RecoveryKeyError
+            ? LL.FlashcardV2.holderNeedsWallet()
+            : LL.FlashcardV2.setUpFailed(),
+        )
         setStep({ name: "finished" })
       }
     })
@@ -447,6 +551,21 @@ export const FlashcardV2SetupScreen = () => {
   }, [])
 
   if (!cashuCard) return null
+  if (holder31 && !isAuthed) {
+    return (
+      <Screen>
+        <View style={styles.container}>
+          <Text type="p1" accessibilityRole="header">
+            {LL.FlashcardV2.holderSignIn()}
+          </Text>
+          <PrimaryBtn label={LL.common.close()} onPress={() => navigation.goBack()} />
+        </View>
+      </Screen>
+    )
+  }
+  const holdPrompt =
+    Platform.OS === "ios" ? LL.FlashcardV2.holderHoldIos() : LL.FlashcardV2.holderHold()
+  const settingsPage = (): Step => ({ name: holder31 ? "settings" : "intro" })
 
   /**
    * When SET_OWNER went through, as the wallet's record of this card's setup
@@ -471,70 +590,6 @@ export const FlashcardV2SetupScreen = () => {
   /** The PIN tries the resume step shows: the last tap's read, else the card's. */
   const triesShown = triesRead ?? cashuCard.tries
 
-  /** The tap (see the screen's comment). */
-  const setUp = async (
-    transceive: Transceiver,
-    tap: CardTap,
-    { owner, intent, progress }: SetupSequence & { owner: OwnerKey },
-  ): Promise<SetUpOutcome> => {
-    // An applet version setup does not write to: nothing more is sent.
-    checkSetupVersion(tap.version)
-    let info
-    try {
-      info = await getInfo(transceive)
-    } catch (err) {
-      if (err instanceof CardProtocolError) throw new CardNotOpenError("unreadable")
-      throw err
-    }
-    if (info.hasOwner) {
-      // Owned already: by this phone if it takes this phone's proof (a
-      // setup whose answer was lost landed), else by someone else.
-      try {
-        await allowLoad(transceive, ownerSigner(owner.privateKey))
-      } catch (err) {
-        if (err instanceof CardError && err.sw === SW_OWNER_PROOF) {
-          throw new CardNotOpenError("owned")
-        }
-        throw err
-      }
-      await saveOwnerKey(cashuCard.pubkey, owner)
-      // ENG-827: a setup whose SET_OWNER went out finishes here: SET_LIMIT if
-      // the card's limits are a new card's, then the verifying read, under
-      // the grant just given.
-      if (progress.ownerSent && intent.limits) {
-        await finishHolderSetup(transceive, {
-          intent,
-          progress,
-          key: owner,
-          persist,
-          granted: true,
-          // When SET_OWNER went through, from the record on disk now: an
-          // in-session retry's own SET_OWNER time, not this tap's.
-          setUpAt: setUpAtOnRecord(),
-        })
-        return "verified"
-      }
-      await recordAlreadyMine(transceive, { intent, progress }, persist)
-      return "already-mine"
-    }
-    await setUpCard(
-      transceive,
-      {
-        tap,
-        info,
-        intent,
-        progress,
-        pin,
-        entered: pinEntered ? { triesShown } : undefined,
-        anchor,
-        key: owner,
-        persist,
-      },
-      saveOwnerKey,
-    )
-    return intent.limits ? "verified" : "set-up"
-  }
-
   /**
    * The sequence a tap runs: the one an earlier tap press fixed, else a new
    * one from what the holder chose. A mint the card cannot hold throws here,
@@ -543,7 +598,13 @@ export const FlashcardV2SetupScreen = () => {
   const sequenceForTap = (): SetupSequence => {
     if (!sequence.current) {
       sequence.current = {
-        intent: freezeSetupIntent({ cardPubkey: cashuCard.pubkey, mint, pin, limits }),
+        intent: freezeSetupIntent({
+          cardPubkey: cashuCard.pubkey,
+          mint,
+          pin,
+          limits,
+          design: newSetupDesign(cashuCard),
+        }),
         progress: newSetupProgress(),
       }
     }
@@ -557,8 +618,7 @@ export const FlashcardV2SetupScreen = () => {
     }
   }
 
-  const tap = async () => {
-    if (!key) return
+  const runTap = async (key: OwnerKey) => {
     setBusy(true)
     setError(undefined)
     try {
@@ -570,24 +630,81 @@ export const FlashcardV2SetupScreen = () => {
         setError(LL.FlashcardV2.setUpFailed())
         return
       }
+      let setupAnchor = anchor
+      if (holder31 && !current.progress.ownerSent) {
+        setHoldStage("preparing")
+        const header = tipRequest.current ?? refreshTipHeader()
+        tipRequest.current = undefined
+        setupAnchor = (await header)?.bytes
+        if (!mounted.current || !authenticated.current) return
+        if (!setupAnchor) {
+          setError(LL.FlashcardV2.holderNeedsConnection())
+          return
+        }
+      }
+      setHoldStage("waiting")
       const intentLimits = current.intent.limits
       const outcome = await runCardOperation(
-        (transceive, _report, cardTap) =>
-          setUp(transceive, cardTap, { ...current, owner: key }),
-        cashuCard.pubkey,
+        async (transceive, report, cardTap) => {
+          if (holder31) {
+            setHoldStage("working")
+            report(LL.FlashcardV2.holderWorking())
+          }
+          checkSetupVersion(cardTap.version)
+          if (holder31 !== isHolder31Version(cardTap.version))
+            throw new CardNotOpenError("unreadable")
+          const args = {
+            tap: cardTap,
+            ...current,
+            pin,
+            key,
+            anchor: setupAnchor,
+            persist,
+          }
+          if (holder31) {
+            if (!authenticated.current || !mounted.current)
+              throw new NfcError.UserCancel()
+            await setUpHolder31(transceive, args)
+            return "verified" as const
+          }
+          return setUpLegacyCard(
+            transceive,
+            { ...args, entered: pinEntered ? { triesShown } : undefined },
+            setUpAtOnRecord(),
+          )
+        },
+        current.intent.cardPubkey,
         {
+          ...(holder31 ? { holder31Setup: true, initialMessage: holdPrompt } : {}),
           // A 2.2 card's last payment settles before setup touches it: an
           // unsettled one stops the tap before anything is written.
           changesSlots: true,
           // No limits assumed (ENG-827): an already-mine tap wrote none, and
           // a verified one re-reads them; the wallet's own copy is set below.
-          assume: {
+          assume: (result: SetUpOutcome) => ({
             hasOwner: true,
             recordSet: true,
-            ...(pin ? { pinState: "set" as const } : {}),
-            // GET_CARD's record set flag; the re-read reads the record whole.
-            record: { recordSet: true },
-          },
+            ...(pin || holder31 ? { pinState: "set" as const } : {}),
+            ...(holder31 && intentLimits
+              ? {
+                  dailyLimit: intentLimits.day,
+                  paymentLimit: intentLimits.payment,
+                  allowance: intentLimits.allowance,
+                }
+              : {}),
+            record: {
+              recordSet: true,
+              ...(result === "already-mine" ? {} : { design: current.intent.design }),
+              ...(holder31
+                ? {
+                    mint: current.intent.mint,
+                    unit: current.intent.unit,
+                    dailyLimit: intentLimits?.day,
+                    rollBudget: intentLimits?.rollBudget,
+                  }
+                : {}),
+            },
+          }),
           // The payment limit is said only under the grant, and only when
           // this tap verified the card holds it.
           learned: (result: SetUpOutcome) => ({
@@ -598,6 +715,8 @@ export const FlashcardV2SetupScreen = () => {
           }),
         },
       )
+      if (holder31 && outcome !== "verified")
+        throw new CardProtocolError("unverified holder setup")
       if (outcome === "verified" && intentLimits) {
         dispatch(
           cardLimitsSet({
@@ -621,8 +740,12 @@ export const FlashcardV2SetupScreen = () => {
       AccessibilityInfo.announceForAccessibility(message)
       navigation.goBack()
     } catch (err) {
-      if (err instanceof NfcError.UserCancel) return
-      const failure = setUpFailure(err, LL)
+      if (
+        err instanceof NfcError.UserCancel &&
+        (!holder31 || !sequence.current || !setupWriteSent(sequence.current.progress))
+      )
+        return
+      const failure = setUpFailure(err, LL, holder31)
       setError(failure.message)
       // Once set up and not confirmed, the button finishes it from then on.
       if (failure.unconfirmed) setUnconfirmed(true)
@@ -648,6 +771,14 @@ export const FlashcardV2SetupScreen = () => {
     } finally {
       setBusy(false)
     }
+  }
+
+  const tap = () => {
+    if (!key || tapInFlight.current) return
+    tapInFlight.current = true
+    return runTap(key).finally(() => {
+      tapInFlight.current = false
+    })
   }
 
   const onDigit = (d: string) => {
@@ -681,6 +812,7 @@ export const FlashcardV2SetupScreen = () => {
     }
     setEntry("")
     setStep({ name: "tap" })
+    if (holder31) return tap()
   }
 
   /**
@@ -715,63 +847,12 @@ export const FlashcardV2SetupScreen = () => {
     setStep({ name: "limits" })
   }
 
-  const addressCheck = checkCardMint(address)
-  const addressProblem = (check = addressCheck) =>
-    check.ok
-      ? undefined
-      : check.reason === "too-long"
-      ? LL.FlashcardV2.setUpMintTooLong()
-      : LL.FlashcardV2.setUpMintInvalid()
-
   const openMintStep = () => {
     dropUnsentSequence()
     setError(undefined)
-    setAddressError(undefined)
-    setChoice(
-      listedMints().some((listed) => sameMint(listed.url, mint))
-        ? { kind: "listed", url: mint }
-        : { kind: "other" },
-    )
     if (!listedMints().some((listed) => sameMint(listed.url, mint))) setAddress(mint)
     setStep({ name: "mint" })
   }
-
-  /** Continue on the mint step: a listed mint at once, a written-in one once it answers. */
-  const mintNext = async () => {
-    if (choice.kind === "listed") {
-      setMint(choice.url)
-      setStep({ name: "intro" })
-      return
-    }
-    if (!addressCheck.ok) {
-      setAddressError(addressProblem())
-      return
-    }
-    const url = addressCheck.url
-    setChecking(true)
-    setAddressError(undefined)
-    const answered = await answersAsMint(url)
-    setChecking(false)
-    // A typo would be frozen onto the card: only a mint that answers is taken.
-    if (!answered) {
-      setAddressError(LL.FlashcardV2.setUpMintNoAnswer())
-      return
-    }
-    setMint(url)
-    setStep({ name: "intro" })
-  }
-
-  /** What is said once under a choice: the till note, and that the mint stays (decision 2). */
-  const mintCaveats = (url: string, testID: string) => (
-    <>
-      <TillNote url={url} testID={`${testID}-till`} />
-      {!sameMint(url, CASHU_MINT_URL) && (
-        <Text type="caption" style={styles.caveat} testID={`${testID}-notice`}>
-          {LL.FlashcardV2.setUpMintNotice({ mint: isolatedMintName(url) })}
-        </Text>
-      )}
-    </>
-  )
 
   const errorLine = (
     <View style={styles.status} testID="setup-status" accessibilityLiveRegion="polite">
@@ -787,6 +868,32 @@ export const FlashcardV2SetupScreen = () => {
     switch (step.name) {
       case "preparing":
         return <ActivityIndicator color={colors.primary} />
+      case "settings":
+        return (
+          <>
+            <Text type="h02" accessibilityRole="header">
+              {LL.FlashcardV2.holderSettings()}
+            </Text>
+            <PrimaryBtn
+              type="outline"
+              label={LL.FlashcardV2.setUpMintRow({ mint: isolatedMintName(mint) })}
+              onPress={openMintStep}
+              disabled={Boolean(recordedMint)}
+              testID="setup-mint-change"
+            />
+            <PrimaryBtn
+              type="outline"
+              label={LL.FlashcardV2.setUpLimitsRow({ limits: limitsSummary(limits, LL) })}
+              onPress={openLimitsStep}
+              testID="setup-limits-change"
+            />
+            <PrimaryBtn
+              label={LL.FlashcardV2.holderBackToPin()}
+              onPress={() => setStep({ name: "pin", confirm: false })}
+              testID="setup-settings-back"
+            />
+          </>
+        )
       case "intro":
         return (
           <>
@@ -882,130 +989,47 @@ export const FlashcardV2SetupScreen = () => {
             limits={limits}
             onContinue={(chosen) => {
               setLimitsChoice(chosen)
-              setStep({ name: "intro" })
+              setStep(settingsPage())
             }}
-            onBack={() => setStep({ name: "intro" })}
+            onBack={() => setStep(settingsPage())}
           />
         )
       case "mint":
         return (
-          <>
-            <Text type="h02" accessibilityRole="header" testID="setup-mint-title">
-              {LL.FlashcardV2.setUpMintTitle()}
-            </Text>
-            <Text type="p2">{LL.FlashcardV2.setUpMintIntro()}</Text>
-            <View accessibilityRole="radiogroup" style={styles.mints}>
-              {listedMints().map((listed) => {
-                const checked =
-                  choice.kind === "listed" && sameMint(choice.url, listed.url)
-                return (
-                  <View key={listed.url}>
-                    <TouchableOpacity
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked }}
-                      accessibilityLabel={listed.name}
-                      style={[styles.mintOption, checked && styles.mintSelected]}
-                      onPress={() => {
-                        setAddressError(undefined)
-                        setChoice({ kind: "listed", url: listed.url })
-                      }}
-                      testID={`setup-mint-option-${listed.name}`}
-                    >
-                      <Text type="p1">{listed.name}</Text>
-                      <Text type="p1" bold>
-                        {checked ? "✓" : ""}
-                      </Text>
-                    </TouchableOpacity>
-                    <TillNote
-                      url={listed.url}
-                      testID={`setup-mint-till-${listed.name}`}
-                    />
-                    {checked && !sameMint(listed.url, CASHU_MINT_URL) && (
-                      <Text
-                        type="caption"
-                        style={styles.caveat}
-                        testID="setup-mint-choice-notice"
-                      >
-                        {LL.FlashcardV2.setUpMintNotice({
-                          mint: isolatedMintName(listed.url),
-                        })}
-                      </Text>
-                    )}
-                  </View>
-                )
-              })}
-              <TouchableOpacity
-                accessibilityRole="radio"
-                accessibilityState={{ checked: choice.kind === "other" }}
-                style={[
-                  styles.mintOption,
-                  choice.kind === "other" && styles.mintSelected,
-                ]}
-                onPress={() => setChoice({ kind: "other" })}
-                testID="setup-mint-option-other"
-              >
-                <Text type="p1">{LL.FlashcardV2.setUpMintOther()}</Text>
-                <Text type="p1" bold>
-                  {choice.kind === "other" ? "✓" : ""}
-                </Text>
-              </TouchableOpacity>
-            </View>
-            {choice.kind === "other" && (
-              <>
-                <TextInput
-                  value={address}
-                  onChangeText={(text) => {
-                    setAddress(text)
-                    setAddressError(undefined)
-                  }}
-                  onBlur={() => setAddressError(addressProblem())}
-                  autoCorrect={false}
-                  autoCapitalize="none"
-                  autoComplete="off"
-                  keyboardType="url"
-                  accessibilityLabel={LL.FlashcardV2.setUpMintPlaceholder()}
-                  style={[styles.address, { color: colors.black }]}
-                  testID="setup-mint-address"
-                />
-                <Text type="caption">{LL.FlashcardV2.setUpMintPlaceholder()}</Text>
-                {addressCheck.ok && mintCaveats(addressCheck.url, "setup-mint-address")}
-              </>
-            )}
-            <View
-              style={styles.status}
-              testID="setup-mint-status"
-              accessibilityLiveRegion="polite"
-            >
-              {addressError && (
-                <Text type="p2" style={styles.error} testID="setup-mint-error">
-                  {addressError}
-                </Text>
-              )}
-            </View>
-            <PrimaryBtn
-              label={LL.FlashcardV2.next()}
-              loading={checking}
-              disabled={checking || (choice.kind === "other" && !addressCheck.ok)}
-              onPress={mintNext}
-              testID="setup-mint-next"
-            />
-            {/* Back changes nothing: the mint stays what it was. */}
-            <PrimaryBtn
-              type="outline"
-              label={LL.common.back()}
-              disabled={checking}
-              onPress={() => {
-                setAddressError(undefined)
-                setStep({ name: "intro" })
-              }}
-              testID="setup-mint-back"
-            />
-          </>
+          <SetupMintStep
+            mint={mint}
+            holder31={holder31}
+            address={address}
+            setAddress={setAddress}
+            onContinue={(url) => {
+              setMint(url)
+              setStep(settingsPage())
+            }}
+            onBack={() => setStep(settingsPage())}
+          />
         )
       case "pin":
         return (
           <SetupPinStep
             step={step}
+            holder31={holder31}
+            intro={
+              holder31 ? (
+                <HolderPinIntro
+                  step={step}
+                  mint={mint}
+                  holdPrompt={holdPrompt}
+                  onSettings={
+                    resumed
+                      ? undefined
+                      : () => {
+                          setError(undefined)
+                          setStep({ name: "settings" })
+                        }
+                  }
+                />
+              ) : undefined
+            }
             tries={triesShown}
             entry={entry}
             setEntry={setEntry}
@@ -1017,6 +1041,18 @@ export const FlashcardV2SetupScreen = () => {
           />
         )
       case "tap":
+        if (holder31) {
+          return (
+            <HolderTapStep
+              holdPrompt={holdPrompt}
+              stage={holdStage}
+              busy={busy}
+              retry={Boolean(error)}
+              onTap={tap}
+              errorLine={errorLine}
+            />
+          )
+        }
         return (
           <>
             <Text type="p1" style={styles.center} testID="setup-tap-note">
@@ -1054,8 +1090,289 @@ export const FlashcardV2SetupScreen = () => {
 
   return (
     <Screen preset="scroll" backgroundColor={colors.background}>
-      <View style={styles.container}>{body}</View>
+      <View
+        style={[styles.container, holder31 && step.name === "pin" && styles.compactPin]}
+      >
+        {body}
+      </View>
     </Screen>
+  )
+}
+
+const HolderPinIntro = ({
+  step,
+  mint,
+  holdPrompt,
+  onSettings,
+}: {
+  step: Extract<Step, { name: "pin" }>
+  mint: string
+  holdPrompt: string
+  onSettings?: () => void
+}) => {
+  const styles = useStyles()
+  const { LL } = useI18nContext()
+  if (step.confirm)
+    return (
+      <Text type="p2" style={styles.center}>
+        {holdPrompt}
+      </Text>
+    )
+  return (
+    <>
+      <Text type="p2" style={styles.center} testID="setup-holder-owner">
+        {LL.FlashcardV2.holderOwnership()}
+      </Text>
+      <View style={styles.mintRow}>
+        <Text type="p2" bold testID="setup-holder-unit">
+          {isForgeMint(mint)
+            ? LL.FlashcardV2.holderForgeSats()
+            : LL.FlashcardV2.holderMintSats({ mint: isolatedMintName(mint) })}
+        </Text>
+        {onSettings && (
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.link}
+            onPress={onSettings}
+            testID="setup-holder-settings"
+          >
+            <Text type="p2" style={styles.settingsLink}>
+              {LL.FlashcardV2.holderSettings()}
+            </Text>
+          </TouchableOpacity>
+        )}
+      </View>
+    </>
+  )
+}
+
+type HoldStage = "preparing" | "waiting" | "working"
+
+const HolderTapStep = ({
+  holdPrompt,
+  stage,
+  busy,
+  retry,
+  onTap,
+  errorLine,
+}: {
+  holdPrompt: string
+  stage: HoldStage
+  busy: boolean
+  retry: boolean
+  onTap: () => void
+  errorLine: React.ReactNode
+}) => {
+  const styles = useStyles()
+  const { LL } = useI18nContext()
+  const note =
+    !busy || stage === "waiting"
+      ? holdPrompt
+      : stage === "working"
+      ? LL.FlashcardV2.holderWorking()
+      : LL.FlashcardV2.holderPreparing()
+  return (
+    <>
+      <Text
+        type="p1"
+        style={styles.center}
+        accessibilityLiveRegion="polite"
+        testID="setup-tap-note"
+      >
+        {note}
+      </Text>
+      {errorLine}
+      <PrimaryBtn
+        label={retry ? LL.FlashcardV2.holderRetry() : LL.FlashcardV2.setUpFinish()}
+        loading={busy}
+        disabled={busy}
+        onPress={onTap}
+        testID="setup-tap"
+      />
+    </>
+  )
+}
+
+const SetupMintStep = ({
+  mint,
+  holder31,
+  address,
+  setAddress,
+  onContinue,
+  onBack,
+}: {
+  mint: string
+  holder31: boolean
+  address: string
+  setAddress: (address: string) => void
+  onContinue: (mint: string) => void
+  onBack: () => void
+}) => {
+  const styles = useStyles()
+  const { colors } = useTheme().theme
+  const { LL } = useI18nContext()
+  const [choice, setChoice] = useState<MintChoice>(() =>
+    listedMints().some((listed) => sameMint(listed.url, mint))
+      ? { kind: "listed", url: mint }
+      : { kind: "other" },
+  )
+  const [addressError, setAddressError] = useState<string>()
+  const [checking, setChecking] = useState(false)
+  useEffect(() => {
+    if (addressError && Platform.OS === "ios") {
+      AccessibilityInfo.announceForAccessibility(addressError)
+    }
+  }, [addressError])
+  const addressCheck = checkCardMint(address)
+  const addressProblem = (check = addressCheck) =>
+    check.ok
+      ? undefined
+      : check.reason === "too-long"
+      ? LL.FlashcardV2.setUpMintTooLong()
+      : LL.FlashcardV2.setUpMintInvalid()
+
+  /** Continue on the mint step: a listed mint at once, a written-in one once it answers. */
+  const mintNext = async () => {
+    if (choice.kind === "listed") {
+      onContinue(choice.url)
+      return
+    }
+    if (!addressCheck.ok) {
+      setAddressError(addressProblem())
+      return
+    }
+    const url = addressCheck.url
+    setChecking(true)
+    setAddressError(undefined)
+    const answered = await answersAsMint(url)
+    setChecking(false)
+    // A typo would be frozen onto the card: only a mint that answers is taken.
+    if (!answered) {
+      setAddressError(LL.FlashcardV2.setUpMintNoAnswer())
+      return
+    }
+    onContinue(url)
+  }
+
+  /** What is said once under a choice: the till note, and that the mint stays (decision 2). */
+  const mintCaveats = (url: string, testID: string) => (
+    <>
+      {!holder31 && <TillNote url={url} testID={`${testID}-till`} />}
+      {!sameMint(url, CASHU_MINT_URL) && (
+        <Text type="caption" style={styles.caveat} testID={`${testID}-notice`}>
+          {LL.FlashcardV2.setUpMintNotice({ mint: isolatedMintName(url) })}
+        </Text>
+      )}
+    </>
+  )
+
+  return (
+    <>
+      <Text type="h02" accessibilityRole="header" testID="setup-mint-title">
+        {LL.FlashcardV2.setUpMintTitle()}
+      </Text>
+      <Text type="p2">
+        {holder31 ? LL.FlashcardV2.holderMintIntro() : LL.FlashcardV2.setUpMintIntro()}
+      </Text>
+      <View accessibilityRole="radiogroup" style={styles.mints}>
+        {listedMints().map((listed) => {
+          const checked = choice.kind === "listed" && sameMint(choice.url, listed.url)
+          return (
+            <View key={listed.url}>
+              <TouchableOpacity
+                accessibilityRole="radio"
+                accessibilityState={{ checked }}
+                accessibilityLabel={listed.name}
+                style={[styles.mintOption, checked && styles.mintSelected]}
+                onPress={() => {
+                  setAddressError(undefined)
+                  setChoice({ kind: "listed", url: listed.url })
+                }}
+                testID={`setup-mint-option-${listed.name}`}
+              >
+                <Text type="p1">{listed.name}</Text>
+                <Text type="p1" bold>
+                  {checked ? "✓" : ""}
+                </Text>
+              </TouchableOpacity>
+              {!holder31 && (
+                <TillNote url={listed.url} testID={`setup-mint-till-${listed.name}`} />
+              )}
+              {checked && !sameMint(listed.url, CASHU_MINT_URL) && (
+                <Text
+                  type="caption"
+                  style={styles.caveat}
+                  testID="setup-mint-choice-notice"
+                >
+                  {LL.FlashcardV2.setUpMintNotice({
+                    mint: isolatedMintName(listed.url),
+                  })}
+                </Text>
+              )}
+            </View>
+          )
+        })}
+        <TouchableOpacity
+          accessibilityRole="radio"
+          accessibilityState={{ checked: choice.kind === "other" }}
+          style={[styles.mintOption, choice.kind === "other" && styles.mintSelected]}
+          onPress={() => setChoice({ kind: "other" })}
+          testID="setup-mint-option-other"
+        >
+          <Text type="p1">{LL.FlashcardV2.setUpMintOther()}</Text>
+          <Text type="p1" bold>
+            {choice.kind === "other" ? "✓" : ""}
+          </Text>
+        </TouchableOpacity>
+      </View>
+      {choice.kind === "other" && (
+        <>
+          <TextInput
+            value={address}
+            onChangeText={(text) => {
+              setAddress(text)
+              setAddressError(undefined)
+            }}
+            onBlur={() => setAddressError(addressProblem())}
+            autoCorrect={false}
+            autoCapitalize="none"
+            autoComplete="off"
+            keyboardType="url"
+            accessibilityLabel={LL.FlashcardV2.setUpMintPlaceholder()}
+            style={[styles.address, { color: colors.black }]}
+            testID="setup-mint-address"
+          />
+          <Text type="caption">{LL.FlashcardV2.setUpMintPlaceholder()}</Text>
+          {addressCheck.ok && mintCaveats(addressCheck.url, "setup-mint-address")}
+        </>
+      )}
+      <View
+        style={styles.status}
+        testID="setup-mint-status"
+        accessibilityLiveRegion="polite"
+      >
+        {addressError && (
+          <Text type="p2" style={styles.error} testID="setup-mint-error">
+            {addressError}
+          </Text>
+        )}
+      </View>
+      <PrimaryBtn
+        label={LL.FlashcardV2.next()}
+        loading={checking}
+        disabled={checking || (choice.kind === "other" && !addressCheck.ok)}
+        onPress={mintNext}
+        testID="setup-mint-next"
+      />
+      {/* Back changes nothing: the mint stays what it was. */}
+      <PrimaryBtn
+        type="outline"
+        label={LL.common.back()}
+        disabled={checking}
+        onPress={onBack}
+        testID="setup-mint-back"
+      />
+    </>
   )
 }
 
@@ -1189,6 +1506,8 @@ const notOpenMessage = (reason: CardNotOpenReason, LL: LLType, mint?: string): s
  */
 const SetupPinStep = ({
   step,
+  holder31,
+  intro,
   tries,
   entry,
   setEntry,
@@ -1198,6 +1517,8 @@ const SetupPinStep = ({
   errorLine,
 }: {
   step: Extract<Step, { name: "pin" }>
+  holder31: boolean
+  intro?: React.ReactNode
   tries: number
   entry: string
   setEntry: React.Dispatch<React.SetStateAction<string>>
@@ -1210,7 +1531,12 @@ const SetupPinStep = ({
   const { LL } = useI18nContext()
   return (
     <>
-      <Text type="h02" testID="pin-step-title" accessibilityRole="header">
+      <Text
+        type="h02"
+        style={holder31 && styles.center}
+        testID="pin-step-title"
+        accessibilityRole="header"
+      >
         {step.resume
           ? LL.FlashcardV2.setUpResumePin()
           : step.confirm
@@ -1222,10 +1548,13 @@ const SetupPinStep = ({
           {LL.FlashcardV2.setUpResumePinTries({ tries })}
         </Text>
       )}
-      <Text type="caption">{LL.FlashcardV2.pinLength()}</Text>
+      <Text type="caption" style={holder31 && styles.center}>
+        {LL.FlashcardV2.pinLength()}
+      </Text>
+      {intro}
       <Text
         type="h01"
-        style={styles.dots}
+        style={[styles.dots, holder31 && styles.compactDots]}
         testID="pin-entry"
         accessibilityLabel={LL.FlashcardV2.pinEntered({ count: entry.length })}
       >
@@ -1241,7 +1570,11 @@ const SetupPinStep = ({
         onClear={() => setEntry("")}
       />
       <PrimaryBtn
-        label={LL.FlashcardV2.next()}
+        label={
+          holder31 && step.confirm
+            ? LL.FlashcardV2.holderConfirmHold()
+            : LL.FlashcardV2.next()
+        }
         disabled={!isValidCardPin(entry)}
         onPress={onNext}
         testID="pin-next"
@@ -1262,6 +1595,7 @@ const SetupPinStep = ({
 const setUpFailure = (
   err: unknown,
   LL: LLType,
+  holder31: boolean,
 ): {
   message: string
   final?: boolean
@@ -1272,6 +1606,33 @@ const setUpFailure = (
   unconfirmed?: boolean
 } => {
   if (err instanceof WrongCardError) return { message: LL.FlashcardV2.wrongCard() }
+  if (holder31) {
+    // This screen already recognized a 3.1 card. An older/different applet
+    // at the next hold can be replaced with that card without losing setup.
+    if (err instanceof CardNeedsUpdateError)
+      return { message: LL.FlashcardV2.wrongCard() }
+    if (err instanceof Holder31InterruptedError)
+      return { message: LL.FlashcardV2.holderPinOnly(), final: true }
+    if (err instanceof Holder31RecoveryKeyError)
+      return { message: LL.FlashcardV2.holderNeedsWallet(), final: true }
+    if (
+      err instanceof SetupReadBackError ||
+      (err instanceof SetupUnconfirmedError && err.limitsChangedElsewhere)
+    )
+      return { message: LL.FlashcardV2.holderReadBackMismatch(), final: true }
+    if (err instanceof SetupUnconfirmedError)
+      return { message: LL.FlashcardV2.holderInterrupted() }
+    if (err instanceof CardNotOpenError && err.reason === "unreadable")
+      return { message: LL.FlashcardV2.holderInterrupted() }
+    if (
+      !(
+        err instanceof CardNotOpenError ||
+        err instanceof CardNeedsUpdateError ||
+        err instanceof AppletNotSelectedError
+      )
+    )
+      return { message: LL.FlashcardV2.holderInterrupted() }
+  }
   // A resumed PIN stopped before any PIN command (ENG-829).
   if (err instanceof PinResumeStop) {
     if (err.reason === "tries-changed") {
@@ -1349,76 +1710,87 @@ const setUpFailure = (
   return { message: LL.FlashcardV2.setUpUncertain() }
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  container: {
-    padding: 20,
-    gap: 16,
-    alignItems: "stretch",
-  },
-  center: {
-    textAlign: "center",
-  },
-  dots: {
-    letterSpacing: 6,
-    marginVertical: 12,
-    textAlign: "center",
-  },
-  empty: {
-    color: colors.grey3,
-  },
-  status: {
-    alignItems: "center",
-    gap: 8,
-  },
-  error: {
-    color: colors.error,
-    textAlign: "center",
-  },
-  mintRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  mintRowText: {
-    textAlign: "center",
-  },
-  // At least 44 pt to press.
-  link: {
-    minHeight: 44,
-    minWidth: 44,
-    justifyContent: "center",
-    paddingHorizontal: 8,
-  },
-  mints: {
-    gap: 8,
-  },
-  mintOption: {
-    minHeight: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border01,
-  },
-  mintSelected: {
-    borderColor: colors.primary,
-    borderWidth: 2,
-  },
-  caveat: {
-    marginTop: 4,
-    marginHorizontal: 16,
-    color: colors.grey2,
-  },
-  address: {
-    minHeight: 48,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border01,
-    paddingHorizontal: 12,
-    fontFamily: MONOSPACE,
-  },
-}))
+const useStyles = makeStyles(({ colors, mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    container: {
+      padding: 20,
+      gap: 16,
+      alignItems: "stretch",
+    },
+    center: {
+      textAlign: "center",
+    },
+    compactPin: { gap: g.space.xs },
+    compactDots: { marginVertical: g.space.xs },
+    settingsLink: { color: g.color.accentText, fontFamily: g.font.semibold },
+    dots: {
+      letterSpacing: 6,
+      marginVertical: 12,
+      textAlign: "center",
+    },
+    empty: {
+      color: colors.grey3,
+    },
+    status: {
+      alignItems: "center",
+      gap: 8,
+    },
+    error: {
+      color: colors.error,
+      textAlign: "center",
+    },
+    mintRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      flexWrap: "wrap",
+      gap: 8,
+    },
+    mintRowText: {
+      textAlign: "center",
+    },
+    // At least 44 pt to press.
+    link: {
+      minHeight: 44,
+      minWidth: 44,
+      justifyContent: "center",
+      paddingHorizontal: 8,
+    },
+    mints: {
+      gap: 8,
+    },
+    mintOption: {
+      backgroundColor: g.list.surface.fill,
+      paddingVertical: g.space.lg,
+      minHeight: g.size.rowHeight,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: g.space.xl,
+      borderRadius: g.list.surface.radius,
+      borderWidth: 1,
+      borderColor: g.list.surface.borderColor,
+    },
+    mintSelected: {
+      backgroundColor: g.nameCard.pill.normal.fill,
+      borderColor: g.color.accent,
+      borderWidth: 2,
+    },
+    caveat: {
+      fontFamily: g.font.regular,
+      marginTop: 4,
+      marginHorizontal: 16,
+      color: g.color.textMuted,
+    },
+    address: {
+      color: g.color.text,
+      minHeight: 48,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.border01,
+      paddingHorizontal: 12,
+      fontFamily: g.font.regular,
+    },
+  }
+})

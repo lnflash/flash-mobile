@@ -1,3 +1,5 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React from "react"
 import { ActivityIndicator, Button, View } from "react-native"
 import { makeStyles, Text, useTheme } from "@rneui/themed"
@@ -72,11 +74,9 @@ export const TransactionLimitsScreen = () => {
     return (
       <Screen>
         <View style={styles.errorWrapper}>
-          <Text adjustsFontSizeToFit style={styles.errorText}>
-            {LL.TransactionLimitsScreen.error()}
-          </Text>
+          <Text style={styles.errorText}>{LL.TransactionLimitsScreen.error()}</Text>
           <Button
-            title="reload"
+            title={LL.common.tryAgain()}
             disabled={loading}
             color={colors.error}
             onPress={() => refetch()}
@@ -94,55 +94,45 @@ export const TransactionLimitsScreen = () => {
     )
   }
   return (
-    <Screen preset="scroll">
-      <View style={styles.limitWrapper}>
-        <Text adjustsFontSizeToFit style={styles.valueFieldType}>
-          {LL.TransactionLimitsScreen.receive()}
+    <Screen preset="scroll" style={styles.list}>
+      <WalletSection style={styles.limitWrapper}>
+        <Text style={styles.valueFieldType}>{LL.TransactionLimitsScreen.receive()}</Text>
+        <Text style={styles.valueRemaining}>
+          {LL.TransactionLimitsScreen.unlimited()}
         </Text>
-        <View>
-          <View style={styles.contentTextBox}>
-            <Text adjustsFontSizeToFit style={styles.valueRemaining}>
-              {LL.TransactionLimitsScreen.unlimited()}
-            </Text>
-          </View>
-        </View>
-      </View>
-      <View style={styles.divider}></View>
-      <View style={styles.limitWrapper}>
-        <Text adjustsFontSizeToFit style={styles.valueFieldType}>
-          {LL.TransactionLimitsScreen.withdraw()}
-        </Text>
+      </WalletSection>
+
+      <WalletSection style={styles.limitWrapper}>
+        <Text style={styles.valueFieldType}>{LL.TransactionLimitsScreen.withdraw()}</Text>
         {data?.me?.defaultAccount.limits?.withdrawal.map((data, index: number) => (
           <TransactionLimitsPeriod key={index} {...data} />
         ))}
-      </View>
-      <View style={styles.divider}></View>
-      <View style={styles.limitWrapper}>
-        <Text adjustsFontSizeToFit style={styles.valueFieldType}>
+      </WalletSection>
+
+      <WalletSection style={styles.limitWrapper}>
+        <Text style={styles.valueFieldType}>
           {LL.TransactionLimitsScreen.internalSend({ bankName })}
         </Text>
         {data?.me?.defaultAccount.limits?.internalSend.map((data, index: number) => (
           <TransactionLimitsPeriod key={index} {...data} />
         ))}
-      </View>
+      </WalletSection>
       {(data?.me?.defaultAccount.limits?.convert?.length ?? 0) > 0 && (
         <>
-          <View style={styles.divider}></View>
-          <View style={styles.limitWrapper}>
-            <Text adjustsFontSizeToFit style={styles.valueFieldType}>
+          <WalletSection style={styles.limitWrapper}>
+            <Text style={styles.valueFieldType}>
               {LL.TransactionLimitsScreen.stablesatTransfers()}
             </Text>
             {data?.me?.defaultAccount.limits?.convert.map((data, index: number) => (
               <TransactionLimitsPeriod key={index} {...data} />
             ))}
-          </View>
+          </WalletSection>
         </>
       )}
       {dailyLimit !== undefined && (
         <>
-          <View style={styles.divider}></View>
-          <View style={styles.limitWrapper}>
-            <Text adjustsFontSizeToFit style={styles.valueFieldType}>
+          <WalletSection style={styles.limitWrapper}>
+            <Text style={styles.valueFieldType}>
               {LL.TransactionLimitsScreen.cardTopup()}
             </Text>
             <TransactionLimitsPeriod
@@ -156,21 +146,20 @@ export const TransactionLimitsScreen = () => {
                 })}
               </Text>
             )}
-          </View>
+          </WalletSection>
         </>
       )}
       {bridgeEnabled && (
         <>
-          <View style={styles.divider}></View>
-          <View style={styles.limitWrapper}>
-            <Text adjustsFontSizeToFit style={styles.valueFieldType}>
+          <WalletSection style={styles.limitWrapper}>
+            <Text style={styles.valueFieldType}>
               {LL.TransactionLimitsScreen.bankTransferAch()}
             </Text>
             <Text style={styles.limitNote}>{LL.BankTransfer.achMinimumNotice()}</Text>
-          </View>
+          </WalletSection>
         </>
       )}
-      <View style={styles.divider}></View>
+
       <View style={styles.infoWrapper}>
         <View style={styles.infoTitleWrapper}>
           <GaloyIcon name={"info"} size={20} color={colors.grey0} />
@@ -186,70 +175,64 @@ export const TransactionLimitsScreen = () => {
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  limitWrapper: {
-    padding: 20,
-    backgroundColor: colors.white,
-  },
-  contentTextBox: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 5,
-  },
-  valueFieldType: {
-    fontWeight: "bold",
-    fontSize: 15,
-    paddingBottom: 8,
-  },
-  valueRemaining: {
-    fontWeight: "bold",
-    color: colors.green,
-    maxWidth: "50%",
-  },
-  limitNote: {
-    fontSize: 14,
-    color: colors.grey1,
-    marginTop: 4,
-  },
-  divider: {
-    marginVertical: 0,
-    borderWidth: 1,
-    borderColor: colors.grey4,
-  },
-  errorWrapper: {
-    justifyContent: "center",
-    alignItems: "center",
-    marginTop: "50%",
-    marginBottom: "50%",
-  },
-  errorText: {
-    color: colors.error,
-    fontWeight: "bold",
-    fontSize: 18,
-    marginBottom: 20,
-  },
-  loadingWrapper: {
-    justifyContent: "center",
-    alignItems: "center",
-    marginTop: "50%",
-    marginBottom: "50%",
-  },
-  infoWrapper: {
-    marginTop: 20,
-    marginHorizontal: 20,
-  },
-  infoTitleWrapper: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 10,
-  },
-  infoTitle: {
-    fontSize: 16,
-    marginLeft: 5,
-    color: colors.grey0,
-  },
-  infoDescription: {
-    fontSize: 14,
-    color: colors.grey1,
-  },
-}))
+const useStyles = makeStyles(({ colors, mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    list: { padding: g.space.page, rowGap: g.space.lg },
+    limitWrapper: { rowGap: g.space.sm },
+    valueFieldType: {
+      color: g.color.text,
+      fontFamily: g.font.semibold,
+      fontSize: g.type.button.size,
+    },
+    valueRemaining: {
+      fontFamily: g.font.semibold,
+      fontVariant: ["tabular-nums"] as "tabular-nums"[],
+      fontWeight: "bold",
+      color: g.color.text,
+    },
+    limitNote: {
+      fontFamily: g.font.regular,
+      fontSize: g.type.label.size,
+      color: g.color.textMuted,
+      marginTop: g.space.xs,
+    },
+    errorWrapper: {
+      justifyContent: "center",
+      alignItems: "center",
+      marginTop: "50%",
+      marginBottom: "50%",
+    },
+    errorText: {
+      color: colors.error,
+      fontWeight: "bold",
+      fontSize: 18,
+      marginBottom: 20,
+    },
+    loadingWrapper: {
+      justifyContent: "center",
+      alignItems: "center",
+      marginTop: "50%",
+      marginBottom: "50%",
+    },
+    infoWrapper: {
+      paddingVertical: g.space.md,
+    },
+    infoTitleWrapper: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginBottom: g.space.md,
+    },
+    infoTitle: {
+      fontSize: g.type.button.size,
+      fontFamily: g.font.semibold,
+      marginLeft: g.space.sm,
+      color: g.color.text,
+    },
+    infoDescription: {
+      fontFamily: g.font.regular,
+      fontSize: g.type.label.size,
+      color: g.color.textMuted,
+    },
+  }
+})

@@ -1,8 +1,10 @@
 import React from "react"
-import { ActivityIndicator, FlatList, View } from "react-native"
-import { Text, makeStyles, useTheme } from "@rneui/themed"
+import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native"
+import { Text, makeStyles } from "@rneui/themed"
 
 import { Screen } from "@app/components/screen"
+import { Surface } from "@app/components/style-guide/surface"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import {
   useMyReferralsQuery,
@@ -26,9 +28,7 @@ type ReferralRow = NonNullable<MyReferralsQuery["myReferrals"]>["invites"][numbe
 
 export const MyReferrals: React.FC = () => {
   const styles = useStyles()
-  const {
-    theme: { colors },
-  } = useTheme()
+  const sg = useStyleGuide()
   const { LL } = useI18nContext()
   const { referralRewardEnabled } = useReferralRewardFlag()
   const { data, loading, error, refetch } = useMyReferralsQuery({
@@ -66,11 +66,19 @@ export const MyReferrals: React.FC = () => {
     const { label, tone } = statusLine(item)
     return (
       <View style={styles.row}>
+        <View
+          style={[styles.statusDot, tone === "ok" ? styles.statusDotOk : null]}
+          importantForAccessibility="no"
+        />
         <View style={styles.rowText}>
-          <Text type="p1" numberOfLines={1}>
+          <Text type="p1" numberOfLines={1} style={styles.rowTitle}>
             {item.contact}
           </Text>
-          <Text type="p3" color={tone === "ok" ? colors.green : colors.grey3}>
+          <Text
+            type="p3"
+            color={tone === "ok" ? sg.row.inAmount : sg.color.textMuted}
+            style={styles.rowStatus}
+          >
             {label}
           </Text>
         </View>
@@ -79,20 +87,24 @@ export const MyReferrals: React.FC = () => {
   }
 
   return (
-    <Screen preset="fixed">
+    <Screen preset="fixed" backgroundColor={sg.color.page}>
       <View style={styles.container}>
         {referrals && (
-          <View style={styles.header}>
+          <Surface
+            look={sg.list.surface}
+            style={styles.headerSurface}
+            contentStyle={styles.header}
+          >
             {showEarnings ? (
               <>
-                <Text type="caption" color={colors.grey3}>
+                <Text type="caption" color={sg.color.textMuted} style={styles.caption}>
                   {LL.MyReferrals.totalEarned()}
                 </Text>
                 <Text style={styles.headline} type="h1" bold>
                   {formatCents(referrals.totalEarnedCents)}
                 </Text>
                 {referralRewardEnabled && referrals.pendingRewardCount > 0 && (
-                  <Text type="p3" color={colors.grey3}>
+                  <Text type="p3" color={sg.color.textMuted} style={styles.caption}>
                     {LL.MyReferrals.pendingCount({
                       count: referrals.pendingRewardCount,
                     })}
@@ -101,7 +113,7 @@ export const MyReferrals: React.FC = () => {
               </>
             ) : (
               <>
-                <Text type="caption" color={colors.grey3}>
+                <Text type="caption" color={sg.color.textMuted} style={styles.caption}>
                   {LL.MyReferrals.friendsJoined()}
                 </Text>
                 <Text style={styles.headline} type="h1" bold>
@@ -109,67 +121,132 @@ export const MyReferrals: React.FC = () => {
                 </Text>
               </>
             )}
-          </View>
+          </Surface>
         )}
 
-        {loading && !referrals && <ActivityIndicator style={styles.spinner} />}
+        {loading && !referrals && (
+          <ActivityIndicator style={styles.spinner} color={sg.color.textMuted} />
+        )}
         {Boolean(error) && !referrals && (
-          <Text type="p2" color={colors.grey3} style={styles.empty}>
+          <Text
+            type="p2"
+            color={sg.nameCard.danger}
+            style={styles.empty}
+            accessibilityRole="alert"
+          >
             {LL.MyReferrals.loadFailed()}
           </Text>
         )}
 
         {referrals && referrals.invites.length === 0 && (
-          <Text type="p2" color={colors.grey3} style={styles.empty}>
+          <Text type="p2" color={sg.color.textMuted} style={styles.empty}>
             {LL.MyReferrals.empty()}
           </Text>
         )}
 
         {referrals && referrals.invites.length > 0 && (
-          <FlatList
-            data={referrals.invites}
-            keyExtractor={(item) => item.id}
-            renderItem={renderRow}
-            onRefresh={refetch}
-            refreshing={false}
-            contentContainerStyle={styles.list}
-          />
+          <View style={styles.listSurface}>
+            <Surface look={sg.list.surface} style={StyleSheet.absoluteFill} />
+            <FlatList
+              style={styles.listViewport}
+              data={referrals.invites}
+              keyExtractor={(item) => item.id}
+              renderItem={renderRow}
+              onRefresh={refetch}
+              refreshing={false}
+              contentContainerStyle={styles.list}
+              ItemSeparatorComponent={() => <View style={styles.separator} />}
+            />
+          </View>
         )}
       </View>
     </Screen>
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  container: {
-    flex: 1,
-    paddingHorizontal: 20,
-  },
-  header: {
-    alignItems: "center",
-    paddingVertical: 24,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.grey5,
-  },
-  headline: {
-    marginVertical: 4,
-  },
-  spinner: {
-    marginTop: 32,
-  },
-  empty: {
-    textAlign: "center",
-    marginTop: 32,
-  },
-  list: {
-    paddingVertical: 8,
-  },
-  row: {
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.grey5,
-  },
-  rowText: {
-    gap: 2,
-  },
-}))
+const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
+  return {
+    container: {
+      flex: 1,
+      paddingHorizontal: sg.space.page,
+      paddingTop: sg.space.xl,
+      gap: sg.space.xl,
+    },
+    headerSurface: {
+      alignSelf: "stretch",
+    },
+    header: {
+      alignItems: "center",
+      paddingVertical: sg.space.page + sg.space.xs,
+      paddingHorizontal: sg.space.page,
+    },
+    caption: {
+      fontFamily: sg.font.medium,
+      fontVariant: ["tabular-nums"],
+    },
+    headline: {
+      marginVertical: sg.space.xs,
+      color: sg.color.balance,
+      fontFamily: sg.font.bold,
+      fontVariant: ["tabular-nums"],
+    },
+    spinner: {
+      marginTop: sg.space.page + sg.space.lg,
+    },
+    empty: {
+      textAlign: "center",
+      fontFamily: sg.font.regular,
+      marginTop: sg.space.page + sg.space.lg,
+      paddingHorizontal: sg.space.page,
+    },
+    listSurface: {
+      flexShrink: 1,
+      marginBottom: sg.space.page,
+    },
+    listViewport: {
+      borderRadius: sg.list.surface.radius,
+      overflow: "hidden",
+    },
+    list: {
+      paddingVertical: sg.space.sm,
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      minHeight: sg.size.rowHeight,
+      paddingHorizontal: sg.space.xl,
+      paddingVertical: sg.space.md,
+      gap: sg.space.lg,
+    },
+    statusDot: {
+      width: sg.space.sm,
+      height: sg.space.sm,
+      borderRadius: sg.space.xs,
+      backgroundColor: sg.color.textMuted,
+    },
+    statusDotOk: {
+      backgroundColor: sg.row.inAmount,
+    },
+    separator: {
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: sg.color.divider,
+      marginLeft: sg.space.xl + sg.space.sm + sg.space.lg,
+    },
+    rowText: {
+      flex: 1,
+      gap: sg.space.xs / 2,
+    },
+    rowTitle: {
+      color: sg.color.text,
+      fontFamily: sg.font.medium,
+      fontSize: sg.type.label.size,
+    },
+    rowStatus: {
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.caption.size,
+      lineHeight: sg.type.caption.lineHeight,
+      fontVariant: ["tabular-nums"],
+    },
+  }
+})

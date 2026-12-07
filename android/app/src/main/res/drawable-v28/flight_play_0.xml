@@ -1,0 +1,1 @@
+<animated-image xmlns:android="http://schemas.android.com/apk/res/android" android:src="@drawable/flight_flap_0" android:autoStart="true" android:repeatCount="0" />

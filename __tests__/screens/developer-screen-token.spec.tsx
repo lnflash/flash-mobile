@@ -56,6 +56,10 @@ jest.mock("@app/graphql/generated", () => ({
   useLevelQuery: () => ({ data: undefined }),
 }))
 jest.mock("@apollo/client", () => ({ useApolloClient: () => ({}) }))
+// The USDT Send simulation switch has its own specs (__tests__/usdt-send).
+jest.mock("@app/screens/usdt-send/usdt-send-simulation-switch", () => ({
+  UsdtSendSimulationSwitch: () => null,
+}))
 jest.mock("@react-native-firebase/crashlytics", () => ({
   getCrashlytics: () => ({ log: jest.fn(), crash: jest.fn() }),
 }))

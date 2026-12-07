@@ -1,74 +1,93 @@
 import { useState } from "react"
-import { TouchableOpacity, View } from "react-native"
-import { makeStyles, useTheme, Text, Divider, Icon } from "@rneui/themed"
-import { testProps } from "@app/utils/testProps"
+import { Text, TouchableOpacity, View } from "react-native"
+import { makeStyles } from "@rneui/themed"
+import { SgIcon } from "@app/components/style-guide/sg-icon"
+import { Surface } from "@app/components/style-guide/surface"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
-export const SettingsGroup: React.FC<{
-  name?: string
-  items: React.FC[]
-  initiallyExpanded?: boolean
-}> = ({ name, items, initiallyExpanded = false }) => {
+type Props = {
+  name: string
+  children: React.ReactNode
+  collapsible?: boolean
+}
+
+export const SettingsGroup: React.FC<Props> = ({
+  name,
+  children,
+  collapsible = false,
+}) => {
   const styles = useStyles()
-  const { colors } = useTheme().theme
+  const sg = useStyleGuide()
 
-  const [isExpanded, setIsExpanded] = useState(initiallyExpanded)
-
-  const filteredItems = items.filter((x) => x({}) !== null)
+  const [isExpanded, setIsExpanded] = useState(false)
+  const isOpen = !collapsible || isExpanded
 
   return (
-    <View style={styles.container}>
-      {name && (
+    <View>
+      {collapsible ? (
         <TouchableOpacity
-          onPress={() => setIsExpanded(!isExpanded)}
-          style={styles.headerContainer}
-          {...testProps(name + "-group")}
+          onPress={() => setIsExpanded((expanded) => !expanded)}
+          style={styles.headerButton}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: isExpanded }}
+          accessibilityLabel={name}
+          testID={name + "-group"}
         >
-          <Text type="p2" bold style={styles.headerText}>
-            {name}
-          </Text>
-          {isExpanded ? (
-            <Icon name={"chevron-down"} type="ionicon" />
-          ) : (
-            <Icon name={"chevron-forward"} type="ionicon" />
-          )}
+          <Text style={styles.headerText}>{name}</Text>
+          <View style={[styles.disclosure, isExpanded && styles.disclosureOpen]}>
+            <SgIcon name="chevron" size={sg.size.icon.row} look={sg.list.headerIcon} />
+          </View>
         </TouchableOpacity>
+      ) : (
+        <Text accessibilityRole="header" style={styles.staticHeaderText}>
+          {name}
+        </Text>
       )}
-      {isExpanded && (
-        <View style={styles.groupCard}>
-          {filteredItems.map((Element, index) => (
-            <View key={index}>
-              <Element />
-              {index < filteredItems.length - 1 && (
-                <Divider color={colors.grey4} style={styles.divider} />
-              )}
-            </View>
-          ))}
-        </View>
+      {isOpen && (
+        <Surface look={sg.list.surface} contentStyle={styles.surfaceContent}>
+          {children}
+        </Surface>
       )}
     </View>
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  container: {
-    marginBottom: 5,
-  },
-  headerContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 5,
-  },
-  headerText: {
-    flex: 1,
-  },
-  groupCard: {
-    marginTop: 5,
-    backgroundColor: colors.grey5,
-    borderRadius: 12,
-    overflow: "hidden",
-  },
-  divider: {
-    marginHorizontal: 10,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const sg = styleGuideFor(mode)
+
+  return {
+    headerButton: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      minHeight: sg.size.listHeaderHeight,
+      paddingLeft: sg.space.md,
+      marginBottom: sg.space.sm,
+    },
+    staticHeaderText: {
+      paddingLeft: sg.space.md,
+      marginBottom: sg.space.xs,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.label.size,
+      color: sg.color.text,
+    },
+    headerText: {
+      flex: 1,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.label.size,
+      color: sg.color.text,
+    },
+    disclosure: {
+      width: sg.size.headerButton,
+      height: sg.size.headerButton,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    disclosureOpen: {
+      transform: [{ rotate: "90deg" }],
+    },
+    surfaceContent: {
+      paddingVertical: sg.space.xs,
+    },
+  }
+})

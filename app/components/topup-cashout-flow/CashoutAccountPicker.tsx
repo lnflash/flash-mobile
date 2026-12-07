@@ -1,11 +1,12 @@
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import React, { useRef } from "react"
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native"
 import Modal from "react-native-modal"
-import { Icon, makeStyles, Text, useTheme } from "@rneui/themed"
+import { makeStyles, Text, useTheme } from "@rneui/themed"
 
 import { useModalInsetStyle } from "@app/hooks/use-modal-insets"
 import { useI18nContext } from "@app/i18n/i18n-react"
-import { testProps } from "@app/utils/testProps"
+import { SgIcon } from "@app/components/style-guide/sg-icon"
 
 import { CashoutAccountSource, useCashoutAccounts } from "./use-cashout-accounts"
 
@@ -42,6 +43,7 @@ const CashoutAccountPicker: React.FC<Props> = ({
   onClose,
 }) => {
   const styles = useStyles()
+  const guide = useStyleGuide()
   const sheetInsetStyle = useModalInsetStyle(styles.sheet)
   const { colors } = useTheme().theme
   const { LL } = useI18nContext()
@@ -99,7 +101,7 @@ const CashoutAccountPicker: React.FC<Props> = ({
         </Text>
         <ScrollView
           style={{ maxHeight: height * LIST_MAX_HEIGHT_RATIO }}
-          {...testProps("cashout-account-list")}
+          testID="cashout-account-list"
         >
           {options.map((option) => {
             const isSelected = option.id === currentId
@@ -109,25 +111,28 @@ const CashoutAccountPicker: React.FC<Props> = ({
                 style={styles.option}
                 onPress={() => onPressOption(option.id)}
                 accessibilityState={{ selected: isSelected }}
-                {...testProps(`cashout-account-${option.id}`)}
+                accessibilityRole="button"
+                accessibilityLabel={`${option.bankName}, ••••${option.last4}, ${
+                  option.currency
+                }${option.isDefault ? `, ${LL.Cashout.defaultAccount()}` : ""}`}
+                testID={`cashout-account-${option.id}`}
               >
-                <Icon
-                  name={isSelected ? "radio-button-on" : "radio-button-off"}
-                  type="ionicon"
-                  size={22}
-                  color={isSelected ? colors.primary : colors.grey3}
+                <SgIcon
+                  name={isSelected ? "check" : "bank"}
+                  size={guide.size.icon.header}
+                  look={guide.row.glyph}
                 />
                 <View style={styles.optionText}>
                   <Text type="p1" bold>
                     {option.bankName}
                   </Text>
-                  <Text type="p3" color={colors.grey1}>
+                  <Text type="p3" color={guide.color.textMuted}>
                     ••••{option.last4} · {option.currency}
                   </Text>
                 </View>
                 {option.isDefault && (
                   <View style={styles.defaultBadge}>
-                    <Text type="p4" bold color={colors.white}>
+                    <Text type="p4" bold color={guide.color.text}>
                       {LL.Cashout.defaultAccount()}
                     </Text>
                   </View>
@@ -140,15 +145,12 @@ const CashoutAccountPicker: React.FC<Props> = ({
           <Pressable
             style={styles.manageLink}
             onPress={onPressManage}
-            {...testProps("cashout-manage-bank-accounts")}
+            accessibilityRole="button"
+            accessibilityLabel={LL.Cashout.manageBankAccounts()}
+            testID="cashout-manage-bank-accounts"
           >
-            <Icon
-              name="settings-outline"
-              type="ionicon"
-              size={18}
-              color={colors.primary}
-            />
-            <Text type="p2" bold color={colors.primary}>
+            <SgIcon name="bank" size={guide.size.icon.header} look={guide.row.glyph} />
+            <Text type="p2" bold color={guide.color.text}>
               {LL.Cashout.manageBankAccounts()}
             </Text>
           </Pressable>
@@ -160,46 +162,53 @@ const CashoutAccountPicker: React.FC<Props> = ({
 
 export default CashoutAccountPicker
 
-const useStyles = makeStyles(({ colors }) => ({
-  modal: {
-    justifyContent: "flex-end",
-    margin: 0,
-  },
-  sheet: {
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 32,
-    backgroundColor: colors.white,
-  },
-  sheetTitle: {
-    marginBottom: 8,
-  },
-  option: {
-    flexDirection: "row",
-    alignItems: "center",
-    columnGap: 12,
-    minHeight: 64,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.grey4,
-  },
-  optionText: {
-    flex: 1,
-    rowGap: 4,
-  },
-  defaultBadge: {
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    backgroundColor: colors.primary,
-  },
-  manageLink: {
-    minHeight: 48,
-    marginTop: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    columnGap: 8,
-  },
-}))
+const useStyles = makeStyles(({ colors, mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    modal: {
+      justifyContent: "flex-end",
+      margin: 0,
+    },
+    sheet: {
+      borderTopLeftRadius: g.sheet.surface.radius,
+      borderTopRightRadius: g.sheet.surface.radius,
+      paddingHorizontal: 20,
+      paddingTop: 20,
+      paddingBottom: 32,
+      backgroundColor: g.sheet.surface.fill ?? g.list.surface.fill,
+    },
+    sheetTitle: {
+      color: g.color.text,
+      fontFamily: g.font.semibold,
+      marginBottom: 8,
+    },
+    option: {
+      paddingHorizontal: g.space.xl,
+      paddingVertical: g.space.sm,
+      flexDirection: "row",
+      alignItems: "center",
+      columnGap: 12,
+      minHeight: g.size.rowHeight,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.grey4,
+    },
+    optionText: {
+      flex: 1,
+      rowGap: 4,
+    },
+    defaultBadge: {
+      borderRadius: 8,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      backgroundColor: g.row.avatarFill,
+    },
+    manageLink: {
+      minHeight: g.size.headerButton,
+      marginTop: 8,
+      alignItems: "center",
+      justifyContent: "center",
+      flexDirection: "row",
+      columnGap: 8,
+    },
+  }
+})

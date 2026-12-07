@@ -1,17 +1,7 @@
-import { useAppConfig } from "@app/hooks"
-import { Text, makeStyles } from "@rneui/themed"
 import React from "react"
-import { ActivityIndicator } from "react-native"
-
-const useStyles = makeStyles(() => ({
-  highlight: {
-    fontWeight: "800",
-    fontSize: 15,
-  },
-  primaryTextStyle: {
-    flex: 1,
-  },
-}))
+import { StyleSheet, ActivityIndicator, Text } from "react-native"
+import { useAppConfig } from "@app/hooks"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 export const PaymentDestinationDisplay = ({
   destination,
@@ -20,8 +10,7 @@ export const PaymentDestinationDisplay = ({
   destination?: string
   paymentType?: string
 }) => {
-  const styles = useStyles()
-
+  const sg = useStyleGuide()
   const {
     appConfig: {
       galoyInstance: { lnAddressHostname: lnDomain },
@@ -29,29 +18,38 @@ export const PaymentDestinationDisplay = ({
   } = useAppConfig()
 
   if (!destination) {
-    return <ActivityIndicator />
+    return <ActivityIndicator color={sg.color.textMuted} />
   }
 
-  if (destination.length < 40) {
-    return (
-      <Text type="p1" numberOfLines={1} ellipsizeMode={"middle"}>
-        {destination}
-        {paymentType === "intraledger" ? `@${lnDomain}` : ""}
-      </Text>
-    )
-  }
+  const short = destination.length < 40
+  const display =
+    short && paymentType === "intraledger" ? `${destination}@${lnDomain}` : destination
 
-  // we assume this is a bitcoin address or lightning invoice
-  // not a username
-  const firstSix = destination.slice(0, 6)
-  const middle = destination.slice(6, -6)
-  const lastSix = destination.slice(-6)
-
+  // Keep both ends easy to check while allowing the complete destination to wrap.
   return (
-    <Text style={styles.primaryTextStyle} numberOfLines={1} ellipsizeMode={"middle"}>
-      <Text style={styles.highlight}>{firstSix}</Text>
-      {middle}
-      <Text style={styles.highlight}>{lastSix}</Text>
+    <Text
+      accessibilityLabel={display}
+      textBreakStrategy="simple"
+      style={{
+        ...paymentLayout.shrink1,
+        color: sg.color.text,
+        fontFamily: sg.font.medium,
+        fontSize: sg.type.label.size,
+      }}
+    >
+      {short ? (
+        display
+      ) : (
+        <>
+          <Text style={{ fontFamily: sg.font.bold }}>{destination.slice(0, 6)}</Text>
+          {destination.slice(6, -6)}
+          <Text style={{ fontFamily: sg.font.bold }}>{destination.slice(-6)}</Text>
+        </>
+      )}
     </Text>
   )
 }
+
+const paymentLayout = StyleSheet.create({
+  shrink1: { flexShrink: 1 },
+})

@@ -19,6 +19,11 @@ jest.mock("@app/i18n/i18n-react", () => {
   const { i18nObject: i18n } = jest.requireActual("@app/i18n/i18n-util")
   return { useI18nContext: () => ({ LL: i18n("en"), locale: "en" }) }
 })
+// The Ethereum USDT sends section above the history list reads app config and
+// its own account; it has its own specs (__tests__/usdt-send) and no ledger rows.
+jest.mock("@app/screens/usdt-send/usdt-send-activity", () => ({
+  UsdtSendActivity: () => null,
+}))
 jest.mock("react-native-safe-area-context", () => {
   const actual = jest.requireActual("react-native-safe-area-context")
   return {

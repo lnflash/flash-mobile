@@ -1,9 +1,11 @@
 import React from "react"
 import { ActivityIndicator, View } from "react-native"
 
-import { ListItem, ListItemProps, makeStyles, useTheme } from "@rneui/themed"
-import Icon from "react-native-vector-icons/Ionicons"
-import { testProps } from "@app/utils/testProps"
+import { ListItem, ListItemProps, makeStyles } from "@rneui/themed"
+import { SgIcon } from "@app/components/style-guide/sg-icon"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
+import { useI18nContext } from "@app/i18n/i18n-react"
+import { toastShow } from "@app/utils/toast"
 
 export type ItemProps = {
   children: React.ReactNode
@@ -25,9 +27,8 @@ export const Item: React.FC<ItemProps> = ({
   setLoading,
   ...props
 }) => {
-  const {
-    theme: { colors },
-  } = useTheme()
+  const { LL } = useI18nContext()
+  const sg = useStyleGuide()
   const styles = useStyles()
 
   const [showActivityIndicator, setShowActivityIndicator] = React.useState(false)
@@ -40,6 +41,8 @@ export const Item: React.FC<ItemProps> = ({
 
     try {
       await onChange(value)
+    } catch {
+      toastShow({ message: (ll) => ll.errors.generic(), currentTranslation: LL })
     } finally {
       setLoading(false)
       setShowActivityIndicator(false)
@@ -47,18 +50,61 @@ export const Item: React.FC<ItemProps> = ({
   }
 
   return (
-    <ListItem {...props} key={value} bottomDivider onPress={onPress}>
+    <ListItem
+      {...props}
+      key={value}
+      onPress={onPress}
+      containerStyle={[styles.row, selected && styles.selected]}
+      testID={testPropId ?? props.testID}
+      accessible
+      accessibilityRole="radio"
+      disabled={loading}
+      accessibilityState={{
+        checked: selected,
+        selected,
+        disabled: loading,
+        busy: showActivityIndicator,
+      }}
+    >
+      <ListItem.Title style={styles.title}>{children}</ListItem.Title>
       <View style={styles.iconContainer}>
-        {showActivityIndicator && <ActivityIndicator />}
-        {selected && <Icon name="checkmark-circle" size={18} color={colors.green} />}
+        {showActivityIndicator && (
+          <ActivityIndicator color={sg.color.textMuted} size="small" />
+        )}
+        {selected && (
+          <SgIcon
+            name="check"
+            size={sg.size.icon.row}
+            look={{ color: sg.color.accent, strokeWidth: sg.list.seeAll.strokeWidth }}
+          />
+        )}
       </View>
-      <ListItem.Title {...(testPropId ? testProps(testPropId) : {})}>
-        {children}
-      </ListItem.Title>
     </ListItem>
   )
 }
 
-const useStyles = makeStyles(() => ({
-  iconContainer: { width: 18 },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const sg = styleGuideFor(mode)
+
+  return {
+    row: {
+      backgroundColor: "transparent",
+      minHeight: sg.size.rowHeight,
+      paddingVertical: sg.space.sm,
+      paddingHorizontal: sg.space.xl,
+    },
+    selected: {
+      backgroundColor: sg.row.avatarFill,
+    },
+    iconContainer: {
+      width: sg.size.icon.row,
+      alignItems: "center",
+    },
+    title: {
+      flex: 1,
+      fontFamily: sg.font.medium,
+      fontSize: sg.type.label.size,
+      color: sg.color.text,
+    },
+  }
+})

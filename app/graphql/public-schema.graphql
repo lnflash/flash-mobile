@@ -1693,6 +1693,9 @@ type MobileVersions {
 }
 
 type Mutation {
+  posUsdtCheckoutCreate(input: PosUsdtCheckoutCreateInput!): PosUsdtCheckoutPayload!
+  usdtSendQuoteCreate(input: UsdtSendQuoteCreateInput!): UsdtSendQuotePayload!
+  usdtSendSubmit(input: UsdtSendSubmitInput!): UsdtSendPayload!
   accountCapabilityUpgradeRequest(input: AccountCapabilityUpgradeRequestInput!): AccountCapabilityUpgradeRequestPayload!
   accountDelete: AccountDeletePayload!
   accountDisableNotificationCategory(input: AccountDisableNotificationCategoryInput!): AccountUpdateNotificationSettingsPayload!
@@ -1860,7 +1863,6 @@ type Mutation {
   onChainUsdPaymentSend(input: OnChainUsdPaymentSendInput!): PaymentSendPayload!
   onChainUsdPaymentSendAsBtcDenominated(input: OnChainUsdPaymentSendAsBtcDenominatedInput!): PaymentSendPayload!
   posOnChainCheckoutCreate(input: PosOnChainCheckoutCreateInput!): PosOnChainCheckoutPayload!
-  posUsdtCheckoutCreate(input: PosUsdtCheckoutCreateInput!): PosUsdtCheckoutPayload!
   posUsdtLiveUpdateConsent(input: PosUsdtLiveUpdateConsentInput!): PosUsdtLiveUpdateConsentPayload!
   quizCompleted(input: QuizCompletedInput!): QuizCompletedPayload!
   redeemInvite(input: RedeemInviteInput!): RedeemInvitePayload!
@@ -2265,7 +2267,108 @@ type PublicWallet {
   walletCurrency: WalletCurrency!
 }
 
+type UsdtSend {
+  address: String!
+  amount: String!
+  asset: String!
+  createdAt: String!
+  failureReason: String
+  fee: String!
+  id: ID!
+  network: String!
+  providerTransactionId: String
+  quoteId: ID!
+  simulated: Boolean!
+  status: UsdtSendStatus!
+  total: String!
+  txHash: String
+  updatedAt: String!
+}
+
+type UsdtSendCapability {
+  asset: String!
+  maxAmount: String
+  minAmount: String
+  mode: UsdtSendMode!
+  network: String!
+  simulated: Boolean!
+  simulatedBalance: String
+  unavailableReason: String
+  walletId: String
+}
+
+enum UsdtSendErrorCode {
+  ABOVE_MAXIMUM
+  BELOW_MINIMUM
+  FEE_QUOTE_UNAVAILABLE
+  IDEMPOTENCY_KEY_REUSED
+  INSUFFICIENT_BALANCE
+  INVALID_ADDRESS
+  INVALID_AMOUNT
+  INVALID_IDEMPOTENCY_KEY
+  NOT_FOUND
+  NOT_YOUR_WALLET
+  QUOTE_EXPIRED
+  RATE_LIMITED
+  TEMPORARILY_UNAVAILABLE
+  UNAVAILABLE
+}
+
+type UsdtSendIssue {
+  code: UsdtSendErrorCode!
+  message: String!
+}
+
+enum UsdtSendMode {
+  LIVE
+  SIMULATED
+  UNAVAILABLE
+}
+
+type UsdtSendPayload {
+  errors: [UsdtSendIssue!]!
+  send: UsdtSend
+}
+
+type UsdtSendQuote {
+  address: String!
+  amount: String!
+  asset: String!
+  expiresAt: String!
+  fee: String!
+  id: ID!
+  network: String!
+  simulated: Boolean!
+  total: String!
+}
+
+input UsdtSendQuoteCreateInput {
+  address: String!
+  amount: String!
+  walletId: WalletId!
+}
+
+type UsdtSendQuotePayload {
+  errors: [UsdtSendIssue!]!
+  quote: UsdtSendQuote
+}
+
+enum UsdtSendStatus {
+  COMPLETED
+  FAILED
+  PENDING
+  SUBMITTING
+  UNCERTAIN
+}
+
+input UsdtSendSubmitInput {
+  idempotencyKey: String!
+  quoteId: ID!
+}
+
 type Query {
+  posUsdtCheckoutStatus(id: String!): PosUsdtCheckoutPayload!
+  posUsdtCheckoutSupported(recipientWalletId: WalletId!): Boolean!
   accountDefaultWallet(username: Username!, walletCurrency: WalletCurrency): PublicWallet!
 
   """
@@ -2307,8 +2410,6 @@ type Query {
   onChainUsdTxFeeAsBtcDenominated(address: OnChainAddress!, amount: SatAmount!, speed: PayoutSpeed = FAST, walletId: WalletId!): OnChainUsdTxFee!
   posOnChainCheckoutStatus(id: String!): PosOnChainCheckoutPayload!
   posOnChainCheckoutSupported(recipientWalletId: WalletId): Boolean!
-  posUsdtCheckoutStatus(id: String!): PosUsdtCheckoutPayload!
-  posUsdtCheckoutSupported(recipientWalletId: WalletId!): Boolean!
   quizQuestions: [QuizQuestion] @deprecated(reason: "TODO: remove. we don't need a non authenticated version of this query. the users can only do the query while authenticated")
 
   """Returns 1 Sat and 1 Usd Cent price for the given currency"""
@@ -2320,6 +2421,9 @@ type Query {
   searchUsernames(query: String!): [Username!]!
   supportedBanks: [Bank!]!
   transactionDetails(input: TransactionDetailsInput!): TransactionDetailsPayload!
+  usdtSend(id: ID!): UsdtSendPayload
+  usdtSendCapability: UsdtSendCapability!
+  usdtSends(first: Int): [UsdtSend!]!
   userDefaultWalletId(username: Username!): WalletId! @deprecated(reason: "will be migrated to AccountDefaultWalletId")
   usernameAvailable(username: Username!): Boolean
 }

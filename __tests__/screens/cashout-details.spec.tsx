@@ -147,8 +147,20 @@ jest.mock("@app/graphql/generated", () => ({
       me: {
         bankAccounts: [
           { id: "us-1", currency: "USD", isDefault: false },
-          { id: "jm-1", currency: "JMD", isDefault: false },
-          { id: "jm-2", currency: "JMD", isDefault: true },
+          {
+            id: "jm-1",
+            currency: "JMD",
+            bankName: "Bank 1",
+            accountNumber: "00001111",
+            isDefault: false,
+          },
+          {
+            id: "jm-2",
+            currency: "JMD",
+            bankName: "Bank 2",
+            accountNumber: "00002222",
+            isDefault: true,
+          },
         ],
       },
     },
@@ -222,6 +234,7 @@ describe("CashoutDetails — local", () => {
     expect(navigation.navigate).toHaveBeenCalledWith("CashoutConfirmation", {
       offer,
       bankAccountId: "jm-2",
+      bankAccountLabel: "Bank 2 ••2222",
     })
     // Default is JMD → the JMD estimate shows.
     expect(screen.getByText(jmdEstimate)).toBeTruthy()
@@ -240,6 +253,7 @@ describe("CashoutDetails — local", () => {
     expect(navigation.navigate).toHaveBeenCalledWith("CashoutConfirmation", {
       offer,
       bankAccountId: "jm-1",
+      bankAccountLabel: "Bank 1 ••1111",
     })
     // Card and sheet are driven by the same selection.
     expect(mockWithdrawToProps).toHaveBeenLastCalledWith(

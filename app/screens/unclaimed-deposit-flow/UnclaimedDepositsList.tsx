@@ -1,9 +1,10 @@
 import React, { useCallback, useState } from "react"
-import { ActivityIndicator, FlatList } from "react-native"
+import { StyleSheet, ActivityIndicator, FlatList } from "react-native"
 import styled from "styled-components/native"
 import { Text, useTheme } from "@rneui/themed"
 import { StackScreenProps } from "@react-navigation/stack"
-import { Colors } from "@rneui/base"
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // hooks
 import { useI18nContext } from "@app/i18n/i18n-react"
@@ -26,6 +27,7 @@ type RenderItemProps = {
 const UnclaimedDepositsList: React.FC<Props> = ({ navigation }) => {
   const { LL } = useI18nContext()
   const { colors } = useTheme().theme
+  const sg = useStyleGuide()
   const { convertMoneyAmount } = usePriceConversion()
   const { formatDisplayAndWalletAmount } = useDisplayCurrency()
 
@@ -111,27 +113,82 @@ const UnclaimedDepositsList: React.FC<Props> = ({ navigation }) => {
     const { statusText, statusColor, disabled, showPulse } = getDepositState(item)
 
     return (
-      <Item colors={colors}>
-        <ColumnWrapper>
-          <Amount>{formattedAmount}</Amount>
+      <Surface
+        look={sg.list.surface}
+        style={{ marginBottom: sg.space.sm }}
+        contentStyle={{
+          ...paymentLayout.directionRowAlignCenterJustifySpaceBetween,
+          minHeight: sg.size.rowHeight,
+          paddingHorizontal: sg.space.lg,
+          paddingVertical: sg.space.md,
+          gap: sg.space.md,
+        }}
+      >
+        <ColumnWrapper style={[paymentLayout.flex1, { gap: sg.space.xs }]}>
+          <Amount
+            style={{
+              ...paymentLayout.bottom0,
+              fontFamily: sg.font.semibold,
+              fontSize: sg.type.label.size,
+              color: sg.color.text,
+            }}
+          >
+            {formattedAmount}
+          </Amount>
           <StatusRow>
             {showPulse && <PulseIndicator color={statusColor} />}
-            <StatusText color={statusColor}>{statusText}</StatusText>
+            <StatusText
+              color={statusColor}
+              style={{
+                fontFamily: sg.font.regular,
+                fontSize: sg.type.caption.size,
+                color: statusColor,
+              }}
+            >
+              {statusText}
+            </StatusText>
           </StatusRow>
         </ColumnWrapper>
         {!disabled && (
-          <BtnWrapper onPress={() => handlePress(item)}>
-            <BtnText color={colors.white}>{LL.common.details()}</BtnText>
+          <BtnWrapper
+            onPress={() => handlePress(item)}
+            accessibilityRole="button"
+            style={{
+              ...paymentLayout.justifyCenter,
+              backgroundColor: sg.color.accent,
+              minHeight: sg.size.headerButton,
+              paddingHorizontal: sg.space.xl,
+              borderRadius: sg.size.headerButton / 2,
+            }}
+          >
+            <BtnText
+              color={sg.color.accentText}
+              style={{
+                fontFamily: sg.font.medium,
+                fontSize: sg.type.button.size,
+                color: sg.color.accentText,
+              }}
+            >
+              {LL.common.details()}
+            </BtnText>
           </BtnWrapper>
         )}
-      </Item>
+      </Surface>
     )
   }
 
   const renderListEmptyComp = () => {
     return (
       <EmptyWrapper>
-        <EmptyText>{LL.RefundFlow.noRefundables()}</EmptyText>
+        <EmptyText
+          style={{
+            fontFamily: sg.font.medium,
+            fontSize: sg.type.label.size,
+            color: sg.color.textMuted,
+          }}
+        >
+          {LL.RefundFlow.noRefundables()}
+        </EmptyText>
       </EmptyWrapper>
     )
   }
@@ -139,7 +196,7 @@ const UnclaimedDepositsList: React.FC<Props> = ({ navigation }) => {
   if (loading) {
     return (
       <LoadingWrapper>
-        <ActivityIndicator color={"#60aa55"} size={"large"} />
+        <ActivityIndicator color={sg.color.accent} size={"large"} />
       </LoadingWrapper>
     )
   } else {
@@ -148,7 +205,12 @@ const UnclaimedDepositsList: React.FC<Props> = ({ navigation }) => {
         data={deposits}
         renderItem={renderItem}
         ListEmptyComponent={renderListEmptyComp()}
-        contentContainerStyle={{ flex: 1 }}
+        style={{ backgroundColor: sg.color.page }}
+        contentContainerStyle={{
+          ...paymentLayout.grow1,
+          paddingHorizontal: sg.space.page,
+          paddingVertical: sg.space.lg,
+        }}
       />
     )
   }
@@ -161,16 +223,6 @@ const LoadingWrapper = styled.View`
   justify-content: center;
 `
 
-const Item = styled.View<{ colors: Colors }>`
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 2px;
-  border-bottom-width: 1px;
-  border-bottom-color: ${({ colors }) => colors.grey4};
-  padding-horizontal: 20px;
-  padding-vertical: 10px;
-`
 const ColumnWrapper = styled.View``
 
 const Amount = styled(Text)`
@@ -215,3 +267,15 @@ const EmptyWrapper = styled.View`
 const EmptyText = styled(Text)`
   font-size: 20px;
 `
+
+const paymentLayout = StyleSheet.create({
+  directionRowAlignCenterJustifySpaceBetween: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  bottom0: { marginBottom: 0 },
+  justifyCenter: { justifyContent: "center" },
+  grow1: { flexGrow: 1 },
+  flex1: { flex: 1 },
+})

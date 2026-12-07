@@ -2,11 +2,15 @@ import React from "react"
 import {
   ActivityIndicator,
   StyleProp,
+  StyleSheet,
+  Text,
+  View,
   TextStyle,
   TouchableOpacity,
   ViewStyle,
 } from "react-native"
-import { makeStyles, Text, useTheme } from "@rneui/themed"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
+import { Surface } from "../style-guide/surface"
 
 type Props = {
   type?: "solid" | "outline" | "clear"
@@ -30,27 +34,63 @@ const PrimaryBtn: React.FC<Props> = ({
   onPress = () => {},
   testID,
 }) => {
-  const styles = useStyles()
-  const { colors } = useTheme().theme
-
-  const disabledStyle = disabled ? styles.disabled : {}
+  const guide = useStyleGuide()
+  const look = type === "solid" ? guide.primaryButton : guide.secondaryButton
+  const overrides = StyleSheet.flatten(btnStyle)
+  const customFace =
+    overrides &&
+    Object.keys(overrides).some(
+      (key) => key.startsWith("border") || key === "backgroundColor",
+    )
+  const fallbackColor =
+    type === "solid"
+      ? guide.color.accent
+      : guide.sheet.surface.fill ??
+        guide.sheet.surface.gradient?.colors[0] ??
+        guide.color.page
+  const locked = disabled || loading
+  const foreground = StyleSheet.flatten(txtStyle)?.color ?? look.text
 
   return (
     <TouchableOpacity
-      style={[styles.base, styles[type], btnStyle, disabledStyle]}
+      style={[
+        styles.base,
+        {
+          backgroundColor: customFace && type !== "clear" ? fallbackColor : undefined,
+          minHeight: guide.size.rowHeight,
+          borderRadius: look.surface.radius,
+          paddingVertical: guide.space.sm,
+          paddingHorizontal: guide.space.lg,
+        },
+        btnStyle,
+        disabled && { opacity: guide.disabledOpacity },
+      ]}
       onPress={onPress}
-      disabled={disabled || loading}
-      activeOpacity={0.5}
+      disabled={locked}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: locked, busy: loading }}
+      activeOpacity={0.75}
       testID={testID}
     >
+      {type !== "clear" && !customFace && (
+        <View pointerEvents="none" accessible={false} style={StyleSheet.absoluteFill}>
+          <Surface look={look.surface} style={styles.face} />
+        </View>
+      )}
       {loading ? (
-        <ActivityIndicator color={colors.primary} />
+        <ActivityIndicator color={foreground} />
       ) : (
         <Text
-          type={"bl"}
-          bold
-          color={type === "solid" ? colors.textInverse : colors.text01}
-          style={[txtStyle]}
+          style={[
+            {
+              color: look.text,
+              fontFamily: guide.font[look.weight],
+              fontSize: guide.type.button.size,
+            },
+            styles.label,
+            txtStyle,
+          ]}
         >
           {label}
         </Text>
@@ -61,26 +101,8 @@ const PrimaryBtn: React.FC<Props> = ({
 
 export default PrimaryBtn
 
-const useStyles = makeStyles(({ colors }) => ({
-  base: {
-    height: 56,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 100,
-  },
-
-  solid: {
-    backgroundColor: colors.button01,
-  },
-  outline: {
-    height: 55,
-    borderColor: colors.button01,
-    borderWidth: 1,
-  },
-  clear: {
-    backgroundColor: colors.button02,
-  },
-  disabled: {
-    opacity: 0.5,
-  },
-}))
+const styles = StyleSheet.create({
+  base: { alignItems: "center", justifyContent: "center" },
+  face: { flex: 1 },
+  label: { textAlign: "center" },
+})

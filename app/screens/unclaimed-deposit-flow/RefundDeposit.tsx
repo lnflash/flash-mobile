@@ -11,6 +11,8 @@ import { useDisplayCurrency, usePriceConversion } from "@app/hooks"
 import { Screen } from "@app/components/screen"
 import { PrimaryBtn } from "@app/components/buttons"
 import { DestinationField, Fees, SuccessModal } from "@app/components/refund-flow"
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // utils
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
@@ -28,7 +30,8 @@ type FeeRates = {
 }
 
 const RefundDeposit: React.FC<Props> = ({ navigation, route }) => {
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { colors } = useTheme().theme
   const { LL } = useI18nContext()
   const { convertMoneyAmount } = usePriceConversion()
@@ -153,7 +156,7 @@ const RefundDeposit: React.FC<Props> = ({ navigation, route }) => {
   })
 
   return (
-    <Screen preset="scroll" style={styles.screenStyle}>
+    <Screen preset="scroll" style={styles.screenStyle} backgroundColor={sg.color.page}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* Destination */}
         <View style={styles.section}>
@@ -170,9 +173,9 @@ const RefundDeposit: React.FC<Props> = ({ navigation, route }) => {
         {/* Amount */}
         <View style={styles.section}>
           <Text style={styles.label}>{LL.SendBitcoinScreen.amount()}</Text>
-          <View style={styles.amountContainer}>
+          <Surface look={sg.list.surface} contentStyle={styles.amountContainer}>
             <Text style={styles.amountText}>{formattedAmount}</Text>
-          </View>
+          </Surface>
         </View>
 
         {/* Fee Selection */}
@@ -185,7 +188,11 @@ const RefundDeposit: React.FC<Props> = ({ navigation, route }) => {
         </View>
 
         {/* Fee Breakdown */}
-        <View style={styles.feeBreakdown}>
+        <Surface
+          look={sg.list.surface}
+          style={styles.feeBreakdown}
+          contentStyle={styles.feeBreakdownContent}
+        >
           <View style={styles.feeRow}>
             <Text style={styles.feeRowLabel}>{LL.SendBitcoinScreen.amount()}</Text>
             <Text style={styles.feeRowValue}>{formattedAmount}</Text>
@@ -200,7 +207,7 @@ const RefundDeposit: React.FC<Props> = ({ navigation, route }) => {
             <Text style={styles.feeRowLabelBold}>{LL.RefundFlow.estimatedReceive()}</Text>
             <Text style={styles.feeRowValueBold}>~{formattedReceivable}</Text>
           </View>
-        </View>
+        </Surface>
 
         <Text style={styles.disclaimerText}>{LL.RefundFlow.feeEstimateDisclaimer()}</Text>
 
@@ -229,80 +236,83 @@ const RefundDeposit: React.FC<Props> = ({ navigation, route }) => {
 
 export default RefundDeposit
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors }, sg: ReturnType<typeof useStyleGuide>) => ({
   screenStyle: {
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: sg.color.page,
   },
   scrollContent: {
-    padding: 20,
+    padding: sg.space.page,
     flexGrow: 1,
   },
   section: {
-    marginBottom: 20,
+    marginBottom: sg.space.xl,
   },
   feesWrapper: {
     marginTop: 0,
     marginBottom: 0,
   },
   label: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.grey1,
-    marginBottom: 8,
+    fontSize: sg.type.label.size,
+    fontFamily: sg.font.semibold,
+    color: sg.color.textMuted,
+    marginBottom: sg.space.sm,
   },
   amountContainer: {
-    backgroundColor: colors.grey5,
-    padding: 16,
-    borderRadius: 12,
+    padding: sg.space.xl,
     alignItems: "center",
   },
   amountText: {
-    fontSize: 24,
-    fontWeight: "bold",
-    color: colors.black,
+    fontSize: sg.type.balanceFraction.size,
+    fontFamily: sg.font.bold,
+    color: sg.color.text,
   },
   feeBreakdown: {
-    backgroundColor: colors.grey5,
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 20,
+    marginBottom: sg.space.xl,
+  },
+  feeBreakdownContent: {
+    padding: sg.space.xl,
+    gap: sg.space.lg,
   },
   feeRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: 12,
+    alignItems: "center",
+    gap: sg.space.md,
   },
   totalRow: {
     borderTopWidth: 1,
-    borderTopColor: colors.grey3,
-    paddingTop: 12,
-    marginTop: 4,
-    marginBottom: 0,
+    borderTopColor: sg.color.divider,
+    paddingTop: sg.space.lg,
   },
   feeRowLabel: {
-    fontSize: 14,
-    color: colors.grey1,
+    flexShrink: 1,
+    fontSize: sg.type.rowTitle.size,
+    fontFamily: sg.font.regular,
+    color: sg.color.textMuted,
   },
   feeRowValue: {
-    fontSize: 14,
-    color: colors.grey1,
+    fontSize: sg.type.rowTitle.size,
+    fontFamily: sg.font.medium,
+    color: sg.color.text,
   },
   feeRowLabelBold: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: colors.black,
+    flexShrink: 1,
+    fontSize: sg.type.button.size,
+    fontFamily: sg.font.semibold,
+    color: sg.color.text,
   },
   feeRowValueBold: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: colors.black,
+    fontSize: sg.type.button.size,
+    fontFamily: sg.font.bold,
+    color: sg.color.text,
   },
   disclaimerText: {
-    fontSize: 12,
-    color: colors.grey1,
+    fontSize: sg.type.caption.size,
+    fontFamily: sg.font.regular,
+    color: sg.color.textMuted,
     textAlign: "center",
-    marginBottom: 20,
+    marginBottom: sg.space.xl,
   },
   errorBox: {
     backgroundColor: colors.error + "20",

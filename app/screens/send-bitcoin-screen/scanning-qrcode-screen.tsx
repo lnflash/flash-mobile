@@ -5,6 +5,8 @@ import { StackNavigationProp } from "@react-navigation/stack"
 import { getCrashlytics } from "@react-native-firebase/crashlytics"
 import { useCameraDevice, useCameraPermission } from "react-native-vision-camera"
 import { useNavigation } from "@react-navigation/native"
+import { Surface } from "@app/components/style-guide/surface"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // utils
 import { LNURL_DOMAINS } from "@app/config"
@@ -40,7 +42,8 @@ const CAMERA_FIELD = "#000"
 
 export const ScanningQRCodeScreen = () => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const device = useCameraDevice("back", {
     physicalDevices: ["ultra-wide-angle-camera", "wide-angle-camera", "telephoto-camera"],
   })
@@ -179,24 +182,38 @@ export const ScanningQRCodeScreen = () => {
     }
 
     return (
-      <Screen>
+      <Screen backgroundColor={sg.color.page}>
         <View style={styles.permissionMissing}>
-          <Text type="h1" style={styles.permissionMissingText}>
-            {LL.ScanningQRCodeScreen.permissionCamera()}
-          </Text>
+          <Surface
+            look={sg.list.surface}
+            style={styles.panel}
+            contentStyle={styles.panelContent}
+          >
+            <Text type="h1" style={styles.permissionMissingText}>
+              {LL.ScanningQRCodeScreen.permissionCamera()}
+            </Text>
+          </Surface>
         </View>
         <PrimaryBtn
           label={LL.ScanningQRCodeScreen.openSettings()}
           onPress={openSettings}
-          btnStyle={{ marginHorizontal: 20, marginBottom: 20 }}
+          btnStyle={{ marginHorizontal: sg.space.page, marginBottom: sg.space.page }}
         />
       </Screen>
     )
   } else if (device === null || device === undefined) {
     return (
-      <Screen>
+      <Screen backgroundColor={sg.color.page}>
         <View style={styles.permissionMissing}>
-          <Text type="h1">{LL.ScanningQRCodeScreen.noCamera()}</Text>
+          <Surface
+            look={sg.list.surface}
+            style={styles.panel}
+            contentStyle={styles.panelContent}
+          >
+            <Text type="h1" style={styles.permissionMissingText}>
+              {LL.ScanningQRCodeScreen.noCamera()}
+            </Text>
+          </Surface>
         </View>
       </Screen>
     )
@@ -216,7 +233,7 @@ export const ScanningQRCodeScreen = () => {
   )
 }
 
-const useStyles = makeStyles(() => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   close: {
     height: "100%",
     justifyContent: "center",
@@ -226,9 +243,19 @@ const useStyles = makeStyles(() => ({
     alignItems: "center",
     justifyContent: "center",
     flex: 1,
+    paddingHorizontal: sg.space.page,
+  },
+  panel: {
+    alignSelf: "stretch",
+  },
+  panelContent: {
+    paddingHorizontal: sg.space.xl,
+    paddingVertical: sg.space.xxl,
+    alignItems: "center",
   },
   permissionMissingText: {
-    width: "80%",
     textAlign: "center",
+    color: sg.color.text,
+    fontFamily: sg.font.semibold,
   },
 }))

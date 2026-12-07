@@ -11,14 +11,14 @@ export const ThemeSetting: React.FC = () => {
   const { navigate } = useNavigation<StackNavigationProp<RootStackParamList>>()
 
   const colorSchemeData = useColorSchemeQuery()
-  let colorScheme = LL.SettingsScreen.setByOs()
+  let colorScheme = LL.ThemeScreen.system()
 
   switch (colorSchemeData?.data?.colorScheme) {
     case "light":
-      colorScheme = LL.ThemeScreen.setToLight()
+      colorScheme = LL.ThemeScreen.light()
       break
     case "dark":
-      colorScheme = LL.ThemeScreen.setToDark()
+      colorScheme = LL.ThemeScreen.dark()
       break
   }
 
@@ -26,7 +26,7 @@ export const ThemeSetting: React.FC = () => {
     <SettingsRow
       title={LL.SettingsScreen.theme()}
       subtitle={colorScheme}
-      leftIcon="contrast-outline"
+      leftIcon="theme"
       action={() => navigate("theme")}
     />
   )

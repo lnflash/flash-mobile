@@ -1,3 +1,6 @@
+import { DEMO_PHONE } from "@app/review-demo/book"
+import { openReviewWallet } from "@app/review-demo/session"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useCallback, useEffect, useState } from "react"
 import { ActivityIndicator, View } from "react-native"
 import { getAnalytics } from "@react-native-firebase/analytics"
@@ -159,6 +162,8 @@ export const PhoneLoginValidationScreen: React.FC<Props> = ({ navigation, route 
 
   const { phone, channel, mnemonicKey, nsec } = route.params
 
+  const isReviewerPhone = phone === DEMO_PHONE
+
   const send = useCallback(
     async (code: string) => {
       if (status === ValidatePhoneCodeStatus.LoadingAuthResult) {
@@ -169,6 +174,14 @@ export const PhoneLoginValidationScreen: React.FC<Props> = ({ navigation, route 
         let errors: readonly { code?: string | null | undefined }[] | undefined
 
         setStatus(ValidatePhoneCodeStatus.LoadingAuthResult)
+        if (isReviewerPhone) {
+          if (!(await openReviewWallet(phone, code))) {
+            setError(ValidatePhoneCodeErrors.InvalidCode)
+            _setCode("")
+            setStatus(ValidatePhoneCodeStatus.WaitingForCode)
+          }
+          return
+        }
         if (isUpgradeFlow) {
           logUpgradeLoginAttempt()
           const { data } = await userLoginUpgradeMutation({
@@ -272,6 +285,7 @@ export const PhoneLoginValidationScreen: React.FC<Props> = ({ navigation, route 
       _setCode,
       navigation,
       isUpgradeFlow,
+      isReviewerPhone,
     ],
   )
 
@@ -288,6 +302,7 @@ export const PhoneLoginValidationScreen: React.FC<Props> = ({ navigation, route 
   }
 
   useEffect(() => {
+    if (isReviewerPhone) return
     const timerId = setTimeout(() => {
       if (secondsRemaining > 0) {
         setSecondsRemaining(secondsRemaining - 1)
@@ -296,7 +311,7 @@ export const PhoneLoginValidationScreen: React.FC<Props> = ({ navigation, route 
       }
     }, 1000)
     return () => clearTimeout(timerId)
-  }, [secondsRemaining, status])
+  }, [secondsRemaining, status, isReviewerPhone])
 
   const errorMessage = error && mapValidatePhoneCodeErrorsToMessage(error, LL)
   let extraInfoContent = undefined
@@ -351,6 +366,10 @@ export const PhoneLoginValidationScreen: React.FC<Props> = ({ navigation, route 
       break
   }
 
+  if (isReviewerPhone && status !== ValidatePhoneCodeStatus.LoadingAuthResult) {
+    extraInfoContent = errorMessage ? <GaloyErrorBox errorMessage={errorMessage} /> : null
+  }
+
   return (
     <Screen
       preset="scroll"
@@ -359,12 +378,15 @@ export const PhoneLoginValidationScreen: React.FC<Props> = ({ navigation, route 
       keyboardShouldPersistTaps="handled"
     >
       <Text type="p1" style={styles.header}>
-        {LL.PhoneLoginValidationScreen.header({
-          channel: PhoneCodeChannelToFriendlyName[channel],
-          phoneNumber: phone,
-        })}
+        {isReviewerPhone
+          ? "Enter your six-digit demo code. No SMS is sent."
+          : LL.PhoneLoginValidationScreen.header({
+              channel: PhoneCodeChannelToFriendlyName[channel],
+              phoneNumber: phone,
+            })}
       </Text>
       <Input
+        testID="phone-login-code"
         placeholder="000000"
         containerStyle={styles.inputComponentContainerStyle}
         inputContainerStyle={styles.inputContainerStyle}
@@ -381,46 +403,56 @@ export const PhoneLoginValidationScreen: React.FC<Props> = ({ navigation, route 
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  screenStyle: {
-    padding: 20,
-    flexGrow: 1,
-  },
-  activityIndicator: {
-    marginTop: 12,
-  },
-  extraInfoContainer: {
-    marginBottom: 20,
-    flex: 1,
-  },
-  header: {
-    marginBottom: 20,
-  },
-  timerRow: {
-    flexDirection: "row",
-    justifyContent: "center",
-    textAlign: "center",
-  },
-  marginBottom: {
-    marginBottom: 10,
-  },
-  inputComponentContainerStyle: {
-    flexDirection: "row",
-    marginBottom: 20,
-    paddingLeft: 0,
-    paddingRight: 0,
-    justifyContent: "center",
-  },
-  inputContainerStyle: {
-    minWidth: 160,
-    minHeight: 60,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    borderColor: colors.border02,
-    borderRadius: 10,
-  },
-  inputStyle: {
-    fontSize: 24,
-    textAlign: "center",
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    screenStyle: {
+      paddingHorizontal: g.space.page,
+      padding: 20,
+      flexGrow: 1,
+    },
+    activityIndicator: {
+      marginTop: 12,
+    },
+    extraInfoContainer: {
+      marginBottom: 20,
+      flex: 1,
+    },
+    header: {
+      color: g.color.text,
+      fontFamily: g.font.semibold,
+      marginBottom: 20,
+    },
+    timerRow: {
+      flexDirection: "row",
+      justifyContent: "center",
+      textAlign: "center",
+    },
+    marginBottom: {
+      marginBottom: 10,
+    },
+    inputComponentContainerStyle: {
+      flexDirection: "row",
+      marginBottom: 20,
+      paddingLeft: 0,
+      paddingRight: 0,
+      justifyContent: "center",
+    },
+    inputContainerStyle: {
+      backgroundColor: g.nameCard.field.fill,
+      minWidth: 160,
+      minHeight: g.size.headerButton,
+      borderWidth: g.nameCard.field.border,
+      paddingHorizontal: g.space.lg,
+      borderColor: g.nameCard.field.idleBorder,
+      borderRadius: g.space.lg,
+    },
+    inputStyle: {
+      fontFamily: g.font.medium,
+      color: g.color.text,
+      fontVariant: ["tabular-nums"] as "tabular-nums"[],
+      fontSize: 24,
+      textAlign: "center",
+    },
+  }
+})

@@ -1,8 +1,14 @@
 import React from "react"
 import { TouchableOpacity, View } from "react-native"
-import { Icon, makeStyles, Text, useTheme } from "@rneui/themed"
+import { makeStyles, Text } from "@rneui/themed"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // components
+import { useNavigation } from "@react-navigation/native"
+import type { StackNavigationProp } from "@react-navigation/stack"
+import type { RootStackParamList } from "@app/navigation/stack-param-lists"
+import { useIsAuthed } from "@app/graphql/is-authed-context"
+import { ReceiveMethodIcon } from "./receive-method-icon"
 import WalletBottomSheet from "./WalletBottomSheet"
 import ReceiveTypeBottomSheet from "./ReceiveTypeBottomSheet"
 
@@ -17,13 +23,18 @@ import {
 } from "@app/screens/receive-bitcoin-screen/payment/index.types"
 import { WalletCurrency } from "@app/graphql/generated"
 
+import type { useReceiveBitcoin } from "@app/screens/receive-bitcoin-screen/use-receive-bitcoin"
+
 type Props = {
-  request: any
+  request: NonNullable<ReturnType<typeof useReceiveBitcoin>>
 }
 
 const WalletReceiveTypeTabs: React.FC<Props> = ({ request }) => {
-  const styles = useStyles()
-  const { colors } = useTheme().theme
+  const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
+  const authed = useIsAuthed()
+  const openUsdt = () => navigation.navigate("receiveUsdt")
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { LL } = useI18nContext()
   const { persistentState } = usePersistentStateContext()
 
@@ -46,69 +57,103 @@ const WalletReceiveTypeTabs: React.FC<Props> = ({ request }) => {
           disabled={request.state === PaymentRequestState.Loading}
           onChange={onChangeWallet}
         />
-        <View style={{ width: 10 }} />
+        <View style={{ width: sg.space.md }} />
         <ReceiveTypeBottomSheet
           currency={request.receivingWalletDescriptor.currency}
           type={request.type}
           disabled={request.state === PaymentRequestState.Loading}
           onChange={onChangeReceiveType}
+          onUsdt={authed ? openUsdt : undefined}
         />
       </View>
     )
-  } else {
-    return (
-      <View style={styles.wrapper}>
-        <TouchableOpacity
-          style={[
-            styles.btn,
-            request.type === "Lightning" ? { borderColor: colors.accent02 } : {},
-          ]}
-          onPress={() => onChangeReceiveType("Lightning")}
-        >
-          <Icon name={"flash"} color={"#F0C243"} size={25} type="ionicon" />
-          <Text
-            type="bl"
-            style={request.type === "Lightning" ? { color: colors.accent02 } : {}}
-          >
-            {LL.ReceiveScreen.lightning()}
-          </Text>
-        </TouchableOpacity>
-        <View style={{ width: 10 }} />
-        <TouchableOpacity
-          style={[
-            styles.btn,
-            request.type === "OnChain" ? { borderColor: colors.accent02 } : {},
-          ]}
-          onPress={() => onChangeReceiveType("OnChain")}
-        >
-          <Icon name={"logo-bitcoin"} color={"#41AC48"} size={25} type="ionicon" />
-          <Text
-            type="bl"
-            style={request.type === "OnChain" ? { color: colors.accent02 } : {}}
-          >
-            {LL.ReceiveScreen.onchain()}
-          </Text>
-        </TouchableOpacity>
-      </View>
-    )
   }
+  return (
+    <View style={styles.wrapper}>
+      <TouchableOpacity
+        style={[styles.btn, request.type === "Lightning" ? styles.btnActive : {}]}
+        onPress={() => onChangeReceiveType("Lightning")}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: request.type === "Lightning" }}
+      >
+        <ReceiveMethodIcon method="Lightning" size={26} />
+        <Text
+          type="bl"
+          style={[styles.label, request.type === "Lightning" ? styles.labelActive : {}]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        >
+          {LL.ReceiveScreen.lightning()}
+        </Text>
+      </TouchableOpacity>
+      <View style={{ width: sg.space.sm }} />
+      <TouchableOpacity
+        style={[styles.btn, request.type === "OnChain" ? styles.btnActive : {}]}
+        onPress={() => onChangeReceiveType("OnChain")}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: request.type === "OnChain" }}
+      >
+        <ReceiveMethodIcon method="OnChain" size={26} />
+        <Text
+          type="bl"
+          style={[styles.label, request.type === "OnChain" ? styles.labelActive : {}]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        >
+          {LL.ReceiveScreen.onchain()}
+        </Text>
+      </TouchableOpacity>
+      {authed && (
+        <TouchableOpacity
+          style={[styles.btn, { marginLeft: sg.space.sm }]}
+          onPress={openUsdt}
+          accessibilityLabel="Receive USDT"
+          accessibilityRole="button"
+        >
+          <ReceiveMethodIcon method="USDT" size={26} />
+          <Text type="bl" style={styles.label}>
+            USDT
+          </Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  )
 }
 
 export default WalletReceiveTypeTabs
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   wrapper: {
     flexDirection: "row",
-    marginBottom: 10,
+    marginBottom: sg.space.lg,
   },
   btn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 15,
+    gap: sg.space.tight,
+    minHeight: sg.size.headerButton,
+    borderRadius: sg.size.headerButton / 2,
     borderWidth: 1,
-    padding: 10,
+    paddingHorizontal: sg.space.md,
+    paddingVertical: sg.space.sm,
     flex: 1,
-    borderColor: colors.border01,
+    minWidth: 0,
+    backgroundColor: sg.switchTrack.fill,
+    borderColor: sg.color.divider,
+  },
+  btnActive: {
+    backgroundColor: sg.switchThumb.fill,
+    borderColor: sg.color.accent,
+  },
+  label: {
+    flexShrink: 1,
+    color: sg.color.textMuted,
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.label.size,
+  },
+  labelActive: {
+    color: sg.color.text,
+    fontFamily: sg.font.semibold,
   },
 }))

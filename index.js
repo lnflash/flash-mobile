@@ -21,7 +21,7 @@ globalThis.RNFB_SILENCE_MODULAR_DEPRECATION_WARNINGS = true
 
 import { TextEncoder, TextDecoder } from "@sinonjs/text-encoding"
 import { AppRegistry, LogBox, TextInput, Text } from "react-native"
-import { App } from "./app/app.tsx"
+import { ReviewBoundary } from "./app/review-demo/boundary"
 import * as React from "react"
 
 // Override Text scaling
@@ -117,7 +117,13 @@ const APP_NAME = "LNFlash"
 // ⚠️ Leave this as `false` when checking into git.
 const SHOW_STORYBOOK = false
 
-let RootComponent = () => <App />
+const renderLive = () => {
+  // Loading the live tree is intentional only outside a review session.
+  // eslint-disable-next-line @typescript-eslint/no-var-requires -- keep the live app out of an active demo
+  const { App } = require("./app/app.tsx")
+  return <App />
+}
+let RootComponent = () => <ReviewBoundary>{renderLive}</ReviewBoundary>
 
 if (__DEV__ && SHOW_STORYBOOK) {
   // Only include Storybook if we're in dev mode

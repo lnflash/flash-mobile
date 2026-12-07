@@ -1,6 +1,7 @@
 import React from "react"
-import { makeStyles, Text, useTheme } from "@rneui/themed"
-import { TouchableOpacity, View } from "react-native"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
+import { Surface } from "../style-guide/surface"
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native"
 
 // assets
 import ArrowUp from "@app/assets/icons/arrow-up.svg"
@@ -37,21 +38,56 @@ type Props = {
 }
 
 const IconBtn: React.FC<Props> = ({ type = "solid", icon, label, onPress, testID }) => {
-  const { colors } = useTheme().theme
-  const styles = useStyles()
+  const guide = useStyleGuide()
+  const look = type === "solid" ? guide.primaryButton : guide.secondaryButton
   const Icon = icons[icon]
 
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        { marginHorizontal: guide.space.sm, paddingHorizontal: guide.space.sm },
+      ]}
+    >
       <TouchableOpacity
-        style={[styles.base, styles[type]]}
+        style={[
+          styles.button,
+          {
+            height: guide.size.actionHeight,
+            width: guide.size.actionHeight,
+            marginBottom: guide.space.xs,
+          },
+        ]}
         onPress={onPress}
-        activeOpacity={0.5}
+        activeOpacity={0.75}
+        accessibilityRole="button"
+        accessibilityLabel={label}
         testID={testID}
       >
-        <Icon color={colors.icon01} width={30} height={30} />
+        {type !== "clear" && (
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <Surface look={look.surface} style={styles.face} />
+          </View>
+        )}
+        <Icon
+          color={look.icon.color}
+          width={guide.size.icon.action}
+          height={guide.size.icon.action}
+        />
       </TouchableOpacity>
-      <Text type="bm" bold style={styles.label}>
+      <Text
+        accessible={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+        style={[
+          styles.label,
+          {
+            color: guide.color.text,
+            fontFamily: guide.font.medium,
+            fontSize: guide.type.label.size,
+          },
+        ]}
+      >
         {label}
       </Text>
     </View>
@@ -60,32 +96,9 @@ const IconBtn: React.FC<Props> = ({ type = "solid", icon, label, onPress, testID
 
 export default IconBtn
 
-const useStyles = makeStyles(({ colors }) => ({
-  container: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 8,
-    marginHorizontal: 8,
-  },
-  base: {
-    height: 64,
-    width: 64,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 100,
-    marginBottom: 5,
-  },
-  solid: {
-    backgroundColor: colors.button01,
-  },
-  outline: {
-    borderWidth: 1,
-    borderColor: colors.border02,
-  },
-  clear: {
-    backgroundColor: colors.button02,
-  },
-  label: {
-    textAlign: "center",
-  },
-}))
+const styles = StyleSheet.create({
+  container: { alignItems: "center", justifyContent: "center" },
+  button: { alignItems: "center", justifyContent: "center" },
+  face: { flex: 1 },
+  label: { textAlign: "center" },
+})

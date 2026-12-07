@@ -5,6 +5,8 @@ import { getReadableVersion } from "react-native-device-info"
 // components
 import { SettingsRow } from "../row"
 import { SettingsGroup } from "../group"
+import { JoinCommunitySetting } from "./community-join"
+import { InviteFriendSetting } from "./invite-friend"
 
 // hooks
 import { useAppConfig } from "@app/hooks"
@@ -20,10 +22,13 @@ export const NeedHelpSetting: React.FC = () => {
   const { LL } = useI18nContext()
 
   return (
-    <SettingsGroup
-      name={LL.support.contactUs()}
-      items={[AppChat, Discord, WhatsApp, Email]}
-    />
+    <SettingsGroup name={LL.SettingsScreen.helpAndCommunity()} collapsible>
+      <AppChat />
+      <WhatsApp />
+      <Email />
+      <JoinCommunitySetting />
+      <InviteFriendSetting />
+    </SettingsGroup>
   )
 }
 
@@ -49,25 +54,7 @@ const AppChat = () => {
   const { LL } = useI18nContext()
   const openAppChat = useOpenSupportChat()
 
-  return (
-    <SettingsRow
-      title={LL.support.appChat()}
-      leftIcon="chatbubbles-outline"
-      action={openAppChat}
-    />
-  )
-}
-
-const Discord = () => {
-  const { LL } = useI18nContext()
-
-  return (
-    <SettingsRow
-      title={LL.support.discord()}
-      leftIcon="logo-discord"
-      action={() => Linking.openURL("https://discord.gg/8jCg8eCRhF")}
-    />
-  )
+  return <SettingsRow title={LL.support.appChat()} leftIcon="chat" action={openAppChat} />
 }
 
 const WhatsApp = () => {
@@ -76,7 +63,7 @@ const WhatsApp = () => {
   return (
     <SettingsRow
       title={LL.support.whatsapp()}
-      leftIcon="logo-whatsapp"
+      leftIcon="phone"
       action={() => openWhatsAppUrl(WHATSAPP_SUPPORT_URL)}
     />
   )
@@ -89,7 +76,7 @@ const Email = () => {
   return (
     <SettingsRow
       title={LL.support.email()}
-      leftIcon="mail-outline"
+      leftIcon="mail"
       action={() => Linking.openURL(supportEmailUrl)}
     />
   )

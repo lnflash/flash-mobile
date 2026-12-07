@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from "react"
-import { RefreshControl, SectionList, View } from "react-native"
+import { StyleSheet, RefreshControl, SectionList, View } from "react-native"
 import { usePriceConversion } from "@app/hooks"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useNavigation } from "@react-navigation/native"
 import { makeStyles, Text, useTheme } from "@rneui/themed"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
+import { SgIcon } from "@app/components/style-guide/sg-icon"
 import { BarIndicator } from "react-native-indicators"
 import { StackNavigationProp } from "@react-navigation/stack"
 
@@ -26,7 +28,8 @@ type NavigationProp = StackNavigationProp<RootStackParamList, "BTCTransactionHis
 
 export const BTCTransactionHistory = () => {
   const navigation = useNavigation<NavigationProp>()
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const { colors } = useTheme().theme
   const { LL, locale } = useI18nContext()
   const { convertMoneyAmount } = usePriceConversion()
@@ -98,30 +101,32 @@ export const BTCTransactionHistory = () => {
     return <Loading />
   } else {
     return (
-      <Screen>
+      <Screen backgroundColor={sg.color.page}>
         <SectionList
           showsVerticalScrollIndicator={false}
+          stickySectionHeadersEnabled
           renderItem={({ item }) => <TxItem key={getTransactionId(item)} tx={item} />}
           initialNumToRender={20}
           renderSectionHeader={({ section: { title } }) => (
             <View style={styles.sectionHeaderContainer}>
-              <Text type="p1" bold>
-                {title}
-              </Text>
+              <Text style={styles.sectionHeaderText}>{title}</Text>
             </View>
           )}
           ListEmptyComponent={
             <View style={styles.noTransactionView}>
-              <Text type="h1">{LL.TransactionScreen.noTransaction()}</Text>
+              <SgIcon name="clock" size={sg.size.icon.header} look={sg.row.glyph} />
+              <Text style={styles.noTransactionText}>
+                {LL.TransactionScreen.noTransaction()}
+              </Text>
             </View>
           }
           ListFooterComponent={() =>
             fetchingMore ? (
               <BarIndicator
-                color={colors.primary}
+                color={sg.color.accent}
                 count={5}
                 size={20}
-                style={{ marginVertical: 20 }}
+                style={{ marginVertical: sg.space.page }}
               />
             ) : null
           }
@@ -137,7 +142,10 @@ export const BTCTransactionHistory = () => {
               tintColor={colors.primary}
             />
           }
-          contentContainerStyle={{ paddingBottom: 100, paddingHorizontal: 20 }}
+          contentContainerStyle={{
+            ...paymentLayout.grow1PaddingBottom100,
+            paddingHorizontal: sg.space.page,
+          }}
         />
         {deposits.length > 0 && (
           <View style={styles.floatingButtonWrapper}>
@@ -156,15 +164,31 @@ export const BTCTransactionHistory = () => {
   }
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   noTransactionView: {
     flex: 1,
     alignItems: "center",
+    justifyContent: "center",
+    gap: sg.space.md,
     marginVertical: 48,
   },
+  noTransactionText: {
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.label.size,
+    color: sg.color.textMuted,
+    textAlign: "center",
+  },
   sectionHeaderContainer: {
-    backgroundColor: colors.white,
-    padding: 15,
+    backgroundColor: sg.color.page,
+    paddingTop: sg.space.xl,
+    paddingBottom: sg.space.sm,
+  },
+  sectionHeaderText: {
+    fontFamily: sg.font.semibold,
+    fontSize: sg.type.caption.size,
+    color: sg.color.textMuted,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
   },
   floatingButtonWrapper: {
     alignItems: "center",
@@ -175,3 +199,7 @@ const useStyles = makeStyles(({ colors }) => ({
     bottom: 20,
   },
 }))
+
+const paymentLayout = StyleSheet.create({
+  grow1PaddingBottom100: { flexGrow: 1, paddingBottom: 100 },
+})

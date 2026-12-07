@@ -1,3 +1,5 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useEffect, useRef, useState } from "react"
 import {
   AccessibilityInfo,
@@ -339,6 +341,32 @@ type Step =
  * already paid for. The PIN lives in this screen's state only.
  */
 export const FlashcardV2TopUpScreen = () => {
+  const { cashuCard } = useFlashcard()
+  if (cashuCard?.major === 3) return <HolderTopUpUnavailable />
+  return <LegacyCardTopUp />
+}
+
+const HolderTopUpUnavailable = () => {
+  const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
+  const { LL } = useI18nContext()
+  const styles = useStyles()
+  return (
+    <Screen preset="scroll">
+      <View style={styles.content}>
+        <Text type="p1" style={styles.center} testID="topup-refused">
+          {LL.FlashcardV2.holderTopUpUnavailable()}
+        </Text>
+        <PrimaryBtn
+          label={LL.FlashcardV2.topUpDone()}
+          onPress={() => navigation.goBack()}
+          testID="topup-close"
+        />
+      </View>
+    </Screen>
+  )
+}
+
+const LegacyCardTopUp = () => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
   const { params } = useRoute<RouteProp<RootStackParamList, "FlashcardV2TopUp">>()
   const styles = useStyles()
@@ -1221,7 +1249,7 @@ const TopUpConfirm: React.FC<{
       <Text type="h02" accessibilityRole="header" style={styles.center}>
         {LL.FlashcardV2.topUpConfirmTitle()}
       </Text>
-      <View style={styles.rows}>
+      <WalletSection style={styles.rows}>
         <Row
           label={LL.FlashcardV2.topUpConfirmLoad()}
           value={formatUnitAmount(record.amount, record.unit, LL)}
@@ -1236,7 +1264,7 @@ const TopUpConfirm: React.FC<{
           testID="topup-confirm-fee"
           value={feeText}
         />
-      </View>
+      </WalletSection>
       <Text type="caption" style={styles.center}>
         {LL.FlashcardV2.topUpPaidFrom()}
       </Text>
@@ -1292,59 +1320,70 @@ const Row = ({
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  content: {
-    padding: 20,
-    gap: 16,
-  },
-  center: {
-    textAlign: "center",
-  },
-  units: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 12,
-  },
-  unit: {
-    paddingVertical: 8,
-    paddingHorizontal: 20,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.grey4,
-  },
-  unitSelected: {
-    borderColor: colors.primary,
-    backgroundColor: colors.grey5,
-  },
-  wallet: {
-    alignItems: "center",
-    gap: 4,
-  },
-  rows: {
-    gap: 10,
-  },
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  dots: {
-    letterSpacing: 6,
-    marginVertical: 12,
-    textAlign: "center",
-  },
-  empty: {
-    color: colors.grey3,
-  },
-  status: {
-    alignItems: "center",
-    gap: 8,
-  },
-  error: {
-    color: colors.error,
-    textAlign: "center",
-  },
-  warning: {
-    color: colors.grey2,
-    textAlign: "center",
-  },
-}))
+const useStyles = makeStyles(({ colors, mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    content: {
+      padding: 20,
+      gap: 16,
+    },
+    center: {
+      textAlign: "center",
+    },
+    units: {
+      flexDirection: "row",
+      justifyContent: "center",
+      gap: 12,
+    },
+    unit: {
+      minHeight: g.size.headerButton,
+      paddingVertical: 8,
+      paddingHorizontal: 20,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: colors.grey4,
+    },
+    unitSelected: {
+      borderColor: g.color.accent,
+      backgroundColor: g.nameCard.pill.normal.fill,
+    },
+    wallet: {
+      minHeight: g.size.rowHeight,
+      backgroundColor: g.list.surface.fill,
+      borderColor: g.list.surface.borderColor,
+      borderRadius: g.list.surface.radius,
+      paddingHorizontal: g.space.xl,
+      paddingVertical: g.space.lg,
+      alignItems: "center",
+      gap: 4,
+    },
+    rows: {
+      gap: 10,
+    },
+    row: {
+      gap: g.space.sm,
+      flexDirection: "row",
+      justifyContent: "space-between",
+    },
+    dots: {
+      letterSpacing: 6,
+      marginVertical: 12,
+      textAlign: "center",
+    },
+    empty: {
+      color: colors.grey3,
+    },
+    status: {
+      alignItems: "center",
+      gap: 8,
+    },
+    error: {
+      color: colors.error,
+      textAlign: "center",
+    },
+    warning: {
+      color: colors.grey2,
+      textAlign: "center",
+    },
+  }
+})

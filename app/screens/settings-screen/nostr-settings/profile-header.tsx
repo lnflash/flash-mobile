@@ -1,3 +1,4 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
 import React from "react"
 import { View, Image, TouchableOpacity } from "react-native"
 import { Text, useTheme } from "@rneui/themed"
@@ -36,7 +37,7 @@ export const ProfileHeader = ({ userProfile, copyToClipboard }: ProfileHeaderPro
     : LL.Nostr.findingYou()
 
   return (
-    <View style={styles.profileHeader}>
+    <WalletSection style={styles.profileHeader}>
       <View style={styles.profileIcon}>
         <Image
           source={{
@@ -67,6 +68,6 @@ export const ProfileHeader = ({ userProfile, copyToClipboard }: ProfileHeaderPro
       >
         <Text>{profileText}</Text>
       </TouchableOpacity>
-    </View>
+    </WalletSection>
   )
 }

@@ -31,7 +31,8 @@ const card = (over: Partial<KnownCard> = {}): KnownCard => ({
 })
 
 let mockAttachedCard: KnownCard | undefined
-let mockSessionCard: { pubkey: string } | undefined
+let mockFedimint: { version: string } | undefined
+let mockSessionCard: { pubkey: string; design?: string | null } | undefined
 let mockLnurl: string | undefined
 let mockBalanceInSats: number | undefined
 let mockAdvanced = false
@@ -57,6 +58,7 @@ jest.mock("@app/hooks", () => ({
     lnurl: mockLnurl,
     balanceInSats: mockBalanceInSats,
     cashuCard: mockSessionCard,
+    fedimintCard: mockFedimint,
   }),
   useOpenFlashcard: () => mockOpen,
   useTapFlashcard: (options?: TapFlashcardOptions) => () => mockTap(options),
@@ -125,6 +127,7 @@ const dollars = ({
 beforeEach(() => {
   jest.clearAllMocks()
   mockAttachedCard = undefined
+  mockFedimint = undefined
   mockSessionCard = undefined
   mockLnurl = undefined
   mockBalanceInSats = undefined
@@ -359,4 +362,23 @@ describe("card taps (ENG-616)", () => {
     expect(mockTap).toHaveBeenCalledWith(undefined)
     expect(mockNavigate).not.toHaveBeenCalled()
   })
+})
+
+it("shows the authenticated card's face and never opens a different card's last read", async () => {
+  mockAttachedCard = card({ design: "EL1" })
+  mockSessionCard = { pubkey: "other-card", design: "FL2" }
+  await renderBalance()
+  expect(screen.UNSAFE_getByProps({ testID: "flashcard-face-EL1" })).toBeTruthy()
+  fireEvent.press(screen.getByTestId("home-cashu-card"))
+  expect(mockTap).toHaveBeenCalled()
+  expect(mockNavigate).not.toHaveBeenCalled()
+})
+
+it("opens the blue Fedimint card after a tap even with a Cashu card remembered", async () => {
+  mockAttachedCard = card({ design: "FL2" })
+  mockFedimint = { version: "4.1" }
+  await renderBalance()
+  fireEvent.press(screen.getByTestId("home-fedimint-card"))
+  expect(mockNavigate).toHaveBeenCalledWith("FedimintCard")
+  expect(screen.queryByTestId("home-cashu-card")).toBeNull()
 })

@@ -8,6 +8,7 @@ import { DestinationState, SendBitcoinDestinationState } from "./send-bitcoin-re
 import { IntraledgerPaymentDestination } from "@galoymoney/client"
 import { InvalidDestinationReason } from "./payment-destination/index.types"
 import { Text, makeStyles, useTheme } from "@rneui/themed"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 const createToLnAddress = (lnDomain: string) => {
   return (handle: string) => {
@@ -124,7 +125,8 @@ export const DestinationInformation = ({
 }) => {
   const { LL } = useI18nContext()
   const { appConfig } = useAppConfig()
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useStyles(sg)
   const {
     theme: { colors },
   } = useTheme()
@@ -132,7 +134,7 @@ export const DestinationInformation = ({
   const bankDetails = { lnDomain: lnAddressHostname, bankName: name }
   const information = destinationStateToInformation(destinationState, LL, bankDetails)
   return (
-    <View style={styles.informationContainer}>
+    <View style={styles.informationContainer} accessibilityLiveRegion="polite">
       {information.infoTooltip && (
         <ModalTooltip
           type="info"
@@ -148,21 +150,40 @@ export const DestinationInformation = ({
         {information.information && (
           <Text style={styles.informationText}>{information.information}</Text>
         )}
-        {information.error && <Text color={colors.error}>{information.error}</Text>}
-        {information.warning && <Text color={colors.warning}>{information.warning}</Text>}
+        {information.error && (
+          <Text color={colors.error} style={styles.messageText} accessibilityRole="alert">
+            {information.error}
+          </Text>
+        )}
+        {information.warning && (
+          <Text color={colors.warning} style={styles.messageText}>
+            {information.warning}
+          </Text>
+        )}
       </View>
     </View>
   )
 }
 
-const useStyles = makeStyles(() => ({
+const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   informationContainer: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     flexWrap: "wrap",
+    gap: sg.space.sm,
+    paddingHorizontal: sg.space.xs,
+    minHeight: sg.type.label.size * 1.4,
   },
   informationText: {
-    paddingLeft: 2,
+    paddingLeft: sg.space.xs,
+    color: sg.color.textMuted,
+    fontFamily: sg.font.regular,
+    fontSize: sg.type.label.size,
+  },
+  messageText: {
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.label.size,
+    lineHeight: sg.type.label.size * 1.4,
   },
   textContainer: {
     flex: 1,

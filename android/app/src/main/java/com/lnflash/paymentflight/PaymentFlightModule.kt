@@ -77,8 +77,57 @@ class PaymentFlightModule(private val app: ReactApplicationContext) :
     }
   }
 
+    /** USDT: `key` is SHA-256 of the scoped receipt and is all the notification
+     *  carries. `receipt` is the checkout's bearer capability; it goes only to the
+     *  sealed store and the fixed status query, never into a notification.
+     *  `wallet`, `address` and `network` come from the saved, Flash-verified sale
+     *  in the foreground app; every background reply must match them. */
+    @ReactMethod
+    fun followUsdt(key: String, amountMinor: Double, stage: Int, receipt: String, endpoint: String,
+                   wallet: String?, address: String?, network: String?, hideAmount: Boolean, promise: Promise) {
+        try {
+            require(amountMinor.isFinite() && amountMinor == amountMinor.toLong().toDouble())
+            val minor = amountMinor.toLong()
+            require(UsdtFlightLogic.validKey(key) && UsdtFlightLogic.validAmount(minor) &&
+                stage in UsdtFlightLogic.AWAITING..UsdtFlightLogic.PAID && UsdtFlightLogic.validReceipt(receipt))
+            requireNotNull(UsdtFlightLogic.endpoint(endpoint))
+            require(UsdtFlightLogic.keyFor(endpoint, receipt) == key)
+            val pin = requireNotNull(UsdtFlightLogic.binding(wallet, address, network))
+            if (Build.VERSION.SDK_INT >= 33 && app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                throw IllegalStateException("Notifications disabled")
+            }
+            UsdtFlightService.follow(app, key, minor, stage, receipt, endpoint, pin)
+            promise.resolve("")
+        } catch (e: Exception) {
+            promise.reject("PAYMENT_FLIGHT", "Lock screen updates are unavailable.")
+        }
+    }
+
+    @ReactMethod
+    fun stopAllUsdt(promise: Promise) {
+        try {
+            synchronized(UsdtFlightStore.LOCK) {
+                UsdtFlightStore(app).load()?.let { UsdtFlightService.stop(app, it.key) }
+            }
+            promise.resolve("")
+        } catch (error: Exception) {
+            promise.reject("flight_unavailable", "Could not stop lock screen updates.")
+        }
+    }
+
+    @ReactMethod
+    fun stopUsdt(key: String, promise: Promise) {
+        try {
+            require(UsdtFlightLogic.validKey(key))
+            UsdtFlightService.stop(app, key)
+            promise.resolve("")
+        } catch (e: Exception) {
+            promise.reject("flight_unavailable", "Could not dismiss this update.")
+        }
+    }
+
   companion object {
-    private const val CHANNEL = "flash_onchain_live_status"
+    internal const val CHANNEL = "flash_onchain_live_status"
     private const val CHANNEL_NAME = "On-chain payments"
     private const val NOTIFICATION_ID = 42
     private const val PREFS = "payment-flight-progress"

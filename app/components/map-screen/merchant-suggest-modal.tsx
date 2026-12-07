@@ -8,7 +8,10 @@ import {
 } from "react-native"
 import Modal from "react-native-modal"
 import { useI18nContext } from "@app/i18n/i18n-react"
-import { makeStyles, useTheme, Text, Input, Image } from "@rneui/themed"
+import { makeStyles, Text, Input, Image } from "@rneui/themed"
+
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
+import { Surface } from "@app/components/style-guide/surface"
 
 // assets
 import PinImage from "../../assets/images/pin-image-ln.png"
@@ -26,6 +29,10 @@ type Props = {
   selectedLocation?: { latitude: number; longitude: number }
 }
 
+/**
+ * The merchant suggestion sheet: an illustration, the selected point, a name
+ * field and the request and cancel actions, on the guide's sheet surface.
+ */
 export const MerchantSuggestModal: React.FC<Props> = ({
   isVisible,
   setIsVisible,
@@ -35,7 +42,7 @@ export const MerchantSuggestModal: React.FC<Props> = ({
   selectedLocation,
 }) => {
   const { LL } = useI18nContext()
-  const { colors } = useTheme().theme
+  const sg = useStyleGuide()
   const styles = useStyles()
 
   const closeModal = () => {
@@ -54,11 +61,15 @@ export const MerchantSuggestModal: React.FC<Props> = ({
     <Modal
       isVisible={isVisible}
       backdropOpacity={0.3}
-      backdropColor={colors.grey3}
+      backdropColor={sg.color.text}
       onBackdropPress={closeModal}
       style={styles.topScreen}
     >
-      <View style={styles.modalCard}>
+      <Surface
+        look={sg.sheet.surface}
+        style={styles.modalCard}
+        contentStyle={{ paddingVertical: sg.space.xxl }}
+      >
         <ScrollView style={styles.scrollViewStyle} keyboardShouldPersistTaps="handled">
           <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
             <View>
@@ -67,18 +78,16 @@ export const MerchantSuggestModal: React.FC<Props> = ({
                 style={styles.stableSatsImage}
                 resizeMode="contain"
               />
-              <Text style={styles.cardTitle} type={"h2"}>
-                {LL.MerchantSuggestModal.header()}
-              </Text>
+              <Text style={styles.cardTitle}>{LL.MerchantSuggestModal.header()}</Text>
 
-              <Text style={styles.cardDescription} type="p2">
+              <Text style={styles.cardDescription}>
                 {LL.MerchantSuggestModal.body()}{" "}
               </Text>
 
               {/* Display the selected coordinates */}
               {selectedLocation && (
                 <View style={styles.marginBottom}>
-                  <Text style={styles.cardDescription}>
+                  <Text style={[styles.cardDescription, styles.coordinates]}>
                     {LL.MapScreen.selectedCoordinates()}
                     {"Latitude: "}
                     {selectedLocation.latitude.toPrecision(5)}
@@ -87,8 +96,9 @@ export const MerchantSuggestModal: React.FC<Props> = ({
                     {selectedLocation.longitude.toPrecision(5)}
                   </Text>
                   <Text
-                    style={[styles.cardDescription, { color: colors._blue }]}
+                    style={[styles.cardDescription, styles.link]}
                     onPress={openInGoogleMaps}
+                    accessibilityRole="link"
                   >
                     {LL.MapScreen.viewInGoogleMaps()}
                   </Text>
@@ -100,8 +110,10 @@ export const MerchantSuggestModal: React.FC<Props> = ({
                 value={businessName}
                 onChangeText={setBusinessName}
                 containerStyle={styles.marginBottom}
+                inputStyle={styles.input}
+                placeholderTextColor={sg.color.textMuted}
               />
-              <Text style={styles.cardDescription} type="p2">
+              <Text style={styles.cardDescription}>
                 {LL.MerchantSuggestModal.learnMore()}
               </Text>
               <View style={styles.cardActionsContainer}>
@@ -115,42 +127,60 @@ export const MerchantSuggestModal: React.FC<Props> = ({
             </View>
           </TouchableWithoutFeedback>
         </ScrollView>
-      </View>
+      </Surface>
     </Modal>
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  stableSatsImage: {
-    width: "100%",
-    height: 75,
-    marginBottom: 8,
-  },
-  scrollViewStyle: {
-    paddingHorizontal: 12,
-  },
-  modalCard: {
-    backgroundColor: colors.white,
-    borderRadius: 16,
-    paddingVertical: 18,
-    marginVertical: 50,
-  },
-  cardTitle: {
-    textAlign: "center",
-    marginBottom: 16,
-  },
-  cardDescription: {
-    marginBottom: 12,
-  },
-  cardActionsContainer: {
-    flexDirection: "column",
-    paddingVertical: 12,
-  },
-  marginBottom: {
-    marginBottom: 12,
-  },
-  topScreen: {
-    justifyContent: "flex-start",
-    margin: 0,
-  },
-}))
+const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
+  return {
+    stableSatsImage: {
+      width: "100%",
+      height: 75,
+      marginBottom: sg.space.sm,
+    },
+    scrollViewStyle: {
+      paddingHorizontal: sg.space.lg,
+    },
+    modalCard: {
+      marginVertical: 50,
+    },
+    cardTitle: {
+      color: sg.color.text,
+      fontFamily: sg.font.bold,
+      fontSize: sg.type.balanceFraction.size,
+      letterSpacing: sg.type.balanceFraction.tracking,
+      textAlign: "center",
+      marginBottom: sg.space.xl,
+    },
+    cardDescription: {
+      color: sg.color.textMuted,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.label.size,
+      marginBottom: sg.space.lg,
+    },
+    coordinates: {
+      fontVariant: ["tabular-nums"],
+    },
+    link: {
+      color: sg.color.accentText,
+      fontFamily: sg.font.semibold,
+    },
+    input: {
+      color: sg.color.text,
+      fontFamily: sg.font.regular,
+    },
+    cardActionsContainer: {
+      flexDirection: "column",
+      paddingVertical: sg.space.lg,
+    },
+    marginBottom: {
+      marginBottom: sg.space.lg,
+    },
+    topScreen: {
+      justifyContent: "flex-start",
+      margin: 0,
+    },
+  }
+})

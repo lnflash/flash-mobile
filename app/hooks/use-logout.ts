@@ -1,3 +1,6 @@
+import { clearUsdtReceiptsOnLogout } from "@app/screens/usdt-receive/connected"
+import { stopAllUsdtLockScreens } from "@app/screens/usdt-receive/usdt-lock-screen"
+import { clearUsdtSendsOnLogout } from "@app/screens/usdt-send/usdt-send-store"
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import { getMessaging } from "@react-native-firebase/messaging"
 import * as Keychain from "react-native-keychain"
@@ -53,6 +56,11 @@ const useLogout = () => {
   }
 
   const cleanUp = async (clearDeviceCred?: boolean) => {
+    await Promise.all([
+      stopAllUsdtLockScreens().catch(() => undefined),
+      clearUsdtReceiptsOnLogout().catch(() => undefined),
+      clearUsdtSendsOnLogout().catch(() => undefined),
+    ])
     await disconnectToSDK()
     await client.cache.reset()
     await AsyncStorage.multiRemove([SCHEMA_VERSION_KEY])

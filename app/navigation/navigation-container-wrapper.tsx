@@ -6,6 +6,7 @@ import {
   NavigationState,
   PartialState,
   DarkTheme,
+  DefaultTheme,
 } from "@react-navigation/native"
 import * as React from "react"
 import { useRef } from "react"
@@ -13,7 +14,7 @@ import { Linking } from "react-native"
 import { useIsAuthed } from "../graphql/is-authed-context"
 import { isDevLink } from "../utils/cashu-card-bridge"
 import { RootStackParamList } from "./stack-param-lists"
-import { useTheme } from "@rneui/themed"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 import RNBootSplash from "react-native-bootsplash"
 
@@ -60,9 +61,21 @@ export const NavigationContainerWrapper: React.FC<React.PropsWithChildren> = ({
 
   const routeName = useRef("Initial")
 
-  const {
-    theme: { mode },
-  } = useTheme()
+  const guide = useStyleGuide()
+  const navigationTheme = React.useMemo(() => {
+    const base = guide.mode === "dark" ? DarkTheme : DefaultTheme
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        background: guide.color.page,
+        card: guide.color.page,
+        text: guide.color.text,
+        border: guide.row.avatarBorder,
+        primary: guide.color.accentText,
+      },
+    }
+  }, [guide])
 
   const getActiveRouteName = (
     state: NavigationState | PartialState<NavigationState> | undefined,
@@ -144,7 +157,7 @@ export const NavigationContainerWrapper: React.FC<React.PropsWithChildren> = ({
   return (
     <AuthenticationContextProvider value={{ isAppLocked, setAppUnlocked, setAppLocked }}>
       <NavigationContainer
-        {...(mode === "dark" ? { theme: DarkTheme } : {})}
+        theme={navigationTheme}
         linking={linking}
         onReady={() => {
           RNBootSplash.hide()

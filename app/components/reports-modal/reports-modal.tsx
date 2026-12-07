@@ -90,6 +90,7 @@ const ReportModal: React.FC<Props> = ({
       backdropOpacity={0.3}
       backdropColor={colors.grey3}
       onBackdropPress={toggleModal}
+      onBackButtonPress={toggleModal}
       style={styles.modal}
       // Bottom-anchored sheet; render inline to avoid the broken Fabric modal
       // host on Android (see #545), which would push it off-screen.

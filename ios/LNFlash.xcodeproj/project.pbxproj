@@ -77,11 +77,6 @@
 		FBB2BDC0DD3802BB090D3FD4 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 86FB60FB2BC40BBC0088C78C /* PrivacyInfo.xcprivacy */; };
 		FE4886359887609BAFECF009 /* VoiceInputBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E3726DB184F7501B505D438 /* VoiceInputBridge.swift */; };
 		FED30D51D8124832815AF02A /* SpeechOutputBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14D858D1DB4D49C580E040CE /* SpeechOutputBridge.swift */; };
-		43D9636C27CB1D2C33C59253 /* PaymentFlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD90265E6D2E03C0775E1E88 /* PaymentFlight.swift */; };
-		A28341437BDD7BF0EA5EBEC8 /* PaymentFlight.m in Sources */ = {isa = PBXBuildFile; fileRef = 15C6E90F9087D24096AA4342 /* PaymentFlight.m */; };
-		12B10908CC356985504CD9F7 /* PaymentFlightAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08AC64D3DB0877CE38A5DEA4 /* PaymentFlightAttributes.swift */; };
-		DDEB707A744E8C4C33251509 /* PaymentFlightAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08AC64D3DB0877CE38A5DEA4 /* PaymentFlightAttributes.swift */; };
-		9F9490E9B552C09D08BAAFCE /* PaymentFlightWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 740C5EA39C5F53E15C697EF0 /* PaymentFlightWidget.swift */; };
 		C9090B8867DEE2CDC95AF299 /* Inter-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 26BEA9961D5728AD023B605F /* Inter-Bold.ttf */; };
 		9F98AD1B14ABC5B1BDCF2667 /* Inter-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 26BEA9961D5728AD023B605F /* Inter-Bold.ttf */; };
 		AAB9ADEFAF840CF72BF857DB /* Inter-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 68F115AEFE1AC177F0099522 /* Inter-Medium.ttf */; };
@@ -90,6 +85,15 @@
 		066D42F228CABA8BDABC0403 /* Inter-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 690D357AEF124AC458480B1B /* Inter-Regular.ttf */; };
 		60E86A8C26CAC7BD146D7474 /* Inter-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5966B54281BC7E7FB9283EB9 /* Inter-SemiBold.ttf */; };
 		EC03242607F23794A4C858F2 /* Inter-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5966B54281BC7E7FB9283EB9 /* Inter-SemiBold.ttf */; };
+		43D9636C27CB1D2C33C59253 /* PaymentFlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD90265E6D2E03C0775E1E88 /* PaymentFlight.swift */; };
+		E8FE58F9B64CCD01ADB48681 /* UsdtLiveUpdates.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B50F4C36D109BB79314B8C /* UsdtLiveUpdates.swift */; };
+		A28341437BDD7BF0EA5EBEC8 /* PaymentFlight.m in Sources */ = {isa = PBXBuildFile; fileRef = 15C6E90F9087D24096AA4342 /* PaymentFlight.m */; };
+		12B10908CC356985504CD9F7 /* PaymentFlightAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08AC64D3DB0877CE38A5DEA4 /* PaymentFlightAttributes.swift */; };
+		7210CE8BF57DD22EE60866D5 /* UsdtFlightAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E718720F10CB5FC9147DF79 /* UsdtFlightAttributes.swift */; };
+		DDEB707A744E8C4C33251509 /* PaymentFlightAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08AC64D3DB0877CE38A5DEA4 /* PaymentFlightAttributes.swift */; };
+		CF021ED8E11F9A29A34AC3C6 /* UsdtFlightAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E718720F10CB5FC9147DF79 /* UsdtFlightAttributes.swift */; };
+		9F9490E9B552C09D08BAAFCE /* PaymentFlightWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 740C5EA39C5F53E15C697EF0 /* PaymentFlightWidget.swift */; };
+		7939B879C2D921FBAA9B68C2 /* UsdtFlightWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEF3FCEB65DB5084293C3BD8 /* UsdtFlightWidget.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -212,14 +216,17 @@
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 		ED2971642150620600B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = Platforms/AppleTVOS.platform/Developer/SDKs/AppleTVOS12.0.sdk/System/Library/Frameworks/JavaScriptCore.framework; sourceTree = DEVELOPER_DIR; };
 		F10B45D328452374007CB684 /* LNFlashDebug.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = LNFlashDebug.entitlements; path = LNFlash/LNFlashDebug.entitlements; sourceTree = "<group>"; };
-		CD90265E6D2E03C0775E1E88 /* PaymentFlight.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PaymentFlight.swift; path = LNFlash/PaymentFlight.swift; sourceTree = "<group>"; };
-		15C6E90F9087D24096AA4342 /* PaymentFlight.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = PaymentFlight.m; path = LNFlash/PaymentFlight.m; sourceTree = "<group>"; };
-		08AC64D3DB0877CE38A5DEA4 /* PaymentFlightAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PaymentFlightAttributes.swift; sourceTree = "<group>"; };
-		740C5EA39C5F53E15C697EF0 /* PaymentFlightWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PaymentFlightWidget.swift; sourceTree = "<group>"; };
 		26BEA9961D5728AD023B605F /* Inter-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Bold.ttf"; path = "../app/assets/fonts/Inter-Bold.ttf"; sourceTree = "<group>"; };
 		68F115AEFE1AC177F0099522 /* Inter-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Medium.ttf"; path = "../app/assets/fonts/Inter-Medium.ttf"; sourceTree = "<group>"; };
 		690D357AEF124AC458480B1B /* Inter-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Regular.ttf"; path = "../app/assets/fonts/Inter-Regular.ttf"; sourceTree = "<group>"; };
 		5966B54281BC7E7FB9283EB9 /* Inter-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-SemiBold.ttf"; path = "../app/assets/fonts/Inter-SemiBold.ttf"; sourceTree = "<group>"; };
+		CD90265E6D2E03C0775E1E88 /* PaymentFlight.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PaymentFlight.swift; path = LNFlash/PaymentFlight.swift; sourceTree = "<group>"; };
+		F5B50F4C36D109BB79314B8C /* UsdtLiveUpdates.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = UsdtLiveUpdates.swift; path = LNFlash/UsdtLiveUpdates.swift; sourceTree = "<group>"; };
+		15C6E90F9087D24096AA4342 /* PaymentFlight.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = PaymentFlight.m; path = LNFlash/PaymentFlight.m; sourceTree = "<group>"; };
+		08AC64D3DB0877CE38A5DEA4 /* PaymentFlightAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PaymentFlightAttributes.swift; sourceTree = "<group>"; };
+		8E718720F10CB5FC9147DF79 /* UsdtFlightAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UsdtFlightAttributes.swift; sourceTree = "<group>"; };
+		740C5EA39C5F53E15C697EF0 /* PaymentFlightWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PaymentFlightWidget.swift; sourceTree = "<group>"; };
+		BEF3FCEB65DB5084293C3BD8 /* UsdtFlightWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UsdtFlightWidget.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -340,6 +347,7 @@
 				D363BA80BBEB4C6646C39FBD /* WidgetBridge.swift */,
 				15C6E90F9087D24096AA4342 /* PaymentFlight.m */,
 				CD90265E6D2E03C0775E1E88 /* PaymentFlight.swift */,
+				F5B50F4C36D109BB79314B8C /* UsdtLiveUpdates.swift */,
 				C44EC478D8B6DFF9A0A5E7AA /* AssistantModelBridge.m */,
 				CC7D27F331EC3E362947CD73 /* AssistantModelBridge.swift */,
 				94FBE38F009A4B89BC2AADBD /* AssistantAudioCoordinator.swift */,
@@ -452,7 +460,9 @@
 				4EB09C467FDAE0560EC579ED /* FlashWidgetBundle.swift */,
 				79A19E0142B1D06F47B8624E /* FlashWidgetEntryView.swift */,
 				740C5EA39C5F53E15C697EF0 /* PaymentFlightWidget.swift */,
+				BEF3FCEB65DB5084293C3BD8 /* UsdtFlightWidget.swift */,
 				08AC64D3DB0877CE38A5DEA4 /* PaymentFlightAttributes.swift */,
+				8E718720F10CB5FC9147DF79 /* UsdtFlightAttributes.swift */,
 				DC2E9F1C6B51F42DF36183FA /* PriceService.swift */,
 				2052AFF690BEC2C99884C745 /* Provider.swift */,
 				80B92CDD11F2D823E2EE004D /* SharedStore.swift */,
@@ -1202,8 +1212,10 @@
 				2D8F35872583AB46148D4EC8 /* WidgetBridge.m in Sources */,
 				6FFA8CCE9FDC46439521C643 /* WidgetBridge.swift in Sources */,
 				12B10908CC356985504CD9F7 /* PaymentFlightAttributes.swift in Sources */,
+				7210CE8BF57DD22EE60866D5 /* UsdtFlightAttributes.swift in Sources */,
 				A28341437BDD7BF0EA5EBEC8 /* PaymentFlight.m in Sources */,
 				43D9636C27CB1D2C33C59253 /* PaymentFlight.swift in Sources */,
+				E8FE58F9B64CCD01ADB48681 /* UsdtLiveUpdates.swift in Sources */,
 				F4E3932F09F0520C88FAB18A /* AssistantModelBridge.m in Sources */,
 				D08484CD75DF3114E1FB8A4F /* AssistantModelBridge.swift in Sources */,
 				242C5877A27449ADB97A0B9B /* AssistantAudioCoordinator.swift in Sources */,
@@ -1223,7 +1235,9 @@
 				AB41648389366FA2DE04E252 /* FlashWidgetBundle.swift in Sources */,
 				DFC87A5CC1F436C2FB3A9C48 /* FlashWidgetEntryView.swift in Sources */,
 				9F9490E9B552C09D08BAAFCE /* PaymentFlightWidget.swift in Sources */,
+				7939B879C2D921FBAA9B68C2 /* UsdtFlightWidget.swift in Sources */,
 				DDEB707A744E8C4C33251509 /* PaymentFlightAttributes.swift in Sources */,
+				CF021ED8E11F9A29A34AC3C6 /* UsdtFlightAttributes.swift in Sources */,
 				C904177F638976744D113249 /* PriceService.swift in Sources */,
 				CB3637CFB3FAB9B2A188AB46 /* Provider.swift in Sources */,
 				855F657BD177625DE7B379D9 /* SharedStore.swift in Sources */,
@@ -1284,7 +1298,7 @@
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 76;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = H7UAM79QQP;
 				ENABLE_PREVIEWS = YES;
@@ -1304,7 +1318,7 @@
 					"@executable_path/Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 0.9.1;
+				MARKETING_VERSION = 0.9.2;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lnflash.watchkitapp;
@@ -1342,7 +1356,7 @@
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 76;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = H7UAM79QQP;
 				ENABLE_PREVIEWS = YES;
@@ -1358,7 +1372,7 @@
 					"@executable_path/Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 0.9.1;
+				MARKETING_VERSION = 0.9.2;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lnflash.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1393,7 +1407,7 @@
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 76;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = H7UAM79QQP;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -1413,7 +1427,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 0.9.1;
+				MARKETING_VERSION = 0.9.2;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lnflash.watchkitapp.FlashWatchComplication;
@@ -1450,7 +1464,7 @@
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 76;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = H7UAM79QQP;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -1466,7 +1480,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 0.9.1;
+				MARKETING_VERSION = 0.9.2;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lnflash.watchkitapp.FlashWatchComplication;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1494,7 +1508,7 @@
 				CODE_SIGN_ENTITLEMENTS = LNFlash/LNFlashDebug.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 76;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = H7UAM79QQP;
 				ENABLE_BITCODE = NO;
@@ -1630,7 +1644,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited)";
-				MARKETING_VERSION = 0.9.1;
+				MARKETING_VERSION = 0.9.2;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -1657,7 +1671,7 @@
 				CODE_SIGN_ENTITLEMENTS = LNFlash/LNFlash.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 76;
 				DEVELOPMENT_TEAM = H7UAM79QQP;
 				ENABLE_BITCODE = NO;
 				"FOUNDATION_MODELS_LDFLAGS[sdk=iphoneos2*]" = "-weak_framework FoundationModels";
@@ -1792,7 +1806,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited)";
-				MARKETING_VERSION = 0.9.1;
+				MARKETING_VERSION = 0.9.2;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -1968,7 +1982,7 @@
 				CODE_SIGN_ENTITLEMENTS = LNFlash/LNFlashAltDebug.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 76;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = H7UAM79QQP;
 				ENABLE_BITCODE = NO;
@@ -1978,7 +1992,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited)";
-				MARKETING_VERSION = 0.9.1;
+				MARKETING_VERSION = 0.9.2;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -2005,7 +2019,7 @@
 				CODE_SIGN_ENTITLEMENTS = LNFlash/LNFlashAlt.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 76;
 				DEVELOPMENT_TEAM = H7UAM79QQP;
 				ENABLE_BITCODE = NO;
 				FRAMEWORK_SEARCH_PATHS = "$(inherited)";
@@ -2014,7 +2028,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.finance";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited)";
-				MARKETING_VERSION = 0.9.1;
+				MARKETING_VERSION = 0.9.2;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -2046,7 +2060,7 @@
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 76;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = H7UAM79QQP;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -2062,7 +2076,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 0.9.1;
+				MARKETING_VERSION = 0.9.2;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lnflash.FlashWidget;
@@ -2098,7 +2112,7 @@
 				CODE_SIGN_IDENTITY = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 76;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = H7UAM79QQP;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -2118,7 +2132,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 0.9.1;
+				MARKETING_VERSION = 0.9.2;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lnflash.FlashWidget;

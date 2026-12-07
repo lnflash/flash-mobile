@@ -1,3 +1,5 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useState } from "react"
 import { ActivityIndicator, Alert, Pressable, View } from "react-native"
 
@@ -41,6 +43,7 @@ type ReceiveRowProps = {
 const ReceiveRow = ({ label, value, masked, onCopy }: ReceiveRowProps) => {
   const styles = useStyles()
   const { colors } = useTheme().theme
+  const { LL } = useI18nContext()
   const [revealed, setRevealed] = useState(!masked)
 
   const shown = revealed ? value : value ? `••••${String(value).slice(-4)}` : "-"
@@ -57,7 +60,16 @@ const ReceiveRow = ({ label, value, masked, onCopy }: ReceiveRowProps) => {
       </View>
       <View style={styles.rowActions}>
         {masked && Boolean(value) && (
-          <Pressable style={styles.iconButton} onPress={() => setRevealed((r) => !r)}>
+          <Pressable
+            style={styles.iconButton}
+            accessibilityRole="button"
+            accessibilityLabel={
+              revealed
+                ? LL.BankAccountsScreen.hideAccountNumber()
+                : LL.BankAccountsScreen.showAccountNumber()
+            }
+            onPress={() => setRevealed((r) => !r)}
+          >
             <Icon
               name={revealed ? "eye-off-outline" : "eye-outline"}
               type="ionicon"
@@ -67,7 +79,12 @@ const ReceiveRow = ({ label, value, masked, onCopy }: ReceiveRowProps) => {
           </Pressable>
         )}
         {Boolean(value) && (
-          <Pressable style={styles.iconButton} onPress={onCopy}>
+          <Pressable
+            style={styles.iconButton}
+            accessibilityRole="button"
+            accessibilityLabel={`${LL.AccountScreen.copy()} · ${label}`}
+            onPress={onCopy}
+          >
             <Icon name="copy-outline" type="ionicon" size={20} color={colors.black} />
           </Pressable>
         )}
@@ -100,7 +117,7 @@ const ReceiveCard = ({ account }: { account: BankAccountVM }) => {
 
   if (account.pending) {
     return (
-      <View style={styles.card}>
+      <WalletSection style={styles.card}>
         <View style={styles.cardHeader}>
           <Text type="p1" bold>
             {LL.BankAccountsScreen.flashUsdAccount()}
@@ -110,12 +127,12 @@ const ReceiveCard = ({ account }: { account: BankAccountVM }) => {
         <Text type="p3" color={colors.grey1}>
           {LL.BankAccountsScreen.receivingSetupPending()}
         </Text>
-      </View>
+      </WalletSection>
     )
   }
 
   return (
-    <View style={styles.card}>
+    <WalletSection style={styles.card}>
       <View style={styles.cardHeader}>
         <Text type="p1" bold>
           {LL.BankAccountsScreen.flashUsdAccount()}
@@ -147,13 +164,18 @@ const ReceiveCard = ({ account }: { account: BankAccountVM }) => {
       <Text type="p3" color={colors.grey1} style={styles.cardHint}>
         {LL.BankAccountsScreen.receiveCardHint()}
       </Text>
-      <Pressable style={styles.secondaryButton} onPress={copyAll}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={LL.BankAccountsScreen.copyAllDetails()}
+        style={styles.secondaryButton}
+        onPress={copyAll}
+      >
         <Icon name="copy-outline" type="ionicon" size={18} color={colors.primary} />
         <Text type="p2" bold color={colors.primary}>
           {LL.BankAccountsScreen.copyAllDetails()}
         </Text>
       </Pressable>
-    </View>
+    </WalletSection>
   )
 }
 
@@ -161,21 +183,25 @@ const ReceiveCard = ({ account }: { account: BankAccountVM }) => {
 // Shared bits
 // ---------------------------------------------------------------------------
 
+const statusLabels = {
+  verified: "verified",
+  pending: "pending",
+  actionRequired: "actionNeeded",
+  unknown: "unknownStatus",
+} as const
+
 const StatusPill = ({ status }: { status: BankAccountStatus }) => {
   const styles = useStyles()
   const { colors } = useTheme().theme
   const { LL } = useI18nContext()
 
-  const map: Record<BankAccountStatus, { label: string; color: string }> = {
-    verified: { label: LL.BankAccountsScreen.verified(), color: colors.green },
-    pending: { label: LL.BankAccountsScreen.pending(), color: colors.warning },
-    actionRequired: {
-      label: LL.BankAccountsScreen.actionNeeded(),
-      color: colors.error,
-    },
-    unknown: { label: LL.BankAccountsScreen.unknownStatus(), color: colors.grey3 },
-  }
-  const { label, color } = map[status]
+  const color = {
+    verified: colors.green,
+    pending: colors.warning,
+    actionRequired: colors.error,
+    unknown: colors.grey3,
+  }[status]
+  const label = LL.BankAccountsScreen[statusLabels[status]]()
 
   return (
     <View style={[styles.pill, { borderColor: color }]}>
@@ -259,11 +285,19 @@ const WithdrawRow = ({
     <View style={styles.detailRow}>
       <Pressable
         style={styles.radioTap}
-        disabled={busy}
-        onPress={account.canSetDefault ? onSetDefault : undefined}
+        disabled={busy || !account.canSetDefault}
+        onPress={onSetDefault}
         accessibilityRole="radio"
-        accessibilityState={{ checked: account.isDefault, disabled: busy }}
-        {...testProps(`bank-account-radio-${account.key}`)}
+        accessibilityState={{
+          checked: account.isDefault,
+          disabled: busy || !account.canSetDefault,
+        }}
+        testID={`bank-account-radio-${account.key}`}
+        accessibilityLabel={`${account.bankName} · ${LL.BankAccountsScreen.accountEnding({
+          last4: account.last4,
+        })} · ${displayCurrencyCode(account.currency)} · ${LL.BankAccountsScreen[
+          statusLabels[account.status]
+        ]()}`}
       >
         <Icon
           name={account.isDefault ? "radio-button-on" : "radio-button-off"}
@@ -300,7 +334,11 @@ const WithdrawRow = ({
         <Pressable
           style={styles.iconButton}
           onPress={openActions}
-          {...testProps(`bank-account-actions-${account.key}`)}
+          testID={`bank-account-actions-${account.key}`}
+          accessibilityRole="button"
+          accessibilityLabel={`${LL.HomeScreen.more()} · ${
+            account.bankName
+          } · ${LL.BankAccountsScreen.accountEnding({ last4: account.last4 })}`}
         >
           <Icon
             name="ellipsis-horizontal"
@@ -452,14 +490,14 @@ export const BankAccountsScreen: React.FC = () => {
             receiveAccount ? (
               <ReceiveCard account={receiveAccount} />
             ) : (
-              <View style={styles.card}>
+              <WalletSection style={styles.card}>
                 <Text type="p3" color={colors.grey1}>
                   {LL.BankAccountsScreen.receivingNotReady()}
                 </Text>
-              </View>
+              </WalletSection>
             )
           ) : (
-            <View style={styles.lockedCard}>
+            <WalletSection style={styles.lockedCard}>
               <View style={styles.lockedIconRow}>
                 <Icon
                   name="lock-closed"
@@ -474,7 +512,12 @@ export const BankAccountsScreen: React.FC = () => {
               <Text type="p3" color={colors.grey1} style={styles.lockedDesc}>
                 {LL.BankAccountsScreen.verifyIdentityDescription()}
               </Text>
-              <Pressable style={styles.upgradeButton} onPress={onVerifyIdentity}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={LL.BankAccountsScreen.upgradeYourAccount()}
+                style={styles.upgradeButton}
+                onPress={onVerifyIdentity}
+              >
                 <Icon
                   name="shield-checkmark-outline"
                   type="ionicon"
@@ -485,7 +528,7 @@ export const BankAccountsScreen: React.FC = () => {
                   {LL.BankAccountsScreen.upgradeYourAccount()}
                 </Text>
               </Pressable>
-            </View>
+            </WalletSection>
           )}
         </>
       )}
@@ -507,11 +550,11 @@ export const BankAccountsScreen: React.FC = () => {
       </Text>
 
       {withdrawGroups.length === 0 ? (
-        <View style={styles.card}>
+        <WalletSection style={styles.card}>
           <Text type="p3" color={colors.grey1}>
             {LL.BankAccountsScreen.noWithdrawalAccounts()}
           </Text>
-        </View>
+        </WalletSection>
       ) : (
         withdrawGroups.map((group) => (
           <View key={group.rail} style={styles.group}>
@@ -520,7 +563,7 @@ export const BankAccountsScreen: React.FC = () => {
                 ? LL.BankAccountsScreen.usBankAccounts()
                 : LL.BankAccountsScreen.localBankAccounts()}
             </Text>
-            <View style={styles.groupBody}>
+            <WalletSection style={styles.groupBody}>
               {group.accounts.map((account) => (
                 <WithdrawRow
                   key={account.key}
@@ -541,7 +584,7 @@ export const BankAccountsScreen: React.FC = () => {
                   }
                 />
               ))}
-            </View>
+            </WalletSection>
           </View>
         ))
       )}
@@ -555,6 +598,8 @@ export const BankAccountsScreen: React.FC = () => {
         ]}
         onPress={onAddLocalAccount}
         {...testProps("add-jamaican-bank-account")}
+        accessibilityRole="button"
+        accessibilityLabel={LL.BankAccountsScreen.addJamaicanAccount()}
       >
         <Icon
           name="add"
@@ -576,6 +621,9 @@ export const BankAccountsScreen: React.FC = () => {
             !kycApproved && styles.primaryButtonNoManual,
             !kycApproved && styles.disabled,
           ]}
+          accessibilityRole="button"
+          accessibilityLabel={LL.BankAccountsScreen.addBankAccount()}
+          accessibilityState={{ disabled: !kycApproved }}
           disabled={!kycApproved}
           onPress={linkBankAccount}
         >
@@ -592,6 +640,7 @@ export const BankAccountsScreen: React.FC = () => {
           path in — not just the BRIDGE_PLAID_NOT_AVAILABLE fallback. */}
       {kycApproved && (
         <Pressable
+          accessibilityRole="button"
           style={styles.manualEntryButton}
           onPress={() =>
             navigation.navigate("BridgeAddExternalAccount", { returnTo: "BankAccounts" })
@@ -605,6 +654,7 @@ export const BankAccountsScreen: React.FC = () => {
       )}
 
       <Pressable
+        accessibilityRole="button"
         style={styles.supportButton}
         onPress={() => openWhatsAppUrl(WHATSAPP_SUPPORT_URL)}
       >
@@ -623,197 +673,195 @@ export const BankAccountsScreen: React.FC = () => {
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  container: {
-    flexGrow: 1,
-    paddingHorizontal: 20,
-    paddingBottom: 24,
-  },
-  centered: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: 20,
-    marginBottom: 10,
-  },
-  direction: {
-    flexDirection: "row",
-    alignItems: "center",
-    columnGap: 4,
-  },
-  subhint: {
-    marginBottom: 12,
-  },
-  card: {
-    borderRadius: 12,
-    padding: 16,
-    rowGap: 8,
-    backgroundColor: colors.grey5,
-  },
-  cardHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 4,
-  },
-  cardHint: {
-    marginTop: 8,
-  },
-  lockedTitle: {
-    marginBottom: 4,
-  },
-  lockedCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.black,
-    padding: 20,
-    alignItems: "center",
-    rowGap: 8,
-  },
-  lockedIconRow: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.grey5,
-    marginBottom: 4,
-  },
-  lockedDesc: {
-    textAlign: "center",
-    marginBottom: 8,
-  },
-  upgradeButton: {
-    minHeight: 52,
-    borderRadius: 12,
-    paddingHorizontal: 24,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    columnGap: 8,
-    backgroundColor: colors.primary,
-  },
-  detailRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    minHeight: 64,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.grey4,
-  },
-  detailText: {
-    flex: 1,
-    rowGap: 4,
-    paddingRight: 16,
-  },
-  rowActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    columnGap: 4,
-  },
-  iconButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  secondaryButton: {
-    minHeight: 44,
-    borderRadius: 10,
-    marginTop: 4,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    columnGap: 8,
-  },
-  pill: {
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  group: {
-    marginBottom: 12,
-  },
-  groupTitle: {
-    marginBottom: 6,
-  },
-  groupBody: {
-    borderTopWidth: 1,
-    borderTopColor: colors.grey4,
-  },
-  radioTap: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    columnGap: 12,
-    paddingRight: 12,
-  },
-  withdrawText: {
-    flex: 1,
-    rowGap: 4,
-  },
-  sideToSide: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  defaultBadge: {
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    backgroundColor: colors.primary,
-  },
-  primaryButton: {
-    minHeight: 56,
-    borderRadius: 12,
-    marginTop: 12,
-    marginBottom: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    columnGap: 8,
-    backgroundColor: colors.primary,
-  },
-  primaryButtonNoManual: {
-    marginBottom: 24,
-  },
-  outlineButton: {
-    minHeight: 56,
-    borderRadius: 12,
-    marginTop: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    columnGap: 8,
-    borderWidth: 1,
-    borderColor: colors.primary,
-  },
-  manualEntryButton: {
-    minHeight: 44,
-    borderRadius: 12,
-    marginBottom: 24,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    columnGap: 8,
-  },
-  disabled: {
-    opacity: 0.5,
-  },
-  supportButton: {
-    minHeight: 48,
-    borderRadius: 12,
-    marginBottom: 24,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    columnGap: 8,
-  },
-}))
+const useStyles = makeStyles(({ colors, mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    container: {
+      flexGrow: 1,
+      paddingHorizontal: g.space.page,
+      paddingBottom: g.space.page,
+    },
+    centered: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    sectionHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginTop: 20,
+      marginBottom: 10,
+    },
+    direction: {
+      flexDirection: "row",
+      alignItems: "center",
+      columnGap: 4,
+    },
+    subhint: {
+      marginBottom: 12,
+    },
+    card: {
+      rowGap: g.space.sm,
+    },
+    cardHeader: {
+      gap: g.space.sm,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: 4,
+    },
+    cardHint: {
+      marginTop: 8,
+    },
+    lockedTitle: {
+      marginBottom: 4,
+    },
+    lockedCard: {
+      padding: g.space.page,
+      alignItems: "center",
+      rowGap: 8,
+    },
+    lockedIconRow: {
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.grey5,
+      marginBottom: 4,
+    },
+    lockedDesc: {
+      textAlign: "center",
+      marginBottom: 8,
+    },
+    upgradeButton: {
+      minHeight: 52,
+      borderRadius: 12,
+      paddingHorizontal: 24,
+      alignItems: "center",
+      justifyContent: "center",
+      flexDirection: "row",
+      columnGap: 8,
+      backgroundColor: colors.primary,
+    },
+    detailRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      minHeight: 64,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.grey4,
+    },
+    detailText: {
+      flex: 1,
+      rowGap: 4,
+      paddingRight: 16,
+    },
+    rowActions: {
+      flexDirection: "row",
+      alignItems: "center",
+      columnGap: 4,
+    },
+    iconButton: {
+      minHeight: g.size.headerButton,
+      minWidth: g.size.headerButton,
+      borderRadius: 20,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    secondaryButton: {
+      minHeight: g.size.headerButton,
+      borderRadius: 10,
+      marginTop: 4,
+      alignItems: "center",
+      justifyContent: "center",
+      flexDirection: "row",
+      columnGap: 8,
+    },
+    pill: {
+      borderWidth: 1,
+      borderRadius: 10,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+    },
+    group: {
+      marginBottom: 12,
+    },
+    groupTitle: {
+      color: g.color.text,
+      fontFamily: g.font.semibold,
+      marginBottom: 6,
+    },
+    groupBody: { paddingVertical: g.space.xs },
+    radioTap: {
+      minHeight: g.size.headerButton,
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      columnGap: 12,
+      paddingRight: 12,
+    },
+    withdrawText: {
+      flex: 1,
+      rowGap: 4,
+    },
+    sideToSide: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    defaultBadge: {
+      borderRadius: 8,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      backgroundColor: colors.primary,
+    },
+    primaryButton: {
+      minHeight: 56,
+      borderRadius: 12,
+      marginTop: 12,
+      marginBottom: 8,
+      alignItems: "center",
+      justifyContent: "center",
+      flexDirection: "row",
+      columnGap: 8,
+      backgroundColor: colors.primary,
+    },
+    primaryButtonNoManual: {
+      marginBottom: 24,
+    },
+    outlineButton: {
+      minHeight: 56,
+      borderRadius: 12,
+      marginTop: 12,
+      alignItems: "center",
+      justifyContent: "center",
+      flexDirection: "row",
+      columnGap: 8,
+      borderWidth: 1,
+      borderColor: colors.primary,
+    },
+    manualEntryButton: {
+      minHeight: g.size.headerButton,
+      borderRadius: 12,
+      marginBottom: 24,
+      alignItems: "center",
+      justifyContent: "center",
+      flexDirection: "row",
+      columnGap: 8,
+    },
+    disabled: {
+      opacity: 0.5,
+    },
+    supportButton: {
+      minHeight: 48,
+      borderRadius: 12,
+      marginBottom: 24,
+      alignItems: "center",
+      justifyContent: "center",
+      flexDirection: "row",
+      columnGap: 8,
+    },
+  }
+})

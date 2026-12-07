@@ -12,20 +12,20 @@ export const DefaultWallet: React.FC = () => {
   const { persistentState } = usePersistentStateContext()
 
   const defaultWalletCurrency =
-    persistentState.defaultWallet?.walletCurrency === "BTC" ? "BTC" : "Cash (USD)"
+    persistentState.defaultWallet?.walletCurrency === "BTC"
+      ? "BTC"
+      : LL.common.stablesatsUsd()
 
-  if (persistentState.isAdvanceMode) {
-    return (
-      <SettingsRow
-        title={LL.SettingsScreen.defaultWallet()}
-        subtitle={defaultWalletCurrency}
-        leftIcon="wallet-outline"
-        action={() => {
-          navigate("defaultWallet")
-        }}
-      />
-    )
-  } else {
-    return null
-  }
+  if (!persistentState.isAdvanceMode) return null
+
+  return (
+    <SettingsRow
+      title={LL.SettingsScreen.defaultWallet()}
+      subtitle={defaultWalletCurrency}
+      leftIcon="wallet"
+      action={() => {
+        navigate("defaultWallet")
+      }}
+    />
+  )
 }

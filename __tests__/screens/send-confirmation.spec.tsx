@@ -19,7 +19,7 @@ import { ActivityIndicatorContext } from "@app/contexts/ActivityIndicatorContext
 import { BreezContext } from "@app/contexts/BreezContext"
 import { PaymentSendResult, WalletCurrency } from "@app/graphql/generated"
 import { DisplayCurrency, toBtcMoneyAmount, toUsdMoneyAmount } from "@app/types/amounts"
-import { light as lightColors } from "@app/rne-theme/colors"
+import { porcelain } from "@app/rne-theme/style-guide"
 import { payLightningBreez, payLnurlBreez } from "@app/utils/breez-sdk"
 // The manual mock, which mirrors the generated enum: see
 // __tests__/mocks/breez-sdk-spark-mock-parity.spec.ts.
@@ -573,8 +573,8 @@ describe("zero-fee prominence (#561)", () => {
     // style prop would ship a plain row past every predicate test.
     const feeText = await findByLabelText("Successful Fee")
     expect(StyleSheet.flatten(feeText.props.style)).toMatchObject({
-      color: lightColors.green,
-      fontWeight: "bold",
+      color: porcelain.color.accentText,
+      fontFamily: porcelain.font.bold,
     })
 
     // An intraledger zero is TRUE — the fee-from-amount caveat must stay silent.
@@ -631,8 +631,8 @@ describe("zero-fee prominence (#561)", () => {
     expect(queryByLabelText("Zero Fee Comparison")).toBeNull()
     const feeText = await findByLabelText("Successful Fee")
     const feeStyle = StyleSheet.flatten(feeText.props.style)
-    expect(feeStyle?.color).not.toBe(lightColors.green)
-    expect(feeStyle?.fontWeight).not.toBe("bold")
+    expect(feeStyle?.color).not.toBe(porcelain.color.accentText)
+    expect(feeStyle?.fontFamily).not.toBe(porcelain.font.bold)
   })
 })
 

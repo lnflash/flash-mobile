@@ -1,3 +1,5 @@
+import { AnswerBackdrop } from "../cards/card-parts"
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import { useApolloClient } from "@apollo/client"
 import React, { useEffect, useRef, useState } from "react"
 import { Alert, TextInput, TouchableOpacity, View } from "react-native"
@@ -24,45 +26,48 @@ import { searchFlashUsernames } from "../rails/username-search"
 import { lookupFlashUsername } from "../registry/read/lookup-flash-username"
 import { verifyFlashProfile } from "../rails/verify-flash-profile"
 
-const useStyles = makeStyles(({ colors }) => ({
-  card: {
-    backgroundColor: colors.grey5,
-    borderRadius: 16,
-    padding: 16,
-    marginVertical: 6,
-  },
-  row: { paddingVertical: 7 },
-  button: {
-    minHeight: 48,
-    justifyContent: "center",
-    alignItems: "center",
-    borderRadius: 12,
-    backgroundColor: colors.primary,
-    marginTop: 12,
-  },
-  buttonText: { color: colors.white },
-  correction: { flexDirection: "row", gap: 8, marginTop: 12 },
-  usernameInput: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 48,
-    borderWidth: 1,
-    borderColor: colors.grey3,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    color: colors.black,
-    fontSize: 16,
-  },
-  searchButton: { marginTop: 0, paddingHorizontal: 16 },
-  disabled: { opacity: 0.45 },
-  supportButton: {
-    minHeight: 48,
-    justifyContent: "center",
-    alignItems: "center",
-    marginTop: 4,
-  },
-  supportText: { color: colors.primary },
-}))
+const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
+  return {
+    card: {
+      backgroundColor: sg.nameCard.field.fill,
+      borderRadius: 16,
+      padding: sg.space.xl,
+      marginVertical: sg.space.tight,
+    },
+    row: { paddingVertical: 7 },
+    button: {
+      minHeight: sg.size.headerButton,
+      justifyContent: "center",
+      alignItems: "center",
+      borderRadius: 12,
+      backgroundColor: sg.color.accent,
+      marginTop: sg.space.lg,
+    },
+    buttonText: { color: sg.color.accentOnFill },
+    correction: { flexDirection: "row", gap: sg.space.sm, marginTop: sg.space.lg },
+    usernameInput: {
+      flex: 1,
+      minWidth: 0,
+      minHeight: sg.size.headerButton,
+      borderWidth: 1,
+      borderColor: sg.color.textMuted,
+      borderRadius: 12,
+      paddingHorizontal: sg.space.lg,
+      color: sg.color.text,
+      fontSize: sg.type.button.size,
+    },
+    searchButton: { marginTop: 0, paddingHorizontal: sg.space.xl },
+    disabled: { opacity: 0.45 },
+    supportButton: {
+      minHeight: sg.size.headerButton,
+      justifyContent: "center",
+      alignItems: "center",
+      marginTop: sg.space.xs,
+    },
+    supportText: { color: sg.color.accentText },
+  }
+})
 
 export const MerchantsAnswer: React.FC<{ payload: MerchantsPayload }> = ({ payload }) => {
   const { LL } = useI18nContext()
@@ -70,6 +75,7 @@ export const MerchantsAnswer: React.FC<{ payload: MerchantsPayload }> = ({ paylo
   const styles = useStyles()
   return (
     <View style={styles.card} testID="ask-flash-merchants">
+      <AnswerBackdrop />
       <Text type="p1" bold>
         {LL.AskFlashActions.merchantsTitle()}
       </Text>
@@ -118,6 +124,7 @@ export const CardTopUpAnswer: React.FC<{
     parsed?.ok && parsed.amount.amount > 0 ? parsed.amount : undefined
   return (
     <View style={styles.card} testID="ask-flash-card-topup">
+      <AnswerBackdrop />
       <Text type="p2">
         {entry.amount
           ? LL.AskFlashActions.cardTopUpAmount({
@@ -329,6 +336,7 @@ export const ContactActionAnswer: React.FC<{
         (entry.operation === "add" ? !saved : saved)))
   return (
     <View style={styles.card} testID={`ask-flash-contact-${entry.operation}`}>
+      <AnswerBackdrop />
       <Text type="p1" bold>
         @{username}
       </Text>

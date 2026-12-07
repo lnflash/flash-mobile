@@ -1,3 +1,4 @@
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import React, { useEffect, useRef, useState } from "react"
 import {
   Modal,
@@ -9,11 +10,12 @@ import {
   Platform,
   ScrollView,
 } from "react-native"
-import { makeStyles, Text, useTheme } from "@rneui/themed"
+import { makeStyles, Text } from "@rneui/themed"
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import Icon from "react-native-vector-icons/Ionicons"
 
 const STORAGE_KEY = "@quick_zap_presets"
+const TRANSPARENT = "transparent"
 const INITIAL_PRESETS = [21, 100, 500, 1000]
 
 type Props = {
@@ -31,10 +33,8 @@ export const QuickZapModal: React.FC<Props> = ({
   onClose,
   onZap,
 }) => {
-  const styles = useStyles()
-  const {
-    theme: { colors },
-  } = useTheme()
+  const guide = useStyleGuide()
+  const styles = useStyles(guide)
 
   const inputRef = useRef<TextInput>(null)
   const inFlightRef = useRef(false)
@@ -97,6 +97,8 @@ export const QuickZapModal: React.FC<Props> = ({
     }
   }
 
+  const zapOpacity = loading ? 0.7 : 1
+
   return (
     <Modal visible={visible} transparent animationType="slide">
       <KeyboardAvoidingView
@@ -122,12 +124,12 @@ export const QuickZapModal: React.FC<Props> = ({
             <View style={styles.amountRow}>
               <TextInput
                 ref={inputRef}
-                style={[styles.amountInput, { color: colors.primary3 }]}
+                style={[styles.amountInput, { color: guide.color.text }]}
                 value={amount}
                 onChangeText={(t) => setAmount(t.replace(/[^0-9]/g, ""))}
                 keyboardType="number-pad"
                 placeholder="0"
-                placeholderTextColor={colors.grey3}
+                placeholderTextColor={guide.color.textMuted}
                 maxLength={8}
               />
               <Text style={styles.satsLabel}>sats</Text>
@@ -147,19 +149,27 @@ export const QuickZapModal: React.FC<Props> = ({
                     style={[
                       styles.chip,
                       {
-                        borderColor: active ? colors.primary : colors.grey4,
-                        backgroundColor: active ? colors.primary + "22" : "transparent",
+                        borderColor: active ? guide.color.accent : guide.color.divider,
+                        backgroundColor: active ? guide.row.avatarFill : "transparent",
                       },
                     ]}
                     onPress={() => setAmount(String(preset))}
                     onLongPress={() => handleRemovePreset(preset)}
                   >
                     <Text
-                      style={[styles.chipText, { color: active ? colors.primary : colors.grey2 }]}
+                      style={[
+                        styles.chipText,
+                        { color: active ? guide.color.accent : guide.color.textMuted },
+                      ]}
                     >
                       {preset}
                     </Text>
-                    <Icon name="close-circle" size={13} color={colors.grey3} style={styles.chipX} />
+                    <Icon
+                      name="close-circle"
+                      size={13}
+                      color={guide.color.textMuted}
+                      style={styles.chipX}
+                    />
                   </Pressable>
                 )
               })}
@@ -167,11 +177,21 @@ export const QuickZapModal: React.FC<Props> = ({
               {/* Add current amount as a preset */}
               {canAddToPresets && (
                 <Pressable
-                  style={[styles.chip, styles.chipAdd, { borderColor: colors.primary }]}
+                  style={[
+                    styles.chip,
+                    styles.chipAdd,
+                    { borderColor: guide.color.accent },
+                  ]}
                   onPress={handleAddPreset}
                 >
-                  <Icon name="add" size={14} color={colors.primary} />
-                  <Text style={[styles.chipText, { color: colors.primary, marginLeft: 2 }]}>
+                  <Icon name="add" size={14} color={guide.color.accent} />
+                  <Text
+                    style={[
+                      styles.chipText,
+                      styles.chipTextAdd,
+                      { color: guide.color.accent },
+                    ]}
+                  >
                     {sats}
                   </Text>
                 </Pressable>
@@ -181,13 +201,16 @@ export const QuickZapModal: React.FC<Props> = ({
             <Text style={styles.hintText}>Long press a custom amount to remove it</Text>
 
             {/* Save as default */}
-            <Pressable style={styles.defaultRow} onPress={() => setSaveAsDefault((v) => !v)}>
+            <Pressable
+              style={styles.defaultRow}
+              onPress={() => setSaveAsDefault((v) => !v)}
+            >
               <View
                 style={[
                   styles.checkbox,
                   {
-                    borderColor: colors.primary,
-                    backgroundColor: saveAsDefault ? colors.primary : "transparent",
+                    borderColor: guide.color.accent,
+                    backgroundColor: saveAsDefault ? guide.color.accent : TRANSPARENT,
                   },
                 ]}
               />
@@ -199,15 +222,15 @@ export const QuickZapModal: React.FC<Props> = ({
               style={[
                 styles.zapBtn,
                 {
-                  backgroundColor: sats > 0 ? colors.primary : colors.grey4,
-                  opacity: loading ? 0.7 : 1,
+                  backgroundColor: sats > 0 ? guide.color.accent : guide.color.divider,
+                  opacity: zapOpacity,
                 },
               ]}
               onPress={handleZap}
               disabled={sats <= 0 || loading}
             >
               {loading ? (
-                <ActivityIndicator color="white" />
+                <ActivityIndicator color={guide.color.accentOnFill} />
               ) : (
                 <Text style={styles.zapBtnText}>
                   {sats > 0 ? `Zap ${sats} sats` : "Enter an amount"}
@@ -221,7 +244,7 @@ export const QuickZapModal: React.FC<Props> = ({
   )
 }
 
-const useStyles = makeStyles(({ colors, mode }) => ({
+const useStyles = makeStyles((_theme, guide: ReturnType<typeof useStyleGuide>) => ({
   flex: { flex: 1 },
   backdrop: {
     flex: 1,
@@ -229,7 +252,7 @@ const useStyles = makeStyles(({ colors, mode }) => ({
     justifyContent: "flex-end",
   },
   sheet: {
-    backgroundColor: mode === "dark" ? colors.grey5 : "#ffffff",
+    backgroundColor: guide.color.page,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 20,
@@ -237,18 +260,23 @@ const useStyles = makeStyles(({ colors, mode }) => ({
     paddingBottom: 40,
   },
   header: { marginBottom: 24 },
-  title: { fontSize: 20, fontWeight: "700", color: colors.primary3 },
-  subtitle: { fontSize: 14, color: colors.grey2, marginTop: 2 },
+  title: { fontSize: 20, fontFamily: guide.font.bold, color: guide.color.text },
+  subtitle: { fontSize: 14, color: guide.color.textMuted, marginTop: 2 },
   amountRow: {
     flexDirection: "row",
     alignItems: "center",
     marginBottom: 20,
     borderBottomWidth: 2,
-    borderBottomColor: colors.primary,
+    borderBottomColor: guide.color.accent,
     paddingBottom: 8,
   },
-  amountInput: { flex: 1, fontSize: 40, fontWeight: "700", padding: 0 },
-  satsLabel: { fontSize: 18, fontWeight: "600", color: colors.grey2, marginLeft: 8 },
+  amountInput: { flex: 1, fontSize: 40, fontFamily: guide.font.bold, padding: 0 },
+  satsLabel: {
+    fontSize: 18,
+    fontFamily: guide.font.semibold,
+    color: guide.color.textMuted,
+    marginLeft: 8,
+  },
   presets: {
     flexDirection: "row",
     gap: 8,
@@ -266,9 +294,10 @@ const useStyles = makeStyles(({ colors, mode }) => ({
   chipAdd: {
     borderStyle: "dashed",
   },
-  chipText: { fontWeight: "600", fontSize: 15 },
+  chipText: { fontFamily: guide.font.semibold, fontSize: 15 },
   chipX: { marginLeft: 4 },
-  hintText: { fontSize: 11, color: colors.grey3, marginBottom: 18 },
+  chipTextAdd: { marginLeft: 2 },
+  hintText: { fontSize: 11, color: guide.color.textMuted, marginBottom: 18 },
   defaultRow: { flexDirection: "row", alignItems: "center", marginBottom: 24 },
   checkbox: {
     width: 18,
@@ -277,7 +306,11 @@ const useStyles = makeStyles(({ colors, mode }) => ({
     borderWidth: 1.5,
     marginRight: 10,
   },
-  defaultText: { fontSize: 14, color: colors.grey2 },
+  defaultText: { fontSize: 14, color: guide.color.textMuted },
   zapBtn: { borderRadius: 16, paddingVertical: 16, alignItems: "center" },
-  zapBtnText: { color: "white", fontSize: 16, fontWeight: "700" },
+  zapBtnText: {
+    color: guide.color.accentOnFill,
+    fontSize: guide.type.button.size,
+    fontFamily: guide.font.semibold,
+  },
 }))

@@ -1,10 +1,12 @@
+import { WalletSection } from "@app/components/wallet-flow/wallet-section"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import React, { useState } from "react"
 import { TouchableOpacity, View } from "react-native"
-import { Icon, makeStyles, Text, useTheme } from "@rneui/themed"
+import { makeStyles, Text } from "@rneui/themed"
 
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { displayCurrencyCode } from "@app/utils/currency-display"
-import { testProps } from "@app/utils/testProps"
+import { SgIcon, Surface } from "@app/components/style-guide"
 
 import { CashoutAccountSource, last4Of, useCashoutAccounts } from "./use-cashout-accounts"
 
@@ -32,7 +34,7 @@ const CashoutWithdrawTo: React.FC<Props> = ({
   onOpenPicker,
 }) => {
   const styles = useStyles()
-  const { colors } = useTheme().theme
+  const guide = useStyleGuide()
   const { LL } = useI18nContext()
   const [expanded, setExpanded] = useState(false)
 
@@ -51,7 +53,7 @@ const CashoutWithdrawTo: React.FC<Props> = ({
   const maskedAccount = bankAccount
     ? `**********${last4Of(bankAccount.accountNumber)}`
     : externalAccount
-    ? `${externalAccount.bankName} ••${externalAccount.accountNumberLast4}`
+    ? `${externalAccount.bankName} ••${last4Of(externalAccount.accountNumberLast4)}`
     : isBridge
     ? LL.Cashout.noExternalAccountFound()
     : LL.Cashout.noBankAccountFound()
@@ -70,42 +72,50 @@ const CashoutWithdrawTo: React.FC<Props> = ({
         {LL.Cashout.withdrawTo()}
       </Text>
       <TouchableOpacity
-        style={styles.card}
+        style={{ marginTop: guide.space.sm }}
         onPress={onPressCard}
         activeOpacity={0.7}
-        {...testProps("cashout-withdraw-to")}
+        testID="cashout-withdraw-to"
+        accessibilityRole="button"
+        accessibilityState={isPicker ? undefined : { expanded }}
       >
-        <View style={styles.header}>
-          <View style={styles.headerText}>
-            <Text type="bl">{maskedAccount}</Text>
-            {isPicker && bankAccount && (
-              <Text type="caption" color={colors.grey3}>
-                {bankAccount.bankName} · {displayCurrencyCode(bankAccount.currency)}
-              </Text>
-            )}
+        <Surface look={guide.list.surface} contentStyle={styles.card}>
+          <View style={styles.header}>
+            <View style={styles.headerText}>
+              <Text type="bl">{maskedAccount}</Text>
+              {isPicker && bankAccount && (
+                <Text type="caption" color={guide.color.textMuted}>
+                  {bankAccount.bankName} · {displayCurrencyCode(bankAccount.currency)}
+                </Text>
+              )}
+            </View>
+            <View style={{ transform: [{ rotate: expanded ? "90deg" : "0deg" }] }}>
+              <SgIcon
+                name="chevron"
+                size={guide.size.icon.seeAll}
+                look={guide.row.glyph}
+              />
+            </View>
           </View>
-          <Icon
-            name={expanded ? "chevron-down" : "chevron-forward"}
-            type="ionicon"
-            size={20}
-            color={colors.grey3}
-          />
-        </View>
-        {expanded && bankAccount && (
-          <View style={styles.details}>
-            <DetailRow label={LL.Cashout.bankName()} value={bankAccount.bankName} />
-            <DetailRow label={LL.Cashout.bankBranch()} value={bankAccount.bankBranch} />
-            <DetailRow
-              label={LL.Cashout.accountNumber()}
-              value={String(bankAccount.accountNumber)}
-            />
-            <DetailRow label={LL.Cashout.accountType()} value={bankAccount.accountType} />
-            <DetailRow
-              label={LL.Cashout.currency()}
-              value={displayCurrencyCode(bankAccount.currency)}
-            />
-          </View>
-        )}
+          {expanded && bankAccount && (
+            <WalletSection style={styles.details}>
+              <DetailRow label={LL.Cashout.bankName()} value={bankAccount.bankName} />
+              <DetailRow label={LL.Cashout.bankBranch()} value={bankAccount.bankBranch} />
+              <DetailRow
+                label={LL.Cashout.accountNumber()}
+                value={String(bankAccount.accountNumber)}
+              />
+              <DetailRow
+                label={LL.Cashout.accountType()}
+                value={bankAccount.accountType}
+              />
+              <DetailRow
+                label={LL.Cashout.currency()}
+                value={displayCurrencyCode(bankAccount.currency)}
+              />
+            </WalletSection>
+          )}
+        </Surface>
       </TouchableOpacity>
     </View>
   )
@@ -125,33 +135,36 @@ const DetailRow: React.FC<{ label: string; value: string }> = ({ label, value })
 
 export default CashoutWithdrawTo
 
-const useStyles = makeStyles(({ colors }) => ({
-  card: {
-    borderRadius: 10,
-    marginTop: 5,
-    marginBottom: 15,
-    padding: 15,
-    backgroundColor: colors.grey5,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  headerText: {
-    flex: 1,
-    rowGap: 2,
-    paddingRight: 12,
-  },
-  details: {
-    marginTop: 12,
-  },
-  detailRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingVertical: 4,
-  },
-  detailLabel: {
-    color: colors.grey3,
-  },
-}))
+const useStyles = makeStyles(({ mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    card: {
+      minHeight: g.size.rowHeight,
+      paddingHorizontal: g.space.xl,
+      paddingVertical: g.space.lg,
+      justifyContent: "center",
+    },
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    headerText: {
+      flex: 1,
+      rowGap: 2,
+      paddingRight: 12,
+    },
+    details: {
+      marginTop: 12,
+    },
+    detailRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      paddingVertical: 4,
+    },
+    detailLabel: {
+      fontFamily: g.font.regular,
+      color: g.color.textMuted,
+    },
+  }
+})

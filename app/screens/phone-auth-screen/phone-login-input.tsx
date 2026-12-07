@@ -1,3 +1,4 @@
+import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useEffect } from "react"
 import { ActivityIndicator, TouchableOpacity, View } from "react-native"
 import { StackScreenProps } from "@react-navigation/stack"
@@ -47,6 +48,7 @@ export const PhoneLoginInitiateScreen: React.FC<Props> = ({ navigation }) => {
     status,
     setPhoneNumber,
     isSmsSupported,
+    isReviewerPhone,
     isWhatsAppSupported,
     phoneInputInfo,
     phoneCodeChannel,
@@ -88,11 +90,16 @@ export const PhoneLoginInitiateScreen: React.FC<Props> = ({ navigation }) => {
         break
     }
   }
-  if (!isSmsSupported && !isWhatsAppSupported) {
+  if (
+    !loadingSupportedCountries &&
+    !isReviewerPhone &&
+    !isSmsSupported &&
+    !isWhatsAppSupported
+  ) {
     errorMessage = LL.PhoneLoginInitiateScreen.errorUnsupportedCountry()
   }
 
-  if (status === RequestPhoneCodeStatus.LoadingCountryCode || loadingSupportedCountries) {
+  if (status === RequestPhoneCodeStatus.LoadingCountryCode) {
     return (
       <Screen style={styles.loadingView}>
         <ActivityIndicator size="large" color={colors.primary} />
@@ -142,6 +149,7 @@ export const PhoneLoginInitiateScreen: React.FC<Props> = ({ navigation }) => {
             withCallingCode={true}
           />
           <Input
+            testID="phone-login-number"
             placeholder={PLACEHOLDER_PHONE_NUMBER}
             containerStyle={styles.inputComponentContainerStyle}
             inputContainerStyle={styles.inputContainerStyle}
@@ -160,15 +168,19 @@ export const PhoneLoginInitiateScreen: React.FC<Props> = ({ navigation }) => {
           </>
         )}
       </View>
-      {isSmsSupported && (
+      {(isSmsSupported || isReviewerPhone) && (
         <PrimaryBtn
-          label={LL.PhoneLoginInitiateScreen.sms()}
+          label={
+            isReviewerPhone
+              ? LL.TopupDetails.continue()
+              : LL.PhoneLoginInitiateScreen.sms()
+          }
           loading={captchaLoading && phoneCodeChannel === PhoneCodeChannelType.Sms}
           onPress={() => submitPhoneNumber(PhoneCodeChannelType.Sms)}
           btnStyle={isWhatsAppSupported ? { marginBottom: 10 } : {}}
         />
       )}
-      {isWhatsAppSupported && (
+      {isWhatsAppSupported && !isReviewerPhone && (
         <PrimaryBtn
           type={isSmsSupported ? "outline" : "solid"}
           label={LL.PhoneLoginInitiateScreen.whatsapp()}
@@ -180,52 +192,62 @@ export const PhoneLoginInitiateScreen: React.FC<Props> = ({ navigation }) => {
   )
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  screenStyle: {
-    padding: 20,
-    flexGrow: 1,
-  },
-  inputContainer: {
-    minHeight: 48,
-    flexDirection: "row",
-    marginBottom: 20,
-  },
-  header: {
-    marginBottom: 20,
-  },
-  viewWrapper: {
-    flex: 1,
-  },
-  countryPickerButtonStyle: {
-    minWidth: 110,
-    borderColor: colors.border02,
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  inputComponentContainerStyle: {
-    flex: 1,
-    marginLeft: 20,
-    paddingLeft: 0,
-    paddingRight: 0,
-  },
-  inputContainerStyle: {
-    flex: 1,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    borderColor: colors.border02,
-    borderRadius: 10,
-  },
-  contactSupportButton: {
-    marginTop: 10,
-    backgroundColor: colors.button01,
-  },
-  loadingView: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-}))
+const useStyles = makeStyles(({ colors, mode }) => {
+  const g = styleGuideFor(mode)
+  return {
+    screenStyle: {
+      paddingHorizontal: g.space.page,
+      padding: 20,
+      flexGrow: 1,
+    },
+    inputContainer: {
+      minHeight: 48,
+      flexDirection: "row",
+      marginBottom: 20,
+    },
+    header: {
+      color: g.color.text,
+      fontFamily: g.font.semibold,
+      marginBottom: 20,
+    },
+    viewWrapper: {
+      flex: 1,
+    },
+    countryPickerButtonStyle: {
+      minHeight: g.size.headerButton,
+      backgroundColor: g.nameCard.field.fill,
+      minWidth: 110,
+      borderColor: g.nameCard.field.idleBorder,
+      borderWidth: g.nameCard.field.border,
+      borderRadius: g.space.lg,
+      paddingHorizontal: g.space.lg,
+      flexDirection: "row",
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    inputComponentContainerStyle: {
+      flex: 1,
+      marginLeft: 20,
+      paddingLeft: 0,
+      paddingRight: 0,
+    },
+    inputContainerStyle: {
+      minHeight: g.size.headerButton,
+      backgroundColor: g.nameCard.field.fill,
+      flex: 1,
+      borderWidth: g.nameCard.field.border,
+      paddingHorizontal: g.space.lg,
+      borderColor: g.nameCard.field.idleBorder,
+      borderRadius: g.space.lg,
+    },
+    contactSupportButton: {
+      marginTop: 10,
+      backgroundColor: colors.button01,
+    },
+    loadingView: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+  }
+})
