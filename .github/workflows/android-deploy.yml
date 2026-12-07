@@ -14,6 +14,16 @@ on:
           - beta
           - release
           - promote_to_beta
+          - promote_to_production
+      version_code:
+        description: "promote_to_production: internal versionCode to promote (empty = newest)"
+        required: false
+        type: string
+      rollout:
+        description: "promote_to_production: user fraction for the staged rollout"
+        required: false
+        default: "0.1"
+        type: string
 
 concurrency:
   group: android-deploy
@@ -128,17 +138,19 @@ jobs:
         env:
           CI: "true"
           GOOGLE_PLAY_JSON_KEY_PATH: google-play-key.json
+          PLAY_VERSION_CODE: ${{ github.event.inputs.version_code }}
+          PLAY_ROLLOUT: ${{ github.event.inputs.rollout || '0.1' }}
         run: bundle exec fastlane android ${{ steps.lane.outputs.lane }}
 
       # The beta/release lanes build only the Play AAB; the split APKs attached
       # to GitHub releases come from this step (signing config is already in
       # the generated gradle.properties above).
       - name: Build release APKs
-        if: success() && steps.lane.outputs.lane != 'promote_to_beta'
+        if: success() && !startsWith(steps.lane.outputs.lane, 'promote_')
         run: cd android && ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Upload release APKs
-        if: success() && steps.lane.outputs.lane != 'promote_to_beta'
+        if: success() && !startsWith(steps.lane.outputs.lane, 'promote_')
         uses: actions/upload-artifact@v4
         with:
           name: release-apks
@@ -146,7 +158,7 @@ jobs:
           retention-days: 30
 
       - name: Publish version bump for PR
-        if: success() && steps.lane.outputs.lane != 'promote_to_beta'
+        if: success() && !startsWith(steps.lane.outputs.lane, 'promote_')
         run: |
           BRANCH="release/android-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           git push origin "HEAD:refs/heads/$BRANCH" --follow-tags
