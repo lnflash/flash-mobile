@@ -52,7 +52,11 @@
     "noChatsTitle": "Không có trò chuyện được tìm thấy",
     "noChatsYet": "Nhập một tên người dùng Flash hoặc nostr pubkey để bắt đầu trò chuyện",
     "noMatchingChats": "Không có trò chuyện nào phù hợp với tìm kiếm của bạn được tìm thấy.",
-    "title": "Chat Chat"
+    "title": "Chat Chat",
+    "myGroups": "My groups",
+    "messagesHeading": "Messages",
+    "messageRequests": "Message requests",
+    "messageRequestsHint": "From people you have not added or replied to"
   },
   "ChatDetailsScreen": {
     "title": "Nói chuyện với {username: string}"

@@ -52,7 +52,11 @@
     "noChatsTitle": "Akukho zingxoxo zifunyenweyo",
     "noChatsYet": "Faka igama lomsebenzisi le-Flash okanye i-nostr pubkey ukuqala incoko",
     "noMatchingChats": "Akukho ncoko ihambelana nophando lwakho efunyenweyo.",
-    "title": "Incoko  Chat"
+    "title": "Incoko  Chat",
+    "myGroups": "My groups",
+    "messagesHeading": "Messages",
+    "messageRequests": "Message requests",
+    "messageRequestsHint": "From people you have not added or replied to"
   },
   "ChatDetailsScreen": {
     "title": "Ncokola no{username: string}"

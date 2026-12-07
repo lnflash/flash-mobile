@@ -211,6 +211,34 @@ export const useStyles = makeStyles((theme) => {
       backgroundColor: sg.row.avatarFill,
     },
 
+    requestAvatar: {
+      width: sg.size.rowAvatar,
+      height: sg.size.rowAvatar,
+      borderRadius: sg.size.rowAvatar / 2,
+      backgroundColor: sg.row.avatarFill,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+
+    requestAvatarIcon: {
+      color: sg.color.textMuted,
+    },
+
+    requestsRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: sg.space.lg,
+      minHeight: sg.size.rowHeight,
+      paddingHorizontal: sg.space.lg,
+      paddingVertical: sg.space.md,
+    },
+
+    requestsCount: {
+      color: sg.color.textMuted,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.label.size,
+    },
+
     selfNotePicture: {
       width: sg.size.rowAvatar,
       height: sg.size.rowAvatar,

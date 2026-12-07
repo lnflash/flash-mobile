@@ -52,7 +52,11 @@
     "noChatsTitle": "Tiada Chats Ditemukan",
     "noChatsYet": "Masukkan nama pengguna Flash atau nostr pubkey untuk memulakan sembang",
     "noMatchingChats": "Tiada sembang yang sesuai dengan carian anda ditemui.",
-    "title": "Chat Chat"
+    "title": "Chat Chat",
+    "myGroups": "My groups",
+    "messagesHeading": "Messages",
+    "messageRequests": "Message requests",
+    "messageRequestsHint": "From people you have not added or replied to"
   },
   "ChatDetailsScreen": {
     "title": "Chat dengan {username: string}"

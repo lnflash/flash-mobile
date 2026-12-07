@@ -64,6 +64,10 @@ const en: BaseTranslation = {
       "Enter a Flash username or \nnostr pubkey to start a chat",
     noMatchingChats: "No chats matching your search were found.",
     title: "Chat",
+    myGroups: "My groups",
+    messagesHeading: "Messages",
+    messageRequests: "Message requests",
+    messageRequestsHint: "From people you have not added or replied to",
   },
   ChatDetailsScreen: {
     title: "Chat with {username: string}",

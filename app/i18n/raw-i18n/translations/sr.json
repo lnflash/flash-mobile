@@ -52,7 +52,11 @@
     "noChatsTitle": "Нису пронађени чатс",
     "noChatsYet": "Уведите Flash корисничко име или nostr јавнац да бисте започели чат",
     "noMatchingChats": "Ниједан чат који одговара ваше потраге није пронађен.",
-    "title": "Чат  Чат "
+    "title": "Чат  Чат ",
+    "myGroups": "My groups",
+    "messagesHeading": "Messages",
+    "messageRequests": "Message requests",
+    "messageRequestsHint": "From people you have not added or replied to"
   },
   "ChatDetailsScreen": {
     "title": "Чат са {username: string}"

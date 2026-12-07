@@ -52,7 +52,11 @@
     "noChatsTitle": "Չատներ չեն հայտնաբերվել",
     "noChatsYet": "Գտեք Flash օգտատերական անուն կամ nostr pubkey ՝ զրույց սկսելու համար",
     "noMatchingChats": "Ոչ մի զրույց չի գտնվել, որը համապատասխանում է ձեր որոնմանը:",
-    "title": "Քննարկում Chat"
+    "title": "Քննարկում Chat",
+    "myGroups": "My groups",
+    "messagesHeading": "Messages",
+    "messageRequests": "Message requests",
+    "messageRequestsHint": "From people you have not added or replied to"
   },
   "ChatDetailsScreen": {
     "title": "Խոսեք {username: string}-ի հետ"

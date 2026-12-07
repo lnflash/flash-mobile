@@ -14,6 +14,12 @@ import { nostrRuntime } from "@app/nostr/runtime/NostrRuntime"
 interface HistoryListItemProps {
   item: string
   groups: Map<string, Rumor[]>
+  /**
+   * A message request (a stranger the user has not answered): the row shows a
+   * neutral placeholder instead of the sender's picture, and no message
+   * preview, so nothing the sender chose is shown until the user opens it.
+   */
+  isRequest?: boolean
 }
 
 function formatRelativeTime(createdAt: number): string {
@@ -30,7 +36,11 @@ function formatRelativeTime(createdAt: number): string {
   })
 }
 
-export const HistoryListItem: React.FC<HistoryListItemProps> = ({ item, groups }) => {
+export const HistoryListItem: React.FC<HistoryListItemProps> = ({
+  item,
+  groups,
+  isRequest = false,
+}) => {
   const { profileMap, addEventToProfiles, userPublicKey } = useChatContext()
   const [hasUnread, setHasUnread] = useState(false)
   const [subscribedPubkeys, setSubscribedPubkeys] = useState<Set<string>>(new Set())
@@ -87,23 +97,30 @@ export const HistoryListItem: React.FC<HistoryListItemProps> = ({ item, groups }
       }
       style={({ pressed }) => [styles.historyRow, pressed && styles.pressed]}
       accessibilityRole="button"
+      testID={isRequest ? `message-request-${item}` : `conversation-${item}`}
     >
       <View style={styles.avatarRow}>
+        {isRequest && (
+          <View style={styles.requestAvatar} testID="message-request-avatar">
+            <Icon name="person" size={20} style={styles.requestAvatarIcon} />
+          </View>
+        )}
         {/* Profile Images */}
-        {item
-          .split(",")
-          .filter((p) => p !== userPublicKeyVal)
-          .map((p) => (
-            <Image
-              key={p}
-              source={{
-                uri:
-                  profileMap?.get(p)?.picture ||
-                  "https://pfp.nostr.build/520649f789e06c2a3912765c0081584951e91e3b5f3366d2ae08501162a5083b.jpg",
-              }}
-              style={styles.profilePicture}
-            />
-          ))}
+        {!isRequest &&
+          item
+            .split(",")
+            .filter((p) => p !== userPublicKeyVal)
+            .map((p) => (
+              <Image
+                key={p}
+                source={{
+                  uri:
+                    profileMap?.get(p)?.picture ||
+                    "https://pfp.nostr.build/520649f789e06c2a3912765c0081584951e91e3b5f3366d2ae08501162a5083b.jpg",
+                }}
+                style={styles.profilePicture}
+              />
+            ))}
 
         {selfNote && (
           <Image
@@ -155,7 +172,7 @@ export const HistoryListItem: React.FC<HistoryListItemProps> = ({ item, groups }
           )}
         </View>
 
-        {lastRumor && (
+        {lastRumor && !isRequest && (
           <Text style={styles.messageText} numberOfLines={1}>
             {(profileMap?.get(lastRumor.pubkey)?.name ||
               profileMap?.get(lastRumor.pubkey)?.nip05 ||

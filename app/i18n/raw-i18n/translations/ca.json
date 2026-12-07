@@ -52,7 +52,11 @@
     "noChatsTitle": "No s'han trobat cats",
     "noChatsYet": "Introduir un nom d'usuari Flash o nostr publickey per iniciar una conversa",
     "noMatchingChats": "No s'han trobat xats que coincidissin amb la seva recerca.",
-    "title": "Chat Chat"
+    "title": "Chat Chat",
+    "myGroups": "My groups",
+    "messagesHeading": "Messages",
+    "messageRequests": "Message requests",
+    "messageRequestsHint": "From people you have not added or replied to"
   },
   "ChatDetailsScreen": {
     "title": "Chats amb {username: string}"

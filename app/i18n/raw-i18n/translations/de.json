@@ -52,7 +52,11 @@
     "noChatsTitle": "Keine Chats gefunden",
     "noChatsYet": "Geben Sie einen Flash Benutzernamen oder einen nostr Pubkey ein, um einen Chat zu starten",
     "noMatchingChats": "Es wurden keine Chats gefunden, die mit Ihrer Suche übereinstimmen.",
-    "title": "Chat Chat"
+    "title": "Chat Chat",
+    "myGroups": "My groups",
+    "messagesHeading": "Messages",
+    "messageRequests": "Message requests",
+    "messageRequestsHint": "From people you have not added or replied to"
   },
   "ChatDetailsScreen": {
     "title": "Chat mit {username: string}"

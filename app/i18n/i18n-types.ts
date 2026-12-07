@@ -221,6 +221,22 @@ type RootTranslation = {
 		 * C​h​a​t
 		 */
 		title: string
+		/**
+		 * M​y​ ​g​r​o​u​p​s
+		 */
+		myGroups: string
+		/**
+		 * M​e​s​s​a​g​e​s
+		 */
+		messagesHeading: string
+		/**
+		 * M​e​s​s​a​g​e​ ​r​e​q​u​e​s​t​s
+		 */
+		messageRequests: string
+		/**
+		 * F​r​o​m​ ​p​e​o​p​l​e​ ​y​o​u​ ​h​a​v​e​ ​n​o​t​ ​a​d​d​e​d​ ​o​r​ ​r​e​p​l​i​e​d​ ​t​o
+		 */
+		messageRequestsHint: string
 	}
 	ChatDetailsScreen: {
 		/**
@@ -9919,6 +9935,22 @@ export type TranslationFunctions = {
 		 * Chat
 		 */
 		title: () => LocalizedString
+		/**
+		 * My groups
+		 */
+		myGroups: () => LocalizedString
+		/**
+		 * Messages
+		 */
+		messagesHeading: () => LocalizedString
+		/**
+		 * Message requests
+		 */
+		messageRequests: () => LocalizedString
+		/**
+		 * From people you have not added or replied to
+		 */
+		messageRequestsHint: () => LocalizedString
 	}
 	ChatDetailsScreen: {
 		/**

@@ -52,7 +52,11 @@
     "noChatsTitle": "Nema čata pronađen",
     "noChatsYet": "Unesite Flash korisničko ime ili nostr pubkey da biste započeli razgovor",
     "noMatchingChats": "Nije pronađen ni jedan chat koji odgovara vašoj pretraživanju.",
-    "title": "Chat  Chat "
+    "title": "Chat  Chat ",
+    "myGroups": "My groups",
+    "messagesHeading": "Messages",
+    "messageRequests": "Message requests",
+    "messageRequestsHint": "From people you have not added or replied to"
   },
   "ChatDetailsScreen": {
     "title": "Razgovarajte s {username: string}"

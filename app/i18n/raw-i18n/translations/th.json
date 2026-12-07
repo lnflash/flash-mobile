@@ -52,7 +52,11 @@
     "noChatsTitle": "ไม่มีแชทที่พบ",
     "noChatsYet": "กรอกชื่อผู้ใช้ Flash หรือ ป๊อบคี nostr เพื่อเริ่มแชท",
     "noMatchingChats": "ไม่พบการแชทที่ตรงกับการค้นหาของคุณ",
-    "title": "แชท Chat"
+    "title": "แชท Chat",
+    "myGroups": "My groups",
+    "messagesHeading": "Messages",
+    "messageRequests": "Message requests",
+    "messageRequestsHint": "From people you have not added or replied to"
   },
   "ChatDetailsScreen": {
     "title": "แชทกับ {username: string}"
