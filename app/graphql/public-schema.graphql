@@ -1253,6 +1253,12 @@ type Globals {
   instance-wide topup feature flag.
   """
   topupEnabled: Boolean!
+
+  """
+  Whether virtual card entry points should be shown to the
+  user. Controlled by the instance-wide virtual card feature flag.
+  """
+  virtualCardEnabled: Boolean!
 }
 
 type GraphQLApplicationError implements Error {
@@ -1890,6 +1896,13 @@ type Mutation {
   userUpdateLanguage(input: UserUpdateLanguageInput!): UserUpdateLanguagePayload!
   userUpdateNpub(input: UserUpdateNpubInput!): UserUpdateNpubPayload!
   userUpdateUsername(input: UserUpdateUsernameInput!): UserUpdateUsernamePayload! @deprecated(reason: "Username will be moved to @Handle in Accounts. Also SetUsername naming should be used instead of UpdateUsername to reflect the idempotency of Handles")
+  virtualCardFreeze(input: VirtualCardFreezeInput!): VirtualCardPayload!
+  virtualCardIdentityLink: VirtualCardLinkPayload!
+  virtualCardIssue: VirtualCardPayload!
+  virtualCardReveal: VirtualCardLinkPayload!
+  virtualCardStart(input: VirtualCardStartInput!): VirtualCardPayload!
+  virtualCardTestAddMoney(input: VirtualCardTestMoneyInput!): VirtualCardPayload!
+  virtualCardTestPurchase(input: VirtualCardTestPurchaseInput!): VirtualCardPayload!
 
   """
   Deletes one payment split from a wallet. Splits already triggered still pay out.
@@ -2426,6 +2439,7 @@ type Query {
   usdtSends(first: Int): [UsdtSend!]!
   userDefaultWalletId(username: Username!): WalletId! @deprecated(reason: "will be migrated to AccountDefaultWalletId")
   usernameAvailable(username: Username!): Boolean
+  virtualCard: VirtualCardState!
 }
 
 type Quiz {
@@ -3087,6 +3101,129 @@ type UserUpdateUsernamePayload {
 
 """Unique identifier of a user"""
 scalar Username
+
+type VirtualCard {
+  brand: String!
+  expMonth: Int
+  expYear: Int
+  id: ID!
+  last4: String
+  status: VirtualCardStatus!
+}
+
+type VirtualCardBalance {
+  availableCents: Int!
+  currency: String!
+  pendingCents: Int!
+}
+
+enum VirtualCardDeclineReason {
+  BLOCKED
+  CARD_FROZEN
+  NOT_ENOUGH_MONEY
+  OTHER
+}
+
+input VirtualCardFreezeInput {
+  frozen: Boolean!
+}
+
+type VirtualCardLinkPayload {
+  errors: [Error!]!
+  expiresAt: Timestamp
+  url: String
+}
+
+type VirtualCardPayload {
+  errors: [Error!]!
+  state: VirtualCardState
+}
+
+type VirtualCardPurchase {
+  amountCents: Int!
+  createdAt: Timestamp!
+  currency: String!
+  declineReason: VirtualCardDeclineReason
+  id: ID!
+  isCredit: Boolean!
+  merchant: String!
+  status: VirtualCardPurchaseStatus!
+}
+
+enum VirtualCardPurchaseStatus {
+  DECLINED
+  FAILED
+  PENDING
+  SETTLED
+  VOIDED
+}
+
+input VirtualCardStartInput {
+  acceptTerms: Boolean!
+  legalName: String!
+  termsVersion: String!
+}
+
+type VirtualCardState {
+  balance: VirtualCardBalance
+  card: VirtualCard
+  purchases: [VirtualCardPurchase!]!
+  step: VirtualCardStep!
+  terms: VirtualCardTerms
+  testTools: Boolean!
+}
+
+enum VirtualCardStatus {
+  ACTIVE
+  CLOSED
+  FROZEN
+  PROCESSING
+}
+
+enum VirtualCardStep {
+  ACTIVE
+  CLOSED
+  FROZEN
+  IDENTITY_NEEDED
+  IDENTITY_PENDING
+  IDENTITY_REJECTED
+  ISSUING
+  NOT_STARTED
+  OFF
+  READY
+}
+
+type VirtualCardTerms {
+  documents: [VirtualCardTermsDocument!]!
+  version: String!
+}
+
+type VirtualCardTermsDocument {
+  kind: VirtualCardTermsKind!
+  url: String!
+}
+
+enum VirtualCardTermsKind {
+  E_SIGN
+  OTHER
+  PRIVACY
+  USER_TERMS
+}
+
+enum VirtualCardTestMerchant {
+  COFFEE
+  GROCERIES
+  TAXI
+}
+
+input VirtualCardTestMoneyInput {
+  amountCents: Int!
+}
+
+input VirtualCardTestPurchaseInput {
+  amountCents: Int!
+  merchant: VirtualCardTestMerchant!
+}
 
 """
 A generic wallet which stores value in one of our supported currencies.
