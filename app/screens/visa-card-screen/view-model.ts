@@ -123,6 +123,29 @@ const toPurchaseStatus = (
   }
 }
 
+type ServerPurchase = VisaCardViewState["purchases"][number]
+
+/** One server purchase as a row draws it. */
+export const toVisaCardPurchase = (
+  purchase: Omit<ServerPurchase, "createdAt">,
+): VisaCardRecentPurchase => ({
+  id: purchase.id,
+  merchant: purchase.merchant,
+  amount: formatCents(purchase.amountCents),
+  credit: purchase.isCredit,
+  status: toPurchaseStatus(purchase.status),
+})
+
+/** A row of the full history keeps its time (seconds) for the day headings. */
+export type VisaCardHistoryPurchase = VisaCardRecentPurchase & { createdAt: number }
+
+export const toVisaCardHistoryPurchase = (
+  purchase: ServerPurchase,
+): VisaCardHistoryPurchase => ({
+  ...toVisaCardPurchase(purchase),
+  createdAt: purchase.createdAt,
+})
+
 const toExpiry = (card: VisaCardViewState["card"]): string | undefined => {
   if (!card || card.expMonth === null || card.expMonth === undefined) {
     return undefined
@@ -146,13 +169,7 @@ export const toVisaCardView = (state: VisaCardViewState): VisaCardView => {
   const recent = [...state.purchases]
     .sort((a, b) => b.createdAt - a.createdAt)
     .slice(0, 3)
-    .map((purchase) => ({
-      id: purchase.id,
-      merchant: purchase.merchant,
-      amount: formatCents(purchase.amountCents),
-      credit: purchase.isCredit,
-      status: toPurchaseStatus(purchase.status),
-    }))
+    .map(toVisaCardPurchase)
 
   const termsLinks = state.terms
     ? state.terms.documents.map((document) => ({

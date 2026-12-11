@@ -2576,6 +2576,7 @@ export type Query = {
   readonly userDefaultWalletId: Scalars['WalletId']['output'];
   readonly usernameAvailable?: Maybe<Scalars['Boolean']['output']>;
   readonly virtualCard: VirtualCardState;
+  readonly virtualCardPurchases: VirtualCardPurchasePage;
 };
 
 
@@ -2707,6 +2708,12 @@ export type QueryUserDefaultWalletIdArgs = {
 
 export type QueryUsernameAvailableArgs = {
   username: Scalars['Username']['input'];
+};
+
+
+export type QueryVirtualCardPurchasesArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type Quiz = {
@@ -3481,6 +3488,13 @@ export type VirtualCardPurchase = {
   readonly status: VirtualCardPurchaseStatus;
 };
 
+export type VirtualCardPurchasePage = {
+  readonly __typename: 'VirtualCardPurchasePage';
+  /** Null when there is no older page. */
+  readonly nextCursor?: Maybe<Scalars['String']['output']>;
+  readonly purchases: ReadonlyArray<VirtualCardPurchase>;
+};
+
 export const VirtualCardPurchaseStatus = {
   Declined: 'DECLINED',
   Failed: 'FAILED',
@@ -4243,6 +4257,14 @@ export type VisaCardStateQueryVariables = Exact<{ [key: string]: never; }>;
 
 
 export type VisaCardStateQuery = { readonly __typename: 'Query', readonly virtualCard: { readonly __typename: 'VirtualCardState', readonly step: VirtualCardStep, readonly testTools: boolean, readonly balance?: { readonly __typename: 'VirtualCardBalance', readonly availableCents: number, readonly currency: string, readonly pendingCents: number } | null, readonly card?: { readonly __typename: 'VirtualCard', readonly brand: string, readonly expMonth?: number | null, readonly expYear?: number | null, readonly id: string, readonly last4?: string | null, readonly status: VirtualCardStatus } | null, readonly purchases: ReadonlyArray<{ readonly __typename: 'VirtualCardPurchase', readonly amountCents: number, readonly createdAt: number, readonly currency: string, readonly declineReason?: VirtualCardDeclineReason | null, readonly id: string, readonly isCredit: boolean, readonly merchant: string, readonly status: VirtualCardPurchaseStatus }>, readonly terms?: { readonly __typename: 'VirtualCardTerms', readonly version: string, readonly documents: ReadonlyArray<{ readonly __typename: 'VirtualCardTermsDocument', readonly kind: VirtualCardTermsKind, readonly url: string }> } | null } };
+
+export type VisaCardPurchasesQueryVariables = Exact<{
+  first?: InputMaybe<Scalars['Int']['input']>;
+  after?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type VisaCardPurchasesQuery = { readonly __typename: 'Query', readonly virtualCardPurchases: { readonly __typename: 'VirtualCardPurchasePage', readonly nextCursor?: string | null, readonly purchases: ReadonlyArray<{ readonly __typename: 'VirtualCardPurchase', readonly amountCents: number, readonly createdAt: number, readonly currency: string, readonly declineReason?: VirtualCardDeclineReason | null, readonly id: string, readonly isCredit: boolean, readonly merchant: string, readonly status: VirtualCardPurchaseStatus }> } };
 
 export type VisaCardGlobalsQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -8679,6 +8701,52 @@ export function useVisaCardStateLazyQuery(baseOptions?: Apollo.LazyQueryHookOpti
 export type VisaCardStateQueryHookResult = ReturnType<typeof useVisaCardStateQuery>;
 export type VisaCardStateLazyQueryHookResult = ReturnType<typeof useVisaCardStateLazyQuery>;
 export type VisaCardStateQueryResult = Apollo.QueryResult<VisaCardStateQuery, VisaCardStateQueryVariables>;
+export const VisaCardPurchasesDocument = gql`
+    query VisaCardPurchases($first: Int, $after: String) {
+  virtualCardPurchases(first: $first, after: $after) {
+    nextCursor
+    purchases {
+      amountCents
+      createdAt
+      currency
+      declineReason
+      id
+      isCredit
+      merchant
+      status
+    }
+  }
+}
+    `;
+
+/**
+ * __useVisaCardPurchasesQuery__
+ *
+ * To run a query within a React component, call `useVisaCardPurchasesQuery` and pass it any options that fit your needs.
+ * When your component renders, `useVisaCardPurchasesQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useVisaCardPurchasesQuery({
+ *   variables: {
+ *      first: // value for 'first'
+ *      after: // value for 'after'
+ *   },
+ * });
+ */
+export function useVisaCardPurchasesQuery(baseOptions?: Apollo.QueryHookOptions<VisaCardPurchasesQuery, VisaCardPurchasesQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<VisaCardPurchasesQuery, VisaCardPurchasesQueryVariables>(VisaCardPurchasesDocument, options);
+      }
+export function useVisaCardPurchasesLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<VisaCardPurchasesQuery, VisaCardPurchasesQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<VisaCardPurchasesQuery, VisaCardPurchasesQueryVariables>(VisaCardPurchasesDocument, options);
+        }
+export type VisaCardPurchasesQueryHookResult = ReturnType<typeof useVisaCardPurchasesQuery>;
+export type VisaCardPurchasesLazyQueryHookResult = ReturnType<typeof useVisaCardPurchasesLazyQuery>;
+export type VisaCardPurchasesQueryResult = Apollo.QueryResult<VisaCardPurchasesQuery, VisaCardPurchasesQueryVariables>;
 export const VisaCardGlobalsDocument = gql`
     query VisaCardGlobals {
   globals {

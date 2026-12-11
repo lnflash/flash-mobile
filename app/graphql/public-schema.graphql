@@ -2440,6 +2440,7 @@ type Query {
   userDefaultWalletId(username: Username!): WalletId! @deprecated(reason: "will be migrated to AccountDefaultWalletId")
   usernameAvailable(username: Username!): Boolean
   virtualCard: VirtualCardState!
+  virtualCardPurchases(after: String, first: Int = 20): VirtualCardPurchasePage!
 }
 
 type Quiz {
@@ -3148,6 +3149,12 @@ type VirtualCardPurchase {
   isCredit: Boolean!
   merchant: String!
   status: VirtualCardPurchaseStatus!
+}
+
+type VirtualCardPurchasePage {
+  """Null when there is no older page."""
+  nextCursor: String
+  purchases: [VirtualCardPurchase!]!
 }
 
 enum VirtualCardPurchaseStatus {

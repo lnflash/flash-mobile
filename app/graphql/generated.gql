@@ -1712,6 +1712,24 @@ query VisaCardGlobals {
   }
 }
 
+query VisaCardPurchases($first: Int, $after: String) {
+  virtualCardPurchases(first: $first, after: $after) {
+    nextCursor
+    purchases {
+      amountCents
+      createdAt
+      currency
+      declineReason
+      id
+      isCredit
+      merchant
+      status
+      __typename
+    }
+    __typename
+  }
+}
+
 query VisaCardState {
   virtualCard {
     balance {

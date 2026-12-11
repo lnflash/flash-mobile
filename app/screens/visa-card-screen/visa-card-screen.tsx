@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react"
 import { ActivityIndicator, AppState, Linking, StyleSheet } from "react-native"
-import { useFocusEffect } from "@react-navigation/native"
+import { useFocusEffect, useNavigation } from "@react-navigation/native"
+import { StackNavigationProp } from "@react-navigation/stack"
 import { getMessaging } from "@react-native-firebase/messaging"
 import { getReadableVersion } from "react-native-device-info"
 
@@ -21,6 +22,7 @@ import {
 } from "@app/hooks/use-visa-card"
 import { useAppConfig } from "@app/hooks/use-app-config"
 import { useI18nContext } from "@app/i18n/i18n-react"
+import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { isIos } from "@app/utils/helper"
 import { toastShow } from "@app/utils/toast"
@@ -44,6 +46,7 @@ type MutationError = { code?: string | null }
 export const VisaCardScreen: React.FC = () => {
   const sg = useStyleGuide()
   const { LL } = useI18nContext()
+  const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
   const { state, error, loading, refetch, startPolling, stopPolling } = useVisaCard()
   const {
     appConfig: {
@@ -384,6 +387,7 @@ export const VisaCardScreen: React.FC = () => {
           onAddTestMoney={onAddTestMoney}
           onTestPurchase={onTestPurchase}
           onSupport={() => setSupportVisible(true)}
+          onSeeAll={() => navigation.navigate("VisaCardHistory")}
         />
       ) : error && !loading ? (
         <VisaCardErrorView

@@ -102,6 +102,8 @@ type CardProps = {
   title: string
   seeAllLabel: string
   onSeeAll: () => void
+  /** When given, a tap on the header beside the arrow opens the same list. */
+  onHeaderPress?: () => void
   children: React.ReactNode
   testID?: string
 }
@@ -111,6 +113,7 @@ export const ActivityCard: React.FC<CardProps> = ({
   title,
   seeAllLabel,
   onSeeAll,
+  onHeaderPress,
   children,
   testID,
 }) => {
@@ -126,9 +129,21 @@ export const ActivityCard: React.FC<CardProps> = ({
       }}
     >
       <View style={[styles.header, { height: sg.size.listHeaderHeight }]}>
-        <View accessibilityRole="header" accessibilityLabel={title} accessible>
-          <SgIcon name="clock" size={sg.size.icon.more} look={sg.list.headerIcon} />
-        </View>
+        {onHeaderPress ? (
+          <Pressable
+            onPress={onHeaderPress}
+            accessibilityRole="header"
+            accessibilityLabel={title}
+            testID="activity-header"
+            style={[styles.headerTap, { height: sg.size.listHeaderHeight }]}
+          >
+            <SgIcon name="clock" size={sg.size.icon.more} look={sg.list.headerIcon} />
+          </Pressable>
+        ) : (
+          <View accessibilityRole="header" accessibilityLabel={title} accessible>
+            <SgIcon name="clock" size={sg.size.icon.more} look={sg.list.headerIcon} />
+          </View>
+        )}
         <Pressable
           onPress={onSeeAll}
           accessibilityRole="button"
@@ -167,5 +182,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+  },
+  headerTap: {
+    flex: 1,
+    justifyContent: "center",
   },
 })

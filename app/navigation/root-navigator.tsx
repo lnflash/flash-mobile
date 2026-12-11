@@ -111,6 +111,7 @@ import {
   MyReferrals,
   VisaCardScreen,
   VisaCardGalleryScreen,
+  VisaCardHistoryScreen,
 } from "@app/screens"
 import { usePersistentStateContext } from "@app/store/persistent-state"
 import { NotificationSettingsScreen } from "@app/screens/settings-screen/notifications-screen"
@@ -662,6 +663,11 @@ export const RootStack = () => {
       <RootNavigator.Screen
         name="VisaCard"
         component={VisaCardScreen}
+        options={{ title: "", headerStyle: { backgroundColor: colors.background } }}
+      />
+      <RootNavigator.Screen
+        name="VisaCardHistory"
+        component={VisaCardHistoryScreen}
         options={{ title: "", headerStyle: { backgroundColor: colors.background } }}
       />
       <RootNavigator.Screen

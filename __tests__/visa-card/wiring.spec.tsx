@@ -46,6 +46,7 @@ const LL = i18nObject("en")
 const mockToastShow = toastShow as jest.Mock
 
 let mockVirtualCardEnabled = true
+const mockNavigate = jest.fn()
 let mockInstanceId = "Local"
 let mockMessageListener: ((message: { data?: { type?: string } }) => void) | undefined
 const mockOnMessage = jest.fn(
@@ -91,6 +92,7 @@ jest.mock("@react-navigation/native", () => {
     useFocusEffect: (callback: () => void | (() => void)) => {
       react.useEffect(callback, [callback])
     },
+    useNavigation: () => ({ navigate: mockNavigate }),
   }
 })
 jest.mock("@react-native-firebase/messaging", () => ({
@@ -746,6 +748,20 @@ describe("VisaCardScreen", () => {
     expect(tree.getByTestId("contact-modal").props.isVisible).toBe(false)
     fireEvent.press(tree.getByTestId("visa-card-support"))
     expect(tree.getByTestId("contact-modal").props.isVisible).toBe(true)
+  })
+
+  it("the purchases arrow and the purchases header open the whole history", async () => {
+    const tree = renderScreen([stateQuery(() => activeState(1000))])
+    await flush()
+
+    const recent = within(tree.getByTestId("visa-card-recent"))
+    fireEvent.press(recent.getByTestId("activity-see-all"))
+    expect(mockNavigate).toHaveBeenCalledTimes(1)
+    expect(mockNavigate).toHaveBeenLastCalledWith("VisaCardHistory")
+
+    fireEvent.press(recent.getByTestId("activity-header"))
+    expect(mockNavigate).toHaveBeenCalledTimes(2)
+    expect(mockNavigate).toHaveBeenLastCalledWith("VisaCardHistory")
   })
 
   it("a failed state query offers Try again, which loads the card", async () => {

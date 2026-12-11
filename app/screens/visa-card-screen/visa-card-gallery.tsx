@@ -5,7 +5,11 @@ import { Screen } from "@app/components/screen"
 import { useAppConfig } from "@app/hooks/use-app-config"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
-import type { VisaCardView as VisaCardViewModel } from "./view-model"
+import type {
+  VisaCardHistoryPurchase,
+  VisaCardView as VisaCardViewModel,
+} from "./view-model"
+import { VisaCardHistoryView } from "./visa-card-history"
 import { VisaCardErrorView, VisaCardView } from "./visa-card-view"
 
 const terms: VisaCardViewModel["termsLinks"] = [
@@ -59,7 +63,39 @@ const STATES = {
   off: { ...base, screen: "off", last4: undefined, expiry: undefined },
 } satisfies Record<string, VisaCardViewModel>
 
-type Key = keyof typeof STATES | "made" | "error"
+const DAY = 24 * 60 * 60
+
+/**
+ * Twelve purchases across today, yesterday and three days ago, newest first:
+ * one pending, one declined, one refund, the rest settled. Times are seconds.
+ */
+const historyFixtures = (now: number): VisaCardHistoryPurchase[] => {
+  const rows: Array<[string, string, boolean, "pending" | "done" | "declined", number]> =
+    [
+      ["Blue Mountain Coffee", "-$4.50", false, "pending", 600],
+      ["Island Grocers", "-$32.15", false, "done", 3600],
+      ["Kingston Books", "-$18.00", false, "declined", 2 * 3600],
+      ["Rum Bar", "$5.00", true, "done", 3 * 3600],
+      ["Harbour Taxi", "-$9.40", false, "done", DAY + 600],
+      ["Sunrise Bakery", "-$3.25", false, "done", DAY + 3600],
+      ["Port Pharmacy", "-$11.60", false, "done", DAY + 2 * 3600],
+      ["Coral Cinema", "-$14.00", false, "done", DAY + 4 * 3600],
+      ["Beach Shack", "-$7.80", false, "done", 3 * DAY + 600],
+      ["Market Stall", "-$2.50", false, "done", 3 * DAY + 3600],
+      ["Ferry Tickets", "-$21.00", false, "done", 3 * DAY + 2 * 3600],
+      ["Hilltop Cafe", "-$6.20", false, "done", 3 * DAY + 5 * 3600],
+    ]
+  return rows.map(([merchant, amount, credit, status, ago], index) => ({
+    id: `h${index + 1}`,
+    merchant,
+    amount,
+    credit,
+    status,
+    createdAt: now - ago,
+  }))
+}
+
+type Key = keyof typeof STATES | "made" | "error" | "history"
 const KEYS: Key[] = [
   "start",
   "ready",
@@ -73,6 +109,7 @@ const KEYS: Key[] = [
   "frozen",
   "empty",
   "error",
+  "history",
   "off",
 ]
 
@@ -107,7 +144,7 @@ export const VisaCardGalleryScreen: React.FC = () => {
     clearTimeout(timer.current)
     setKey(next)
     setPreview(next === "revealed")
-    if (next === "error") return
+    if (next === "error" || next === "history") return
     if (next === "made") {
       setView(STATES.making)
       timer.current = setTimeout(() => setView(base), 1800)
@@ -154,9 +191,24 @@ export const VisaCardGalleryScreen: React.FC = () => {
           </Pressable>
         ))}
       </View>
-      {key === "error" ? (
-        <VisaCardErrorView onRetry={noop} />
-      ) : (
+      {key === "error" ? <VisaCardErrorView onRetry={noop} /> : null}
+      {key === "history" ? (
+        <View style={[styles.history, { marginHorizontal: -sg.space.page }]}>
+          <VisaCardHistoryView
+            purchases={historyFixtures(Math.floor(Date.now() / 1000))}
+            last4={base.last4}
+            status="ready"
+            hasMore={false}
+            loadingMore={false}
+            moreFailed={false}
+            refreshing={false}
+            onEndReached={noop}
+            onRefresh={noop}
+            onRetry={noop}
+          />
+        </View>
+      ) : null}
+      {key === "error" || key === "history" ? null : (
         <VisaCardView
           key={key}
           view={view}
@@ -200,6 +252,9 @@ export const VisaCardGalleryScreen: React.FC = () => {
 }
 
 const styles = StyleSheet.create({
+  history: {
+    flex: 1,
+  },
   chips: {
     flexDirection: "row",
     flexWrap: "wrap",

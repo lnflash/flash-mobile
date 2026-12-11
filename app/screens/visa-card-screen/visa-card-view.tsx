@@ -11,6 +11,7 @@ import {
 import type { VirtualCardTermsKind } from "@app/graphql/generated"
 import { useReduceMotion } from "@app/hooks/use-reduce-motion"
 import { useI18nContext } from "@app/i18n/i18n-react"
+import type { TranslationFunctions } from "@app/i18n/i18n-types"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 import { RevealRing } from "./card-reveal"
@@ -50,6 +51,8 @@ type Props = {
   onAddTestMoney: () => void
   onTestPurchase: () => void
   onSupport: () => void
+  /** Opens the card's whole purchase history. */
+  onSeeAll?: () => void
 }
 
 /** A name is ready once it has a first and a last word. */
@@ -61,6 +64,17 @@ const termsTestId = (kind: VirtualCardTermsKind): string =>
   `visa-card-terms-${kind.toLowerCase().replace(/_/g, "-")}`
 
 const noop = () => undefined
+
+/** The word under a purchase: its state, or Refund for money back. */
+export const purchaseSubtitle = (
+  purchase: VisaCardRecentPurchase,
+  LL: TranslationFunctions,
+): string => {
+  if (purchase.status === "pending") return LL.VisaCard.pending()
+  if (purchase.status === "declined") return LL.VisaCard.declined()
+  if (purchase.credit) return LL.VisaCard.refund()
+  return ""
+}
 
 /**
  * The purchase card always keeps room for this many rows, so a row that comes
@@ -91,6 +105,7 @@ export const VisaCardView: React.FC<Props> = ({
   onAddTestMoney,
   onTestPurchase,
   onSupport,
+  onSeeAll = noop,
 }) => {
   const sg = useStyleGuide()
   const { LL } = useI18nContext()
@@ -114,12 +129,8 @@ export const VisaCardView: React.FC<Props> = ({
     PRIVACY: LL.VisaCard.termsPrivacy(),
     OTHER: LL.VisaCard.termsOther(),
   }
-  const subtitleFor = (purchase: VisaCardRecentPurchase): string => {
-    if (purchase.status === "pending") return LL.VisaCard.pending()
-    if (purchase.status === "declined") return LL.VisaCard.declined()
-    if (purchase.credit) return LL.VisaCard.refund()
-    return ""
-  }
+  const subtitleFor = (purchase: VisaCardRecentPurchase): string =>
+    purchaseSubtitle(purchase, LL)
   const stage = [styles.root, { gap: sg.space.xxl, paddingTop: sg.space.sm }]
   // A quiet footnote under the card, only where the sandbox's test tools are on.
   const footnote = (card: React.ReactNode) =>
@@ -487,7 +498,8 @@ export const VisaCardView: React.FC<Props> = ({
       <ActivityCard
         title={LL.VisaCard.title()}
         seeAllLabel={LL.VisaCard.title()}
-        onSeeAll={noop}
+        onSeeAll={onSeeAll}
+        onHeaderPress={onSeeAll}
         testID="visa-card-recent"
       >
         <View
