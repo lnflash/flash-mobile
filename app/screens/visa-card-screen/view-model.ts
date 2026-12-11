@@ -124,7 +124,10 @@ const toPurchaseStatus = (
 }
 
 const toExpiry = (card: VisaCardViewState["card"]): string | undefined => {
-  if (!card || card.expMonth == null || card.expYear == null) {
+  if (!card || card.expMonth === null || card.expMonth === undefined) {
+    return undefined
+  }
+  if (card.expYear === null || card.expYear === undefined) {
     return undefined
   }
   const month = String(card.expMonth).padStart(2, "0")
@@ -164,9 +167,7 @@ export const toVisaCardView = (state: VisaCardViewState): VisaCardView => {
     ready: state.step === "READY",
     last4: state.card?.last4 ?? undefined,
     expiry: toExpiry(state.card),
-    balance: state.balance
-      ? formatCents(state.balance.availableCents)
-      : undefined,
+    balance: state.balance ? formatCents(state.balance.availableCents) : undefined,
     pendingCents: state.balance?.pendingCents ?? 0,
     recent,
     waiting: screen === "making" || screen === "checking",

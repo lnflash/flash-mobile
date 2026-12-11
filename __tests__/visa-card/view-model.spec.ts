@@ -1,17 +1,12 @@
-import type {
-  VirtualCardPurchaseStatus,
-  VirtualCardStep,
-} from "@app/graphql/generated"
-import { toVisaCardView } from "@app/screens/visa-card-screen/view-model"
-import type {
-  VisaCardRecentPurchaseStatus,
-  VisaCardScreen,
-  VisaCardViewState,
+import type { VirtualCardPurchaseStatus, VirtualCardStep } from "@app/graphql/generated"
+import {
+  toVisaCardView,
+  type VisaCardRecentPurchaseStatus,
+  type VisaCardScreen,
+  type VisaCardViewState,
 } from "@app/screens/visa-card-screen/view-model"
 
-const baseState = (
-  overrides: Partial<VisaCardViewState> = {},
-): VisaCardViewState => ({
+const baseState = (overrides: Partial<VisaCardViewState> = {}): VisaCardViewState => ({
   step: "NOT_STARTED",
   testTools: false,
   balance: null,
@@ -33,9 +28,7 @@ const purchase = (overrides: Partial<Purchase> = {}): Purchase => ({
   ...overrides,
 })
 
-const stepCases: Array<
-  [VirtualCardStep, VisaCardScreen, boolean, boolean, boolean]
-> = [
+const stepCases: Array<[VirtualCardStep, VisaCardScreen, boolean, boolean, boolean]> = [
   ["OFF", "off", false, false, false],
   ["CLOSED", "off", false, false, false],
   ["NOT_STARTED", "start", false, false, false],
@@ -62,9 +55,7 @@ describe("toVisaCardView step mapping", () => {
 })
 
 describe("toVisaCardView purchases", () => {
-  const statusCases: Array<
-    [VirtualCardPurchaseStatus, VisaCardRecentPurchaseStatus]
-  > = [
+  const statusCases: Array<[VirtualCardPurchaseStatus, VisaCardRecentPurchaseStatus]> = [
     ["PENDING", "pending"],
     ["SETTLED", "done"],
     ["DECLINED", "declined"],
@@ -75,9 +66,7 @@ describe("toVisaCardView purchases", () => {
   // Plain loop rather than test.each: the global `test` is typed without .each.
   statusCases.forEach(([status, expected]) => {
     test(`purchase ${status} maps to ${expected}`, () => {
-      const view = toVisaCardView(
-        baseState({ purchases: [purchase({ status })] }),
-      )
+      const view = toVisaCardView(baseState({ purchases: [purchase({ status })] }))
       expect(view.recent[0].status).toBe(expected)
     })
   })
@@ -85,9 +74,7 @@ describe("toVisaCardView purchases", () => {
   test("carries the purchase id, merchant and credit flag", () => {
     const view = toVisaCardView(
       baseState({
-        purchases: [
-          purchase({ id: "p-42", merchant: "TAXI", isCredit: true }),
-        ],
+        purchases: [purchase({ id: "p-42", merchant: "TAXI", isCredit: true })],
       }),
     )
     expect(view.recent[0]).toMatchObject({
@@ -98,9 +85,7 @@ describe("toVisaCardView purchases", () => {
   })
 
   test("keeps only the three newest purchases out of five", () => {
-    const purchases = [1, 2, 3, 4, 5].map((n) =>
-      purchase({ id: `p${n}`, createdAt: n }),
-    )
+    const purchases = [1, 2, 3, 4, 5].map((n) => purchase({ id: `p${n}`, createdAt: n }))
 
     const view = toVisaCardView(baseState({ purchases }))
 
@@ -121,9 +106,7 @@ describe("toVisaCardView formatting", () => {
   })
 
   test("leaves expiry undefined without both card dates", () => {
-    const view = toVisaCardView(
-      baseState({ card: { expMonth: 12, expYear: null } }),
-    )
+    const view = toVisaCardView(baseState({ card: { expMonth: 12, expYear: null } }))
 
     expect(view.expiry).toBeUndefined()
   })
