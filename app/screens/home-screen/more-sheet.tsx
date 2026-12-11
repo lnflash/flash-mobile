@@ -11,11 +11,16 @@ import {
 } from "react-native"
 import ReactNativeModal from "react-native-modal"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { getApolloContext } from "@apollo/client"
+import { useNavigation } from "@react-navigation/native"
+import { StackNavigationProp } from "@react-navigation/stack"
 
 import { ActionArtwork } from "@app/components/style-guide/action-artwork"
 import { RoundButton, SgIconName, Surface } from "@app/components/style-guide"
+import { useVisaCardEnabled } from "@app/hooks/use-visa-card-enabled"
 import { useReduceMotion } from "@app/hooks/use-reduce-motion"
 import { useI18nContext } from "@app/i18n/i18n-react"
+import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 export type MoreItem = {
@@ -43,10 +48,66 @@ export function moreRowLengths(count: number, capacity: number): number[] {
   )
 }
 
+/**
+ * The Visa card tile, on only when all three switches agree. Kept in its own
+ * component so a host without an Apollo client (the More sheet's own unit
+ * tests) does not mount a query at all.
+ */
+const VisaCardTile: React.FC<{ width: number; onClose: () => void }> = ({
+  width,
+  onClose,
+}) => {
+  const sg = useStyleGuide()
+  const { LL } = useI18nContext()
+  const enabled = useVisaCardEnabled()
+  const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
+
+  if (!enabled) return null
+
+  const open = () => {
+    onClose()
+    navigation.navigate("VisaCard")
+  }
+
+  return (
+    <View style={[styles.row, { gap: sg.space.xs }]}>
+      <Pressable
+        onPress={open}
+        accessible={false}
+        style={[styles.item, { gap: sg.space.sm, width }]}
+      >
+        <RoundButton
+          size="action"
+          icon="contactlessCard"
+          accessibilityLabel={LL.VisaCard.title()}
+          onPress={open}
+          testID="home-more-visa-card"
+        >
+          <ActionArtwork name="contactlessCard" size={32} />
+        </RoundButton>
+        <Text
+          style={[
+            styles.label,
+            {
+              color: sg.color.text,
+              fontFamily: sg.font.medium,
+              fontSize: sg.type.caption.size,
+              lineHeight: sg.type.caption.lineHeight,
+            },
+          ]}
+        >
+          {LL.VisaCard.title()}
+        </Text>
+      </Pressable>
+    </View>
+  )
+}
+
 /** The sheet More opens: a symbol and a short name for each thing it holds. */
 export const MoreSheet: React.FC<Props> = ({ isVisible, onClose, items, onHidden }) => {
   const sg = useStyleGuide()
   const reduceMotion = useReduceMotion()
+  const apolloClient = React.useContext(getApolloContext()).client
   const { bottom } = useSafeAreaInsets()
   const { width, fontScale } = useWindowDimensions()
   const { LL } = useI18nContext()
@@ -122,6 +183,7 @@ export const MoreSheet: React.FC<Props> = ({ isVisible, onClose, items, onHidden
           </View>
         )
       })}
+      {apolloClient ? <VisaCardTile width={cellWidth} onClose={onClose} /> : null}
     </Surface>
   )
 
