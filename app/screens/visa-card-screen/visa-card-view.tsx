@@ -445,7 +445,10 @@ export const VisaCardView: React.FC<Props> = ({
           <RoundButton
             size="action"
             icon={revealed ? "eyeOff" : "eye"}
-            accessibilityLabel={revealed ? LL.VisaCard.close() : LL.VisaCard.showNumber()}
+            accessibilityLabel={
+              revealed ? LL.VisaCard.hideNumber() : LL.VisaCard.showNumber()
+            }
+            accessibilityState={{ selected: revealed }}
             onPress={revealed ? onHideNumber : onReveal}
             disabled={busy && !revealed}
             testID="visa-card-eye"

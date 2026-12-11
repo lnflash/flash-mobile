@@ -75,6 +75,9 @@ export const VisaCardScreen: React.FC = () => {
   const waiting = view?.waiting ?? false
 
   const focusedRef = useRef(false)
+  // Moves on every hide and every time the user leaves the screen or the app,
+  // so a reveal link asked for before that is dropped when it lands.
+  const revealEpochRef = useRef(0)
   const waitingRef = useRef(waiting)
   const restartPollingRef = useRef(false)
   const skipFirstFocus = useRef(true)
@@ -147,6 +150,7 @@ export const VisaCardScreen: React.FC = () => {
 
       return () => {
         focusedRef.current = false
+        revealEpochRef.current += 1
         setRevealUrl(undefined)
         unsubscribe()
         stopPolling()
@@ -159,6 +163,7 @@ export const VisaCardScreen: React.FC = () => {
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (nextState) => {
       if (nextState !== "active") {
+        revealEpochRef.current += 1
         // Nothing runs in the background; the return to active catches up.
         stopPolling()
         clearDeadline()
@@ -172,7 +177,10 @@ export const VisaCardScreen: React.FC = () => {
     return () => subscription.remove()
   }, [clearDeadline, clearRetryTimers, openPollingWindow, stopPolling])
 
-  const hideNumber = useCallback(() => setRevealUrl(undefined), [])
+  const hideNumber = useCallback(() => {
+    revealEpochRef.current += 1
+    setRevealUrl(undefined)
+  }, [])
 
   // The number masks itself after a minute by a real timer, and at once when
   // the app leaves the foreground.
@@ -296,8 +304,16 @@ export const VisaCardScreen: React.FC = () => {
 
   const onReveal = exclusive(async () => {
     setRevealPending(true)
+    const epoch = revealEpochRef.current
     try {
       const result = await reveal()
+      // The number shows only if the user is still here, in the foreground,
+      // and has not hidden it or left in the meantime; a late link is dropped.
+      const stillWanted =
+        focusedRef.current &&
+        AppState.currentState === "active" &&
+        revealEpochRef.current === epoch
+      if (!stillWanted) return
       const payload = result.data?.virtualCardReveal
       toastFor(payload?.errors)
       if (!payload?.errors?.length) keepHttps(payload?.url, setRevealUrl)
@@ -360,6 +376,7 @@ export const VisaCardScreen: React.FC = () => {
   }, [])
 
   const onRevealFail = useCallback(() => {
+    revealEpochRef.current += 1
     setRevealUrl(undefined)
     toastShow({ type: "error", message: LL.VisaCard.errorUnavailable() })
   }, [LL])

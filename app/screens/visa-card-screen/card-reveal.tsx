@@ -1,4 +1,4 @@
-import React, { useEffect } from "react"
+import React, { useCallback, useEffect, useRef } from "react"
 import { StyleSheet, View } from "react-native"
 import Animated, {
   Easing,
@@ -20,6 +20,9 @@ const CLEAR = "transparent"
 
 /** The number stays on the card for one minute, then the card masks it again. */
 export const REVEAL_SECONDS = 60
+
+/** A page that has not loaded by then is given up: the card masks it again. */
+export const REVEAL_LOAD_TIMEOUT_MS = 15_000
 
 /**
  * Where the provider's page sits on the card face, as fractions of the card's
@@ -47,11 +50,46 @@ type FaceProps = {
  */
 export const RevealFace: React.FC<FaceProps> = ({ url, onShown, onFail }) => {
   const origin = httpsOrigin(url)
+  const failRef = useRef(onFail)
+  failRef.current = onFail
+  const loadTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const clearLoadTimer = useCallback(() => {
+    if (loadTimer.current) clearTimeout(loadTimer.current)
+    loadTimer.current = undefined
+  }, [])
 
   // The screen checks the link before it gets here; this is the backstop.
   useEffect(() => {
     if (!origin) onFail()
   }, [origin, onFail])
+
+  // A page that hangs is given up after 15 seconds, by a real timer. Hiding
+  // the number unmounts the face, which clears it.
+  useEffect(() => {
+    if (!origin) return undefined
+    loadTimer.current = setTimeout(() => {
+      loadTimer.current = undefined
+      failRef.current()
+    }, REVEAL_LOAD_TIMEOUT_MS)
+    return clearLoadTimer
+  }, [url, origin, clearLoadTimer])
+
+  const shown = useCallback(() => {
+    clearLoadTimer()
+    onShown()
+  }, [clearLoadTimer, onShown])
+
+  const failed = useCallback(() => {
+    clearLoadTimer()
+    failRef.current()
+  }, [clearLoadTimer])
+
+  // A crashed renderer must not take the app down: the card masks the number.
+  // Returning true tells the library the crash is handled.
+  const renderGone = useCallback(() => {
+    failed()
+    return true
+  }, [failed])
 
   if (!origin) return null
 
@@ -82,9 +120,12 @@ export const RevealFace: React.FC<FaceProps> = ({ url, onShown, onFail }) => {
       overScrollMode="never"
       showsHorizontalScrollIndicator={false}
       showsVerticalScrollIndicator={false}
-      onLoad={onShown}
-      onError={onFail}
-      onHttpError={onFail}
+      onLoad={shown}
+      onLoadEnd={clearLoadTimer}
+      onError={failed}
+      onHttpError={failed}
+      onRenderProcessGone={renderGone}
+      onContentProcessDidTerminate={failed}
       testID="visa-card-reveal-face"
     />
   )

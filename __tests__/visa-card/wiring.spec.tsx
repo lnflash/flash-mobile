@@ -32,8 +32,13 @@ import { useVisaCardReveal } from "@app/hooks/use-visa-card"
 import { useVisaCardEnabled } from "@app/hooks/use-visa-card-enabled"
 import { i18nObject } from "@app/i18n/i18n-util"
 import { loadLocale } from "@app/i18n/i18n-util.sync"
-import { RevealFace, REVEAL_SECONDS } from "@app/screens/visa-card-screen/card-reveal"
+import {
+  RevealFace,
+  REVEAL_LOAD_TIMEOUT_MS,
+  REVEAL_SECONDS,
+} from "@app/screens/visa-card-screen/card-reveal"
 import { VisaCardScreen } from "@app/screens/visa-card-screen/visa-card-screen"
+import { VisaCardView } from "@app/screens/visa-card-screen/visa-card-view"
 import {
   allowNavigation,
   httpsOrigin,
@@ -48,6 +53,8 @@ const mockToastShow = toastShow as jest.Mock
 let mockVirtualCardEnabled = true
 const mockNavigate = jest.fn()
 let mockInstanceId = "Local"
+/** Blurs and refocuses the screen, as leaving and coming back would. */
+let mockSetFocused: ((focused: boolean) => void) | undefined
 let mockMessageListener: ((message: { data?: { type?: string } }) => void) | undefined
 const mockOnMessage = jest.fn(
   (listener: (message: { data?: { type?: string } }) => void) => {
@@ -90,7 +97,9 @@ jest.mock("@react-navigation/native", () => {
   return {
     ...actual,
     useFocusEffect: (callback: () => void | (() => void)) => {
-      react.useEffect(callback, [callback])
+      const [focused, setFocused] = react.useState(true)
+      mockSetFocused = setFocused
+      react.useEffect(() => (focused ? callback() : undefined), [callback, focused])
     },
     useNavigation: () => ({ navigate: mockNavigate }),
   }
@@ -333,6 +342,7 @@ let appStateHandlers: Array<(nextState: AppStateStatus) => void> = []
 
 const emitAppState = async (nextState: AppStateStatus) => {
   await act(async () => {
+    AppState.currentState = nextState
     appStateHandlers.forEach((handler) => handler(nextState))
   })
 }
@@ -344,6 +354,7 @@ beforeEach(() => {
   mockInstanceId = "Local"
   mockMessageListener = undefined
   appStateHandlers = []
+  AppState.currentState = "active"
   jest.spyOn(AppState, "addEventListener").mockImplementation((_type, handler) => {
     appStateHandlers.push(handler)
     return { remove: jest.fn() }
@@ -683,7 +694,7 @@ describe("VisaCardScreen", () => {
     expect(within(zone).getByTestId("webview").props.source).toEqual({ uri: revealUrl })
     expect(tree.getByTestId("visa-card-reveal-ring")).toBeTruthy()
     expect(tree.getByTestId("visa-card-eye").props.accessibilityLabel).toBe(
-      LL.VisaCard.close(),
+      LL.VisaCard.hideNumber(),
     )
   })
 
@@ -700,6 +711,10 @@ describe("VisaCardScreen", () => {
 
   it("hides the number at 60 seconds by its own timer", async () => {
     const { tree } = await openReveal()
+    // The page loaded, so the 15 second load timeout is out of the way.
+    await act(async () => {
+      tree.getByTestId("webview").props.onLoadEnd({ nativeEvent: {} })
+    })
     await advance(REVEAL_SECONDS * 1000 - 100)
     expect(tree.getByTestId("webview")).toBeTruthy()
     await advance(100)
@@ -739,6 +754,134 @@ describe("VisaCardScreen", () => {
     await flush()
     expect(resultCalls(mock)).toBe(1)
     expect(tree.getByTestId("webview")).toBeTruthy()
+  })
+
+  /** Presses the eye and leaves the reveal request unanswered. */
+  const pressRevealInFlight = async () => {
+    const mock = countedReveal()
+    const tree = renderScreen([stateQuery(() => activeState()), mock])
+    await flush()
+    fireEvent.press(tree.getByTestId("visa-card-eye"))
+    expect(resultCalls(mock)).toBe(0)
+    return { tree, mock }
+  }
+
+  it("drops a link that lands after the app went to the background", async () => {
+    const { tree, mock } = await pressRevealInFlight()
+    await emitAppState("background")
+    await flush()
+    expect(resultCalls(mock)).toBe(1)
+    revealGone(tree)
+    await emitAppState("active")
+    await flush()
+    revealGone(tree)
+    expect(tree.getByTestId("visa-card-eye").props.accessibilityLabel).toBe(
+      LL.VisaCard.showNumber(),
+    )
+  })
+
+  it("drops a link when the app left and came back before it landed", async () => {
+    const { tree, mock } = await pressRevealInFlight()
+    await emitAppState("background")
+    await emitAppState("active")
+    await flush()
+    expect(resultCalls(mock)).toBe(1)
+    revealGone(tree)
+  })
+
+  it("drops a link that lands after the screen lost focus", async () => {
+    const { tree, mock } = await pressRevealInFlight()
+    act(() => mockSetFocused?.(false))
+    await flush()
+    expect(resultCalls(mock)).toBe(1)
+    revealGone(tree)
+    act(() => mockSetFocused?.(true))
+    await flush()
+    revealGone(tree)
+  })
+
+  it("a hide during the reveal request wins over the link", async () => {
+    const { tree, mock } = await pressRevealInFlight()
+    act(() => {
+      tree.UNSAFE_getByType(VisaCardView).props.onHideNumber()
+    })
+    await flush()
+    expect(resultCalls(mock)).toBe(1)
+    revealGone(tree)
+  })
+
+  it("gives up a page that has not loaded in 15 seconds, and says so", async () => {
+    const { tree } = await openReveal()
+    expect(tree.getByTestId("webview")).toBeTruthy()
+    await advance(REVEAL_LOAD_TIMEOUT_MS)
+    revealGone(tree)
+    expect(mockToastShow).toHaveBeenCalledWith({
+      type: "error",
+      message: LL.VisaCard.errorUnavailable(),
+    })
+  })
+
+  it("keeps a page that loaded in time past the load timeout", async () => {
+    const { tree } = await openReveal()
+    await act(async () => {
+      tree.getByTestId("webview").props.onLoad({ nativeEvent: {} })
+      tree.getByTestId("webview").props.onLoadEnd({ nativeEvent: {} })
+    })
+    await advance(REVEAL_LOAD_TIMEOUT_MS + 1000)
+    expect(tree.getByTestId("webview")).toBeTruthy()
+    expect(mockToastShow).not.toHaveBeenCalled()
+  })
+
+  it("says what the eye does and hides the masked details from screen readers", async () => {
+    const { tree } = await openReveal()
+    const eye = tree.getByTestId("visa-card-eye")
+    expect(eye.props.accessibilityLabel).toBe(LL.VisaCard.hideNumber())
+    expect(eye.props.accessibilityState?.selected).toBe(true)
+    for (const id of ["visa-card-masked-number", "visa-card-expiry"]) {
+      const masked = tree.getByTestId(id)
+      expect(masked.props.accessibilityElementsHidden).toBe(true)
+      expect(masked.props.importantForAccessibility).toBe("no-hide-descendants")
+    }
+
+    fireEvent.press(eye)
+    await flush()
+    revealGone(tree)
+    const shown = tree.getByTestId("visa-card-eye")
+    expect(shown.props.accessibilityLabel).toBe(LL.VisaCard.showNumber())
+    expect(shown.props.accessibilityState?.selected).toBe(false)
+    for (const id of ["visa-card-masked-number", "visa-card-expiry"]) {
+      const masked = tree.getByTestId(id)
+      expect(masked.props.accessibilityElementsHidden).toBe(false)
+      expect(masked.props.importantForAccessibility).toBe("auto")
+    }
+  })
+
+  it("hides the number and says so when the page's renderer is gone", async () => {
+    const { tree } = await openReveal()
+    let handled: unknown
+    await act(async () => {
+      handled = tree
+        .getByTestId("webview")
+        .props.onRenderProcessGone({ nativeEvent: { didCrash: true } })
+    })
+    expect(handled).toBe(true)
+    revealGone(tree)
+    expect(mockToastShow).toHaveBeenCalledWith({
+      type: "error",
+      message: LL.VisaCard.errorUnavailable(),
+    })
+  })
+
+  it("hides the number when iOS ends the page's content process", async () => {
+    const { tree } = await openReveal()
+    await act(async () => {
+      tree.getByTestId("webview").props.onContentProcessDidTerminate({ nativeEvent: {} })
+    })
+    revealGone(tree)
+    expect(mockToastShow).toHaveBeenCalledWith({
+      type: "error",
+      message: LL.VisaCard.errorUnavailable(),
+    })
   })
 
   it("Support opens the contact modal", async () => {

@@ -9824,6 +9824,10 @@ type RootTranslation = {
 		 */
 		showNumber: string
 		/**
+		 * H​i​d​e​ ​c​a​r​d​ ​n​u​m​b​e​r
+		 */
+		hideNumber: string
+		/**
 		 * P​o​w​e​r​e​d​ ​b​y​ ​L​i​g​h​t​s​p​a​r​k​ ​G​r​i​d
 		 */
 		poweredBy: string
@@ -19462,6 +19466,10 @@ export type TranslationFunctions = {
 		 * Show card number
 		 */
 		showNumber: () => LocalizedString
+		/**
+		 * Hide card number
+		 */
+		hideNumber: () => LocalizedString
 		/**
 		 * Powered by Lightspark Grid
 		 */

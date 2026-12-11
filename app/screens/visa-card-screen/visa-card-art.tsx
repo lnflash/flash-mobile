@@ -182,6 +182,13 @@ const VisaCardArtBase: React.FC<Props> = ({
 
   const resolve = useCallback(() => setLoaded(true), [])
   const showing = Boolean(reveal) || revealPreview === true
+  // While the real details show, screen readers skip the masked ones beneath.
+  const hiddenWhileShowing = {
+    accessibilityElementsHidden: showing,
+    importantForAccessibility: showing
+      ? ("no-hide-descendants" as const)
+      : ("auto" as const),
+  }
 
   // A new link starts masked; the gallery's placeholder dots show at once.
   useEffect(() => {
@@ -432,6 +439,8 @@ const VisaCardArtBase: React.FC<Props> = ({
                 ) : null}
                 <Text
                   numberOfLines={1}
+                  {...hiddenWhileShowing}
+                  testID="visa-card-masked-number"
                   style={[
                     styles.number,
                     emboss,
@@ -447,6 +456,7 @@ const VisaCardArtBase: React.FC<Props> = ({
                 {expiry ? (
                   <Text
                     numberOfLines={1}
+                    {...hiddenWhileShowing}
                     style={[
                       styles.expiry,
                       emboss,
@@ -456,6 +466,7 @@ const VisaCardArtBase: React.FC<Props> = ({
                         fontSize: Math.round(width * 0.034),
                       },
                     ]}
+                    testID="visa-card-expiry"
                   >
                     {expiry}
                   </Text>
