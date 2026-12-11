@@ -81,7 +81,7 @@ body * {
 #pan .pan-separator,
 .pan-separator {
   display: inline-block !important;
-  width: 0.42em !important;
+  width: 0.6em !important;
 }
 
 #expiry,
@@ -94,6 +94,13 @@ body * {
   white-space: nowrap !important;
   color: #b4bac4 !important;
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7) !important;
+}
+
+/* A flex row drops the spaces the page leaves between month, slash and year. */
+#expiry,
+#cvv {
+  display: inline-flex !important;
+  align-items: baseline !important;
 }
 
 #expiry *,
