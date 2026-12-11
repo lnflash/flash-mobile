@@ -92,7 +92,9 @@ describe("noRetryOperations", () => {
     })
 
     it("keeps the card queries retryable", () => {
-      expect(cardQueries).toEqual(expect.arrayContaining(["VisaCardState", "VisaCardGlobals"]))
+      expect(cardQueries).toEqual(
+        expect.arrayContaining(["VisaCardState", "VisaCardGlobals"]),
+      )
       cardQueries.forEach((name) => expect(noRetryOperations).not.toContain(name))
     })
   })
