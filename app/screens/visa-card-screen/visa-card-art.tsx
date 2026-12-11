@@ -1,64 +1,273 @@
-import React, { useEffect, useRef, useState } from "react"
-import { Animated, Dimensions, StyleSheet, Text, View } from "react-native"
+import React, { useEffect, useMemo, useRef, useState } from "react"
+import { Dimensions, StyleSheet, Text, View } from "react-native"
+import { Gesture, GestureDetector } from "react-native-gesture-handler"
+import LinearGradient from "react-native-linear-gradient"
+import Animated, {
+  Easing,
+  Extrapolation,
+  cancelAnimation,
+  interpolate,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withSequence,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated"
+import Svg, {
+  Defs,
+  LinearGradient as SvgGradient,
+  Pattern,
+  Rect,
+  Stop,
+} from "react-native-svg"
 
-import { FlashLogo, Glint, HeroSurface } from "@app/components/style-guide"
+import { FlashLogo, Glint, Surface } from "@app/components/style-guide"
+import { useReduceMotion } from "@app/hooks/use-reduce-motion"
 import { useI18nContext } from "@app/i18n/i18n-react"
-import { useStyleGuide } from "@app/rne-theme/style-guide"
+import { gradientPoints, useStyleGuide } from "@app/rne-theme/style-guide"
+
+import { CardChip, Contactless, Snowflake, haptic } from "./visa-card-parts"
 
 /** Width over height of the physical card. */
 const CARD_RATIO = 1.586
 
-/** A see-through white frost; the guide has no token for one. */
-const FROST = "rgba(255, 255, 255, 0.55)"
+/** Where frost crystals settle, as fractions of the card, with their size. */
+const CRYSTALS: ReadonlyArray<[number, number, number]> = [
+  [0.07, 0.2, 0.06],
+  [0.36, 0.12, 0.035],
+  [0.93, 0.38, 0.07],
+  [0.6, 0.22, 0.03],
+  [0.2, 0.8, 0.045],
+  [0.78, 0.84, 0.04],
+]
 
 type Props = {
   last4?: string
   expiry?: string
+  /** The name as it is typed, set on the card before it exists. */
+  holder?: string
   frozen: boolean
+  /** A band of light passes over and over, while something is on its way. */
   shimmer: boolean
+  /** A veil over the card while it cannot be used. */
+  muted?: boolean
+  /** The card was just made: a stronger arrival and a tap of success. */
+  celebrate?: boolean
 }
 
 /**
- * The card's face: the Flash logo, the last four digits and expiry when the
- * card is issued, the VISA wordmark drawn as text, a frost when frozen and an
- * optional sweep of light while the card is being made.
+ * The card: one physical object, pearl metal on Porcelain and black metal on
+ * Obsidian, with a lit contour, layered shadow, a chip, the glass Flash logo
+ * and VISA set in type. It rises in when it appears, tilts toward a finger,
+ * catches a sweep of light, and frosts over from its lower edge when frozen.
+ * Every motion runs on the UI thread and stands still under Reduce Motion.
  */
-export const VisaCardArt: React.FC<Props> = ({ last4, expiry, frozen, shimmer }) => {
+export const VisaCardArt: React.FC<Props> = ({
+  last4,
+  expiry,
+  holder,
+  frozen,
+  shimmer,
+  muted,
+  celebrate,
+}) => {
   const sg = useStyleGuide()
   const { LL } = useI18nContext()
+  const reduceMotion = useReduceMotion()
+  const still = reduceMotion === true
+  const card = sg.visaCard
   const [width, setWidth] = useState(() =>
     Math.max(0, Dimensions.get("window").width - 2 * sg.space.page),
   )
-  const sweep = useRef(new Animated.Value(0)).current
+  const height = width / CARD_RATIO
+  const pad = Math.round(width * 0.065)
+
+  const size = useSharedValue({ width, height })
+  const enter = useSharedValue(0)
+  const sweep = useSharedValue(0)
+  const tiltX = useSharedValue(0)
+  const tiltY = useSharedValue(0)
+  const press = useSharedValue(0)
+  const frost = useSharedValue(frozen ? 1 : 0)
+  const [frostShown, setFrostShown] = useState(frozen)
+  const wasFrozen = useRef(frozen)
 
   useEffect(() => {
-    if (!shimmer) {
-      return undefined
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(sweep, {
-          toValue: 1,
-          duration: 1400,
-          useNativeDriver: false,
-        }),
-        Animated.timing(sweep, {
-          toValue: 0,
-          duration: 0,
-          useNativeDriver: false,
-        }),
-      ]),
-    )
-    loop.start()
-    return () => loop.stop()
-  }, [shimmer, sweep])
+    size.value = { width, height }
+  }, [size, width, height])
 
-  const height = width > 0 ? width / CARD_RATIO : undefined
-  const glintSize = sg.size.glint.hero
-  const travel = sweep.interpolate({
-    inputRange: [0, 1],
-    outputRange: [-glintSize, Math.max(width, 0) + glintSize],
-  })
+  // Arrival: up from below, tipped back, settling flat; then one pass of light.
+  useEffect(() => {
+    if (still) {
+      enter.value = 1
+      return
+    }
+    enter.value = 0
+    enter.value = withSpring(
+      1,
+      celebrate ? { damping: 11, stiffness: 90 } : { damping: 16, stiffness: 120 },
+    )
+    if (!shimmer) {
+      sweep.value = 0
+      sweep.value = withDelay(
+        celebrate ? 420 : 300,
+        withTiming(1, { duration: 1000, easing: Easing.inOut(Easing.quad) }),
+      )
+    }
+    if (celebrate) haptic("notificationSuccess")
+    // Arrival plays once per card on screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [still, celebrate])
+
+  // While something is on its way, the light keeps passing.
+  useEffect(() => {
+    if (!shimmer || still) return undefined
+    sweep.value = 0
+    sweep.value = withRepeat(
+      withSequence(
+        withTiming(1, { duration: 1500, easing: Easing.inOut(Easing.quad) }),
+        withTiming(0, { duration: 0 }),
+        withTiming(0, { duration: 350 }),
+      ),
+      -1,
+    )
+    return () => cancelAnimation(sweep)
+  }, [shimmer, still, sweep])
+
+  // Frost spreads from the lower edge, toward the freeze button, and melts back.
+  useEffect(() => {
+    if (wasFrozen.current === frozen) return
+    wasFrozen.current = frozen
+    if (frozen) {
+      setFrostShown(true)
+      haptic("rigid")
+      frost.value = withTiming(1, {
+        duration: still ? 150 : 950,
+        easing: Easing.inOut(Easing.quad),
+      })
+    } else {
+      haptic("soft")
+      frost.value = withTiming(
+        0,
+        { duration: still ? 150 : 520, easing: Easing.in(Easing.quad) },
+        (done) => {
+          if (done) runOnJS(setFrostShown)(false)
+        },
+      )
+    }
+  }, [frozen, frost, still])
+
+  const tilt = useMemo(
+    () =>
+      Gesture.Pan()
+        .minDistance(0)
+        .enabled(!still)
+        .onBegin((event) => {
+          const { width: w, height: h } = size.value
+          if (w <= 0 || h <= 0) return
+          const x = Math.min(1, Math.max(-1, (event.x / w - 0.5) * 2))
+          const y = Math.min(1, Math.max(-1, (event.y / h - 0.5) * 2))
+          tiltY.value = withTiming(x * 9, { duration: 160 })
+          tiltX.value = withTiming(-y * 7, { duration: 160 })
+          press.value = withTiming(1, { duration: 140 })
+          runOnJS(haptic)("selection")
+        })
+        .onUpdate((event) => {
+          const { width: w, height: h } = size.value
+          if (w <= 0 || h <= 0) return
+          tiltY.value = Math.min(1, Math.max(-1, (event.x / w - 0.5) * 2)) * 9
+          tiltX.value = -Math.min(1, Math.max(-1, (event.y / h - 0.5) * 2)) * 7
+        })
+        .onFinalize(() => {
+          tiltX.value = withSpring(0, { damping: 9, stiffness: 140 })
+          tiltY.value = withSpring(0, { damping: 9, stiffness: 140 })
+          press.value = withTiming(0, { duration: 220 })
+          if (!shimmer) {
+            sweep.value = 0
+            sweep.value = withTiming(1, {
+              duration: 850,
+              easing: Easing.out(Easing.quad),
+            })
+          }
+        }),
+    [still, shimmer, size, tiltX, tiltY, press, sweep],
+  )
+
+  const cardStyle = useAnimatedStyle(
+    () => ({
+      opacity: interpolate(enter.value, [0, 0.35], [0, 1], Extrapolation.CLAMP),
+      transform: [
+        { perspective: 900 },
+        { translateY: (1 - enter.value) * 36 },
+        { rotateX: `${(1 - enter.value) * 18 + tiltX.value}deg` },
+        { rotateY: `${tiltY.value}deg` },
+        { scale: (0.92 + 0.08 * enter.value) * (1 - 0.02 * press.value) },
+      ],
+    }),
+    [enter, tiltX, tiltY, press],
+  )
+
+  const band = Math.max(1, width * 0.3)
+  const sweepStyle = useAnimatedStyle(
+    () => ({
+      transform: [
+        {
+          translateX: interpolate(
+            sweep.value,
+            [0, 1],
+            [-band * 1.6, size.value.width + band * 0.6],
+          ),
+        },
+        { rotate: "20deg" },
+      ],
+    }),
+    [sweep, size, band],
+  )
+  const glowStyle = useAnimatedStyle(
+    () => ({
+      transform: [
+        { translateX: size.value.width * 0.12 + tiltY.value * size.value.width * 0.035 },
+        { translateY: tiltX.value * -3 },
+        { rotate: "20deg" },
+      ],
+    }),
+    [size, tiltX, tiltY],
+  )
+
+  // From the middle of the lower edge out to the far corners, and a little more.
+  const reach = 2.1 * Math.sqrt((width / 2) * (width / 2) + height * height)
+  const frostStyle = useAnimatedStyle(
+    () => ({
+      transform: [{ scale: frost.value }],
+    }),
+    [frost],
+  )
+  const crystalStyle = useAnimatedStyle(
+    () => ({
+      opacity: interpolate(frost.value, [0.35, 1], [0, 1], Extrapolation.CLAMP),
+    }),
+    [frost],
+  )
+  const labelStyle = useAnimatedStyle(
+    () => ({
+      opacity: interpolate(frost.value, [0.55, 1], [0, 1], Extrapolation.CLAMP),
+      transform: [
+        { scale: interpolate(frost.value, [0.55, 1], [0.85, 1], Extrapolation.CLAMP) },
+      ],
+    }),
+    [frost],
+  )
+
+  const emboss = {
+    textShadowColor: card.emboss,
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 0.5,
+  }
+  const issued = Boolean(last4)
+  const shownHolder = holder?.trim().toUpperCase()
 
   return (
     <View
@@ -66,65 +275,211 @@ export const VisaCardArt: React.FC<Props> = ({ last4, expiry, frozen, shimmer })
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       testID="visa-card-art-wrap"
     >
-      <HeroSurface height={height} contentStyle={styles.content} testID="visa-card-art">
-        <View style={[styles.top, { padding: sg.space.xl }]}>
-          <FlashLogo width={Math.round(sg.size.logo.width * 0.8)} />
-        </View>
-        <View style={[styles.bottom, { padding: sg.space.xl }]}>
-          <View style={styles.details}>
-            {last4 ? (
+      <GestureDetector gesture={tilt}>
+        <Animated.View style={cardStyle}>
+          <Surface
+            look={card.surface}
+            style={{ height }}
+            contentStyle={[styles.content, { padding: pad }]}
+            testID="visa-card-art"
+            backdrop={
+              <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+                <Svg width={width} height={height} accessible={false}>
+                  <Defs>
+                    <Pattern
+                      id="visaGrain"
+                      width={6}
+                      height={3}
+                      patternUnits="userSpaceOnUse"
+                    >
+                      <Rect width={6} height={1} fill={card.grain} />
+                    </Pattern>
+                    <SvgGradient id="visaEdge" x1="0" y1="0" x2="1" y2="1">
+                      <Stop offset={0} stopColor={card.edge[0]} />
+                      <Stop offset={0.5} stopColor={card.edge[1]} />
+                      <Stop offset={1} stopColor={card.edge[2]} />
+                    </SvgGradient>
+                  </Defs>
+                  <Rect width={width} height={height} fill="url(#visaGrain)" />
+                  <Rect
+                    x={1.25}
+                    y={1.25}
+                    width={Math.max(0, width - 2.5)}
+                    height={Math.max(0, height - 2.5)}
+                    rx={card.surface.radius - 1}
+                    fill="none"
+                    stroke="url(#visaEdge)"
+                    strokeWidth={2}
+                  />
+                </Svg>
+                <Animated.View
+                  style={[
+                    styles.band,
+                    { width: width * 0.9, height: height * 2.4, top: -height * 0.7 },
+                    glowStyle,
+                  ]}
+                >
+                  <LinearGradient
+                    colors={card.glow}
+                    {...gradientPoints(90)}
+                    style={StyleSheet.absoluteFill}
+                  />
+                </Animated.View>
+                <Animated.View
+                  style={[
+                    styles.band,
+                    { width: band, height: height * 2.4, top: -height * 0.7 },
+                    sweepStyle,
+                  ]}
+                  testID={shimmer ? "visa-card-shimmer" : undefined}
+                >
+                  <LinearGradient
+                    colors={card.specular}
+                    {...gradientPoints(90)}
+                    style={StyleSheet.absoluteFill}
+                  />
+                </Animated.View>
+              </View>
+            }
+          >
+            <View style={styles.top}>
+              <FlashLogo width={Math.round(width * 0.23)} />
+              <Contactless size={Math.round(width * 0.065)} color={card.inkMuted} />
+            </View>
+            <CardChip width={Math.round(width * 0.125)} />
+            <View style={styles.bottom}>
+              <View style={styles.details}>
+                {shownHolder ? (
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.holder,
+                      emboss,
+                      {
+                        color: card.inkMuted,
+                        fontFamily: sg.font.semibold,
+                        fontSize: Math.round(width * 0.034),
+                      },
+                    ]}
+                  >
+                    {shownHolder}
+                  </Text>
+                ) : null}
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.number,
+                    emboss,
+                    {
+                      color: issued ? card.ink : card.inkMuted,
+                      fontFamily: sg.font.semibold,
+                      fontSize: Math.round(width * 0.05),
+                    },
+                  ]}
+                >
+                  {issued ? `••••  ${last4}` : "••••  ••••  ••••  ••••"}
+                </Text>
+                {expiry ? (
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.expiry,
+                      emboss,
+                      {
+                        color: card.inkMuted,
+                        fontFamily: sg.font.medium,
+                        fontSize: Math.round(width * 0.034),
+                      },
+                    ]}
+                  >
+                    {expiry}
+                  </Text>
+                ) : null}
+              </View>
               <Text
-                numberOfLines={1}
                 style={[
-                  styles.number,
-                  { color: sg.color.text, fontFamily: sg.font.semibold },
+                  styles.brand,
+                  emboss,
+                  {
+                    color: card.ink,
+                    fontFamily: sg.font.bold,
+                    fontSize: Math.round(width * 0.078),
+                  },
                 ]}
               >
-                {`•••• ${last4}`}
+                VISA
               </Text>
+            </View>
+            {muted ? (
+              <View
+                pointerEvents="none"
+                style={[StyleSheet.absoluteFill, { backgroundColor: card.veil }]}
+              />
             ) : null}
-            {expiry ? (
-              <Text
-                numberOfLines={1}
-                style={[
-                  styles.expiry,
-                  { color: sg.color.textMuted, fontFamily: sg.font.medium },
-                ]}
+            {frostShown ? (
+              <View
+                pointerEvents="none"
+                style={[StyleSheet.absoluteFill, styles.center]}
+                testID={frozen ? "visa-card-frozen" : undefined}
               >
-                {expiry}
-              </Text>
+                <Animated.View
+                  style={[
+                    styles.frost,
+                    {
+                      width: reach,
+                      height: reach,
+                      borderRadius: reach / 2,
+                      left: width / 2 - reach / 2,
+                      top: height - reach / 2,
+                      backgroundColor: card.frost.fill,
+                    },
+                    frostStyle,
+                  ]}
+                />
+                <Animated.View style={[StyleSheet.absoluteFill, crystalStyle]}>
+                  {CRYSTALS.map(([x, y, s]) => (
+                    <View
+                      key={`${x}-${y}`}
+                      style={[
+                        styles.crystal,
+                        {
+                          left: x * width - (s * width) / 2,
+                          top: y * height - (s * width) / 2,
+                        },
+                      ]}
+                    >
+                      <Snowflake
+                        size={Math.round(s * width)}
+                        color={card.frost.crystal}
+                        strokeWidth={1.4}
+                      />
+                    </View>
+                  ))}
+                </Animated.View>
+                <Animated.View
+                  style={[styles.frozenLabel, { gap: sg.space.sm }, labelStyle]}
+                >
+                  <Snowflake size={Math.round(width * 0.11)} color={card.frost.text} />
+                  <Text
+                    style={[
+                      styles.frozenText,
+                      { color: card.frost.text, fontFamily: sg.font.semibold },
+                    ]}
+                  >
+                    {LL.VisaCard.frozen()}
+                  </Text>
+                </Animated.View>
+              </View>
             ) : null}
-          </View>
-          <Text
-            style={[styles.brand, { color: sg.color.text, fontFamily: sg.font.bold }]}
-          >
-            VISA
-          </Text>
-        </View>
-        {frozen && (
-          <View
-            testID="visa-card-frozen"
-            style={[StyleSheet.absoluteFill, styles.frozen, styles.frost]}
-          >
-            <Text
-              style={[
-                styles.frozenText,
-                { color: sg.color.text, fontFamily: sg.font.semibold },
-              ]}
-            >
-              {LL.VisaCard.frozen()}
-            </Text>
-          </View>
-        )}
-        {shimmer && (
-          <Animated.View
-            pointerEvents="none"
-            style={[styles.sweep, { transform: [{ translateX: travel }] }]}
-          >
-            <Glint size={glintSize} look={sg.hero.glint} testID="visa-card-shimmer" />
-          </Animated.View>
-        )}
-      </HeroSurface>
+          </Surface>
+          <Glint
+            size={sg.size.glint.hero}
+            look={sg.hero.glint}
+            style={[styles.glint, { right: width * 0.16 }]}
+            testID="visa-card-glint"
+          />
+        </Animated.View>
+      </GestureDetector>
     </View>
   )
 }
@@ -140,6 +495,7 @@ const styles = StyleSheet.create({
   top: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
   },
   bottom: {
     flexDirection: "row",
@@ -148,35 +504,46 @@ const styles = StyleSheet.create({
   },
   details: {
     flexShrink: 1,
+    gap: 2,
+  },
+  holder: {
+    letterSpacing: 1.5,
   },
   number: {
-    fontSize: 18,
-    letterSpacing: 2,
+    letterSpacing: 1.5,
     fontVariant: ["tabular-nums"],
   },
   expiry: {
-    fontSize: 13,
     letterSpacing: 1,
     fontVariant: ["tabular-nums"],
   },
   brand: {
-    fontSize: 24,
     letterSpacing: 1,
   },
-  frozen: {
+  band: {
+    position: "absolute",
+    left: 0,
+  },
+  center: {
     alignItems: "center",
     justifyContent: "center",
   },
   frost: {
-    backgroundColor: FROST,
+    position: "absolute",
+  },
+  crystal: {
+    position: "absolute",
+  },
+  frozenLabel: {
+    flexDirection: "row",
+    alignItems: "center",
   },
   frozenText: {
-    fontSize: 18,
+    fontSize: 20,
     letterSpacing: 0.5,
   },
-  sweep: {
+  glint: {
     position: "absolute",
-    top: 20,
-    left: 0,
+    top: -7,
   },
 })

@@ -68,6 +68,14 @@ describe("the style guide's design values", () => {
       ["dark money in on the list", obsidian.row.inAmount, "#121418"],
       ["dark Send text on its darkest", obsidian.primaryButton.text, "#0E9E6E"],
       ["dark Receive text on its lightest", obsidian.secondaryButton.text, "#25292F"],
+      ["light card ink on its darkest", porcelain.visaCard.ink, "#D5DBE3"],
+      ["light card muted ink on its darkest", porcelain.visaCard.inkMuted, "#D5DBE3"],
+      ["light test tag", porcelain.visaCard.tag.text, porcelain.visaCard.tag.fill],
+      ["light declined on the list", porcelain.visaCard.danger, "#FFFFFF"],
+      ["dark card ink on its lightest", obsidian.visaCard.ink, "#454A53"],
+      ["dark card muted ink on its lightest", obsidian.visaCard.inkMuted, "#454A53"],
+      ["dark test tag", obsidian.visaCard.tag.text, obsidian.visaCard.tag.fill],
+      ["dark declined on the list", obsidian.visaCard.danger, "#121418"],
     ]
     pairs.forEach(([name, fg, bg]) => {
       expect({ name, ok: contrast(fg, bg) >= 4.5 }).toEqual({ name, ok: true })

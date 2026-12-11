@@ -422,6 +422,58 @@ export const porcelain = {
       errorIcon: { color: "#C62828", strokeWidth: 2.2 } as IconLook,
     },
   },
+  /** The Visa card screen: the card's metal and light, its frost, the test tools. */
+  visaCard: {
+    /** Brushed pearl metal, lit from the top left. */
+    surface: {
+      radius: 22,
+      gradient: {
+        colors: ["#FFFFFF", "#EEF1F5", "#D5DBE3", "#F2F4F7", "#DDE2E9"],
+        locations: [0, 0.3, 0.55, 0.8, 1],
+        angle: 120,
+      },
+      borderColor: "rgba(255, 255, 255, 0.95)",
+      shadow:
+        "0px 1px 2px rgba(15, 23, 42, 0.10), 0px 10px 22px rgba(15, 23, 42, 0.12), 0px 30px 60px rgba(15, 23, 42, 0.18)",
+      inset: "inset 0px 1.5px 0px #FFFFFF, inset 0px -1.5px 0px rgba(15, 20, 30, 0.12)",
+    } as SurfaceLook,
+    /** The contour: bright where the light falls, shaded on the far edge. */
+    edge: ["rgba(255, 255, 255, 1)", "rgba(255, 255, 255, 0)", "rgba(15, 23, 42, 0.18)"],
+    /** The crisp band that sweeps across the card. */
+    specular: [
+      "rgba(255, 255, 255, 0)",
+      "rgba(255, 255, 255, 0.9)",
+      "rgba(255, 255, 255, 0)",
+    ],
+    /** The soft light that follows a tilt. */
+    glow: [
+      "rgba(255, 255, 255, 0)",
+      "rgba(255, 255, 255, 0.5)",
+      "rgba(255, 255, 255, 0)",
+    ],
+    grain: "rgba(15, 23, 42, 0.035)",
+    ink: "#1F2430",
+    inkMuted: "#4B515C",
+    emboss: "rgba(255, 255, 255, 0.9)",
+    chip: ["#F7F8FA", "#C9CED6", "#E8EBEF", "#AEB5BF"],
+    chipLine: "rgba(15, 23, 42, 0.22)",
+    frost: {
+      fill: "rgba(232, 240, 248, 0.82)",
+      crystal: "rgba(96, 128, 168, 0.40)",
+      text: "#0F1216",
+    },
+    /** Laid over the card while it cannot be used. */
+    veil: "rgba(236, 238, 242, 0.62)",
+    testOutline: "rgba(15, 23, 42, 0.22)",
+    tag: { fill: "#FFFFFF", text: "#4B515C" },
+    danger: "#C62828",
+    dangerSoft: "#FDECEC",
+    sheet: {
+      backdrop: "rgba(15, 18, 22, 0.55)",
+      frame: "#0F1216",
+      track: "rgba(15, 23, 42, 0.10)",
+    },
+  },
   logo: "bevel" as "bevel" | "lit",
 }
 
@@ -732,6 +784,52 @@ export const obsidian: StyleGuide = {
       okIcon: { color: "#3FD3A0", strokeWidth: 2.8 },
       errorSoft: "rgba(229, 72, 77, 0.14)",
       errorIcon: { color: "#FF8A85", strokeWidth: 2.2 },
+    },
+  },
+  visaCard: {
+    surface: {
+      radius: 22,
+      gradient: {
+        colors: ["#454A53", "#24272D", "#0E1013", "#2A2E35", "#14161A"],
+        locations: [0, 0.3, 0.55, 0.8, 1],
+        angle: 120,
+      },
+      borderColor: "rgba(255, 255, 255, 0.14)",
+      shadow: "0px 0px 0px 1px rgba(0, 0, 0, 0.6), 0px 18px 40px rgba(0, 0, 0, 0.7)",
+      inset:
+        "inset 0px 1px 0px rgba(255, 255, 255, 0.28), inset 0px -1px 0px rgba(0, 0, 0, 0.6)",
+    },
+    edge: ["rgba(255, 255, 255, 0.6)", "rgba(255, 255, 255, 0)", "rgba(0, 0, 0, 0.55)"],
+    specular: [
+      "rgba(255, 255, 255, 0)",
+      "rgba(255, 255, 255, 0.28)",
+      "rgba(255, 255, 255, 0)",
+    ],
+    glow: [
+      "rgba(255, 255, 255, 0)",
+      "rgba(255, 255, 255, 0.1)",
+      "rgba(255, 255, 255, 0)",
+    ],
+    grain: "rgba(255, 255, 255, 0.035)",
+    ink: "#ECEFF3",
+    inkMuted: "#BCC2CC",
+    emboss: "rgba(0, 0, 0, 0.7)",
+    chip: ["#A9B0BA", "#5B616B", "#8C939D", "#4A4F57"],
+    chipLine: "rgba(0, 0, 0, 0.45)",
+    frost: {
+      fill: "rgba(150, 185, 225, 0.32)",
+      crystal: "rgba(215, 232, 252, 0.5)",
+      text: "#F4F5F7",
+    },
+    veil: "rgba(5, 6, 7, 0.55)",
+    testOutline: "rgba(255, 255, 255, 0.24)",
+    tag: { fill: "#15171B", text: "#BCC2CC" },
+    danger: "#FF7A75",
+    dangerSoft: "rgba(229, 72, 77, 0.14)",
+    sheet: {
+      backdrop: "rgba(0, 0, 0, 0.72)",
+      frame: "#0B0C0F",
+      track: "rgba(255, 255, 255, 0.12)",
     },
   },
   logo: "lit",

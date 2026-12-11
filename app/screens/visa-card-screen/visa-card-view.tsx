@@ -1,20 +1,30 @@
-import React, { useEffect, useRef, useState } from "react"
-import { Animated, Pressable, StyleSheet, Text, TextInput, View } from "react-native"
-import Svg, { Path } from "react-native-svg"
+import React, { useRef, useState } from "react"
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native"
 
 import {
   ActivityCard,
-  ActivityRow,
   BigAmount,
   PillButton,
   RoundButton,
   SgIcon,
+  Surface,
 } from "@app/components/style-guide"
 import type { VirtualCardTermsKind } from "@app/graphql/generated"
+import { useReduceMotion } from "@app/hooks/use-reduce-motion"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 import { VisaCardArt } from "./visa-card-art"
+import {
+  PurchaseRow,
+  Snowflake,
+  StatusPill,
+  SymbolDisc,
+  TestTool,
+  TestTray,
+  haptic,
+  useCountingAmount,
+} from "./visa-card-parts"
 import type {
   VisaCardRecentPurchase,
   VisaCardView as VisaCardViewModel,
@@ -44,53 +54,11 @@ const termsTestId = (kind: VirtualCardTermsKind): string =>
 
 const noop = () => undefined
 
-/** The snowflake the guide has no symbol for. */
-const Snowflake: React.FC<{ size: number; color: string }> = ({ size, color }) => (
-  <Svg
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke={color}
-    strokeWidth={1.8}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    accessibilityElementsHidden
-    importantForAccessibility="no-hide-descendants"
-  >
-    <Path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9" />
-    <Path d="M12 3l-2 2M12 3l2 2M12 21l-2-2M12 21l2-2" />
-  </Svg>
-)
-
-/** A soft pulse while the identity check is in flight. */
-const Pulse: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const opacity = useRef(new Animated.Value(1)).current
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(opacity, {
-          toValue: 0.72,
-          duration: 900,
-          useNativeDriver: false,
-        }),
-        Animated.timing(opacity, {
-          toValue: 1,
-          duration: 900,
-          useNativeDriver: false,
-        }),
-      ]),
-    )
-    loop.start()
-    return () => loop.stop()
-  }, [opacity])
-  return <Animated.View style={{ opacity }}>{children}</Animated.View>
-}
-
 /**
- * One phone screen of the Visa card, drawn from the view model alone. Every
- * state fits without scrolling; controls are symbols with names for screen
- * readers, and words come from the translation bundle.
+ * One phone screen of the Visa card, drawn from the view model alone. The card
+ * is the one hero object; every state sets what it has to say right under it,
+ * with its button beside the words, and nothing scrolls. Controls are symbols
+ * with names for screen readers, and words come from the translation bundle.
  */
 export const VisaCardView: React.FC<Props> = ({
   view,
@@ -107,8 +75,19 @@ export const VisaCardView: React.FC<Props> = ({
 }) => {
   const sg = useStyleGuide()
   const { LL } = useI18nContext()
+  const reduceMotion = useReduceMotion()
+  const still = reduceMotion === true
   const [name, setName] = useState("")
   const [accepted, setAccepted] = useState(false)
+  const balance = useCountingAmount(view.balance, still)
+
+  // The card that was being made has just arrived: it lands with a tap of success.
+  const lastScreen = useRef(view.screen)
+  const madeNow = useRef(false)
+  if (lastScreen.current !== view.screen) {
+    madeNow.current = lastScreen.current === "making" && view.screen === "card"
+    lastScreen.current = view.screen
+  }
 
   const canStart = hasTwoWords(name) && accepted
   const termLabels: Record<VirtualCardTermsKind, string> = {
@@ -123,33 +102,54 @@ export const VisaCardView: React.FC<Props> = ({
     if (purchase.credit) return LL.VisaCard.refund()
     return ""
   }
+  const stage = [styles.root, { gap: sg.space.xxl, paddingTop: sg.space.sm }]
+  const message = (text: string, tone: "text" | "muted") => (
+    <Text
+      style={[
+        styles.centerText,
+        {
+          color: tone === "text" ? sg.color.text : sg.color.textMuted,
+          fontFamily: tone === "text" ? sg.font.semibold : sg.font.medium,
+          fontSize: sg.type.label.size,
+        },
+      ]}
+    >
+      {text}
+    </Text>
+  )
 
   if (view.screen === "off") {
     return (
-      <View style={styles.root}>
-        <VisaCardArt frozen={false} shimmer={false} />
-        <View style={styles.grow} />
-        <Text
-          style={[
-            styles.stateText,
-            {
-              color: sg.color.textMuted,
-              fontFamily: sg.font.regular,
-              fontSize: sg.type.label.size,
-            },
-          ]}
-        >
-          {LL.VisaCard.errorUnavailable()}
-        </Text>
+      <View style={stage}>
+        <VisaCardArt frozen={false} shimmer={false} muted />
+        <View style={[styles.cluster, { gap: sg.space.lg }]}>
+          <SymbolDisc icon="alert" tone="plain" />
+          {message(LL.VisaCard.errorUnavailable(), "muted")}
+        </View>
       </View>
     )
   }
 
   if (view.screen === "start") {
+    const tagline = (
+      <Text
+        style={[
+          styles.centerText,
+          {
+            color: sg.color.textMuted,
+            fontFamily: sg.font.medium,
+            fontSize: sg.type.label.size,
+          },
+        ]}
+      >
+        {LL.VisaCard.tagline()}
+      </Text>
+    )
     if (view.ready) {
       return (
-        <View style={styles.root}>
-          <View style={styles.grow} />
+        <View style={stage}>
+          <VisaCardArt frozen={false} shimmer={false} />
+          {tagline}
           <View style={styles.actionRow}>
             <PillButton
               variant="primary"
@@ -158,111 +158,128 @@ export const VisaCardView: React.FC<Props> = ({
               onPress={onIssue}
               disabled={busy}
               loading={busy}
+              glint
               testID="visa-card-get"
             />
           </View>
-          <View style={styles.grow} />
         </View>
       )
     }
     return (
-      <View style={styles.root}>
-        <VisaCardArt frozen={false} shimmer={false} />
-        <Text
-          style={[
-            styles.tagline,
-            {
-              color: sg.color.textMuted,
-              fontFamily: sg.font.medium,
-              fontSize: sg.type.label.size,
-            },
-          ]}
-        >
-          {LL.VisaCard.tagline()}
-        </Text>
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          placeholder={LL.VisaCard.namePlaceholder()}
-          placeholderTextColor={sg.color.textMuted}
-          accessibilityLabel={LL.VisaCard.namePlaceholder()}
-          autoCapitalize="words"
-          autoCorrect={false}
-          testID="visa-card-name"
-          style={[
-            styles.input,
-            {
-              color: sg.color.text,
-              borderColor: sg.color.divider,
-              fontFamily: sg.font.regular,
-              fontSize: sg.type.label.size,
-              minHeight: sg.size.cardPillHeight,
-            },
-          ]}
-        />
-        <Pressable
-          onPress={() => setAccepted((value) => !value)}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: accepted }}
-          accessibilityLabel={LL.VisaCard.acceptTerms()}
-          testID="visa-card-terms-tick"
-          style={[styles.tickRow, { gap: sg.space.sm }]}
+      <View style={[styles.root, { gap: sg.space.xl, paddingTop: sg.space.sm }]}>
+        <VisaCardArt holder={name} frozen={false} shimmer={false} />
+        {tagline}
+        <Surface
+          look={sg.list.surface}
+          contentStyle={{ paddingHorizontal: sg.space.xl, paddingVertical: sg.space.xs }}
         >
           <View
-            style={[
-              styles.tickBox,
-              {
-                borderColor: accepted ? sg.color.text : sg.color.textMuted,
-              },
-            ]}
+            style={[styles.field, { gap: sg.space.md, minHeight: sg.size.rowHeight }]}
           >
-            {accepted ? (
-              <SgIcon
-                name="check"
-                size={16}
-                look={{ color: sg.color.text, strokeWidth: 2.6 }}
-              />
+            <SgIcon
+              name="person"
+              size={sg.size.icon.more}
+              look={sg.nameCard.field.icon}
+            />
+            <TextInput
+              value={name}
+              onChangeText={setName}
+              placeholder={LL.VisaCard.namePlaceholder()}
+              placeholderTextColor={sg.nameCard.field.placeholder}
+              accessibilityLabel={LL.VisaCard.namePlaceholder()}
+              autoCapitalize="words"
+              autoCorrect={false}
+              testID="visa-card-name"
+              style={[
+                styles.input,
+                {
+                  color: sg.color.text,
+                  fontFamily: sg.font.medium,
+                  fontSize: sg.type.button.size,
+                },
+              ]}
+            />
+            {hasTwoWords(name) ? (
+              <SgIcon name="check" size={18} look={sg.nameCard.field.okIcon} />
             ) : null}
           </View>
-          <Text
+          <View style={[styles.rule, { backgroundColor: sg.color.divider }]} />
+          <Pressable
+            onPress={() => {
+              haptic("selection")
+              setAccepted((value) => !value)
+            }}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: accepted }}
+            accessibilityLabel={LL.VisaCard.acceptTerms()}
+            testID="visa-card-terms-tick"
             style={[
-              styles.tickText,
-              {
-                color: sg.color.textMuted,
-                fontFamily: sg.font.regular,
-                fontSize: sg.type.caption.size,
-                lineHeight: sg.type.caption.lineHeight,
-              },
+              styles.tickRow,
+              { gap: sg.space.md, minHeight: sg.size.rowHeight, paddingTop: sg.space.sm },
             ]}
           >
-            {LL.VisaCard.acceptTerms()}
-          </Text>
-        </Pressable>
-        <View style={[styles.links, { gap: sg.space.md }]}>
-          {view.termsLinks.map((link) => (
-            <Pressable
-              key={`${link.kind}-${link.url}`}
-              onPress={() => onOpenTerms(link.url)}
-              accessibilityRole="link"
-              accessibilityLabel={termLabels[link.kind]}
-              testID={termsTestId(link.kind)}
+            <View
+              style={[
+                styles.tickBox,
+                accepted
+                  ? { backgroundColor: sg.color.text, borderColor: sg.color.text }
+                  : { borderColor: sg.color.textMuted },
+              ]}
             >
-              <Text
+              {accepted ? (
+                <SgIcon
+                  name="check"
+                  size={15}
+                  look={{ color: sg.color.page, strokeWidth: 3 }}
+                />
+              ) : null}
+            </View>
+            <Text
+              style={[
+                styles.tickText,
+                {
+                  color: sg.color.text,
+                  fontFamily: sg.font.regular,
+                  fontSize: sg.type.caption.size,
+                  lineHeight: sg.type.caption.lineHeight,
+                },
+              ]}
+            >
+              {LL.VisaCard.acceptTerms()}
+            </Text>
+          </Pressable>
+          <View style={[styles.links, { gap: sg.space.xs, paddingBottom: sg.space.md }]}>
+            {view.termsLinks.map((link) => (
+              <Pressable
+                key={`${link.kind}-${link.url}`}
+                onPress={() => onOpenTerms(link.url)}
+                accessibilityRole="link"
+                accessibilityLabel={termLabels[link.kind]}
+                testID={termsTestId(link.kind)}
+                hitSlop={10}
                 style={[
-                  styles.link,
+                  styles.chip,
                   {
-                    color: sg.color.textMuted,
-                    fontFamily: sg.font.medium,
-                    fontSize: sg.type.caption.size,
+                    backgroundColor: sg.row.avatarFill,
+                    borderColor: sg.row.avatarBorder,
+                    gap: sg.space.xs,
                   },
                 ]}
               >
-                {termLabels[link.kind]}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-        <View style={styles.grow} />
+                <SgIcon name="document" size={13} look={sg.row.glyph} />
+                <Text
+                  style={{
+                    color: sg.color.text,
+                    fontFamily: sg.font.medium,
+                    fontSize: sg.type.caption.size,
+                  }}
+                >
+                  {termLabels[link.kind]}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </Surface>
         <View style={styles.actionRow}>
           <PillButton
             variant="primary"
@@ -271,6 +288,7 @@ export const VisaCardView: React.FC<Props> = ({
             onPress={() => onStart(name.trim(), view.termsVersion)}
             disabled={busy || !canStart}
             loading={busy}
+            glint
             testID="visa-card-get"
           />
         </View>
@@ -280,19 +298,22 @@ export const VisaCardView: React.FC<Props> = ({
 
   if (view.screen === "identity") {
     return (
-      <View style={styles.root}>
+      <View style={stage}>
         <VisaCardArt frozen={false} shimmer={false} />
-        <View style={styles.grow} />
-        <View style={styles.actionRow}>
-          <PillButton
-            variant="primary"
-            label={LL.VisaCard.verifyIdentity()}
-            icon="shield"
-            onPress={onVerify}
-            disabled={busy}
-            loading={busy}
-            testID="visa-card-verify"
-          />
+        <View style={[styles.cluster, { gap: sg.space.xl }]}>
+          <SymbolDisc icon="shield" tone="plain" />
+          <View style={styles.actionRow}>
+            <PillButton
+              variant="primary"
+              label={LL.VisaCard.verifyIdentity()}
+              icon="shield"
+              onPress={onVerify}
+              disabled={busy}
+              loading={busy}
+              glint
+              testID="visa-card-verify"
+            />
+          </View>
         </View>
       </View>
     )
@@ -300,54 +321,30 @@ export const VisaCardView: React.FC<Props> = ({
 
   if (view.screen === "checking") {
     return (
-      <View style={styles.root}>
-        <Pulse>
-          <VisaCardArt frozen={false} shimmer={false} />
-        </Pulse>
-        <View style={styles.grow} />
-        <Text
-          style={[
-            styles.stateText,
-            {
-              color: sg.color.text,
-              fontFamily: sg.font.medium,
-              fontSize: sg.type.button.size,
-            },
-          ]}
-        >
-          {LL.VisaCard.checking()}
-        </Text>
-        <View style={styles.grow} />
+      <View style={stage}>
+        <VisaCardArt frozen={false} shimmer={true} />
+        <StatusPill text={LL.VisaCard.checking()} />
       </View>
     )
   }
 
   if (view.screen === "rejected") {
     return (
-      <View style={styles.root}>
-        <VisaCardArt frozen={false} shimmer={false} />
-        <View style={styles.grow} />
-        <Text
-          style={[
-            styles.stateText,
-            {
-              color: sg.color.text,
-              fontFamily: sg.font.medium,
-              fontSize: sg.type.label.size,
-            },
-          ]}
-        >
-          {LL.VisaCard.rejected()}
-        </Text>
-        <View style={styles.actionRow}>
-          <PillButton
-            variant="secondary"
-            label={LL.VisaCard.support()}
-            icon="chat"
-            onPress={onSupport}
-            disabled={busy}
-            testID="visa-card-support"
-          />
+      <View style={stage}>
+        <VisaCardArt frozen={false} shimmer={false} muted />
+        <View style={[styles.cluster, { gap: sg.space.lg }]}>
+          <SymbolDisc icon="alert" tone="danger" />
+          {message(LL.VisaCard.rejected(), "text")}
+          <View style={styles.actionRow}>
+            <PillButton
+              variant="secondary"
+              label={LL.VisaCard.support()}
+              icon="chat"
+              onPress={onSupport}
+              disabled={busy}
+              testID="visa-card-support"
+            />
+          </View>
         </View>
       </View>
     )
@@ -355,36 +352,47 @@ export const VisaCardView: React.FC<Props> = ({
 
   if (view.screen === "making") {
     return (
-      <View style={styles.root}>
+      <View style={stage}>
         <VisaCardArt frozen={false} shimmer={true} />
-        <View style={styles.grow} />
-        <Text
-          style={[
-            styles.stateText,
-            {
-              color: sg.color.text,
-              fontFamily: sg.font.medium,
-              fontSize: sg.type.button.size,
-            },
-          ]}
-        >
-          {LL.VisaCard.making()}
-        </Text>
-        <View style={styles.grow} />
+        <StatusPill text={LL.VisaCard.making()} spinner />
       </View>
     )
   }
 
   return (
-    <View style={styles.root} testID="visa-card-view">
+    <View
+      style={[
+        styles.root,
+        styles.spread,
+        { gap: sg.space.xl, paddingTop: sg.space.sm, paddingBottom: sg.space.xl },
+      ]}
+      testID="visa-card-view"
+    >
       <VisaCardArt
         last4={view.last4}
         expiry={view.expiry}
         frozen={view.frozen}
         shimmer={false}
+        celebrate={madeNow.current}
       />
-      <BigAmount text={view.balance ?? ""} testID="visa-card-balance" />
-      <View style={[styles.controls, { gap: sg.space.md }]}>
+      <View style={styles.amount}>
+        {/* The real balance is always the one in the tree for screen readers;
+            while it counts, the eye sees the count drawn over it. */}
+        <View style={balance === (view.balance ?? "") ? null : styles.hidden}>
+          <BigAmount text={view.balance ?? ""} testID="visa-card-balance" />
+        </View>
+        {balance === (view.balance ?? "") ? null : (
+          <View
+            style={styles.count}
+            pointerEvents="none"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <BigAmount text={balance} />
+          </View>
+        )}
+      </View>
+      <View style={[styles.controls, { gap: sg.space.lg }]}>
         <RoundButton
           size="action"
           icon="eye"
@@ -401,11 +409,17 @@ export const VisaCardView: React.FC<Props> = ({
           disabled={busy}
           testID="visa-card-freeze"
         >
-          <Snowflake size={sg.size.icon.more} color={sg.secondaryButton.icon.color} />
+          {view.frozen ? (
+            <View style={[styles.on, { backgroundColor: sg.color.text }]}>
+              <Snowflake size={22} color={sg.color.page} strokeWidth={2.2} />
+            </View>
+          ) : (
+            <Snowflake size={sg.size.icon.more} color={sg.secondaryButton.icon.color} />
+          )}
         </RoundButton>
         {view.testTools ? (
-          <>
-            <View style={styles.testTool}>
+          <TestTray>
+            <TestTool>
               <RoundButton
                 size="action"
                 icon="invite"
@@ -414,21 +428,8 @@ export const VisaCardView: React.FC<Props> = ({
                 disabled={busy}
                 testID="visa-card-add-money"
               />
-              <View
-                style={[styles.testBadge, { backgroundColor: sg.color.text }]}
-                pointerEvents="none"
-              >
-                <Text
-                  style={[
-                    styles.testTag,
-                    { color: sg.color.page, fontFamily: sg.font.bold },
-                  ]}
-                >
-                  {LL.VisaCard.testTag()}
-                </Text>
-              </View>
-            </View>
-            <View style={styles.testTool}>
+            </TestTool>
+            <TestTool>
               <RoundButton
                 size="action"
                 icon="store"
@@ -437,21 +438,8 @@ export const VisaCardView: React.FC<Props> = ({
                 disabled={busy}
                 testID="visa-card-test-purchase"
               />
-              <View
-                style={[styles.testBadge, { backgroundColor: sg.color.text }]}
-                pointerEvents="none"
-              >
-                <Text
-                  style={[
-                    styles.testTag,
-                    { color: sg.color.page, fontFamily: sg.font.bold },
-                  ]}
-                >
-                  {LL.VisaCard.testTag()}
-                </Text>
-              </View>
-            </View>
-          </>
+            </TestTool>
+          </TestTray>
         ) : null}
       </View>
       <ActivityCard
@@ -468,6 +456,7 @@ export const VisaCardView: React.FC<Props> = ({
                 color: sg.color.textMuted,
                 fontFamily: sg.font.regular,
                 fontSize: sg.type.caption.size,
+                borderTopColor: sg.color.divider,
               },
             ]}
           >
@@ -477,14 +466,12 @@ export const VisaCardView: React.FC<Props> = ({
           view.recent
             .slice(0, 3)
             .map((purchase, index) => (
-              <ActivityRow
+              <PurchaseRow
                 key={purchase.id}
-                route="flash"
-                direction={purchase.credit ? "in" : "out"}
-                title={purchase.merchant}
+                purchase={purchase}
                 subtitle={subtitleFor(purchase)}
-                amount={purchase.amount.replace(/^-/, "")}
-                onPress={noop}
+                index={index}
+                still={still}
                 testID={`visa-card-recent-${index}`}
               />
             ))
@@ -494,36 +481,84 @@ export const VisaCardView: React.FC<Props> = ({
   )
 }
 
+/**
+ * The card could not be read at all: the card stands veiled, a symbol and a
+ * line say so, and Try again sits right beneath them.
+ */
+export const VisaCardErrorView: React.FC<{ onRetry: () => void }> = ({ onRetry }) => {
+  const sg = useStyleGuide()
+  const { LL } = useI18nContext()
+  return (
+    <View
+      style={[styles.root, { gap: sg.space.xxl, paddingTop: sg.space.sm }]}
+      testID="visa-card-error"
+    >
+      <VisaCardArt frozen={false} shimmer={false} muted />
+      <View style={[styles.cluster, { gap: sg.space.lg }]}>
+        <SymbolDisc icon="alert" tone="danger" />
+        <Text
+          style={[
+            styles.centerText,
+            {
+              color: sg.color.textMuted,
+              fontFamily: sg.font.medium,
+              fontSize: sg.type.label.size,
+            },
+          ]}
+        >
+          {LL.VisaCard.errorUnavailable()}
+        </Text>
+        <View style={styles.actionRow}>
+          <PillButton
+            variant="secondary"
+            icon="arrowRight"
+            label={LL.common.tryAgain()}
+            onPress={onRetry}
+            testID="visa-card-retry"
+          />
+        </View>
+      </View>
+    </View>
+  )
+}
+
 const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
-  grow: {
-    flex: 1,
+  spread: {
+    justifyContent: "space-between",
+  },
+  cluster: {
+    alignItems: "center",
   },
   actionRow: {
     flexDirection: "row",
     alignItems: "center",
+    alignSelf: "stretch",
   },
-  tagline: {
+  centerText: {
     textAlign: "center",
   },
-  stateText: {
-    textAlign: "center",
+  field: {
+    flexDirection: "row",
+    alignItems: "center",
   },
   input: {
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 14,
+    flex: 1,
+    paddingVertical: 0,
+  },
+  rule: {
+    height: 1,
   },
   tickRow: {
     flexDirection: "row",
     alignItems: "center",
   },
   tickBox: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
+    width: 24,
+    height: 24,
+    borderRadius: 8,
     borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
@@ -534,34 +569,44 @@ const styles = StyleSheet.create({
   links: {
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "center",
   },
-  link: {
-    textDecorationLine: "underline",
+  chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 8,
+  },
+  amount: {
+    alignItems: "center",
+    marginTop: 4,
+  },
+  hidden: {
+    opacity: 0,
+  },
+  count: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    alignItems: "center",
   },
   controls: {
     flexDirection: "row",
-    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "center",
   },
-  testTool: {
-    position: "relative",
-  },
-  testBadge: {
-    position: "absolute",
-    top: -4,
-    right: -6,
-    borderRadius: 6,
-    paddingHorizontal: 4,
-    paddingVertical: 1,
-  },
-  testTag: {
-    fontSize: 9,
-    letterSpacing: 0.5,
+  on: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
   },
   empty: {
-    paddingVertical: 12,
+    paddingVertical: 14,
     textAlign: "center",
+    borderTopWidth: 1,
   },
 })

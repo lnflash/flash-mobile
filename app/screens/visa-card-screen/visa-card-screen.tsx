@@ -1,12 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react"
-import {
-  ActivityIndicator,
-  AppState,
-  Linking,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native"
+import { ActivityIndicator, AppState, Linking, StyleSheet } from "react-native"
 import { useFocusEffect } from "@react-navigation/native"
 import { getMessaging } from "@react-native-firebase/messaging"
 import { getReadableVersion } from "react-native-device-info"
@@ -15,7 +8,6 @@ import ContactModal, {
   SupportChannels,
 } from "@app/components/contact-modal/contact-modal"
 import { Screen } from "@app/components/screen"
-import { PillButton } from "@app/components/style-guide"
 import { VisaCardStateDocument } from "@app/graphql/generated"
 import {
   useVisaCard,
@@ -33,7 +25,7 @@ import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { isIos } from "@app/utils/helper"
 import { toastShow } from "@app/utils/toast"
 
-import { VisaCardView } from "./visa-card-view"
+import { VisaCardErrorView, VisaCardView } from "./visa-card-view"
 import { toVisaCardView } from "./view-model"
 import { httpsOrigin, WebSheet } from "./web-sheet"
 
@@ -366,25 +358,11 @@ export const VisaCardScreen: React.FC = () => {
           onSupport={() => setSupportVisible(true)}
         />
       ) : error && !loading ? (
-        <View style={[styles.loading, styles.error]} testID="visa-card-error">
-          <Text
-            style={[
-              styles.errorText,
-              { color: sg.color.textMuted, fontFamily: sg.font.medium },
-            ]}
-          >
-            {LL.VisaCard.errorUnavailable()}
-          </Text>
-          <PillButton
-            variant="secondary"
-            icon="arrowRight"
-            label={LL.common.tryAgain()}
-            onPress={() => {
-              refetch().catch(() => undefined)
-            }}
-            testID="visa-card-retry"
-          />
-        </View>
+        <VisaCardErrorView
+          onRetry={() => {
+            refetch().catch(() => undefined)
+          }}
+        />
       ) : (
         <ActivityIndicator color={sg.color.accent} style={styles.loading} />
       )}
@@ -412,13 +390,5 @@ const styles = StyleSheet.create({
   },
   loading: {
     flex: 1,
-  },
-  error: {
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 16,
-  },
-  errorText: {
-    textAlign: "center",
   },
 })
