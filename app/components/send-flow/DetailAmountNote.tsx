@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react"
+import React, { useEffect } from "react"
 import { makeStyles, Text } from "@rneui/themed"
 import { View } from "react-native"
 import { Surface } from "@app/components/style-guide/surface"
@@ -30,6 +30,7 @@ import {
   isNonZeroMoneyAmount,
   MoneyAmount,
   toBtcMoneyAmount,
+  toSpendableBalance,
   WalletOrDisplayCurrency,
 } from "@app/types/amounts"
 
@@ -41,7 +42,7 @@ import { lnurlBoundInWalletUnits } from "@app/screens/send-bitcoin-screen/max-se
 
 type Props = {
   selectedFeeType?: "fast" | "medium" | "slow"
-  usdWallet: any
+  usdWallet: { balance?: number | null } | undefined
   paymentDetail: PaymentDetail<WalletCurrency>
   setPaymentDetail: (val: PaymentDetail<WalletCurrency>) => void
   setAsyncErrorMessage: (val: string) => void
@@ -240,11 +241,14 @@ const DetailAmountNote: React.FC<Props> = ({
         currencyCode: "BTC",
       }
     } else {
-      moneyAmount = {
+      // The cash balance can carry sub-cent residue; prefill whole cents only,
+      // like the MAX chip and the percentage buttons (#690). The cash wallet
+      // is USD or USDT, so tag the amount with the sending wallet's currency.
+      moneyAmount = toSpendableBalance({
         amount: usdWallet?.balance ?? 0,
-        currency: WalletCurrency.Usd,
+        currency: paymentDetail.sendingWalletDescriptor.currency,
         currencyCode: "USD",
-      }
+      })
     }
 
     setPaymentDetail(

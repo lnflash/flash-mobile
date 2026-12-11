@@ -111,7 +111,13 @@ const moneyAmountToNumberPadReducerState = ({
   moneyAmount: MoneyAmount<WalletOrDisplayCurrency>
   currencyInfo: ReturnType<typeof useDisplayCurrency>["currencyInfo"]
 }): NumberPadReducerState => {
-  const amountString = moneyAmount.amount.toString()
+  // The pad holds whole minor units. A cash balance can carry sub-cent
+  // residue (90.2651 = $0.902651 at IBEX), and splitting "90.2651" as a
+  // string read it as "$90.26.51", 100 times the real amount. Round to the
+  // nearest unit, as the amount field's formatter does, so the field and the
+  // pad agree and float noise (0.57 * 100) keeps its cent. A caller that must
+  // not exceed a balance floors first (toSpendableBalance), as Max Amount does.
+  const amountString = Math.round(moneyAmount.amount).toString()
   const { minorUnitToMajorUnitOffset, showFractionDigits } =
     currencyInfo[moneyAmount.currency]
 
