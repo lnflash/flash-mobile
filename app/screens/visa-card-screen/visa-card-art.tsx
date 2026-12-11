@@ -65,7 +65,7 @@ type Props = {
  * catches a sweep of light, and frosts over from its lower edge when frozen.
  * Every motion runs on the UI thread and stands still under Reduce Motion.
  */
-export const VisaCardArt: React.FC<Props> = ({
+const VisaCardArtBase: React.FC<Props> = ({
   last4,
   expiry,
   holder,
@@ -160,27 +160,33 @@ export const VisaCardArt: React.FC<Props> = ({
     }
   }, [frozen, frost, still])
 
+  // The tilt follows the finger but never claims the touch: a gesture that is
+  // never activated cannot win against the system back swipe, a scroll or a
+  // tap on a neighbour, and it is cancelled the moment one of them takes over.
   const tilt = useMemo(
     () =>
-      Gesture.Pan()
-        .minDistance(0)
+      Gesture.Manual()
         .enabled(!still)
-        .onBegin((event) => {
+        .onTouchesDown((event) => {
+          const touch = event.allTouches[0]
           const { width: w, height: h } = size.value
-          if (w <= 0 || h <= 0) return
-          const x = Math.min(1, Math.max(-1, (event.x / w - 0.5) * 2))
-          const y = Math.min(1, Math.max(-1, (event.y / h - 0.5) * 2))
+          if (!touch || w <= 0 || h <= 0) return
+          const x = Math.min(1, Math.max(-1, (touch.x / w - 0.5) * 2))
+          const y = Math.min(1, Math.max(-1, (touch.y / h - 0.5) * 2))
           tiltY.value = withTiming(x * 9, { duration: 160 })
           tiltX.value = withTiming(-y * 7, { duration: 160 })
           press.value = withTiming(1, { duration: 140 })
           runOnJS(haptic)("selection")
         })
-        .onUpdate((event) => {
+        .onTouchesMove((event) => {
+          const touch = event.allTouches[0]
           const { width: w, height: h } = size.value
-          if (w <= 0 || h <= 0) return
-          tiltY.value = Math.min(1, Math.max(-1, (event.x / w - 0.5) * 2)) * 9
-          tiltX.value = -Math.min(1, Math.max(-1, (event.y / h - 0.5) * 2)) * 7
+          if (!touch || w <= 0 || h <= 0) return
+          tiltY.value = Math.min(1, Math.max(-1, (touch.x / w - 0.5) * 2)) * 9
+          tiltX.value = -Math.min(1, Math.max(-1, (touch.y / h - 0.5) * 2)) * 7
         })
+        .onTouchesUp((_event, manager) => manager.fail())
+        .onTouchesCancelled((_event, manager) => manager.fail())
         .onFinalize(() => {
           tiltX.value = withSpring(0, { damping: 9, stiffness: 140 })
           tiltY.value = withSpring(0, { damping: 9, stiffness: 140 })
@@ -483,6 +489,9 @@ export const VisaCardArt: React.FC<Props> = ({
     </View>
   )
 }
+
+/** The card draws again only when what it shows changes, never for the balance count. */
+export const VisaCardArt = React.memo(VisaCardArtBase)
 
 const styles = StyleSheet.create({
   wrap: {

@@ -3,7 +3,6 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native"
 
 import {
   ActivityCard,
-  BigAmount,
   PillButton,
   RoundButton,
   SgIcon,
@@ -16,6 +15,7 @@ import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 import { VisaCardArt } from "./visa-card-art"
 import {
+  CountingBalance,
   PurchaseRow,
   Snowflake,
   StatusPill,
@@ -23,7 +23,6 @@ import {
   TestTool,
   TestTray,
   haptic,
-  useCountingAmount,
 } from "./visa-card-parts"
 import type {
   VisaCardRecentPurchase,
@@ -55,6 +54,12 @@ const termsTestId = (kind: VirtualCardTermsKind): string =>
 const noop = () => undefined
 
 /**
+ * The purchase card always keeps room for this many rows, so a row that comes
+ * or goes slides into space that was already there and nothing above it moves.
+ */
+export const RECENT_ROWS = 3
+
+/**
  * One phone screen of the Visa card, drawn from the view model alone. The card
  * is the one hero object; every state sets what it has to say right under it,
  * with its button beside the words, and nothing scrolls. Controls are symbols
@@ -79,7 +84,6 @@ export const VisaCardView: React.FC<Props> = ({
   const still = reduceMotion === true
   const [name, setName] = useState("")
   const [accepted, setAccepted] = useState(false)
-  const balance = useCountingAmount(view.balance, still)
 
   // The card that was being made has just arrived: it lands with a tap of success.
   const lastScreen = useRef(view.screen)
@@ -360,10 +364,12 @@ export const VisaCardView: React.FC<Props> = ({
   }
 
   return (
+    // Anchored from the top: the card, the balance and the buttons keep their
+    // places whatever the purchase card below them holds.
     <View
       style={[
         styles.root,
-        styles.spread,
+        styles.top,
         { gap: sg.space.xl, paddingTop: sg.space.sm, paddingBottom: sg.space.xl },
       ]}
       testID="visa-card-view"
@@ -375,23 +381,7 @@ export const VisaCardView: React.FC<Props> = ({
         shimmer={false}
         celebrate={madeNow.current}
       />
-      <View style={styles.amount}>
-        {/* The real balance is always the one in the tree for screen readers;
-            while it counts, the eye sees the count drawn over it. */}
-        <View style={balance === (view.balance ?? "") ? null : styles.hidden}>
-          <BigAmount text={view.balance ?? ""} testID="visa-card-balance" />
-        </View>
-        {balance === (view.balance ?? "") ? null : (
-          <View
-            style={styles.count}
-            pointerEvents="none"
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            <BigAmount text={balance} />
-          </View>
-        )}
-      </View>
+      <CountingBalance text={view.balance} still={still} />
       <View style={[styles.controls, { gap: sg.space.lg }]}>
         <RoundButton
           size="action"
@@ -448,34 +438,39 @@ export const VisaCardView: React.FC<Props> = ({
         onSeeAll={noop}
         testID="visa-card-recent"
       >
-        {view.recent.length === 0 ? (
-          <Text
-            style={[
-              styles.empty,
-              {
-                color: sg.color.textMuted,
-                fontFamily: sg.font.regular,
-                fontSize: sg.type.caption.size,
-                borderTopColor: sg.color.divider,
-              },
-            ]}
-          >
-            {LL.VisaCard.noPurchases()}
-          </Text>
-        ) : (
-          view.recent
-            .slice(0, 3)
-            .map((purchase, index) => (
-              <PurchaseRow
-                key={purchase.id}
-                purchase={purchase}
-                subtitle={subtitleFor(purchase)}
-                index={index}
-                still={still}
-                testID={`visa-card-recent-${index}`}
-              />
-            ))
-        )}
+        <View
+          style={{ minHeight: RECENT_ROWS * sg.size.rowHeight }}
+          testID="visa-card-recent-rows"
+        >
+          {view.recent.length === 0 ? (
+            <Text
+              style={[
+                styles.empty,
+                {
+                  color: sg.color.textMuted,
+                  fontFamily: sg.font.regular,
+                  fontSize: sg.type.caption.size,
+                  borderTopColor: sg.color.divider,
+                },
+              ]}
+            >
+              {LL.VisaCard.noPurchases()}
+            </Text>
+          ) : (
+            view.recent
+              .slice(0, RECENT_ROWS)
+              .map((purchase, index) => (
+                <PurchaseRow
+                  key={purchase.id}
+                  purchase={purchase}
+                  subtitle={subtitleFor(purchase)}
+                  index={index}
+                  still={still}
+                  testID={`visa-card-recent-${index}`}
+                />
+              ))
+          )}
+        </View>
       </ActivityCard>
     </View>
   )
@@ -526,8 +521,8 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
-  spread: {
-    justifyContent: "space-between",
+  top: {
+    justifyContent: "flex-start",
   },
   cluster: {
     alignItems: "center",
@@ -577,20 +572,6 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     paddingHorizontal: 8,
-  },
-  amount: {
-    alignItems: "center",
-    marginTop: 4,
-  },
-  hidden: {
-    opacity: 0,
-  },
-  count: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    alignItems: "center",
   },
   controls: {
     flexDirection: "row",

@@ -23,6 +23,7 @@ import useLogout from "../../hooks/use-logout"
 import { addDeviceToken } from "../../utils/notifications"
 import { testProps } from "../../utils/testProps"
 import { UsdtSendSimulationSwitch } from "@app/screens/usdt-send/usdt-send-simulation-switch"
+import { visaCardGalleryAllowed } from "@app/screens/visa-card-screen/visa-card-gallery"
 
 const usingHermes = typeof HermesInternal === "object" && HermesInternal !== null
 
@@ -283,7 +284,7 @@ export const DeveloperScreen: React.FC = () => {
           </>
         )}
         <UsdtSendSimulationSwitch />
-        {appConfig.galoyInstance.id !== "Main" && (
+        {visaCardGalleryAllowed(appConfig.galoyInstance.id) && (
           <Button
             title="Visa card states"
             containerStyle={styles.button}

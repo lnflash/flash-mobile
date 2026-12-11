@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react"
 import { Pressable, StyleSheet, Text, View } from "react-native"
 
 import { Screen } from "@app/components/screen"
+import { useAppConfig } from "@app/hooks/use-app-config"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 import type { VisaCardView as VisaCardViewModel } from "./view-model"
@@ -75,6 +76,10 @@ const KEYS: Key[] = [
 
 const noop = () => undefined
 
+/** The gallery is a design tool for test servers: never on Main. */
+export const visaCardGalleryAllowed = (instanceId: string): boolean =>
+  instanceId !== "Main"
+
 /**
  * Every state of the Visa card screen, drawn by the real view from fixed
  * fixtures, for design review on test servers. It makes no server calls:
@@ -87,7 +92,12 @@ export const VisaCardGalleryScreen: React.FC = () => {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const counter = useRef(0)
 
+  const { appConfig } = useAppConfig()
+
   useEffect(() => () => clearTimeout(timer.current), [])
+
+  // The developer screen hides the button on Main; this stops a stray navigate.
+  if (!visaCardGalleryAllowed(appConfig.galoyInstance.id)) return null
 
   const pick = (next: Key) => {
     clearTimeout(timer.current)

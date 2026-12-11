@@ -12,7 +12,7 @@ import Animated, {
 } from "react-native-reanimated"
 import Svg, { Path, Rect } from "react-native-svg"
 
-import { SgIcon, Surface, type SgIconName } from "@app/components/style-guide"
+import { BigAmount, SgIcon, Surface, type SgIconName } from "@app/components/style-guide"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
@@ -296,37 +296,75 @@ const fromCents = (cents: number): string => {
   )}`
 }
 
+/** How long the balance takes to count from one value to the next. */
+export const COUNT_MS = 700
+
 /**
- * The balance as shown: it counts from the last value to a new one in 0.7
- * seconds, and starts at the real value, so a first draw is never animated.
+ * The balance as shown: it counts from the number on screen to a new value in
+ * 0.7 seconds, and starts at the real value, so a first draw is never
+ * animated. A new value mid-count carries on from the number shown, and the
+ * last frame is always the real value itself.
  */
 export const useCountingAmount = (text: string | undefined, still: boolean): string => {
   const [shown, setShown] = useState(text ?? "")
-  const last = useRef(text)
+  const shownNow = useRef(text ?? "")
   useEffect(() => {
-    const from = toCents(last.current)
+    const show = (value: string) => {
+      shownNow.current = value
+      setShown(value)
+    }
+    const from = toCents(shownNow.current)
     const to = toCents(text)
-    last.current = text
     if (from === undefined || to === undefined || from === to || still) {
-      setShown(text ?? "")
+      show(text ?? "")
       return undefined
     }
     if (to > from) haptic("impactLight")
     const start = Date.now()
     let frame = 0
     const step = () => {
-      const t = Math.min(1, (Date.now() - start) / 700)
+      const t = Math.min(1, (Date.now() - start) / COUNT_MS)
       const eased = 1 - (1 - t) ** 3
-      setShown(fromCents(Math.round(from + (to - from) * eased)))
+      show(t < 1 ? fromCents(Math.round(from + (to - from) * eased)) : text ?? "")
       if (t < 1) frame = requestAnimationFrame(step)
     }
     frame = requestAnimationFrame(step)
-    return () => {
-      cancelAnimationFrame(frame)
-      setShown(text ?? "")
-    }
+    return () => cancelAnimationFrame(frame)
   }, [text, still])
   return shown
+}
+
+/**
+ * The balance under the card. The count lives here, so each of its frames
+ * redraws these two lines of type and nothing else on the screen. The real
+ * balance is always the one in the tree for screen readers; while it counts,
+ * the eye sees the count drawn over it.
+ */
+export const CountingBalance: React.FC<{ text?: string; still: boolean }> = ({
+  text,
+  still,
+}) => {
+  const real = text ?? ""
+  const shown = useCountingAmount(text, still)
+  const counting = shown !== real
+  return (
+    <View style={styles.amount}>
+      <View style={counting ? styles.underCount : null}>
+        <BigAmount text={real} testID="visa-card-balance" />
+      </View>
+      {counting ? (
+        <View
+          style={styles.count}
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          testID="visa-card-balance-count"
+        >
+          <BigAmount text={shown} />
+        </View>
+      ) : null}
+    </View>
+  )
 }
 
 type RowProps = {
@@ -342,7 +380,7 @@ type RowProps = {
  * happened, the name, its state, the amount. Pending breathes; declined is red
  * and struck through. Each row slides in once, on the UI thread.
  */
-export const PurchaseRow: React.FC<RowProps> = ({
+const PurchaseRowBase: React.FC<RowProps> = ({
   purchase,
   subtitle,
   index,
@@ -401,7 +439,7 @@ export const PurchaseRow: React.FC<RowProps> = ({
   return (
     <Animated.View style={style}>
       <Pressable
-        accessibilityRole="button"
+        accessibilityRole="text"
         accessibilityLabel={[purchase.merchant, subtitle, amount]
           .filter(Boolean)
           .join(", ")}
@@ -501,7 +539,25 @@ export const PurchaseRow: React.FC<RowProps> = ({
   )
 }
 
+/** A row draws again only when its own purchase or words change. */
+export const PurchaseRow = React.memo(PurchaseRowBase)
+
 const styles = StyleSheet.create({
+  amount: {
+    alignItems: "center",
+    marginTop: 4,
+  },
+  // Not fully clear, so iOS keeps the real balance for VoiceOver during a count.
+  underCount: {
+    opacity: 0.01,
+  },
+  count: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    alignItems: "center",
+  },
   center: {
     alignItems: "center",
     justifyContent: "center",

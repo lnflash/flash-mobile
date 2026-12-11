@@ -1,7 +1,8 @@
-import React, { useEffect } from "react"
-import { AppState, Modal, StyleSheet, View } from "react-native"
+import React, { useEffect, useState } from "react"
+import { AppState, Dimensions, Modal, StyleSheet, View } from "react-native"
 import Animated, {
   Easing,
+  ReduceMotion,
   cancelAnimation,
   useAnimatedProps,
   useAnimatedStyle,
@@ -16,6 +17,26 @@ import { RoundButton, SgIcon, Surface } from "@app/components/style-guide"
 import { useReduceMotion } from "@app/hooks/use-reduce-motion"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
+
+/**
+ * The reveal frame, tuned on the phone. The provider serves its panel small in
+ * the top-left corner of its page, so the frame enlarges the whole page from
+ * that corner with a native transform and clips the rest. Nothing is injected
+ * into the page and nothing is read from it.
+ */
+export const REVEAL_FRAME = {
+  /** The dark border between the sheet and the page, in pt. */
+  padding: 12,
+  /** The page window's width over its height. */
+  aspect: 1.55,
+  /** How much the page is enlarged from its top-left corner; 1 shows it as served. */
+  scale: 2.9,
+  /** Android only: the page's text size in percent; 100 is as served. */
+  textZoom: 100,
+} as const
+
+/** The sheet's close timer for a reveal: the number stays open for one minute. */
+export const REVEAL_SECONDS = 60
 
 type Props = {
   url: string
@@ -71,7 +92,7 @@ export const WebSheet: React.FC<Props> = ({ url, mode, onClose }) => {
     const subscription = AppState.addEventListener("change", (state) => {
       if (state !== "active") onClose()
     })
-    const timer = setTimeout(onClose, 60_000)
+    const timer = setTimeout(onClose, REVEAL_SECONDS * 1000)
 
     return () => {
       subscription.remove()
@@ -84,12 +105,10 @@ export const WebSheet: React.FC<Props> = ({ url, mode, onClose }) => {
   const web = (
     <WebView
       source={{ uri: url }}
-      style={[
-        styles.fill,
-        {
-          backgroundColor: mode === "reveal" ? sg.visaCard.sheet.frame : sg.color.page,
-        },
-      ]}
+      // The page's own colour behind it, so a page that leans on a light default
+      // never puts dark type on a dark ground.
+      style={[styles.fill, { backgroundColor: sg.color.page }]}
+      textZoom={mode === "reveal" ? REVEAL_FRAME.textZoom : undefined}
       javaScriptEnabled
       cacheEnabled={false}
       incognito
@@ -154,23 +173,61 @@ export const WebSheet: React.FC<Props> = ({ url, mode, onClose }) => {
       >
         <RevealPanel>
           <View style={[styles.header, { marginBottom: sg.space.lg }]}>
-            <Countdown seconds={60} />
+            <Countdown seconds={REVEAL_SECONDS} />
             {close}
           </View>
-          <View
-            style={[
-              styles.frame,
-              {
-                backgroundColor: sg.visaCard.sheet.frame,
-                borderRadius: sg.visaCard.surface.radius,
-              },
-            ]}
-          >
-            {web}
-          </View>
+          <RevealFrame>{web}</RevealFrame>
         </RevealPanel>
       </View>
     </Modal>
+  )
+}
+
+/**
+ * A dark frame around a window onto the top-left corner of the page, enlarged
+ * by `REVEAL_FRAME.scale`. The window keeps `REVEAL_FRAME.aspect` at any width.
+ */
+const RevealFrame: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const sg = useStyleGuide()
+  const { padding, aspect, scale } = REVEAL_FRAME
+  const [width, setWidth] = useState(() =>
+    Math.max(
+      0,
+      Dimensions.get("window").width - 2 * (sg.space.page + sg.space.xl + padding),
+    ),
+  )
+  const height = Math.round(width / aspect)
+  return (
+    <View
+      style={[
+        styles.frame,
+        {
+          backgroundColor: sg.visaCard.sheet.frame,
+          borderRadius: sg.visaCard.surface.radius,
+          padding,
+        },
+      ]}
+    >
+      <View
+        onLayout={(event) => setWidth(Math.round(event.nativeEvent.layout.width))}
+        style={[
+          styles.window,
+          {
+            height,
+            backgroundColor: sg.color.page,
+            borderRadius: Math.max(0, sg.visaCard.surface.radius - padding),
+          },
+        ]}
+        testID="visa-card-reveal-window"
+      >
+        <View
+          style={[styles.page, { width, height, transform: [{ scale }] }]}
+          testID="visa-card-reveal-page"
+        >
+          {children}
+        </View>
+      </View>
+    </View>
   )
 }
 
@@ -215,7 +272,13 @@ const Countdown: React.FC<{ seconds: number }> = ({ seconds }) => {
   const circumference = 2 * Math.PI * radius
   const left = useSharedValue(1)
   useEffect(() => {
-    left.value = withTiming(0, { duration: seconds * 1000, easing: Easing.linear })
+    // The ring is the minute itself, not decoration: it empties under Reduce
+    // Motion too. The close does not wait on it; the sheet's timer does that.
+    left.value = withTiming(0, {
+      duration: seconds * 1000,
+      easing: Easing.linear,
+      reduceMotion: ReduceMotion.Never,
+    })
     return () => cancelAnimation(left)
   }, [left, seconds])
   const props = useAnimatedProps(
@@ -270,8 +333,14 @@ const styles = StyleSheet.create({
     alignSelf: "stretch",
   },
   frame: {
-    height: 300,
     overflow: "hidden",
-    padding: 12,
+  },
+  window: {
+    alignSelf: "stretch",
+    overflow: "hidden",
+  },
+  // The page grows from its top-left corner, where the provider puts its panel.
+  page: {
+    transformOrigin: "top left",
   },
 })
