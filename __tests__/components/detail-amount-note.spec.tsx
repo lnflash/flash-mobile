@@ -1,6 +1,6 @@
 import * as React from "react"
 import { createTheme, ThemeProvider } from "@rneui/themed"
-import { render, waitFor } from "@testing-library/react-native"
+import { fireEvent, render, waitFor } from "@testing-library/react-native"
 
 import { i18nObject } from "../../app/i18n/i18n-util"
 import { loadLocale } from "../../app/i18n/i18n-util.sync"
@@ -705,5 +705,59 @@ CASH_WALLETS.forEach((walletCurrency) => {
       await waitFor(() => expect(setAsyncErrorMessage).toHaveBeenCalled())
       expect(setAsyncErrorMessage).toHaveBeenLastCalledWith("")
     })
+  })
+})
+
+// Reproduced on a Pixel (0.9.3 build 121): Cash Account holding $0.902651
+// (balance 90.2651 cents at IBEX) → on-chain address → "Max Amount". The field
+// read "~ $0.90 (Max)", but the edit pad opened at "$90.26.51", 100 times the
+// real amount, because the raw sub-cent balance became the amount.
+describe("DetailAmountNote Max Amount from the Cash Account", () => {
+  const makeCashOnchainDetail = () =>
+    makeBtcPaymentDetail({
+      sendingWalletDescriptor: { id: "usd-wallet-id", currency: WalletCurrency.Usd },
+      paymentType: "onchain",
+      canSendMax: true,
+      settlementAmount: { amount: 0, currency: WalletCurrency.Usd, currencyCode: "USD" },
+      unitOfAccountAmount: {
+        amount: 0,
+        currency: WalletCurrency.Usd,
+        currencyCode: "USD",
+      },
+    } as Partial<PaymentDetail<WalletCurrency>>)
+
+  const pressMax = (balance: number) => {
+    const paymentDetail = makeCashOnchainDetail()
+    const { getByText } = render(
+      <ThemeProvider theme={createTheme()}>
+        <DetailAmountNote
+          usdWallet={{ balance }}
+          paymentDetail={paymentDetail}
+          setPaymentDetail={jest.fn()}
+          setAsyncErrorMessage={jest.fn()}
+          receiverLimits={null}
+        />
+      </ThemeProvider>,
+    )
+    fireEvent.press(getByText(i18nObject("en").SendBitcoinScreen.maxAmount()))
+    return paymentDetail.setAmount as jest.Mock
+  }
+
+  it("prefills whole cents when the balance carries sub-cent residue", () => {
+    const setAmount = pressMax(90.2651)
+
+    expect(setAmount).toHaveBeenCalledWith(
+      { amount: 90, currency: WalletCurrency.Usd, currencyCode: "USD" },
+      true,
+    )
+  })
+
+  it("passes a whole-cent balance through unchanged", () => {
+    const setAmount = pressMax(1250)
+
+    expect(setAmount).toHaveBeenCalledWith(
+      { amount: 1250, currency: WalletCurrency.Usd, currencyCode: "USD" },
+      true,
+    )
   })
 })
