@@ -135,10 +135,16 @@ describe("AmountInputScreen with a sub-cent amount", () => {
     expect(queryByText(/90\.26/)).toBeNull()
   })
 
-  it("rounds down, so the pad never shows more than the amount", () => {
+  it("rounds to the nearest cent, as the amount field does", () => {
     const { getByText } = renderWith(90.9999)
 
-    expect(getByText("$0.90")).toBeTruthy()
+    expect(getByText("$0.91")).toBeTruthy()
+  })
+
+  it("keeps the cent that float arithmetic shaves off", () => {
+    const { getByText } = renderWith(0.57 * 100)
+
+    expect(getByText("$0.57")).toBeTruthy()
   })
 
   it("leaves a whole-cent amount as it is", () => {

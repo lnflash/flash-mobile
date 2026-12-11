@@ -713,9 +713,9 @@ CASH_WALLETS.forEach((walletCurrency) => {
 // read "~ $0.90 (Max)", but the edit pad opened at "$90.26.51", 100 times the
 // real amount, because the raw sub-cent balance became the amount.
 describe("DetailAmountNote Max Amount from the Cash Account", () => {
-  const makeCashOnchainDetail = () =>
+  const makeCashOnchainDetail = (currency: WalletCurrency = WalletCurrency.Usd) =>
     makeBtcPaymentDetail({
-      sendingWalletDescriptor: { id: "usd-wallet-id", currency: WalletCurrency.Usd },
+      sendingWalletDescriptor: { id: "cash-wallet-id", currency },
       paymentType: "onchain",
       canSendMax: true,
       settlementAmount: { amount: 0, currency: WalletCurrency.Usd, currencyCode: "USD" },
@@ -726,8 +726,8 @@ describe("DetailAmountNote Max Amount from the Cash Account", () => {
       },
     } as Partial<PaymentDetail<WalletCurrency>>)
 
-  const pressMax = (balance: number) => {
-    const paymentDetail = makeCashOnchainDetail()
+  const pressMax = (balance: number, currency?: WalletCurrency) => {
+    const paymentDetail = makeCashOnchainDetail(currency)
     const { getByText } = render(
       <ThemeProvider theme={createTheme()}>
         <DetailAmountNote
@@ -757,6 +757,15 @@ describe("DetailAmountNote Max Amount from the Cash Account", () => {
 
     expect(setAmount).toHaveBeenCalledWith(
       { amount: 1250, currency: WalletCurrency.Usd, currencyCode: "USD" },
+      true,
+    )
+  })
+
+  it("tags the amount with the sending wallet's currency when the cash wallet is USDT", () => {
+    const setAmount = pressMax(90.2651, WalletCurrency.Usdt)
+
+    expect(setAmount).toHaveBeenCalledWith(
+      { amount: 90, currency: WalletCurrency.Usdt, currencyCode: "USD" },
       true,
     )
   })

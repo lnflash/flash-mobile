@@ -1,7 +1,7 @@
 import * as React from "react"
 import { makeStyles } from "@rneui/themed"
 import { Modal, Platform } from "react-native"
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
+import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context"
 
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
@@ -41,7 +41,8 @@ export const AmountInputModal: React.FC<AmountInputModalProps> = ({
 }) => {
   const sg = useStyleGuide()
   const styles = useStyles(sg)
-  const { top } = useSafeAreaInsets()
+  // Read the context, not useSafeAreaInsets, which throws without a provider.
+  const top = React.useContext(SafeAreaInsetsContext)?.top ?? 0
 
   // iOS: the native SafeAreaView inside a core Modal measures no top inset
   // (seen on an iPhone 13 Pro Max, iOS 26, 0.9.3), so the balance pill and

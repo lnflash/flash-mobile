@@ -242,10 +242,11 @@ const DetailAmountNote: React.FC<Props> = ({
       }
     } else {
       // The cash balance can carry sub-cent residue; prefill whole cents only,
-      // like the MAX chip and the percentage buttons (#690).
+      // like the MAX chip and the percentage buttons (#690). The cash wallet
+      // is USD or USDT, so tag the amount with the sending wallet's currency.
       moneyAmount = toSpendableBalance({
         amount: usdWallet?.balance ?? 0,
-        currency: WalletCurrency.Usd,
+        currency: paymentDetail.sendingWalletDescriptor.currency,
         currencyCode: "USD",
       })
     }
