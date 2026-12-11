@@ -330,21 +330,24 @@ gql`
  * `waiting` (issuing or identity checking) and stop once the step settles.
  */
 export const useVisaCard = () => {
-  const { data, loading, refetch, startPolling, stopPolling } = useVisaCardStateQuery({
-    fetchPolicy: "cache-and-network",
-    notifyOnNetworkStatusChange: true,
-  })
+  const { data, error, loading, refetch, startPolling, stopPolling } =
+    useVisaCardStateQuery({
+      fetchPolicy: "cache-and-network",
+      notifyOnNetworkStatusChange: true,
+    })
 
-  return { state: data?.virtualCard, loading, refetch, startPolling, stopPolling }
+  return { state: data?.virtualCard, error, loading, refetch, startPolling, stopPolling }
 }
 
 // Link tokens are one-time secrets: they must never be written to Apollo's
-// normalized cache, so these two mutations bypass it entirely.
+// normalized cache, so these two mutations bypass it entirely, and
+// `ignoreResults` keeps them out of the hook's result state too. The caller
+// reads the awaited result and hands the URL only to the open sheet.
 export const useVisaCardIdentityLink = () =>
-  useVisaCardIdentityLinkMutation({ fetchPolicy: "no-cache" })
+  useVisaCardIdentityLinkMutation({ fetchPolicy: "no-cache", ignoreResults: true })
 
 export const useVisaCardReveal = () =>
-  useVisaCardRevealMutation({ fetchPolicy: "no-cache" })
+  useVisaCardRevealMutation({ fetchPolicy: "no-cache", ignoreResults: true })
 
 export const useVisaCardStart = () => useVisaCardStartMutation()
 export const useVisaCardIssue = () => useVisaCardIssueMutation()

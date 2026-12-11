@@ -390,6 +390,7 @@ export const VisaCardView: React.FC<Props> = ({
           icon="eye"
           accessibilityLabel={LL.VisaCard.showNumber()}
           onPress={onReveal}
+          disabled={busy}
           testID="visa-card-eye"
         />
         <RoundButton
@@ -397,6 +398,7 @@ export const VisaCardView: React.FC<Props> = ({
           icon="shield"
           accessibilityLabel={view.frozen ? LL.VisaCard.unfreeze() : LL.VisaCard.freeze()}
           onPress={() => onFreeze(!view.frozen)}
+          disabled={busy}
           testID="visa-card-freeze"
         >
           <Snowflake size={sg.size.icon.more} color={sg.secondaryButton.icon.color} />
@@ -409,6 +411,7 @@ export const VisaCardView: React.FC<Props> = ({
                 icon="invite"
                 accessibilityLabel={LL.VisaCard.addTestMoney()}
                 onPress={onAddTestMoney}
+                disabled={busy}
                 testID="visa-card-add-money"
               />
               <View
@@ -431,6 +434,7 @@ export const VisaCardView: React.FC<Props> = ({
                 icon="store"
                 accessibilityLabel={LL.VisaCard.testPurchase()}
                 onPress={onTestPurchase}
+                disabled={busy}
                 testID="visa-card-test-purchase"
               />
               <View

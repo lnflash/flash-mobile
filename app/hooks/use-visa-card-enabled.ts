@@ -12,7 +12,11 @@ export const useVisaCardEnabled = (): boolean => {
   const {
     appConfig: { galoyInstance },
   } = useAppConfig()
-  const { data } = useVisaCardGlobalsQuery()
+  // Main never asks: its server may not know the field, and a schema error
+  // there would surface as a network error for every user who opens More.
+  const { data } = useVisaCardGlobalsQuery({
+    skip: !virtualCardEnabled || galoyInstance.id === "Main",
+  })
 
   return Boolean(
     virtualCardEnabled &&

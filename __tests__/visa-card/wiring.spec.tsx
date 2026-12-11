@@ -1,6 +1,6 @@
 /**
- * The Visa card's wiring: Home's More sheet reaches it only when all three
- * switches agree, and every button on the screen talks to the server. The
+ * The Visa card's wiring: the switch hook asks the server only off Main and
+ * with the app flag on, and every button on the screen talks to the server. The
  * screen walks start to card in one render, polls only while the server says
  * it is still working, and keeps itself current by focus, foreground return,
  * webhook messages and timed refetches.
@@ -16,6 +16,7 @@ import {
   renderHook,
   RenderAPI,
 } from "@testing-library/react-native"
+import type { ReactTestInstance } from "react-test-renderer"
 
 import {
   VisaCardGlobalsDocument,
@@ -26,12 +27,16 @@ import {
   VisaCardTestAddMoneyDocument,
   VisaCardTestPurchaseDocument,
 } from "@app/graphql/generated"
+import { useVisaCardReveal } from "@app/hooks/use-visa-card"
 import { useVisaCardEnabled } from "@app/hooks/use-visa-card-enabled"
 import { i18nObject } from "@app/i18n/i18n-util"
 import { loadLocale } from "@app/i18n/i18n-util.sync"
-import { MoreSheet } from "@app/screens/home-screen/more-sheet"
 import { VisaCardScreen } from "@app/screens/visa-card-screen/visa-card-screen"
-import { WebSheet } from "@app/screens/visa-card-screen/web-sheet"
+import {
+  allowNavigation,
+  httpsOrigin,
+  WebSheet,
+} from "@app/screens/visa-card-screen/web-sheet"
 import { toastShow } from "@app/utils/toast"
 
 loadLocale("en")
@@ -47,7 +52,6 @@ const mockOnMessage = jest.fn(
     return jest.fn()
   },
 )
-const mockNavigate = jest.fn()
 
 jest.mock("@app/i18n/i18n-react", () => {
   const { i18nObject: i18n } = jest.requireActual("@app/i18n/i18n-util")
@@ -62,14 +66,26 @@ jest.mock("@app/config/feature-flags-context", () => ({
   useFeatureFlags: () => ({ virtualCardEnabled: mockVirtualCardEnabled }),
 }))
 jest.mock("@app/hooks/use-app-config", () => ({
-  useAppConfig: () => ({ appConfig: { galoyInstance: { id: mockInstanceId } } }),
+  useAppConfig: () => ({
+    appConfig: { galoyInstance: { id: mockInstanceId, name: "Flash" } },
+  }),
 }))
+jest.mock("react-native-device-info", () => ({ getReadableVersion: () => "1.0.0" }))
+jest.mock("@app/components/contact-modal/contact-modal", () => {
+  const react = jest.requireActual("react")
+  const { View } = jest.requireActual("react-native")
+  return {
+    __esModule: true,
+    SupportChannels: { Mattermost: "mattermost" },
+    default: ({ isVisible }: { isVisible: boolean }) =>
+      react.createElement(View, { testID: "contact-modal", isVisible }),
+  }
+})
 jest.mock("@react-navigation/native", () => {
   const actual = jest.requireActual("@react-navigation/native")
   const react = jest.requireActual("react")
   return {
     ...actual,
-    useNavigation: () => ({ navigate: mockNavigate }),
     useFocusEffect: (callback: () => void | (() => void)) => {
       react.useEffect(callback, [callback])
     },
@@ -93,9 +109,9 @@ jest.mock("react-native-webview", () => {
 
 const globalsMock = (enabled: boolean): MockedResponse => ({
   request: { query: VisaCardGlobalsDocument },
-  result: {
+  result: jest.fn(() => ({
     data: { globals: { __typename: "Globals", virtualCardEnabled: enabled } },
-  },
+  })),
 })
 
 const activeCard = () => ({
@@ -247,6 +263,8 @@ const revealMock = (
   },
 })
 
+const resultCalls = (mock: MockedResponse) => (mock.result as jest.Mock).mock.calls.length
+
 const wrapper = (mocks: MockedResponse[]) =>
   function Wrapped({ children }: { children: React.ReactNode }) {
     return <MockedProvider mocks={mocks}>{children}</MockedProvider>
@@ -296,6 +314,10 @@ const balanceText = (tree: RenderAPI) => {
   const [whole, fraction] = tree.getByTestId("visa-card-balance").props.children
   return `${whole}${fraction?.props?.children ?? ""}`
 }
+
+/** The press handler a button was given, to tap twice before any re-render. */
+const handlerOf = (tree: RenderAPI, testID: string): (() => void) =>
+  (tree.UNSAFE_getAllByProps({ testID })[0] as ReactTestInstance).props.onPress
 
 const beginStart = (tree: RenderAPI) => {
   fireEvent.changeText(tree.getByTestId("visa-card-name"), "Ada Lovelace")
@@ -351,30 +373,24 @@ describe("useVisaCardEnabled", () => {
   })
 })
 
-describe("More sheet", () => {
-  const renderSheet = (mocks: MockedResponse[]) =>
-    render(
-      themed(
-        <MockedProvider mocks={mocks}>
-          <MoreSheet isVisible onClose={jest.fn()} items={[]} />
-        </MockedProvider>,
-      ),
-    )
-
-  it("hides the Visa tile when the switches are off", async () => {
-    mockVirtualCardEnabled = false
-    const tree = renderSheet([globalsMock(true)])
-    await flush()
-    expect(tree.queryByTestId("home-more-visa-card")).toBeNull()
-  })
-
-  it("shows the Visa tile and opens the screen when the switches are on", async () => {
-    const tree = renderSheet([globalsMock(true)])
-    await flush()
-    const tile = tree.getByTestId("home-more-visa-card")
-    expect(tile).toBeTruthy()
-    fireEvent.press(tile)
-    expect(mockNavigate).toHaveBeenCalledWith("VisaCard")
+describe("useVisaCardEnabled requests", () => {
+  const cases: Array<[boolean, string]> = [
+    [true, "Main"],
+    [false, "Local"],
+  ]
+  cases.forEach(([appFlag, instance]) => {
+    it(`never asks the server with app flag ${appFlag} on ${instance}`, async () => {
+      mockVirtualCardEnabled = appFlag
+      mockInstanceId = instance
+      const globals = globalsMock(true)
+      const hook = renderHook(() => useVisaCardEnabled(), {
+        wrapper: wrapper([globals]),
+      })
+      await flush()
+      expect(hook.result.current).toBe(false)
+      expect(resultCalls(globals)).toBe(0)
+      hook.unmount()
+    })
   })
 })
 
@@ -542,9 +558,218 @@ describe("VisaCardScreen", () => {
     expect(queryCount(query)).toBe(2)
     expect(balanceText(tree)).toBe("$50.00")
   })
+
+  it("sends one add money for two quick taps and dims the card buttons meanwhile", async () => {
+    const query = stateQuery((call) => (call === 0 ? activeState(0) : activeState(5000)))
+    const addMoney = addMoneyMock(activeState(5000))
+    const payload = addMoney.result
+    addMoney.result = jest.fn(() => payload) as unknown as MockedResponse["result"]
+    const tree = renderScreen([query, addMoney])
+    await flush()
+
+    const press = handlerOf(tree, "visa-card-add-money")
+    await act(async () => {
+      press()
+      press()
+    })
+    for (const id of [
+      "visa-card-eye",
+      "visa-card-freeze",
+      "visa-card-add-money",
+      "visa-card-test-purchase",
+    ]) {
+      expect(tree.getByTestId(id).props.accessibilityState?.disabled).toBe(true)
+    }
+    await flush()
+
+    expect(resultCalls(addMoney)).toBe(1)
+    expect(mockToastShow).not.toHaveBeenCalled()
+    expect(balanceText(tree)).toBe("$50.00")
+    expect(
+      tree.getByTestId("visa-card-add-money").props.accessibilityState?.disabled,
+    ).toBe(false)
+  })
+
+  it("stops polling in the background and catches up on return", async () => {
+    const query = stateQuery(() => state("ISSUING"))
+    renderScreen([query])
+    await flush()
+    await advancePolling(4000)
+
+    await emitAppState("background")
+    const atBackground = queryCount(query)
+    await advancePolling(10_000)
+    expect(queryCount(query)).toBe(atBackground)
+
+    await emitAppState("active")
+    await flush()
+    expect(queryCount(query)).toBe(atBackground + 1)
+    await advancePolling(4000)
+    expect(queryCount(query)).toBeGreaterThan(atBackground + 1)
+  })
+
+  it("leaves nothing running after the screen is left", async () => {
+    const query = stateQuery(() => state("ISSUING"))
+    const tree = renderScreen([query])
+    await flush()
+    await advancePolling(2000)
+
+    tree.unmount()
+    const atExit = queryCount(query)
+    await advancePolling(10_000)
+    expect(queryCount(query)).toBe(atExit)
+    expect(jest.getTimerCount()).toBe(0)
+  })
+
+  it("never opens a reveal URL that is not https, inside the app or out", async () => {
+    const openURL = jest
+      .spyOn(Linking, "openURL")
+      .mockImplementation(() => Promise.resolve())
+    const tree = renderScreen([
+      stateQuery(() => activeState()),
+      revealMock([], "http://example.com/reveal"),
+    ])
+    await flush()
+
+    fireEvent.press(tree.getByTestId("visa-card-eye"))
+    await flush()
+
+    expect(tree.queryByTestId("visa-card-sheet")).toBeNull()
+    expect(openURL).not.toHaveBeenCalled()
+    expect(mockToastShow).toHaveBeenCalledWith({
+      type: "error",
+      message: LL.VisaCard.errorUnavailable(),
+    })
+  })
+
+  it("opens an https reveal in the sheet and forgets it on close", async () => {
+    const tree = renderScreen([
+      stateQuery(() => activeState()),
+      revealMock([], "https://reveal.example.com/card?t=1"),
+    ])
+    await flush()
+
+    fireEvent.press(tree.getByTestId("visa-card-eye"))
+    await flush()
+    expect(tree.getByTestId("webview").props.source).toEqual({
+      uri: "https://reveal.example.com/card?t=1",
+    })
+
+    fireEvent.press(tree.getByTestId("visa-card-sheet-close"))
+    expect(tree.queryByTestId("visa-card-sheet")).toBeNull()
+    expect(JSON.stringify(tree.toJSON())).not.toContain("reveal.example.com")
+  })
+
+  it("Support opens the contact modal", async () => {
+    const tree = renderScreen([stateQuery(() => state("IDENTITY_REJECTED"))])
+    await flush()
+
+    expect(tree.getByTestId("contact-modal").props.isVisible).toBe(false)
+    fireEvent.press(tree.getByTestId("visa-card-support"))
+    expect(tree.getByTestId("contact-modal").props.isVisible).toBe(true)
+  })
+
+  it("a failed state query offers Try again, which loads the card", async () => {
+    const failed: MockedResponse = {
+      request: { query: VisaCardStateDocument },
+      error: new Error("down"),
+    }
+    const query = stateQuery(() => activeState())
+    const tree = renderScreen([failed, query])
+    await flush()
+
+    expect(tree.getByTestId("visa-card-error")).toBeTruthy()
+    expect(tree.getByText(LL.VisaCard.errorUnavailable())).toBeTruthy()
+    fireEvent.press(tree.getByTestId("visa-card-retry"))
+    await flush()
+
+    expect(tree.queryByTestId("visa-card-error")).toBeNull()
+    expect(tree.getByTestId("visa-card-view")).toBeTruthy()
+  })
+})
+
+describe("Link mutations", () => {
+  it("keep the reveal URL out of the hook's result state", async () => {
+    const hook = renderHook(() => useVisaCardReveal(), {
+      wrapper: wrapper([revealMock([], "https://reveal.example.com/card?t=1")]),
+    })
+    let url: string | null | undefined
+    await act(async () => {
+      const pending = hook.result.current[0]()
+      jest.advanceTimersByTime(1)
+      url = (await pending).data?.virtualCardReveal.url
+    })
+
+    expect(url).toBe("https://reveal.example.com/card?t=1")
+    expect(hook.result.current[1].data).toBeUndefined()
+    hook.unmount()
+  })
+})
+
+describe("WebSheet navigation", () => {
+  const origin = "https://reveal.example.com"
+  const top = (url: string) => ({ url, isTopFrame: true })
+
+  it("reads only https origins", () => {
+    expect(httpsOrigin("https://Reveal.Example.com/a?b=1")).toBe(origin)
+    expect(httpsOrigin("https://reveal.example.com:8443")).toBe(
+      "https://reveal.example.com:8443",
+    )
+    expect(httpsOrigin("http://reveal.example.com/")).toBeUndefined()
+    expect(httpsOrigin("data:text/html,hi")).toBeUndefined()
+    expect(httpsOrigin("https://reveal.example.com@evil.example/")).toBeUndefined()
+    expect(httpsOrigin("javascript:alert(1)")).toBeUndefined()
+  })
+
+  it("keeps a reveal on the origin the server returned", () => {
+    expect(allowNavigation("reveal", origin, top(`${origin}/card`))).toBe(true)
+    expect(allowNavigation("reveal", origin, top("https://evil.example/"))).toBe(false)
+    expect(
+      allowNavigation("reveal", origin, top("https://reveal.example.com.evil.example/")),
+    ).toBe(false)
+    expect(allowNavigation("reveal", origin, top("http://reveal.example.com/"))).toBe(
+      false,
+    )
+    expect(allowNavigation("reveal", origin, top("data:text/html,hi"))).toBe(false)
+    expect(allowNavigation("reveal", origin, top("about:blank"))).toBe(false)
+    expect(
+      allowNavigation("reveal", origin, {
+        url: "https://vault.example/frame",
+        isTopFrame: false,
+      }),
+    ).toBe(true)
+    expect(
+      allowNavigation("reveal", origin, {
+        url: "http://vault.example/frame",
+        isTopFrame: false,
+      }),
+    ).toBe(false)
+  })
+
+  it("lets an identity check follow https hosts, never anything else", () => {
+    expect(allowNavigation("identity", origin, top("https://verify.example/step"))).toBe(
+      true,
+    )
+    expect(allowNavigation("identity", origin, top("http://verify.example/step"))).toBe(
+      false,
+    )
+    expect(allowNavigation("identity", origin, top("data:text/html,hi"))).toBe(false)
+  })
+
+  it("closes at once and loads nothing for a URL that is not https", () => {
+    const onClose = jest.fn()
+    const tree = render(
+      themed(
+        <WebSheet url="http://example.com/hosted" mode="reveal" onClose={onClose} />,
+      ),
+    )
+    expect(tree.queryByTestId("webview")).toBeNull()
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe("WebSheet", () => {
+  const top = (url: string) => ({ url, isTopFrame: true })
   const renderSheet = (mode: "reveal" | "identity", onClose: jest.Mock) =>
     render(
       themed(<WebSheet url="https://example.com/hosted" mode={mode} onClose={onClose} />),
@@ -559,7 +784,18 @@ describe("WebSheet", () => {
     expect(webview.props.incognito).toBe(true)
     expect(webview.props.javaScriptEnabled).toBe(true)
     expect(webview.props.setSupportMultipleWindows).toBe(false)
-    expect(webview.props.originWhitelist).toEqual(["https://*", "data:*"])
+    // Everything passes the library's list so nothing reaches the system
+    // browser; onShouldStartLoadWithRequest decides, and refuses off-origin.
+    expect(webview.props.originWhitelist).toEqual(["*"])
+    expect(
+      webview.props.onShouldStartLoadWithRequest(top("https://example.com/next")),
+    ).toBe(true)
+    expect(webview.props.onShouldStartLoadWithRequest(top("https://evil.example/"))).toBe(
+      false,
+    )
+    expect(webview.props.onShouldStartLoadWithRequest(top("data:text/html,hi"))).toBe(
+      false,
+    )
 
     await emitAppState("background")
     expect(onClose).toHaveBeenCalledTimes(1)

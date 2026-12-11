@@ -1,9 +1,21 @@
 import React, { useCallback, useEffect, useRef, useState } from "react"
-import { ActivityIndicator, AppState, Linking, StyleSheet } from "react-native"
+import {
+  ActivityIndicator,
+  AppState,
+  Linking,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native"
 import { useFocusEffect } from "@react-navigation/native"
 import { getMessaging } from "@react-native-firebase/messaging"
+import { getReadableVersion } from "react-native-device-info"
 
+import ContactModal, {
+  SupportChannels,
+} from "@app/components/contact-modal/contact-modal"
 import { Screen } from "@app/components/screen"
+import { PillButton } from "@app/components/style-guide"
 import { VisaCardStateDocument } from "@app/graphql/generated"
 import {
   useVisaCard,
@@ -15,13 +27,15 @@ import {
   useVisaCardTestAddMoney,
   useVisaCardTestPurchase,
 } from "@app/hooks/use-visa-card"
+import { useAppConfig } from "@app/hooks/use-app-config"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
+import { isIos } from "@app/utils/helper"
 import { toastShow } from "@app/utils/toast"
 
 import { VisaCardView } from "./visa-card-view"
 import { toVisaCardView } from "./view-model"
-import { WebSheet } from "./web-sheet"
+import { httpsOrigin, WebSheet } from "./web-sheet"
 
 type Sheet = {
   url: string
@@ -42,7 +56,12 @@ type MutationError = { code?: string | null }
 export const VisaCardScreen: React.FC = () => {
   const sg = useStyleGuide()
   const { LL } = useI18nContext()
-  const { state, refetch, startPolling, stopPolling } = useVisaCard()
+  const { state, error, loading, refetch, startPolling, stopPolling } = useVisaCard()
+  const {
+    appConfig: {
+      galoyInstance: { name: bankName },
+    },
+  } = useAppConfig()
   const [start] = useVisaCardStart()
   const [issue] = useVisaCardIssue()
   const [freeze] = useVisaCardFreeze()
@@ -53,6 +72,9 @@ export const VisaCardScreen: React.FC = () => {
 
   const [busy, setBusy] = useState(false)
   const [sheet, setSheet] = useState<Sheet>()
+  const [supportVisible, setSupportVisible] = useState(false)
+  // Closes the double-tap window before the re-render that `busy` needs.
+  const inFlightRef = useRef(false)
 
   const view = state ? toVisaCardView(state) : undefined
   const waiting = view?.waiting ?? false
@@ -140,14 +162,27 @@ export const VisaCardScreen: React.FC = () => {
 
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (nextState) => {
-      if (nextState !== "active" || !focusedRef.current) return
+      if (nextState !== "active") {
+        // Nothing runs in the background; the return to active catches up.
+        stopPolling()
+        clearDeadline()
+        clearRetryTimers()
+        return
+      }
+      if (!focusedRef.current) return
       refetchRef.current().catch(() => undefined)
       if (waitingRef.current) openPollingWindow()
     })
     return () => subscription.remove()
-  }, [openPollingWindow])
+  }, [clearDeadline, clearRetryTimers, openPollingWindow, stopPolling])
 
-  useEffect(() => () => clearDeadline(), [clearDeadline])
+  useEffect(
+    () => () => {
+      clearDeadline()
+      clearRetryTimers()
+    },
+    [clearDeadline, clearRetryTimers],
+  )
 
   const toastFor = (errors: ReadonlyArray<MutationError> | undefined | null) => {
     if (!errors || errors.length === 0) return
@@ -178,8 +213,32 @@ export const VisaCardScreen: React.FC = () => {
     )
   }
 
-  const runIssue = async () => {
-    setBusy(true)
+  /**
+   * One card request at a time: a second tap while one runs does nothing, so
+   * two quick taps never send two mutations.
+   */
+  const exclusive =
+    <A extends unknown[]>(run: (...args: A) => Promise<void>) =>
+    (...args: A): Promise<void> => {
+      if (inFlightRef.current) return Promise.resolve()
+      inFlightRef.current = true
+      setBusy(true)
+      return run(...args).finally(() => {
+        inFlightRef.current = false
+        setBusy(false)
+      })
+    }
+
+  /** The URL goes only to the open sheet, and only if it is https. */
+  const openSheet = (url: string | null | undefined, mode: Sheet["mode"]) => {
+    if (url && httpsOrigin(url)) {
+      setSheet({ url, mode })
+    } else {
+      toastUnavailable()
+    }
+  }
+
+  const issueCard = async () => {
     restartPollingRef.current = true
     try {
       const result = await issue({
@@ -189,13 +248,12 @@ export const VisaCardScreen: React.FC = () => {
       toastFor(result.data?.virtualCardIssue.errors)
     } catch {
       toastUnavailable()
-    } finally {
-      setBusy(false)
     }
   }
 
-  const onStart = async (legalName: string, termsVersion?: string) => {
-    setBusy(true)
+  const runIssue = exclusive(issueCard)
+
+  const onStart = exclusive(async (legalName: string, termsVersion?: string) => {
     restartPollingRef.current = true
     try {
       const result = await start({
@@ -206,53 +264,36 @@ export const VisaCardScreen: React.FC = () => {
       const payload = result.data?.virtualCardStart
       toastFor(payload?.errors)
       if (!payload?.errors?.length && payload?.state?.step === "READY") {
-        await runIssue()
+        await issueCard()
       }
     } catch {
       toastUnavailable()
-    } finally {
-      setBusy(false)
     }
-  }
+  })
 
-  const onVerify = async () => {
-    setBusy(true)
+  const onVerify = exclusive(async () => {
     try {
       const result = await identityLink()
       const payload = result.data?.virtualCardIdentityLink
       toastFor(payload?.errors)
-      if (!payload?.errors?.length && payload?.url) {
-        setSheet({ url: payload.url, mode: "identity" })
-      } else if (!payload?.errors?.length) {
-        toastUnavailable()
-      }
+      if (!payload?.errors?.length) openSheet(payload?.url, "identity")
     } catch {
       toastUnavailable()
-    } finally {
-      setBusy(false)
     }
-  }
+  })
 
-  const onReveal = async () => {
-    setBusy(true)
+  const onReveal = exclusive(async () => {
     try {
       const result = await reveal()
       const payload = result.data?.virtualCardReveal
       toastFor(payload?.errors)
-      if (!payload?.errors?.length && payload?.url) {
-        setSheet({ url: payload.url, mode: "reveal" })
-      } else if (!payload?.errors?.length) {
-        toastUnavailable()
-      }
+      if (!payload?.errors?.length) openSheet(payload?.url, "reveal")
     } catch {
       toastUnavailable()
-    } finally {
-      setBusy(false)
     }
-  }
+  })
 
-  const onFreeze = async (frozen: boolean) => {
-    setBusy(true)
+  const onFreeze = exclusive(async (frozen: boolean) => {
     restartPollingRef.current = true
     try {
       const result = await freeze({
@@ -265,13 +306,10 @@ export const VisaCardScreen: React.FC = () => {
       if (!payload?.errors?.length) scheduleWebhookRefetch()
     } catch {
       toastUnavailable()
-    } finally {
-      setBusy(false)
     }
-  }
+  })
 
-  const onAddTestMoney = async () => {
-    setBusy(true)
+  const onAddTestMoney = exclusive(async () => {
     restartPollingRef.current = true
     try {
       const result = await testAddMoney({
@@ -282,13 +320,10 @@ export const VisaCardScreen: React.FC = () => {
       toastFor(result.data?.virtualCardTestAddMoney.errors)
     } catch {
       toastUnavailable()
-    } finally {
-      setBusy(false)
     }
-  }
+  })
 
-  const onTestPurchase = async () => {
-    setBusy(true)
+  const onTestPurchase = exclusive(async () => {
     restartPollingRef.current = true
     try {
       const result = await testPurchase({
@@ -301,10 +336,8 @@ export const VisaCardScreen: React.FC = () => {
       if (!payload?.errors?.length) scheduleWebhookRefetch()
     } catch {
       toastUnavailable()
-    } finally {
-      setBusy(false)
     }
-  }
+  })
 
   const closeSheet = useCallback(() => {
     const mode = sheet?.mode
@@ -330,12 +363,45 @@ export const VisaCardScreen: React.FC = () => {
           onFreeze={onFreeze}
           onAddTestMoney={onAddTestMoney}
           onTestPurchase={onTestPurchase}
-          onSupport={() => undefined}
+          onSupport={() => setSupportVisible(true)}
         />
+      ) : error && !loading ? (
+        <View style={[styles.loading, styles.error]} testID="visa-card-error">
+          <Text
+            style={{
+              color: sg.color.textMuted,
+              fontFamily: sg.font.medium,
+              textAlign: "center",
+            }}
+          >
+            {LL.VisaCard.errorUnavailable()}
+          </Text>
+          <PillButton
+            variant="secondary"
+            icon="arrowRight"
+            label={LL.common.tryAgain()}
+            onPress={() => {
+              refetch().catch(() => undefined)
+            }}
+            testID="visa-card-retry"
+          />
+        </View>
       ) : (
         <ActivityIndicator color={sg.color.accent} style={styles.loading} />
       )}
       {sheet ? <WebSheet url={sheet.url} mode={sheet.mode} onClose={closeSheet} /> : null}
+      {/* No legal name or card data goes into the message. */}
+      <ContactModal
+        isVisible={supportVisible}
+        toggleModal={() => setSupportVisible((visible) => !visible)}
+        messageBody={LL.support.defaultSupportMessage({
+          os: isIos ? "iOS" : "Android",
+          version: getReadableVersion(),
+          bankName,
+        })}
+        messageSubject={LL.support.defaultEmailSubject({ bankName })}
+        supportChannelsToHide={[SupportChannels.Mattermost]}
+      />
     </Screen>
   )
 }
@@ -347,5 +413,10 @@ const styles = StyleSheet.create({
   },
   loading: {
     flex: 1,
+  },
+  error: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 16,
   },
 })
