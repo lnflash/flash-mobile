@@ -2887,6 +2887,7 @@ const en: BaseTranslation = {
     freeze: "Freeze card",
     unfreeze: "Unfreeze card",
     showNumber: "Show card number",
+    poweredBy: "Powered by Lightspark Grid",
     close: "Close",
     balance: "Balance",
     addTestMoney: "Add $50 test money",

@@ -325,8 +325,32 @@ describe("VisaCardView", () => {
     ]
     screens.forEach((screenName) => {
       const rendered = renderView(baseView({ screen: screenName }))
-      expect(JSON.stringify(rendered.toJSON())).not.toMatch(forbidden)
+      // The owner's one exception: the sandbox footnote, exactly this line.
+      const text = JSON.stringify(rendered.toJSON())
+        .split("Powered by Lightspark Grid")
+        .join("")
+      expect(text).not.toMatch(forbidden)
       rendered.unmount()
     })
+  })
+})
+
+describe("the provider footnote", () => {
+  const line = "Powered by Lightspark Grid"
+
+  it("shows one quiet line under the card and on the start screen with test tools", () => {
+    expect(
+      renderView(baseView()).getByTestId("visa-card-powered-by").props.children,
+    ).toBe(line)
+    const start = baseView({ screen: "start", last4: undefined, expiry: undefined })
+    expect(renderView(start).getByText(line)).toBeTruthy()
+  })
+
+  it("is absent wherever test tools are off", () => {
+    const tree = renderView(baseView({ testTools: false }))
+    expect(tree.queryByTestId("visa-card-powered-by")).toBeNull()
+    expect(tree.queryByText(/Lightspark|Grid/)).toBeNull()
+    const start = baseView({ screen: "start", testTools: false, last4: undefined })
+    expect(renderView(start).queryByText(line)).toBeNull()
   })
 })

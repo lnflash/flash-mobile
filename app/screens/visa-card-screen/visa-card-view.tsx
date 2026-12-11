@@ -121,6 +121,31 @@ export const VisaCardView: React.FC<Props> = ({
     return ""
   }
   const stage = [styles.root, { gap: sg.space.xxl, paddingTop: sg.space.sm }]
+  // A quiet footnote under the card, only where the sandbox's test tools are on.
+  const footnote = (card: React.ReactNode) =>
+    view.testTools ? (
+      <View style={{ gap: sg.space.sm }}>
+        {card}
+        <Text
+          numberOfLines={1}
+          testID="visa-card-powered-by"
+          style={[
+            styles.centerText,
+            {
+              color: sg.color.textMuted,
+              fontFamily: sg.font.regular,
+              fontSize: sg.type.caption.size,
+              lineHeight: sg.type.caption.lineHeight,
+              height: sg.type.caption.lineHeight,
+            },
+          ]}
+        >
+          {LL.VisaCard.poweredBy()}
+        </Text>
+      </View>
+    ) : (
+      card
+    )
   const message = (text: string, tone: "text" | "muted") => (
     <Text
       style={[
@@ -168,7 +193,7 @@ export const VisaCardView: React.FC<Props> = ({
     if (view.ready) {
       return (
         <View style={stage}>
-          <VisaCardArt frozen={false} shimmer={false} />
+          {footnote(<VisaCardArt frozen={false} shimmer={false} />)}
           {tagline}
           <View style={styles.actionRow}>
             <PillButton
@@ -187,7 +212,7 @@ export const VisaCardView: React.FC<Props> = ({
     }
     return (
       <View style={[styles.root, { gap: sg.space.xl, paddingTop: sg.space.sm }]}>
-        <VisaCardArt holder={name} frozen={false} shimmer={false} />
+        {footnote(<VisaCardArt holder={name} frozen={false} shimmer={false} />)}
         {tagline}
         <Surface
           look={sg.list.surface}
@@ -390,17 +415,19 @@ export const VisaCardView: React.FC<Props> = ({
       ]}
       testID="visa-card-view"
     >
-      <VisaCardArt
-        last4={view.last4}
-        expiry={view.expiry}
-        frozen={view.frozen}
-        shimmer={false}
-        celebrate={madeNow.current}
-        reveal={revealed ? revealUrl : undefined}
-        revealPreview={revealed && !revealUrl}
-        pending={revealPending}
-        onRevealFail={onRevealFail}
-      />
+      {footnote(
+        <VisaCardArt
+          last4={view.last4}
+          expiry={view.expiry}
+          frozen={view.frozen}
+          shimmer={false}
+          celebrate={madeNow.current}
+          reveal={revealed ? revealUrl : undefined}
+          revealPreview={revealed && !revealUrl}
+          pending={revealPending}
+          onRevealFail={onRevealFail}
+        />,
+      )}
       <CountingBalance text={view.balance} still={still} />
       <View style={[styles.controls, { gap: sg.space.lg }]}>
         <View>
