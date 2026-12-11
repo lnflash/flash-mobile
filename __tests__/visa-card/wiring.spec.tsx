@@ -6,7 +6,7 @@
  * webhook messages and timed refetches.
  */
 import React from "react"
-import { AppState, AppStateStatus, Linking } from "react-native"
+import { AppState, AppStateStatus, Linking, StyleSheet } from "react-native"
 import { MockedProvider, MockedResponse } from "@apollo/client/testing"
 import { createTheme, ThemeProvider } from "@rneui/themed"
 import {
@@ -15,6 +15,7 @@ import {
   render,
   renderHook,
   RenderAPI,
+  within,
 } from "@testing-library/react-native"
 import type { ReactTestInstance } from "react-test-renderer"
 
@@ -31,6 +32,7 @@ import { useVisaCardReveal } from "@app/hooks/use-visa-card"
 import { useVisaCardEnabled } from "@app/hooks/use-visa-card-enabled"
 import { i18nObject } from "@app/i18n/i18n-util"
 import { loadLocale } from "@app/i18n/i18n-util.sync"
+import { RevealFace, REVEAL_SECONDS } from "@app/screens/visa-card-screen/card-reveal"
 import { VisaCardScreen } from "@app/screens/visa-card-screen/visa-card-screen"
 import {
   allowNavigation,
@@ -635,6 +637,8 @@ describe("VisaCardScreen", () => {
     await flush()
 
     expect(tree.queryByTestId("visa-card-sheet")).toBeNull()
+    expect(tree.queryByTestId("visa-card-revealed")).toBeNull()
+    expect(tree.queryByTestId("webview")).toBeNull()
     expect(openURL).not.toHaveBeenCalled()
     expect(mockToastShow).toHaveBeenCalledWith({
       type: "error",
@@ -642,22 +646,97 @@ describe("VisaCardScreen", () => {
     })
   })
 
-  it("opens an https reveal in the sheet and forgets it on close", async () => {
-    const tree = renderScreen([
-      stateQuery(() => activeState()),
-      revealMock([], "https://reveal.example.com/card?t=1"),
-    ])
+  const revealUrl = "https://reveal.example.com/card?t=1"
+  /** A reveal answer that counts how often the server was asked. */
+  const countedReveal = (): MockedResponse => {
+    const mock = revealMock([], revealUrl)
+    const answer = mock.result
+    return { ...mock, result: jest.fn(() => answer) } as MockedResponse
+  }
+  const openReveal = async () => {
+    const mock = countedReveal()
+    const tree = renderScreen([stateQuery(() => activeState()), mock])
     await flush()
-
     fireEvent.press(tree.getByTestId("visa-card-eye"))
     await flush()
-    expect(tree.getByTestId("webview").props.source).toEqual({
-      uri: "https://reveal.example.com/card?t=1",
-    })
-
-    fireEvent.press(tree.getByTestId("visa-card-sheet-close"))
-    expect(tree.queryByTestId("visa-card-sheet")).toBeNull()
+    return { tree, mock }
+  }
+  const revealGone = (tree: RenderAPI) => {
+    expect(tree.queryByTestId("visa-card-revealed")).toBeNull()
+    expect(tree.queryByTestId("webview")).toBeNull()
+    expect(tree.queryByTestId("visa-card-reveal-ring")).toBeNull()
+    // The one-time link is forgotten with it.
     expect(JSON.stringify(tree.toJSON())).not.toContain("reveal.example.com")
+  }
+
+  it("draws the number on the card face, with no sheet, and the eye carries the ring", async () => {
+    const { tree } = await openReveal()
+
+    expect(tree.queryByTestId("visa-card-sheet")).toBeNull()
+    const zone = tree.getByTestId("visa-card-revealed")
+    expect(
+      within(tree.getByTestId("visa-card-art")).getByTestId("visa-card-revealed"),
+    ).toBe(zone)
+    expect(zone.props.pointerEvents).toBe("none")
+    expect(within(zone).getByTestId("webview").props.source).toEqual({ uri: revealUrl })
+    expect(tree.getByTestId("visa-card-reveal-ring")).toBeTruthy()
+    expect(tree.getByTestId("visa-card-eye").props.accessibilityLabel).toBe(
+      LL.VisaCard.close(),
+    )
+  })
+
+  it("a second press on the eye hides the number without asking the server", async () => {
+    const { tree, mock } = await openReveal()
+    fireEvent.press(tree.getByTestId("visa-card-eye"))
+    await flush()
+    revealGone(tree)
+    expect(resultCalls(mock)).toBe(1)
+    expect(tree.getByTestId("visa-card-eye").props.accessibilityLabel).toBe(
+      LL.VisaCard.showNumber(),
+    )
+  })
+
+  it("hides the number at 60 seconds by its own timer", async () => {
+    const { tree } = await openReveal()
+    await advance(REVEAL_SECONDS * 1000 - 100)
+    expect(tree.getByTestId("webview")).toBeTruthy()
+    await advance(100)
+    revealGone(tree)
+  })
+
+  it("hides the number when the app leaves the foreground", async () => {
+    const { tree } = await openReveal()
+    await emitAppState("background")
+    revealGone(tree)
+  })
+
+  it("hides the number and says so when the provider's page fails", async () => {
+    const { tree } = await openReveal()
+    await act(async () => {
+      tree.getByTestId("webview").props.onError({ nativeEvent: {} })
+    })
+    revealGone(tree)
+    expect(mockToastShow).toHaveBeenCalledWith({
+      type: "error",
+      message: LL.VisaCard.errorUnavailable(),
+    })
+  })
+
+  it("disables the eye while the reveal is in flight and sends one request", async () => {
+    const mock = countedReveal()
+    const tree = renderScreen([stateQuery(() => activeState()), mock])
+    await flush()
+    const press = handlerOf(tree, "visa-card-eye")
+    act(() => {
+      press()
+      press()
+    })
+    expect(tree.getByTestId("visa-card-eye").props.accessibilityState?.disabled).toBe(
+      true,
+    )
+    await flush()
+    expect(resultCalls(mock)).toBe(1)
+    expect(tree.getByTestId("webview")).toBeTruthy()
   })
 
   it("Support opens the contact modal", async () => {
@@ -759,57 +838,72 @@ describe("WebSheet navigation", () => {
   it("closes at once and loads nothing for a URL that is not https", () => {
     const onClose = jest.fn()
     const tree = render(
-      themed(
-        <WebSheet url="http://example.com/hosted" mode="reveal" onClose={onClose} />,
-      ),
+      themed(<WebSheet url="http://example.com/hosted" onClose={onClose} />),
     )
     expect(tree.queryByTestId("webview")).toBeNull()
     expect(onClose).toHaveBeenCalledTimes(1)
   })
+
+  it("the card face loads nothing for a link that is not https", () => {
+    const onFail = jest.fn()
+    const tree = render(
+      themed(
+        <RevealFace
+          url="http://example.com/hosted"
+          onShown={jest.fn()}
+          onFail={onFail}
+        />,
+      ),
+    )
+    expect(tree.queryByTestId("webview")).toBeNull()
+    expect(onFail).toHaveBeenCalledTimes(1)
+  })
 })
 
-describe("WebSheet", () => {
+describe("The card face host", () => {
   const top = (url: string) => ({ url, isTopFrame: true })
-  const renderSheet = (mode: "reveal" | "identity", onClose: jest.Mock) =>
-    render(
-      themed(<WebSheet url="https://example.com/hosted" mode={mode} onClose={onClose} />),
+
+  it("keeps the page on the link's origin, transparent, private and untouched", () => {
+    const tree = render(
+      themed(
+        <RevealFace
+          url="https://example.com/hosted"
+          onShown={jest.fn()}
+          onFail={jest.fn()}
+        />,
+      ),
     )
-
-  it("closes a reveal on background, after 60 seconds and on the close button", async () => {
-    const onClose = jest.fn()
-    const tree = renderSheet("reveal", onClose)
-
     const webview = tree.getByTestId("webview")
     expect(webview.props.cacheEnabled).toBe(false)
     expect(webview.props.incognito).toBe(true)
-    expect(webview.props.javaScriptEnabled).toBe(true)
     expect(webview.props.setSupportMultipleWindows).toBe(false)
+    expect(webview.props.allowFileAccess).toBe(false)
+    expect(webview.props.allowFileAccessFromFileURLs).toBe(false)
+    expect(webview.props.allowUniversalAccessFromFileURLs).toBe(false)
+    expect(webview.props.textZoom).toBe(100)
+    // Nothing goes into the page and nothing comes out of it.
+    expect(webview.props.injectedJavaScript).toBeUndefined()
+    expect(webview.props.injectedJavaScriptBeforeContentLoaded).toBeUndefined()
+    expect(webview.props.onMessage).toBeUndefined()
+    expect(StyleSheet.flatten(webview.props.style).backgroundColor).toBe("transparent")
     // Everything passes the library's list so nothing reaches the system
     // browser; onShouldStartLoadWithRequest decides, and refuses off-origin.
     expect(webview.props.originWhitelist).toEqual(["*"])
-    expect(
-      webview.props.onShouldStartLoadWithRequest(top("https://example.com/next")),
-    ).toBe(true)
-    expect(webview.props.onShouldStartLoadWithRequest(top("https://evil.example/"))).toBe(
-      false,
-    )
-    expect(webview.props.onShouldStartLoadWithRequest(top("data:text/html,hi"))).toBe(
-      false,
-    )
-
-    await emitAppState("background")
-    expect(onClose).toHaveBeenCalledTimes(1)
-
-    await advance(60_000)
-    expect(onClose).toHaveBeenCalledTimes(2)
-
-    fireEvent.press(tree.getByTestId("visa-card-sheet-close"))
-    expect(onClose).toHaveBeenCalledTimes(3)
+    const gate = webview.props.onShouldStartLoadWithRequest
+    expect(gate(top("https://example.com/next"))).toBe(true)
+    expect(gate(top("https://evil.example/"))).toBe(false)
+    expect(gate(top("http://example.com/next"))).toBe(false)
+    expect(gate(top("data:text/html,hi"))).toBe(false)
+    expect(gate({ url: "http://vault.example/frame", isTopFrame: false })).toBe(false)
   })
+})
 
+describe("WebSheet", () => {
   it("keeps an identity check open on background and after 120 seconds", async () => {
     const onClose = jest.fn()
-    const tree = renderSheet("identity", onClose)
+    const tree = render(
+      themed(<WebSheet url="https://example.com/hosted" onClose={onClose} />),
+    )
 
     await emitAppState("background")
     await advance(120_000)

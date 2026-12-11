@@ -18,6 +18,15 @@ import type {
 loadLocale("en")
 const LL = i18nObject("en")
 
+// The card face hosts the provider's page in a web view; here it is a plain view.
+jest.mock("react-native-webview", () => {
+  const react = jest.requireActual("react")
+  const { View } = jest.requireActual("react-native")
+  return {
+    WebView: (props: Record<string, unknown>) =>
+      react.createElement(View, { ...props, testID: "webview" }),
+  }
+})
 jest.mock("@app/i18n/i18n-react", () => {
   const { i18nObject: i18n } = jest.requireActual("@app/i18n/i18n-util")
   return { useI18nContext: () => ({ LL: i18n("en") }) }

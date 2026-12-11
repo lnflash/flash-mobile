@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react"
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Dimensions, StyleSheet, Text, View } from "react-native"
 import { Gesture, GestureDetector } from "react-native-gesture-handler"
 import LinearGradient from "react-native-linear-gradient"
@@ -29,6 +29,7 @@ import { useReduceMotion } from "@app/hooks/use-reduce-motion"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { gradientPoints, useStyleGuide } from "@app/rne-theme/style-guide"
 
+import { REVEAL_ZONE, RevealFace } from "./card-reveal"
 import { CardChip, Contactless, Snowflake, haptic } from "./visa-card-parts"
 
 /** Width over height of the physical card. */
@@ -56,13 +57,24 @@ type Props = {
   muted?: boolean
   /** The card was just made: a stronger arrival and a tap of success. */
   celebrate?: boolean
+  /** The one-time link whose page draws the number, expiry and code on the face. */
+  reveal?: string
+  /** The shown-number layout with placeholder dots only, for the state gallery. */
+  revealPreview?: boolean
+  /** The number has been asked for and its link is not here yet. */
+  pending?: boolean
+  onRevealFail?: () => void
 }
 
+const noop = () => undefined
+
 /**
- * The card: one physical object, pearl metal on Porcelain and black metal on
- * Obsidian, with a lit contour, layered shadow, a chip, the glass Flash logo
- * and VISA set in type. It rises in when it appears, tilts toward a finger,
- * catches a sweep of light, and frosts over from its lower edge when frozen.
+ * The card: one physical object in black metal on either page, with a lit
+ * contour, layered shadow, a platinum chip, the glass Flash logo lit from
+ * within and VISA set in type. It rises in when it appears, tilts toward a
+ * finger, catches a sweep of light, and frosts over from its lower edge when
+ * frozen. When the number is asked for, the provider's page is laid over the
+ * number zone and the masked dots resolve into it under a pass of light.
  * Every motion runs on the UI thread and stands still under Reduce Motion.
  */
 const VisaCardArtBase: React.FC<Props> = ({
@@ -73,6 +85,10 @@ const VisaCardArtBase: React.FC<Props> = ({
   shimmer,
   muted,
   celebrate,
+  reveal,
+  revealPreview,
+  pending,
+  onRevealFail = noop,
 }) => {
   const sg = useStyleGuide()
   const { LL } = useI18nContext()
@@ -92,6 +108,7 @@ const VisaCardArtBase: React.FC<Props> = ({
   const tiltY = useSharedValue(0)
   const press = useSharedValue(0)
   const frost = useSharedValue(frozen ? 1 : 0)
+  const digits = useSharedValue(0)
   const [frostShown, setFrostShown] = useState(frozen)
   const wasFrozen = useRef(frozen)
 
@@ -122,9 +139,12 @@ const VisaCardArtBase: React.FC<Props> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [still, celebrate])
 
-  // While something is on its way, the light keeps passing.
+  // The number's page has drawn it (or the gallery shows its dots).
+  const [loaded, setLoaded] = useState(false)
+  // While something is on its way, the number included, the light keeps passing.
+  const glimmer = shimmer || pending === true || (Boolean(reveal) && !loaded)
   useEffect(() => {
-    if (!shimmer || still) return undefined
+    if (!glimmer || still) return undefined
     sweep.value = 0
     sweep.value = withRepeat(
       withSequence(
@@ -135,7 +155,7 @@ const VisaCardArtBase: React.FC<Props> = ({
       -1,
     )
     return () => cancelAnimation(sweep)
-  }, [shimmer, still, sweep])
+  }, [glimmer, still, sweep])
 
   // Frost spreads from the lower edge, toward the freeze button, and melts back.
   useEffect(() => {
@@ -159,6 +179,30 @@ const VisaCardArtBase: React.FC<Props> = ({
       )
     }
   }, [frozen, frost, still])
+
+  const resolve = useCallback(() => setLoaded(true), [])
+  const showing = Boolean(reveal) || revealPreview === true
+
+  // A new link starts masked; the gallery's placeholder dots show at once.
+  useEffect(() => {
+    setLoaded(Boolean(revealPreview) && !reveal)
+  }, [reveal, revealPreview])
+
+  // The page has drawn the number: the dots give way to it as light crosses the card.
+  useEffect(() => {
+    if (!loaded || !showing) {
+      digits.value = still || reveal ? 0 : withTiming(0, { duration: 220 })
+      return
+    }
+    digits.value = still
+      ? withTiming(1, { duration: 150 })
+      : withDelay(60, withTiming(1, { duration: 460, easing: Easing.out(Easing.cubic) }))
+    if (!still && !shimmer) {
+      sweep.value = 0
+      sweep.value = withTiming(1, { duration: 720, easing: Easing.inOut(Easing.quad) })
+    }
+    haptic("soft")
+  }, [loaded, showing, still, shimmer, reveal, digits, sweep])
 
   // The tilt follows the finger but never claims the touch: a gesture that is
   // never activated cannot win against the system back swipe, a scroll or a
@@ -191,7 +235,7 @@ const VisaCardArtBase: React.FC<Props> = ({
           tiltX.value = withSpring(0, { damping: 9, stiffness: 140 })
           tiltY.value = withSpring(0, { damping: 9, stiffness: 140 })
           press.value = withTiming(0, { duration: 220 })
-          if (!shimmer) {
+          if (!glimmer) {
             sweep.value = 0
             sweep.value = withTiming(1, {
               duration: 850,
@@ -199,7 +243,7 @@ const VisaCardArtBase: React.FC<Props> = ({
             })
           }
         }),
-    [still, shimmer, size, tiltX, tiltY, press, sweep],
+    [still, glimmer, size, tiltX, tiltY, press, sweep],
   )
 
   const cardStyle = useAnimatedStyle(
@@ -266,6 +310,21 @@ const VisaCardArtBase: React.FC<Props> = ({
     }),
     [frost],
   )
+
+  const maskedStyle = useAnimatedStyle(() => ({ opacity: 1 - digits.value }), [digits])
+  const shownStyle = useAnimatedStyle(
+    () => ({
+      opacity: digits.value,
+      transform: [{ translateY: (1 - digits.value) * 3 }],
+    }),
+    [digits],
+  )
+  const zone = {
+    left: pad,
+    bottom: pad,
+    width: Math.round(width * REVEAL_ZONE.width),
+    height: Math.round(width * REVEAL_ZONE.height),
+  }
 
   const emboss = {
     textShadowColor: card.emboss,
@@ -349,12 +408,12 @@ const VisaCardArtBase: React.FC<Props> = ({
             }
           >
             <View style={styles.top}>
-              <FlashLogo width={Math.round(width * 0.23)} />
+              <FlashLogo width={Math.round(width * 0.23)} look="lit" />
               <Contactless size={Math.round(width * 0.065)} color={card.inkMuted} />
             </View>
             <CardChip width={Math.round(width * 0.125)} />
             <View style={styles.bottom}>
-              <View style={styles.details}>
+              <Animated.View style={[styles.details, maskedStyle]}>
                 {shownHolder ? (
                   <Text
                     numberOfLines={1}
@@ -401,7 +460,7 @@ const VisaCardArtBase: React.FC<Props> = ({
                     {expiry}
                   </Text>
                 ) : null}
-              </View>
+              </Animated.View>
               <Text
                 style={[
                   styles.brand,
@@ -416,6 +475,52 @@ const VisaCardArtBase: React.FC<Props> = ({
                 VISA
               </Text>
             </View>
+            {showing ? (
+              <Animated.View
+                pointerEvents="none"
+                style={[styles.zone, zone, shownStyle]}
+                testID="visa-card-revealed"
+              >
+                {reveal ? (
+                  <RevealFace url={reveal} onShown={resolve} onFail={onRevealFail} />
+                ) : (
+                  <View style={styles.previewDigits}>
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.number,
+                        emboss,
+                        {
+                          color: card.ink,
+                          fontFamily: sg.font.semibold,
+                          fontSize: Math.round(zone.width * 0.08),
+                        },
+                      ]}
+                    >
+                      {"••••  ••••  ••••  ••••"}
+                    </Text>
+                    <View style={[styles.previewRow, { gap: zone.width * 0.08 }]}>
+                      {["••/••", "•••"].map((dots) => (
+                        <Text
+                          key={dots}
+                          style={[
+                            styles.expiry,
+                            emboss,
+                            {
+                              color: card.inkMuted,
+                              fontFamily: sg.font.medium,
+                              fontSize: Math.round(zone.width * 0.054),
+                            },
+                          ]}
+                        >
+                          {dots}
+                        </Text>
+                      ))}
+                    </View>
+                  </View>
+                )}
+              </Animated.View>
+            ) : null}
             {muted ? (
               <View
                 pointerEvents="none"
@@ -532,6 +637,17 @@ const styles = StyleSheet.create({
   band: {
     position: "absolute",
     left: 0,
+  },
+  zone: {
+    position: "absolute",
+  },
+  previewDigits: {
+    flex: 1,
+    justifyContent: "flex-end",
+    gap: 4,
+  },
+  previewRow: {
+    flexDirection: "row",
   },
   center: {
     alignItems: "center",

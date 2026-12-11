@@ -2,7 +2,8 @@
  * The designer pass on the Visa card screen: the balance count stays in its
  * own small component and ends on the real value, the purchase card keeps room
  * for three rows so nothing above it moves, the state gallery stays off Main
- * and off the server, and the reveal sheet's ring never decides the close.
+ * and off the server, the eye's ring empties over the minute under Reduce
+ * Motion too, and the gallery's shown number is placeholder dots only.
  */
 import React from "react"
 import { AccessibilityInfo, AppState, AppStateStatus, StyleSheet } from "react-native"
@@ -25,11 +26,7 @@ import {
   visaCardGalleryAllowed,
 } from "@app/screens/visa-card-screen/visa-card-gallery"
 import { RECENT_ROWS, VisaCardView } from "@app/screens/visa-card-screen/visa-card-view"
-import {
-  REVEAL_FRAME,
-  REVEAL_SECONDS,
-  WebSheet,
-} from "@app/screens/visa-card-screen/web-sheet"
+import { REVEAL_SECONDS, RevealRing } from "@app/screens/visa-card-screen/card-reveal"
 
 let mockInstanceId = "Main"
 
@@ -316,18 +313,10 @@ describe("the state gallery", () => {
   })
 })
 
-describe("the reveal panel", () => {
-  const renderSheet = (onClose: jest.Mock, mode: "light" | "dark" = "light") =>
-    render(
-      themed(
-        <WebSheet url="https://example.com/hosted" mode="reveal" onClose={onClose} />,
-        mode,
-      ),
-    )
-
-  it("empties the ring over the minute even under Reduce Motion", async () => {
+describe("the shown number", () => {
+  it("empties the eye's ring over the minute even under Reduce Motion", async () => {
     jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true)
-    renderSheet(jest.fn())
+    render(themed(<RevealRing size={56} />))
     await flush()
     expect(mockWithTiming).toHaveBeenCalledWith(
       0,
@@ -338,60 +327,24 @@ describe("the reveal panel", () => {
     )
   })
 
-  it("closes at 60 seconds whatever the ring does", async () => {
-    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true)
-    // The ring never moves at all.
-    mockWithTiming.mockImplementation(() => 1)
-    const onClose = jest.fn()
-    renderSheet(onClose)
-
-    await advance(REVEAL_SECONDS * 1000 - 10)
-    expect(onClose).not.toHaveBeenCalled()
-    await flush(10)
-    expect(onClose).toHaveBeenCalledTimes(1)
+  it("shows placeholder dots in the gallery, never a page or a digit", () => {
+    mockInstanceId = "Test"
+    const tree = render(themed(<VisaCardGalleryScreen />, "dark"))
+    fireEvent.press(tree.getByTestId("visa-gallery-revealed"))
+    const zone = tree.getByTestId("visa-card-revealed")
+    expect(within(zone).queryByTestId("webview")).toBeNull()
+    expect(within(zone).queryAllByText(/[0-9]/)).toHaveLength(0)
+    expect(within(zone).getAllByText(/•/).length).toBeGreaterThan(0)
+    expect(tree.getByTestId("visa-card-reveal-ring")).toBeTruthy()
+    // The eye hides it again.
+    fireEvent.press(tree.getByTestId("visa-card-eye"))
+    expect(tree.queryByTestId("visa-card-revealed")).toBeNull()
+    tree.unmount()
   })
 
-  it("still closes when the app leaves the screen", async () => {
-    const onClose = jest.fn()
-    renderSheet(onClose)
-    await act(async () => {
-      appStateHandlers.forEach((handler) => handler("background"))
-    })
-    expect(onClose).toHaveBeenCalledTimes(1)
-  })
-
-  it("enlarges the page from its top-left corner inside a clipped window", () => {
-    const tree = renderSheet(jest.fn())
-    fireEvent(tree.getByTestId("visa-card-reveal-window"), "layout", {
-      nativeEvent: { layout: { x: 0, y: 0, width: 310, height: 0 } },
-    })
-    const height = Math.round(310 / REVEAL_FRAME.aspect)
-    const window = StyleSheet.flatten(
-      tree.getByTestId("visa-card-reveal-window").props.style,
-    )
-    expect(window.height).toBe(height)
-    expect(window.overflow).toBe("hidden")
-    expect(window.backgroundColor).toBe(porcelain.color.page)
-
-    const page = tree.getByTestId("visa-card-reveal-page")
-    const style = StyleSheet.flatten(page.props.style)
-    expect(style.width).toBe(310)
-    expect(style.height).toBe(height)
-    expect(style.transformOrigin).toBe("top left")
-    expect(style.transform).toEqual([{ scale: REVEAL_FRAME.scale }])
-
-    const webview = within(page).getByTestId("webview")
-    expect(StyleSheet.flatten(webview.props.style).backgroundColor).toBe(
-      porcelain.color.page,
-    )
-    expect(webview.props.textZoom).toBe(REVEAL_FRAME.textZoom)
-  })
-
-  it("puts the page on the page colour in dark mode too", () => {
-    const tree = renderSheet(jest.fn(), "dark")
-    const webview = tree.getByTestId("webview")
-    expect(StyleSheet.flatten(webview.props.style).backgroundColor).toBe(
-      obsidian.color.page,
+  it("is the same black metal card in both modes", () => {
+    expect(porcelain.visaCard.surface.gradient).toEqual(
+      obsidian.visaCard.surface.gradient,
     )
   })
 })

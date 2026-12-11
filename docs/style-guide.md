@@ -46,8 +46,11 @@ mode may leave a shadow, an inset or an outline out where it would not show
 (Obsidian casts no shadow under most surfaces; Porcelain has no top edge
 line). Layout, sizes, spacing, type and the parts themselves are the same in
 both. The logo is the one part that changes form: Bevel on Porcelain, Lit
-from within on Obsidian. The app follows the phone's light or dark setting
-until the user picks one in Settings.
+from within on Obsidian. The Visa card is the one object that does not
+change with the mode: it is black metal on either page (`visaCard`), so it
+always carries the Lit from within logo; only its shadow and rim follow the
+page. The app follows the phone's light or dark setting until the user picks
+one in Settings.
 
 ## Rendering notes
 

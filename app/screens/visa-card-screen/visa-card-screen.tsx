@@ -27,12 +27,8 @@ import { toastShow } from "@app/utils/toast"
 
 import { VisaCardErrorView, VisaCardView } from "./visa-card-view"
 import { toVisaCardView } from "./view-model"
+import { REVEAL_SECONDS } from "./card-reveal"
 import { httpsOrigin, WebSheet } from "./web-sheet"
-
-type Sheet = {
-  url: string
-  mode: "reveal" | "identity"
-}
 
 const POLL_INTERVAL_MS = 2000
 const POLL_WINDOW_MS = 60_000
@@ -63,7 +59,11 @@ export const VisaCardScreen: React.FC = () => {
   const [testPurchase] = useVisaCardTestPurchase()
 
   const [busy, setBusy] = useState(false)
-  const [sheet, setSheet] = useState<Sheet>()
+  const [identityUrl, setIdentityUrl] = useState<string>()
+  // The one-time link that draws the number on the card, kept only while it shows.
+  const [revealUrl, setRevealUrl] = useState<string>()
+  // The card glimmers from the press until the provider's page has drawn the number.
+  const [revealPending, setRevealPending] = useState(false)
   const [supportVisible, setSupportVisible] = useState(false)
   // Closes the double-tap window before the re-render that `busy` needs.
   const inFlightRef = useRef(false)
@@ -144,6 +144,7 @@ export const VisaCardScreen: React.FC = () => {
 
       return () => {
         focusedRef.current = false
+        setRevealUrl(undefined)
         unsubscribe()
         stopPolling()
         clearDeadline()
@@ -167,6 +168,22 @@ export const VisaCardScreen: React.FC = () => {
     })
     return () => subscription.remove()
   }, [clearDeadline, clearRetryTimers, openPollingWindow, stopPolling])
+
+  const hideNumber = useCallback(() => setRevealUrl(undefined), [])
+
+  // The number masks itself after a minute by a real timer, and at once when
+  // the app leaves the foreground.
+  useEffect(() => {
+    if (!revealUrl) return undefined
+    const timer = setTimeout(hideNumber, REVEAL_SECONDS * 1000)
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      if (nextState !== "active") hideNumber()
+    })
+    return () => {
+      clearTimeout(timer)
+      subscription.remove()
+    }
+  }, [revealUrl, hideNumber])
 
   useEffect(
     () => () => {
@@ -221,10 +238,10 @@ export const VisaCardScreen: React.FC = () => {
       })
     }
 
-  /** The URL goes only to the open sheet, and only if it is https. */
-  const openSheet = (url: string | null | undefined, mode: Sheet["mode"]) => {
+  /** A hosted link is kept only if it is https; anything else is refused. */
+  const keepHttps = (url: string | null | undefined, keep: (url: string) => void) => {
     if (url && httpsOrigin(url)) {
-      setSheet({ url, mode })
+      keep(url)
     } else {
       toastUnavailable()
     }
@@ -268,20 +285,23 @@ export const VisaCardScreen: React.FC = () => {
       const result = await identityLink()
       const payload = result.data?.virtualCardIdentityLink
       toastFor(payload?.errors)
-      if (!payload?.errors?.length) openSheet(payload?.url, "identity")
+      if (!payload?.errors?.length) keepHttps(payload?.url, setIdentityUrl)
     } catch {
       toastUnavailable()
     }
   })
 
   const onReveal = exclusive(async () => {
+    setRevealPending(true)
     try {
       const result = await reveal()
       const payload = result.data?.virtualCardReveal
       toastFor(payload?.errors)
-      if (!payload?.errors?.length) openSheet(payload?.url, "reveal")
+      if (!payload?.errors?.length) keepHttps(payload?.url, setRevealUrl)
     } catch {
       toastUnavailable()
+    } finally {
+      setRevealPending(false)
     }
   })
 
@@ -331,11 +351,15 @@ export const VisaCardScreen: React.FC = () => {
     }
   })
 
-  const closeSheet = useCallback(() => {
-    const mode = sheet?.mode
-    setSheet(undefined)
-    if (mode === "identity") refetchRef.current().catch(() => undefined)
-  }, [sheet?.mode])
+  const closeIdentity = useCallback(() => {
+    setIdentityUrl(undefined)
+    refetchRef.current().catch(() => undefined)
+  }, [])
+
+  const onRevealFail = useCallback(() => {
+    setRevealUrl(undefined)
+    toastShow({ type: "error", message: LL.VisaCard.errorUnavailable() })
+  }, [LL])
 
   const onOpenTerms = (url: string) => {
     Linking.openURL(url).catch(() => undefined)
@@ -352,6 +376,10 @@ export const VisaCardScreen: React.FC = () => {
           onVerify={onVerify}
           onIssue={runIssue}
           onReveal={onReveal}
+          revealUrl={revealUrl}
+          revealPending={revealPending}
+          onHideNumber={hideNumber}
+          onRevealFail={onRevealFail}
           onFreeze={onFreeze}
           onAddTestMoney={onAddTestMoney}
           onTestPurchase={onTestPurchase}
@@ -366,7 +394,7 @@ export const VisaCardScreen: React.FC = () => {
       ) : (
         <ActivityIndicator color={sg.color.accent} style={styles.loading} />
       )}
-      {sheet ? <WebSheet url={sheet.url} mode={sheet.mode} onClose={closeSheet} /> : null}
+      {identityUrl ? <WebSheet url={identityUrl} onClose={closeIdentity} /> : null}
       {/* No legal name or card data goes into the message. */}
       <ContactModal
         isVisible={supportVisible}

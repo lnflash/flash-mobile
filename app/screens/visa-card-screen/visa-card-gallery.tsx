@@ -53,6 +53,7 @@ const STATES = {
   rejected: { ...base, screen: "rejected", last4: undefined, expiry: undefined },
   making: { ...base, screen: "making", last4: undefined, expiry: undefined },
   card: base,
+  revealed: base,
   frozen: { ...base, frozen: true },
   empty: { ...base, recent: [], balance: "$0.00" },
   off: { ...base, screen: "off", last4: undefined, expiry: undefined },
@@ -68,6 +69,7 @@ const KEYS: Key[] = [
   "making",
   "made",
   "card",
+  "revealed",
   "frozen",
   "empty",
   "error",
@@ -89,6 +91,8 @@ export const VisaCardGalleryScreen: React.FC = () => {
   const sg = useStyleGuide()
   const [key, setKey] = useState<Key>("card")
   const [view, setView] = useState<VisaCardViewModel>(base)
+  // Placeholder dots only: the gallery never loads a card page or shows digits.
+  const [preview, setPreview] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const counter = useRef(0)
 
@@ -102,6 +106,7 @@ export const VisaCardGalleryScreen: React.FC = () => {
   const pick = (next: Key) => {
     clearTimeout(timer.current)
     setKey(next)
+    setPreview(next === "revealed")
     if (next === "error") return
     if (next === "made") {
       setView(STATES.making)
@@ -160,7 +165,9 @@ export const VisaCardGalleryScreen: React.FC = () => {
           onOpenTerms={noop}
           onVerify={noop}
           onIssue={noop}
-          onReveal={noop}
+          onReveal={() => setPreview(true)}
+          revealPreview={preview}
+          onHideNumber={() => setPreview(false)}
           onFreeze={(frozen) => setView((current) => ({ ...current, frozen }))}
           onAddTestMoney={() =>
             setView((current) => ({

@@ -110,6 +110,48 @@ const idleCoinOpacity = 0.6
 /** A control that is off is drawn at this opacity. */
 const disabledOpacity = 0.45
 
+/**
+ * The Visa card is black metal on either page: anodised black lit from the top
+ * left, a crisp lit edge, a sweep of light, a platinum chip, light metal type.
+ * Only how it stands on the page (shadow, rim) changes with the mode.
+ */
+const blackMetal = {
+  edge: [
+    "rgba(255, 255, 255, 0.85)",
+    "rgba(255, 255, 255, 0)",
+    "rgba(255, 255, 255, 0.2)",
+  ],
+  /** The crisp band that sweeps across the card. */
+  specular: [
+    "rgba(255, 255, 255, 0)",
+    "rgba(255, 255, 255, 0.34)",
+    "rgba(255, 255, 255, 0)",
+  ],
+  /** The soft light that follows a tilt. */
+  glow: ["rgba(255, 255, 255, 0)", "rgba(255, 255, 255, 0.12)", "rgba(255, 255, 255, 0)"],
+  /** Fine brushed lines. */
+  grain: "rgba(255, 255, 255, 0.045)",
+  ink: "#EEF1F5",
+  inkMuted: "#B4BAC4",
+  emboss: "rgba(0, 0, 0, 0.75)",
+  chip: ["#CDD2D9", "#7F8690", "#B3B9C1", "#5A6069"],
+  chipLine: "rgba(0, 0, 0, 0.45)",
+  frost: {
+    fill: "rgba(160, 192, 230, 0.36)",
+    crystal: "rgba(222, 236, 255, 0.62)",
+    text: "#F4F5F7",
+  },
+  /** Laid over the card while it cannot be used. */
+  veil: "rgba(8, 9, 11, 0.5)",
+}
+
+/** The anodised black, lightest at the lit corner. */
+const blackMetalGradient = {
+  colors: ["#3E434B", "#1E2126", "#0A0B0E", "#24272D", "#101215"],
+  locations: [0, 0.28, 0.55, 0.8, 1],
+  angle: 120,
+}
+
 export const porcelain = {
   mode: "light" as "light" | "dark",
   font,
@@ -424,46 +466,18 @@ export const porcelain = {
   },
   /** The Visa card screen: the card's metal and light, its frost, the test tools. */
   visaCard: {
-    /** Brushed pearl metal, lit from the top left. */
+    ...blackMetal,
+    /** On Porcelain the black card stands on a soft, deep shadow. */
     surface: {
       radius: 22,
-      gradient: {
-        colors: ["#FFFFFF", "#EEF1F5", "#D5DBE3", "#F2F4F7", "#DDE2E9"],
-        locations: [0, 0.3, 0.55, 0.8, 1],
-        angle: 120,
-      },
-      borderColor: "rgba(255, 255, 255, 0.95)",
+      gradient: blackMetalGradient,
+      // A dark rim on the light page; the lit contour comes from the edge.
+      borderColor: "rgba(10, 11, 14, 0.85)",
       shadow:
-        "0px 1px 2px rgba(15, 23, 42, 0.10), 0px 10px 22px rgba(15, 23, 42, 0.12), 0px 30px 60px rgba(15, 23, 42, 0.18)",
-      inset: "inset 0px 1.5px 0px #FFFFFF, inset 0px -1.5px 0px rgba(15, 20, 30, 0.12)",
+        "0px 1px 2px rgba(15, 23, 42, 0.22), 0px 12px 24px rgba(15, 23, 42, 0.24), 0px 34px 64px rgba(15, 23, 42, 0.30)",
+      inset:
+        "inset 0px 1.5px 0px rgba(255, 255, 255, 0.4), inset 0px -1.5px 0px rgba(0, 0, 0, 0.7)",
     } as SurfaceLook,
-    /** The contour: bright where the light falls, shaded on the far edge. */
-    edge: ["rgba(255, 255, 255, 1)", "rgba(255, 255, 255, 0)", "rgba(15, 23, 42, 0.18)"],
-    /** The crisp band that sweeps across the card. */
-    specular: [
-      "rgba(255, 255, 255, 0)",
-      "rgba(255, 255, 255, 0.9)",
-      "rgba(255, 255, 255, 0)",
-    ],
-    /** The soft light that follows a tilt. */
-    glow: [
-      "rgba(255, 255, 255, 0)",
-      "rgba(255, 255, 255, 0.5)",
-      "rgba(255, 255, 255, 0)",
-    ],
-    grain: "rgba(15, 23, 42, 0.035)",
-    ink: "#1F2430",
-    inkMuted: "#4B515C",
-    emboss: "rgba(255, 255, 255, 0.9)",
-    chip: ["#F7F8FA", "#C9CED6", "#E8EBEF", "#AEB5BF"],
-    chipLine: "rgba(15, 23, 42, 0.22)",
-    frost: {
-      fill: "rgba(232, 240, 248, 0.82)",
-      crystal: "rgba(96, 128, 168, 0.40)",
-      text: "#0F1216",
-    },
-    /** Laid over the card while it cannot be used. */
-    veil: "rgba(236, 238, 242, 0.62)",
     testOutline: "rgba(15, 23, 42, 0.22)",
     tag: { fill: "#FFFFFF", text: "#4B515C" },
     danger: "#C62828",
@@ -787,41 +801,17 @@ export const obsidian: StyleGuide = {
     },
   },
   visaCard: {
+    ...blackMetal,
+    /** On Obsidian the lit rim and a deep shadow part the card from the page. */
     surface: {
       radius: 22,
-      gradient: {
-        colors: ["#454A53", "#24272D", "#0E1013", "#2A2E35", "#14161A"],
-        locations: [0, 0.3, 0.55, 0.8, 1],
-        angle: 120,
-      },
-      borderColor: "rgba(255, 255, 255, 0.14)",
-      shadow: "0px 0px 0px 1px rgba(0, 0, 0, 0.6), 0px 18px 40px rgba(0, 0, 0, 0.7)",
+      gradient: blackMetalGradient,
+      borderColor: "rgba(255, 255, 255, 0.2)",
+      shadow:
+        "0px 0px 0px 1px rgba(0, 0, 0, 0.6), 0px 0px 24px rgba(255, 255, 255, 0.05), 0px 18px 40px rgba(0, 0, 0, 0.75)",
       inset:
-        "inset 0px 1px 0px rgba(255, 255, 255, 0.28), inset 0px -1px 0px rgba(0, 0, 0, 0.6)",
+        "inset 0px 1px 0px rgba(255, 255, 255, 0.34), inset 0px -1px 0px rgba(0, 0, 0, 0.7)",
     },
-    edge: ["rgba(255, 255, 255, 0.6)", "rgba(255, 255, 255, 0)", "rgba(0, 0, 0, 0.55)"],
-    specular: [
-      "rgba(255, 255, 255, 0)",
-      "rgba(255, 255, 255, 0.28)",
-      "rgba(255, 255, 255, 0)",
-    ],
-    glow: [
-      "rgba(255, 255, 255, 0)",
-      "rgba(255, 255, 255, 0.1)",
-      "rgba(255, 255, 255, 0)",
-    ],
-    grain: "rgba(255, 255, 255, 0.035)",
-    ink: "#ECEFF3",
-    inkMuted: "#BCC2CC",
-    emboss: "rgba(0, 0, 0, 0.7)",
-    chip: ["#A9B0BA", "#5B616B", "#8C939D", "#4A4F57"],
-    chipLine: "rgba(0, 0, 0, 0.45)",
-    frost: {
-      fill: "rgba(150, 185, 225, 0.32)",
-      crystal: "rgba(215, 232, 252, 0.5)",
-      text: "#F4F5F7",
-    },
-    veil: "rgba(5, 6, 7, 0.55)",
     testOutline: "rgba(255, 255, 255, 0.24)",
     tag: { fill: "#15171B", text: "#BCC2CC" },
     danger: "#FF7A75",

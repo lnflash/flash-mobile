@@ -13,6 +13,7 @@ import { useReduceMotion } from "@app/hooks/use-reduce-motion"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
+import { RevealRing } from "./card-reveal"
 import { VisaCardArt } from "./visa-card-art"
 import {
   CountingBalance,
@@ -37,6 +38,14 @@ type Props = {
   onVerify: () => void
   onIssue: () => void
   onReveal: () => void
+  /** The one-time link that draws the number on the card face while it shows. */
+  revealUrl?: string
+  /** The gallery's look of a shown number: placeholder dots, no link, no digits. */
+  revealPreview?: boolean
+  /** The number has been asked for and its link is not here yet. */
+  revealPending?: boolean
+  onHideNumber?: () => void
+  onRevealFail?: () => void
   onFreeze: (frozen: boolean) => void
   onAddTestMoney: () => void
   onTestPurchase: () => void
@@ -73,6 +82,11 @@ export const VisaCardView: React.FC<Props> = ({
   onVerify,
   onIssue,
   onReveal,
+  revealUrl,
+  revealPreview,
+  revealPending,
+  onHideNumber = noop,
+  onRevealFail = noop,
   onFreeze,
   onAddTestMoney,
   onTestPurchase,
@@ -121,6 +135,8 @@ export const VisaCardView: React.FC<Props> = ({
       {text}
     </Text>
   )
+
+  const revealed = Boolean(revealUrl) || revealPreview === true
 
   if (view.screen === "off") {
     return (
@@ -380,17 +396,26 @@ export const VisaCardView: React.FC<Props> = ({
         frozen={view.frozen}
         shimmer={false}
         celebrate={madeNow.current}
+        reveal={revealed ? revealUrl : undefined}
+        revealPreview={revealed && !revealUrl}
+        pending={revealPending}
+        onRevealFail={onRevealFail}
       />
       <CountingBalance text={view.balance} still={still} />
       <View style={[styles.controls, { gap: sg.space.lg }]}>
-        <RoundButton
-          size="action"
-          icon="eye"
-          accessibilityLabel={LL.VisaCard.showNumber()}
-          onPress={onReveal}
-          disabled={busy}
-          testID="visa-card-eye"
-        />
+        <View>
+          <RoundButton
+            size="action"
+            icon={revealed ? "eyeOff" : "eye"}
+            accessibilityLabel={revealed ? LL.VisaCard.close() : LL.VisaCard.showNumber()}
+            onPress={revealed ? onHideNumber : onReveal}
+            disabled={busy && !revealed}
+            testID="visa-card-eye"
+          />
+          {revealed ? (
+            <RevealRing key={revealUrl ?? "preview"} size={sg.size.actionHeight} />
+          ) : null}
+        </View>
         <RoundButton
           size="action"
           icon="shield"
