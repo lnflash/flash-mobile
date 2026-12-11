@@ -52,10 +52,23 @@ jest.mock("@app/utils/notifications", () => ({ addDeviceToken: jest.fn() }))
 jest.mock("@app/utils/toast", () => ({ toastShow: jest.fn() }))
 jest.mock("@app/graphql/client-only-query", () => ({ activateBeta: jest.fn() }))
 jest.mock("@app/graphql/generated", () => ({
+  ...jest.requireActual("@app/graphql/generated"),
   useBetaQuery: () => ({ data: { beta: false } }),
   useLevelQuery: () => ({ data: undefined }),
 }))
-jest.mock("@apollo/client", () => ({ useApolloClient: () => ({}) }))
+jest.mock("@apollo/client", () => ({
+  ...jest.requireActual("@apollo/client"),
+  useApolloClient: () => ({}),
+}))
+// The Visa card gallery (imported by the developer screen) pulls in WebView.
+jest.mock("react-native-webview", () => {
+  const react = jest.requireActual("react")
+  const { View } = jest.requireActual("react-native")
+  return {
+    WebView: (props: Record<string, unknown>) =>
+      react.createElement(View, { ...props, testID: "webview" }),
+  }
+})
 // The USDT Send simulation switch has its own specs (__tests__/usdt-send).
 jest.mock("@app/screens/usdt-send/usdt-send-simulation-switch", () => ({
   UsdtSendSimulationSwitch: () => null,
