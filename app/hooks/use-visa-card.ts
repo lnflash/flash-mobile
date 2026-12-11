@@ -280,13 +280,8 @@ gql`
 `
 
 gql`
-  mutation VisaCardTestPurchase(
-    $amountCents: Int!
-    $merchant: VirtualCardTestMerchant!
-  ) {
-    virtualCardTestPurchase(
-      input: { amountCents: $amountCents, merchant: $merchant }
-    ) {
+  mutation VisaCardTestPurchase($amountCents: Int!, $merchant: VirtualCardTestMerchant!) {
+    virtualCardTestPurchase(input: { amountCents: $amountCents, merchant: $merchant }) {
       errors {
         message
         code
@@ -335,11 +330,10 @@ gql`
  * `waiting` (issuing or identity checking) and stop once the step settles.
  */
 export const useVisaCard = () => {
-  const { data, loading, refetch, startPolling, stopPolling } =
-    useVisaCardStateQuery({
-      fetchPolicy: "cache-and-network",
-      notifyOnNetworkStatusChange: true,
-    })
+  const { data, loading, refetch, startPolling, stopPolling } = useVisaCardStateQuery({
+    fetchPolicy: "cache-and-network",
+    notifyOnNetworkStatusChange: true,
+  })
 
   return { state: data?.virtualCard, loading, refetch, startPolling, stopPolling }
 }
