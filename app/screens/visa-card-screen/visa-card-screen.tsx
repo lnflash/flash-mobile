@@ -368,11 +368,10 @@ export const VisaCardScreen: React.FC = () => {
       ) : error && !loading ? (
         <View style={[styles.loading, styles.error]} testID="visa-card-error">
           <Text
-            style={{
-              color: sg.color.textMuted,
-              fontFamily: sg.font.medium,
-              textAlign: "center",
-            }}
+            style={[
+              styles.errorText,
+              { color: sg.color.textMuted, fontFamily: sg.font.medium },
+            ]}
           >
             {LL.VisaCard.errorUnavailable()}
           </Text>
@@ -418,5 +417,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 16,
+  },
+  errorText: {
+    textAlign: "center",
   },
 })

@@ -718,7 +718,7 @@ describe("WebSheet navigation", () => {
     expect(httpsOrigin("http://reveal.example.com/")).toBeUndefined()
     expect(httpsOrigin("data:text/html,hi")).toBeUndefined()
     expect(httpsOrigin("https://reveal.example.com@evil.example/")).toBeUndefined()
-    expect(httpsOrigin("javascript:alert(1)")).toBeUndefined()
+    expect(httpsOrigin("file:///etc/hosts")).toBeUndefined()
   })
 
   it("keeps a reveal on the origin the server returned", () => {
