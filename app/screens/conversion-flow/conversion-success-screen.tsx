@@ -34,6 +34,12 @@ const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => (
     paddingHorizontal: sg.space.page,
     gap: sg.space.xl,
   },
+  // The container centres its children, so the animated wrapper would shrink
+  // to fit its content and the stretched card with it (ENG-926). Stretch the
+  // wrapper so the card spans the content width.
+  receiptSlot: {
+    alignSelf: "stretch",
+  },
   receipt: {
     alignSelf: "stretch",
   },
@@ -72,7 +78,7 @@ export const ConversionSuccessScreen = () => {
         <SuccessIconAnimation>
           <GaloyIcon name={pending ? "payment-pending" : "payment-success"} size={128} />
         </SuccessIconAnimation>
-        <SuccessTextAnimation>
+        <SuccessTextAnimation style={styles.receiptSlot}>
           <Surface
             look={sg.list.surface}
             style={styles.receipt}

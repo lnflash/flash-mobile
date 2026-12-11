@@ -1,5 +1,6 @@
 import React from "react"
 import { render } from "@testing-library/react-native"
+import { StyleSheet } from "react-native"
 import { ThemeProvider } from "@rneui/themed"
 import theme from "@app/rne-theme/theme"
 import { i18nObject } from "../../../i18n/i18n-util"
@@ -36,8 +37,22 @@ jest.mock("@app/components/success-animation", () => {
   return {
     SuccessIconAnimation: ({ children }: { children: React.ReactNode }) =>
       react.createElement(react.Fragment, null, children),
-    SuccessTextAnimation: ({ children }: { children: React.ReactNode }) =>
-      react.createElement(react.Fragment, null, children),
+    // A plain View that keeps the wrapper's style, so the layout it is given
+    // can be asserted (ENG-926).
+    SuccessTextAnimation: ({
+      children,
+      style,
+    }: {
+      children: React.ReactNode
+      style?: unknown
+    }) => {
+      const { View: RNView } = jest.requireActual("react-native")
+      return react.createElement(
+        RNView,
+        { testID: "success-text-animation", style },
+        children,
+      )
+    },
   }
 })
 
@@ -91,6 +106,25 @@ describe("ConversionSuccessScreen", () => {
     expect(getByText(LL.ConversionSuccessScreen.message())).toBeTruthy()
     expect(queryByText(LL.SendBitcoinScreen.notConfirmed())).toBeNull()
     expect(getByText("icon:payment-success")).toBeTruthy()
+  })
+
+  // ENG-926: the container centres its children, so an animated wrapper with no
+  // width shrinks to fit and the receipt card, stretched to that wrapper, came
+  // out as a tall narrow strip with its text clipped.
+  const stretchCases: [string, { pending: boolean }, () => string][] = [
+    ["settled", { pending: false }, () => LL.ConversionSuccessScreen.message()],
+    ["pending", { pending: true }, () => LL.SendBitcoinScreen.notConfirmed()],
+  ]
+  stretchCases.forEach(([label, params, copy]) => {
+    it(`stretches the receipt's animated wrapper to the content width when ${label}`, () => {
+      const { getByTestId, getByText } = renderScreen(params)
+
+      const wrapper = getByTestId("success-text-animation")
+      expect(StyleSheet.flatten(wrapper.props.style)).toEqual(
+        expect.objectContaining({ alignSelf: "stretch" }),
+      )
+      expect(getByText(copy())).toBeTruthy()
+    })
   })
 
   it("treats missing route params as settled", () => {
