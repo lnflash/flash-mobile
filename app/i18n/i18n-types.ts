@@ -9750,6 +9750,132 @@ type RootTranslation = {
 		 */
 		unresolvedSend: string
 	}
+	VisaCard: {
+		/**
+		 * V​i​s​a​ ​c​a​r​d
+		 */
+		title: string
+		/**
+		 * P​a​y​ ​a​n​y​w​h​e​r​e​ ​V​i​s​a​ ​i​s​ ​a​c​c​e​p​t​e​d
+		 */
+		tagline: string
+		/**
+		 * F​i​r​s​t​ ​a​n​d​ ​l​a​s​t​ ​n​a​m​e
+		 */
+		namePlaceholder: string
+		/**
+		 * I​ ​a​c​c​e​p​t​ ​t​h​e​ ​t​e​r​m​s​,​ ​e​-​s​i​g​n​ ​c​o​n​s​e​n​t​ ​a​n​d​ ​p​r​i​v​a​c​y​ ​p​o​l​i​c​y
+		 */
+		acceptTerms: string
+		/**
+		 * T​e​r​m​s
+		 */
+		termsUserTerms: string
+		/**
+		 * E​-​s​i​g​n​ ​c​o​n​s​e​n​t
+		 */
+		termsESign: string
+		/**
+		 * P​r​i​v​a​c​y​ ​p​o​l​i​c​y
+		 */
+		termsPrivacy: string
+		/**
+		 * M​o​r​e​ ​t​e​r​m​s
+		 */
+		termsOther: string
+		/**
+		 * G​e​t​ ​m​y​ ​c​a​r​d
+		 */
+		getCard: string
+		/**
+		 * V​e​r​i​f​y​ ​i​d​e​n​t​i​t​y
+		 */
+		verifyIdentity: string
+		/**
+		 * C​h​e​c​k​i​n​g
+		 */
+		checking: string
+		/**
+		 * W​e​ ​c​o​u​l​d​ ​n​o​t​ ​v​e​r​i​f​y​ ​y​o​u
+		 */
+		rejected: string
+		/**
+		 * S​u​p​p​o​r​t
+		 */
+		support: string
+		/**
+		 * M​a​k​i​n​g​ ​y​o​u​r​ ​c​a​r​d
+		 */
+		making: string
+		/**
+		 * F​r​o​z​e​n
+		 */
+		frozen: string
+		/**
+		 * F​r​e​e​z​e​ ​c​a​r​d
+		 */
+		freeze: string
+		/**
+		 * U​n​f​r​e​e​z​e​ ​c​a​r​d
+		 */
+		unfreeze: string
+		/**
+		 * S​h​o​w​ ​c​a​r​d​ ​n​u​m​b​e​r
+		 */
+		showNumber: string
+		/**
+		 * C​l​o​s​e
+		 */
+		close: string
+		/**
+		 * B​a​l​a​n​c​e
+		 */
+		balance: string
+		/**
+		 * A​d​d​ ​$​5​0​ ​t​e​s​t​ ​m​o​n​e​y
+		 */
+		addTestMoney: string
+		/**
+		 * T​e​s​t​ ​p​u​r​c​h​a​s​e
+		 */
+		testPurchase: string
+		/**
+		 * T​E​S​T
+		 */
+		testTag: string
+		/**
+		 * N​o​ ​p​u​r​c​h​a​s​e​s​ ​y​e​t
+		 */
+		noPurchases: string
+		/**
+		 * P​e​n​d​i​n​g
+		 */
+		pending: string
+		/**
+		 * D​e​c​l​i​n​e​d
+		 */
+		declined: string
+		/**
+		 * R​e​f​u​n​d
+		 */
+		refund: string
+		/**
+		 * S​o​m​e​t​h​i​n​g​ ​w​e​n​t​ ​w​r​o​n​g​.​ ​T​r​y​ ​a​g​a​i​n​ ​s​o​o​n​.
+		 */
+		errorUnavailable: string
+		/**
+		 * E​n​t​e​r​ ​y​o​u​r​ ​f​i​r​s​t​ ​a​n​d​ ​l​a​s​t​ ​n​a​m​e
+		 */
+		errorName: string
+		/**
+		 * Y​o​u​ ​a​l​r​e​a​d​y​ ​h​a​v​e​ ​a​ ​c​a​r​d
+		 */
+		errorHasCard: string
+		/**
+		 * A​c​c​e​p​t​ ​t​h​e​ ​t​e​r​m​s​ ​t​o​ ​c​o​n​t​i​n​u​e
+		 */
+		errorTerms: string
+	}
 }
 
 export type TranslationFunctions = {
@@ -19258,6 +19384,132 @@ export type TranslationFunctions = {
 		 * An earlier send of this amount to this address is still being checked. Open it in Activity. Don’t send again until it settles.
 		 */
 		unresolvedSend: () => LocalizedString
+	}
+	VisaCard: {
+		/**
+		 * Visa card
+		 */
+		title: () => LocalizedString
+		/**
+		 * Pay anywhere Visa is accepted
+		 */
+		tagline: () => LocalizedString
+		/**
+		 * First and last name
+		 */
+		namePlaceholder: () => LocalizedString
+		/**
+		 * I accept the terms, e-sign consent and privacy policy
+		 */
+		acceptTerms: () => LocalizedString
+		/**
+		 * Terms
+		 */
+		termsUserTerms: () => LocalizedString
+		/**
+		 * E-sign consent
+		 */
+		termsESign: () => LocalizedString
+		/**
+		 * Privacy policy
+		 */
+		termsPrivacy: () => LocalizedString
+		/**
+		 * More terms
+		 */
+		termsOther: () => LocalizedString
+		/**
+		 * Get my card
+		 */
+		getCard: () => LocalizedString
+		/**
+		 * Verify identity
+		 */
+		verifyIdentity: () => LocalizedString
+		/**
+		 * Checking
+		 */
+		checking: () => LocalizedString
+		/**
+		 * We could not verify you
+		 */
+		rejected: () => LocalizedString
+		/**
+		 * Support
+		 */
+		support: () => LocalizedString
+		/**
+		 * Making your card
+		 */
+		making: () => LocalizedString
+		/**
+		 * Frozen
+		 */
+		frozen: () => LocalizedString
+		/**
+		 * Freeze card
+		 */
+		freeze: () => LocalizedString
+		/**
+		 * Unfreeze card
+		 */
+		unfreeze: () => LocalizedString
+		/**
+		 * Show card number
+		 */
+		showNumber: () => LocalizedString
+		/**
+		 * Close
+		 */
+		close: () => LocalizedString
+		/**
+		 * Balance
+		 */
+		balance: () => LocalizedString
+		/**
+		 * Add $50 test money
+		 */
+		addTestMoney: () => LocalizedString
+		/**
+		 * Test purchase
+		 */
+		testPurchase: () => LocalizedString
+		/**
+		 * TEST
+		 */
+		testTag: () => LocalizedString
+		/**
+		 * No purchases yet
+		 */
+		noPurchases: () => LocalizedString
+		/**
+		 * Pending
+		 */
+		pending: () => LocalizedString
+		/**
+		 * Declined
+		 */
+		declined: () => LocalizedString
+		/**
+		 * Refund
+		 */
+		refund: () => LocalizedString
+		/**
+		 * Something went wrong. Try again soon.
+		 */
+		errorUnavailable: () => LocalizedString
+		/**
+		 * Enter your first and last name
+		 */
+		errorName: () => LocalizedString
+		/**
+		 * You already have a card
+		 */
+		errorHasCard: () => LocalizedString
+		/**
+		 * Accept the terms to continue
+		 */
+		errorTerms: () => LocalizedString
 	}
 }
 
