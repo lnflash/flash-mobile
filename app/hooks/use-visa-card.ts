@@ -44,6 +44,25 @@ gql`
         merchant
         status
       }
+      lastLoad {
+        amountCents
+        createdAt
+        id
+        status
+      }
+      loadLimits {
+        cashCents
+        enabled
+        leftTodayCents
+        maxCents
+        minCents
+      }
+      loads {
+        amountCents
+        createdAt
+        id
+        status
+      }
       step
       terms {
         documents {
@@ -249,6 +268,23 @@ gql`
           version
         }
         testTools
+      }
+    }
+  }
+`
+
+gql`
+  mutation VisaCardLoad($input: VirtualCardLoadInput!) {
+    virtualCardLoad(input: $input) {
+      errors {
+        code
+        message
+      }
+      load {
+        amountCents
+        createdAt
+        id
+        status
       }
     }
   }

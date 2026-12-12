@@ -62,6 +62,7 @@ const baseView = (overrides: Partial<VisaCardViewModel> = {}): VisaCardViewModel
   testTools: true,
   termsVersion: "2026-01",
   termsLinks: termLinks,
+  loads: [],
   ...overrides,
 })
 

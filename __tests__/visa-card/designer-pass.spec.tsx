@@ -218,6 +218,7 @@ describe("the purchase card layout", () => {
     testTools: true,
     termsVersion: "2026-01",
     termsLinks: [],
+    loads: [],
   })
   const noop = () => undefined
   const renderRows = (count: number) =>

@@ -47,6 +47,7 @@ const base: VisaCardViewModel = {
   testTools: true,
   termsVersion: "gallery",
   termsLinks: terms,
+  loads: [],
 }
 
 const STATES = {
