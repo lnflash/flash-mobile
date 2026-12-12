@@ -10,7 +10,12 @@ import { Modal, Platform } from "react-native"
 import { i18nObject } from "../../../app/i18n/i18n-util"
 import { loadLocale } from "../../../app/i18n/i18n-util.sync"
 import { HomeActions } from "../../../app/screens/home-screen/home-actions"
-import { MoreIslands, moreCardWidth } from "../../../app/screens/home-screen/more-islands"
+import {
+  MoreIslands,
+  estimateLabelWidth,
+  moreCardWidth,
+  stackMorePills,
+} from "../../../app/screens/home-screen/more-islands"
 
 loadLocale("en")
 const LL = i18nObject("en")
@@ -529,6 +534,30 @@ describe("More islands", () => {
     )
     expect(screen.getByTestId("home-more-cards")).toBeTruthy()
     expect(screen.queryByTestId("home-more-tools")).toBeNull()
+  })
+})
+
+describe("More pill row", () => {
+  const sizes = { pillGap: 10, coin: 30, sparkle: 28, switchWidth: 44 }
+  const pills = (fontSize: number) => [
+    { width: estimateLabelWidth("Bitcoin", fontSize), isSwitch: true },
+    { width: estimateLabelWidth("Ask Flash", fontSize), isSwitch: false },
+  ]
+  it("keeps the pills side by side at the default size on a small phone", () => {
+    expect(stackMorePills({ groupWidth: 328, pills: pills(15), sizes })).toBe(false)
+  })
+  it("keeps them side by side at 1.3 on a 395 dp phone", () => {
+    // 395 dp wide: the group is its full 330; labels at 15 x 1.3.
+    expect(stackMorePills({ groupWidth: 330, pills: pills(15 * 1.3), sizes })).toBe(false)
+  })
+  it("stands them in a column at the largest size on a 360 dp phone", () => {
+    // 360 dp wide: the group is 328; labels at their 1.4 cap.
+    expect(stackMorePills({ groupWidth: 328, pills: pills(15 * 1.4), sizes })).toBe(true)
+  })
+  it("never stacks a lone pill", () => {
+    expect(stackMorePills({ groupWidth: 328, pills: pills(40).slice(0, 1), sizes })).toBe(
+      false,
+    )
   })
 })
 

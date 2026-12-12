@@ -77,6 +77,56 @@ export function moreCardWidth({
   return Math.max(min, Math.floor(Math.min(full, column, byHeight)))
 }
 
+/** Inside spacing of the two kinds of pill. */
+const PILL = {
+  switchGap: 7,
+  switchPadLeft: 8,
+  switchPadRight: 6,
+  buttonGap: 10,
+  buttonPad: 12,
+}
+
+/**
+ * A label's width before it has been measured: Inter SemiBold runs about
+ * 0.42 of the type size per character.
+ */
+export const estimateLabelWidth = (text: string, fontSize: number): number =>
+  text.length * fontSize * 0.42
+
+/**
+ * Whether the pills stand one above the other: only when a label, measured at
+ * the size it is drawn, does not fit beside its icon (and switch) at half width.
+ */
+export function stackMorePills({
+  groupWidth,
+  pills,
+  sizes,
+}: {
+  groupWidth: number
+  /** Each pill's label width, and whether it carries the switch. */
+  pills: Array<{ width: number; isSwitch: boolean }>
+  sizes: {
+    pillGap: number
+    coin: number
+    sparkle: number
+    switchWidth: number
+  }
+}): boolean {
+  if (pills.length < 2) return false
+  const half = (groupWidth - sizes.pillGap) / 2
+  return pills.some(({ width, isSwitch }) => {
+    const room = isSwitch
+      ? half -
+        PILL.switchPadLeft -
+        PILL.switchPadRight -
+        sizes.coin -
+        2 * PILL.switchGap -
+        sizes.switchWidth
+      : half - 2 * PILL.buttonPad - sizes.sparkle - PILL.buttonGap
+    return width > room + 0.5
+  })
+}
+
 /**
  * What More opens: a pale veil over Home and, at the bottom, three glass
  * islands that never touch (the cards, the money tools, two pills) above a
@@ -215,9 +265,18 @@ const MoreIslandsBody: React.FC<{
     m.toolLabelGap +
     2 * m.toolLabelLine * toolScale +
     m.toolPadBottom
-  // Past the default text size a pill's label no longer fits beside its icon
-  // and switch at half width, so the pills stand one above the other.
-  const stackPills = scale > 1.05
+  // The pill labels, measured off screen at the size they are drawn. Until
+  // they report, an estimate stands in.
+  const [measured, setMeasured] = React.useState<Record<string, number>>({})
+  const labelSize = m.labelSize * scale
+  const stackPills = stackMorePills({
+    groupWidth,
+    pills: pills.map((item) => ({
+      width: measured[item.label] ?? estimateLabelWidth(item.label, labelSize),
+      isSwitch: item.checked !== undefined,
+    })),
+    sizes: m,
+  })
   const pillHeight = Math.max(m.pillHeight, m.labelLine * scale + 2 * m.pillPadV)
   const pillRows = stackPills ? pills.length : Math.min(1, pills.length)
   const pillsHeight = pillRows * pillHeight + Math.max(0, pillRows - 1) * m.pillGap
@@ -242,10 +301,7 @@ const MoreIslandsBody: React.FC<{
   })
   const cardHeight = Math.round(cardWidth / CARD_RATIO)
   const column = (islandWidth - 2 * m.cardPadSide - m.cardGap) / 2
-  const toolWidth = Math.min(
-    m.toolWidth * toolScale,
-    (groupWidth - 12) / Math.max(1, tools.length),
-  )
+  const toolWidth = Math.min(m.toolWidth, (groupWidth - 12) / Math.max(1, tools.length))
   const pillWidth = stackPills ? groupWidth : (groupWidth - m.pillGap) / 2
 
   const veilStyle = useAnimatedStyle(() => ({ opacity: progress.value }), [progress])
@@ -399,6 +455,7 @@ const MoreIslandsBody: React.FC<{
                 </Surface>
                 <Text
                   numberOfLines={2}
+                  textBreakStrategy="balanced"
                   maxFontSizeMultiplier={m.toolMaxFontScale}
                   style={[
                     label,
@@ -411,6 +468,29 @@ const MoreIslandsBody: React.FC<{
               </Pressable>
             ))}
           </Surface>
+        )}
+        {pills.length > 1 && (
+          <View pointerEvents="none" style={styles.measure}>
+            {pills.map((item) => (
+              <Text
+                key={item.key}
+                accessible={false}
+                importantForAccessibility="no-hide-descendants"
+                maxFontSizeMultiplier={m.maxFontScale}
+                style={[label, styles.measureText]}
+                onLayout={(event) => {
+                  const width = event.nativeEvent.layout.width
+                  setMeasured((known) =>
+                    known[item.label] === width
+                      ? known
+                      : { ...known, [item.label]: width },
+                  )
+                }}
+              >
+                {item.label}
+              </Text>
+            ))}
+          </View>
         )}
         {pills.length > 0 && (
           <View
@@ -612,8 +692,18 @@ const styles = StyleSheet.create({
   centerFill: { flexGrow: 1, alignItems: "center", justifyContent: "center" },
   centerText: { textAlign: "center" },
   pill: { flexDirection: "row", alignItems: "center" },
-  pillSwitch: { gap: 7, paddingLeft: 8, paddingRight: 6 },
-  pillCentered: { justifyContent: "center", gap: 10, paddingHorizontal: 12 },
+  pillSwitch: {
+    gap: PILL.switchGap,
+    paddingLeft: PILL.switchPadLeft,
+    paddingRight: PILL.switchPadRight,
+  },
+  pillCentered: {
+    justifyContent: "center",
+    gap: PILL.buttonGap,
+    paddingHorizontal: PILL.buttonPad,
+  },
+  measure: { position: "absolute", left: 0, top: 0, width: 1000, opacity: 0 },
+  measureText: { alignSelf: "flex-start" },
   grow: { flex: 1 },
   track: { flexDirection: "row", overflow: "hidden" },
   trackOn: { justifyContent: "flex-end" },
