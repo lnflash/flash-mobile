@@ -1698,6 +1698,7 @@ export type Mutation = {
   readonly virtualCardFreeze: VirtualCardPayload;
   readonly virtualCardIdentityLink: VirtualCardLinkPayload;
   readonly virtualCardIssue: VirtualCardPayload;
+  readonly virtualCardLoad: VirtualCardLoadPayload;
   readonly virtualCardReveal: VirtualCardLinkPayload;
   readonly virtualCardStart: VirtualCardPayload;
   readonly virtualCardTestAddMoney: VirtualCardPayload;
@@ -2115,6 +2116,11 @@ export type MutationUserUpdateUsernameArgs = {
 
 export type MutationVirtualCardFreezeArgs = {
   input: VirtualCardFreezeInput;
+};
+
+
+export type MutationVirtualCardLoadArgs = {
+  input: VirtualCardLoadInput;
 };
 
 
@@ -3470,6 +3476,44 @@ export type VirtualCardLinkPayload = {
   readonly url?: Maybe<Scalars['String']['output']>;
 };
 
+export type VirtualCardLoad = {
+  readonly __typename: 'VirtualCardLoad';
+  readonly amountCents: Scalars['Int']['output'];
+  readonly createdAt: Scalars['Timestamp']['output'];
+  readonly id: Scalars['ID']['output'];
+  readonly status: VirtualCardLoadStatus;
+};
+
+export type VirtualCardLoadInput = {
+  readonly amountCents: Scalars['Int']['input'];
+  readonly clientKey: Scalars['String']['input'];
+};
+
+export type VirtualCardLoadLimits = {
+  readonly __typename: 'VirtualCardLoadLimits';
+  readonly cashCents?: Maybe<Scalars['Int']['output']>;
+  readonly enabled: Scalars['Boolean']['output'];
+  readonly leftTodayCents: Scalars['Int']['output'];
+  readonly maxCents: Scalars['Int']['output'];
+  readonly minCents: Scalars['Int']['output'];
+};
+
+export type VirtualCardLoadPayload = {
+  readonly __typename: 'VirtualCardLoadPayload';
+  readonly errors: ReadonlyArray<Error>;
+  readonly load?: Maybe<VirtualCardLoad>;
+  readonly state?: Maybe<VirtualCardState>;
+};
+
+export const VirtualCardLoadStatus = {
+  Checking: 'CHECKING',
+  Done: 'DONE',
+  Failed: 'FAILED',
+  Pending: 'PENDING',
+  Returned: 'RETURNED'
+} as const;
+
+export type VirtualCardLoadStatus = typeof VirtualCardLoadStatus[keyof typeof VirtualCardLoadStatus];
 export type VirtualCardPayload = {
   readonly __typename: 'VirtualCardPayload';
   readonly errors: ReadonlyArray<Error>;
@@ -3514,6 +3558,9 @@ export type VirtualCardState = {
   readonly __typename: 'VirtualCardState';
   readonly balance?: Maybe<VirtualCardBalance>;
   readonly card?: Maybe<VirtualCard>;
+  readonly lastLoad?: Maybe<VirtualCardLoad>;
+  readonly loadLimits?: Maybe<VirtualCardLoadLimits>;
+  readonly loads: ReadonlyArray<VirtualCardLoad>;
   readonly purchases: ReadonlyArray<VirtualCardPurchase>;
   readonly step: VirtualCardStep;
   readonly terms?: Maybe<VirtualCardTerms>;
@@ -4256,7 +4303,7 @@ export type TransferFlagsQuery = { readonly __typename: 'Query', readonly global
 export type VisaCardStateQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type VisaCardStateQuery = { readonly __typename: 'Query', readonly virtualCard: { readonly __typename: 'VirtualCardState', readonly step: VirtualCardStep, readonly testTools: boolean, readonly balance?: { readonly __typename: 'VirtualCardBalance', readonly availableCents: number, readonly currency: string, readonly pendingCents: number } | null, readonly card?: { readonly __typename: 'VirtualCard', readonly brand: string, readonly expMonth?: number | null, readonly expYear?: number | null, readonly id: string, readonly last4?: string | null, readonly status: VirtualCardStatus } | null, readonly purchases: ReadonlyArray<{ readonly __typename: 'VirtualCardPurchase', readonly amountCents: number, readonly createdAt: number, readonly currency: string, readonly declineReason?: VirtualCardDeclineReason | null, readonly id: string, readonly isCredit: boolean, readonly merchant: string, readonly status: VirtualCardPurchaseStatus }>, readonly terms?: { readonly __typename: 'VirtualCardTerms', readonly version: string, readonly documents: ReadonlyArray<{ readonly __typename: 'VirtualCardTermsDocument', readonly kind: VirtualCardTermsKind, readonly url: string }> } | null } };
+export type VisaCardStateQuery = { readonly __typename: 'Query', readonly virtualCard: { readonly __typename: 'VirtualCardState', readonly step: VirtualCardStep, readonly testTools: boolean, readonly balance?: { readonly __typename: 'VirtualCardBalance', readonly availableCents: number, readonly currency: string, readonly pendingCents: number } | null, readonly card?: { readonly __typename: 'VirtualCard', readonly brand: string, readonly expMonth?: number | null, readonly expYear?: number | null, readonly id: string, readonly last4?: string | null, readonly status: VirtualCardStatus } | null, readonly purchases: ReadonlyArray<{ readonly __typename: 'VirtualCardPurchase', readonly amountCents: number, readonly createdAt: number, readonly currency: string, readonly declineReason?: VirtualCardDeclineReason | null, readonly id: string, readonly isCredit: boolean, readonly merchant: string, readonly status: VirtualCardPurchaseStatus }>, readonly lastLoad?: { readonly __typename: 'VirtualCardLoad', readonly amountCents: number, readonly createdAt: number, readonly id: string, readonly status: VirtualCardLoadStatus } | null, readonly loadLimits?: { readonly __typename: 'VirtualCardLoadLimits', readonly cashCents?: number | null, readonly enabled: boolean, readonly leftTodayCents: number, readonly maxCents: number, readonly minCents: number } | null, readonly loads: ReadonlyArray<{ readonly __typename: 'VirtualCardLoad', readonly amountCents: number, readonly createdAt: number, readonly id: string, readonly status: VirtualCardLoadStatus }>, readonly terms?: { readonly __typename: 'VirtualCardTerms', readonly version: string, readonly documents: ReadonlyArray<{ readonly __typename: 'VirtualCardTermsDocument', readonly kind: VirtualCardTermsKind, readonly url: string }> } | null } };
 
 export type VisaCardPurchasesQueryVariables = Exact<{
   first?: InputMaybe<Scalars['Int']['input']>;
@@ -4301,6 +4348,13 @@ export type VisaCardFreezeMutationVariables = Exact<{
 
 
 export type VisaCardFreezeMutation = { readonly __typename: 'Mutation', readonly virtualCardFreeze: { readonly __typename: 'VirtualCardPayload', readonly errors: ReadonlyArray<{ readonly __typename: 'GraphQLApplicationError', readonly message: string, readonly code?: string | null }>, readonly state?: { readonly __typename: 'VirtualCardState', readonly step: VirtualCardStep, readonly testTools: boolean, readonly balance?: { readonly __typename: 'VirtualCardBalance', readonly availableCents: number, readonly currency: string, readonly pendingCents: number } | null, readonly card?: { readonly __typename: 'VirtualCard', readonly brand: string, readonly expMonth?: number | null, readonly expYear?: number | null, readonly id: string, readonly last4?: string | null, readonly status: VirtualCardStatus } | null, readonly purchases: ReadonlyArray<{ readonly __typename: 'VirtualCardPurchase', readonly amountCents: number, readonly createdAt: number, readonly currency: string, readonly declineReason?: VirtualCardDeclineReason | null, readonly id: string, readonly isCredit: boolean, readonly merchant: string, readonly status: VirtualCardPurchaseStatus }>, readonly terms?: { readonly __typename: 'VirtualCardTerms', readonly version: string, readonly documents: ReadonlyArray<{ readonly __typename: 'VirtualCardTermsDocument', readonly kind: VirtualCardTermsKind, readonly url: string }> } | null } | null } };
+
+export type VisaCardLoadMutationVariables = Exact<{
+  input: VirtualCardLoadInput;
+}>;
+
+
+export type VisaCardLoadMutation = { readonly __typename: 'Mutation', readonly virtualCardLoad: { readonly __typename: 'VirtualCardLoadPayload', readonly errors: ReadonlyArray<{ readonly __typename: 'GraphQLApplicationError', readonly code?: string | null, readonly message: string }>, readonly load?: { readonly __typename: 'VirtualCardLoad', readonly amountCents: number, readonly createdAt: number, readonly id: string, readonly status: VirtualCardLoadStatus } | null } };
 
 export type VisaCardTestAddMoneyMutationVariables = Exact<{
   amountCents: Scalars['Int']['input'];
@@ -8662,6 +8716,25 @@ export const VisaCardStateDocument = gql`
       merchant
       status
     }
+    lastLoad {
+      amountCents
+      createdAt
+      id
+      status
+    }
+    loadLimits {
+      cashCents
+      enabled
+      leftTodayCents
+      maxCents
+      minCents
+    }
+    loads {
+      amountCents
+      createdAt
+      id
+      status
+    }
     step
     terms {
       documents {
@@ -9068,6 +9141,48 @@ export function useVisaCardFreezeMutation(baseOptions?: Apollo.MutationHookOptio
 export type VisaCardFreezeMutationHookResult = ReturnType<typeof useVisaCardFreezeMutation>;
 export type VisaCardFreezeMutationResult = Apollo.MutationResult<VisaCardFreezeMutation>;
 export type VisaCardFreezeMutationOptions = Apollo.BaseMutationOptions<VisaCardFreezeMutation, VisaCardFreezeMutationVariables>;
+export const VisaCardLoadDocument = gql`
+    mutation VisaCardLoad($input: VirtualCardLoadInput!) {
+  virtualCardLoad(input: $input) {
+    errors {
+      code
+      message
+    }
+    load {
+      amountCents
+      createdAt
+      id
+      status
+    }
+  }
+}
+    `;
+export type VisaCardLoadMutationFn = Apollo.MutationFunction<VisaCardLoadMutation, VisaCardLoadMutationVariables>;
+
+/**
+ * __useVisaCardLoadMutation__
+ *
+ * To run a mutation, you first call `useVisaCardLoadMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useVisaCardLoadMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [visaCardLoadMutation, { data, loading, error }] = useVisaCardLoadMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useVisaCardLoadMutation(baseOptions?: Apollo.MutationHookOptions<VisaCardLoadMutation, VisaCardLoadMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<VisaCardLoadMutation, VisaCardLoadMutationVariables>(VisaCardLoadDocument, options);
+      }
+export type VisaCardLoadMutationHookResult = ReturnType<typeof useVisaCardLoadMutation>;
+export type VisaCardLoadMutationResult = Apollo.MutationResult<VisaCardLoadMutation>;
+export type VisaCardLoadMutationOptions = Apollo.BaseMutationOptions<VisaCardLoadMutation, VisaCardLoadMutationVariables>;
 export const VisaCardTestAddMoneyDocument = gql`
     mutation VisaCardTestAddMoney($amountCents: Int!) {
   virtualCardTestAddMoney(input: {amountCents: $amountCents}) {

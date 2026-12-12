@@ -1899,6 +1899,7 @@ type Mutation {
   virtualCardFreeze(input: VirtualCardFreezeInput!): VirtualCardPayload!
   virtualCardIdentityLink: VirtualCardLinkPayload!
   virtualCardIssue: VirtualCardPayload!
+  virtualCardLoad(input: VirtualCardLoadInput!): VirtualCardLoadPayload!
   virtualCardReveal: VirtualCardLinkPayload!
   virtualCardStart(input: VirtualCardStartInput!): VirtualCardPayload!
   virtualCardTestAddMoney(input: VirtualCardTestMoneyInput!): VirtualCardPayload!
@@ -3135,6 +3136,40 @@ type VirtualCardLinkPayload {
   url: String
 }
 
+type VirtualCardLoad {
+  amountCents: Int!
+  createdAt: Timestamp!
+  id: ID!
+  status: VirtualCardLoadStatus!
+}
+
+input VirtualCardLoadInput {
+  amountCents: Int!
+  clientKey: String!
+}
+
+type VirtualCardLoadLimits {
+  cashCents: Int
+  enabled: Boolean!
+  leftTodayCents: Int!
+  maxCents: Int!
+  minCents: Int!
+}
+
+type VirtualCardLoadPayload {
+  errors: [Error!]!
+  load: VirtualCardLoad
+  state: VirtualCardState
+}
+
+enum VirtualCardLoadStatus {
+  CHECKING
+  DONE
+  FAILED
+  PENDING
+  RETURNED
+}
+
 type VirtualCardPayload {
   errors: [Error!]!
   state: VirtualCardState
@@ -3174,6 +3209,9 @@ input VirtualCardStartInput {
 type VirtualCardState {
   balance: VirtualCardBalance
   card: VirtualCard
+  lastLoad: VirtualCardLoad
+  loadLimits: VirtualCardLoadLimits
+  loads: [VirtualCardLoad!]!
   purchases: [VirtualCardPurchase!]!
   step: VirtualCardStep!
   terms: VirtualCardTerms

@@ -15,6 +15,7 @@ import {
   useVisaCardFreeze,
   useVisaCardIdentityLink,
   useVisaCardIssue,
+  useVisaCardLoad,
   useVisaCardReveal,
   useVisaCardStart,
   useVisaCardTestAddMoney,
@@ -34,6 +35,11 @@ import { httpsOrigin, WebSheet } from "./web-sheet"
 
 const POLL_INTERVAL_MS = 2000
 const POLL_WINDOW_MS = 60_000
+// A load still PENDING after the first window is checked this often...
+const POLL_SLOW_MS = 15_000
+// ...until this long after the window opened; then the screen keeps saying it
+// is still going, and focus, the foreground or a push catch up.
+const POLL_CAP_MS = 10 * 60_000
 const WEBHOOK_RETRY_MS = [1000, 3000, 6000]
 
 type MutationError = { code?: string | null }
@@ -60,6 +66,7 @@ export const VisaCardScreen: React.FC = () => {
   const [reveal] = useVisaCardReveal()
   const [testAddMoney] = useVisaCardTestAddMoney()
   const [testPurchase] = useVisaCardTestPurchase()
+  const { load, sending: loadSending, heldCents: loadHeldCents } = useVisaCardLoad()
 
   const [busy, setBusy] = useState(false)
   const [identityUrl, setIdentityUrl] = useState<string>()
@@ -73,6 +80,9 @@ export const VisaCardScreen: React.FC = () => {
 
   const view = state ? toVisaCardView(state) : undefined
   const waiting = view?.waiting ?? false
+  // A load still moving keeps the polling going past the end of a window.
+  const loadPendingRef = useRef(false)
+  loadPendingRef.current = view?.lastLoad?.status === "PENDING"
 
   const focusedRef = useRef(false)
   // Moves on every hide and every time the user leaves the screen or the app,
@@ -101,10 +111,20 @@ export const VisaCardScreen: React.FC = () => {
   const openPollingWindow = useCallback(() => {
     startPolling(POLL_INTERVAL_MS)
     clearDeadline()
-    deadlineRef.current = setTimeout(() => {
+    const stop = () => {
       deadlineRef.current = undefined
       stopPolling()
-    }, POLL_WINDOW_MS)
+    }
+    const endWindow = () => {
+      // The window ends with the load still PENDING: slower checks, up to a cap.
+      if (loadPendingRef.current) {
+        startPolling(POLL_SLOW_MS)
+        deadlineRef.current = setTimeout(stop, POLL_CAP_MS - POLL_WINDOW_MS)
+        return
+      }
+      stop()
+    }
+    deadlineRef.current = setTimeout(endWindow, POLL_WINDOW_MS)
   }, [clearDeadline, startPolling, stopPolling])
 
   useEffect(() => {
@@ -370,6 +390,13 @@ export const VisaCardScreen: React.FC = () => {
     }
   })
 
+  // The load call has its own one-at-a-time guard and its own key; a load that
+  // lands after a polling deadline hands the screen a fresh window.
+  const onLoad = (amountCents: number) => {
+    restartPollingRef.current = true
+    return load(amountCents)
+  }
+
   const closeIdentity = useCallback(() => {
     setIdentityUrl(undefined)
     refetchRef.current().catch(() => undefined)
@@ -405,6 +432,9 @@ export const VisaCardScreen: React.FC = () => {
           onTestPurchase={onTestPurchase}
           onSupport={() => setSupportVisible(true)}
           onSeeAll={() => navigation.navigate("VisaCardHistory")}
+          onLoad={onLoad}
+          loadHeldCents={loadHeldCents}
+          loadSending={loadSending}
         />
       ) : error && !loading ? (
         <VisaCardErrorView

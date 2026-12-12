@@ -2649,6 +2649,25 @@
         "errorUnavailable": "Something went wrong. Try again soon.",
         "errorName": "Enter your first and last name",
         "errorHasCard": "You already have a card",
-        "errorTerms": "Accept the terms to continue"
+        "errorTerms": "Accept the terms to continue",
+        "load": "Load",
+        "loadAmount": "Load {amount: string}",
+        "loadClose": "Close",
+        "cashBalance": "Cash {amount: string}",
+        "loadUpTo": "Up to {amount: string} a load",
+        "loadAtLeast": "At least {amount: string}",
+        "loadLeftToday": "{amount: string} left today",
+        "loadNotEnough": "Not enough in Cash",
+        "loadUnfreeze": "Unfreeze the card to load it",
+        "loadBusy": "A load is still going",
+        "loadNotAllowed": "Loading is not open for this account",
+        "loadOff": "Loading is off",
+        "loadDone": "Loaded",
+        "loadReturned": "Could not load. {amount: string} is back in Cash.",
+        "loadFailed": "Could not load. Nothing was taken.",
+        "loadChecking": "Still checking. Your money is safe.",
+        "loadGeneric": "Something went wrong. Try again.",
+        "loadRow": "Loaded from Cash",
+        "loadRowReturned": "Returned to Cash"
     }
 }

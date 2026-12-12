@@ -1,13 +1,16 @@
 import React, { useEffect, useRef, useState } from "react"
 import { Pressable, StyleSheet, Text, View } from "react-native"
 
+import type { Key as AmountKey } from "@app/components/amount-input-screen/number-pad-reducer"
 import { Screen } from "@app/components/screen"
+import type { VisaCardLoadAttempt } from "@app/hooks/use-visa-card"
 import { useAppConfig } from "@app/hooks/use-app-config"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 import type {
-  VisaCardHistoryPurchase,
+  VisaCardLoad,
   VisaCardView as VisaCardViewModel,
+  VisaCardViewState,
 } from "./view-model"
 import { VisaCardHistoryView } from "./visa-card-history"
 import { VisaCardErrorView, VisaCardView } from "./visa-card-view"
@@ -47,7 +50,28 @@ const base: VisaCardViewModel = {
   testTools: true,
   termsVersion: "gallery",
   termsLinks: terms,
+  loads: [],
 }
+
+const DAY = 24 * 60 * 60
+
+const nowSec = (): number => Math.floor(Date.now() / 1000)
+
+/** What one load may take, and what is left of the day and of Cash. */
+const limits = {
+  minCents: 100,
+  maxCents: 500,
+  leftTodayCents: 100000,
+  cashCents: 25000,
+}
+
+const withLoad: VisaCardViewModel = { ...base, load: limits }
+
+const loadFixture = (
+  id: string,
+  status: VisaCardLoad["status"],
+  amountCents = 100,
+): VisaCardLoad => ({ id, amountCents, status, createdAt: nowSec() })
 
 const STATES = {
   start: { ...base, screen: "start", last4: undefined, expiry: undefined },
@@ -60,43 +84,100 @@ const STATES = {
   revealed: base,
   frozen: { ...base, frozen: true },
   empty: { ...base, recent: [], balance: "$0.00" },
+  load: withLoad,
+  loadTyped: withLoad,
+  loadCap: withLoad,
+  loadLimit: {
+    ...withLoad,
+    load: { ...limits, maxCents: 5000, leftTodayCents: 400 },
+  },
+  loadCash: { ...withLoad, load: { ...limits, cashCents: 50 } },
+  loadFrozen: { ...withLoad, frozen: true },
+  loadBusy: { ...withLoad, lastLoad: loadFixture("g-busy", "PENDING") },
+  loadSending: withLoad,
+  loadDone: {
+    ...withLoad,
+    balance: "$46.50",
+    loads: [loadFixture("g-done", "DONE")],
+  },
+  loadReturned: withLoad,
+  loadFailed: withLoad,
+  loadChecking: withLoad,
+  loadOff: base,
   off: { ...base, screen: "off", last4: undefined, expiry: undefined },
 } satisfies Record<string, VisaCardViewModel>
 
-const DAY = 24 * 60 * 60
+/** "1.00" as the amount keys would have typed it. */
+const typed = (text: string): AmountKey[] => text.split("") as AmountKey[]
+
+type ScreenKey = keyof typeof STATES
+
+type Key = ScreenKey | "made" | "error" | "history"
+
+/** The load mode script each entry opens with. */
+const PREVIEWS: Partial<Record<Key, { keys: AmountKey[]; sending?: boolean }>> = {
+  load: { keys: [] },
+  loadTyped: { keys: typed("1.00") },
+  loadCap: { keys: typed("6.00") },
+  loadLimit: { keys: typed("5.00") },
+  loadCash: { keys: typed("1.00") },
+  loadFrozen: { keys: typed("1.00") },
+  loadBusy: { keys: [] },
+  loadSending: { keys: typed("1.00"), sending: true },
+  loadDone: { keys: typed("1.00") },
+  loadReturned: { keys: typed("1.00") },
+  loadFailed: { keys: typed("1.00") },
+  loadChecking: { keys: typed("1.00") },
+}
+
+/** The load each entry's confirm answers with; the rest never answer or fail. */
+const STARTS: Partial<Record<Key, VisaCardLoad>> = {
+  loadDone: loadFixture("g-done", "DONE"),
+  loadReturned: loadFixture("g-returned", "RETURNED"),
+  loadFailed: loadFixture("g-failed", "FAILED"),
+  loadChecking: loadFixture("g-checking", "CHECKING"),
+}
 
 /**
  * Twelve purchases across today, yesterday and three days ago, newest first:
  * one pending, one declined, one refund, the rest settled. Times are seconds.
  */
-const historyFixtures = (now: number): VisaCardHistoryPurchase[] => {
-  const rows: Array<[string, string, boolean, "pending" | "done" | "declined", number]> =
-    [
-      ["Blue Mountain Coffee", "-$4.50", false, "pending", 600],
-      ["Island Grocers", "-$32.15", false, "done", 3600],
-      ["Kingston Books", "-$18.00", false, "declined", 2 * 3600],
-      ["Rum Bar", "$5.00", true, "done", 3 * 3600],
-      ["Harbour Taxi", "-$9.40", false, "done", DAY + 600],
-      ["Sunrise Bakery", "-$3.25", false, "done", DAY + 3600],
-      ["Port Pharmacy", "-$11.60", false, "done", DAY + 2 * 3600],
-      ["Coral Cinema", "-$14.00", false, "done", DAY + 4 * 3600],
-      ["Beach Shack", "-$7.80", false, "done", 3 * DAY + 600],
-      ["Market Stall", "-$2.50", false, "done", 3 * DAY + 3600],
-      ["Ferry Tickets", "-$21.00", false, "done", 3 * DAY + 2 * 3600],
-      ["Hilltop Cafe", "-$6.20", false, "done", 3 * DAY + 5 * 3600],
-    ]
-  return rows.map(([merchant, amount, credit, status, ago], index) => ({
+const historyFixtures = (now: number): VisaCardViewState["purchases"] => {
+  const rows: Array<
+    [string, number, boolean, "PENDING" | "SETTLED" | "DECLINED", number]
+  > = [
+    ["Blue Mountain Coffee", 450, false, "PENDING", 600],
+    ["Island Grocers", 3215, false, "SETTLED", 3600],
+    ["Kingston Books", 1800, false, "DECLINED", 2 * 3600],
+    ["Rum Bar", 500, true, "SETTLED", 3 * 3600],
+    ["Harbour Taxi", 940, false, "SETTLED", DAY + 600],
+    ["Sunrise Bakery", 325, false, "SETTLED", DAY + 3600],
+    ["Port Pharmacy", 1160, false, "SETTLED", DAY + 2 * 3600],
+    ["Coral Cinema", 1400, false, "SETTLED", DAY + 4 * 3600],
+    ["Beach Shack", 780, false, "SETTLED", 3 * DAY + 600],
+    ["Market Stall", 250, false, "SETTLED", 3 * DAY + 3600],
+    ["Ferry Tickets", 2100, false, "SETTLED", 3 * DAY + 2 * 3600],
+    ["Hilltop Cafe", 620, false, "SETTLED", 3 * DAY + 5 * 3600],
+  ]
+  return rows.map(([merchant, amountCents, isCredit, status, ago], index) => ({
     id: `h${index + 1}`,
     merchant,
-    amount,
-    credit,
+    amountCents,
+    isCredit,
     status,
     createdAt: now - ago,
   }))
 }
 
-type Key = keyof typeof STATES | "made" | "error" | "history"
-const KEYS: Key[] = [
+/** Three loads, one per settled state, timed in among the purchases. */
+const historyLoads = (now: number): ReadonlyArray<VisaCardLoad> => [
+  { id: "hl1", amountCents: 2000, status: "DONE", createdAt: now - 1200 },
+  { id: "hl2", amountCents: 1000, status: "PENDING", createdAt: now - (3 * 3600 + 900) },
+  { id: "hl3", amountCents: 1500, status: "RETURNED", createdAt: now - (DAY + 1800) },
+]
+
+/** Every entry the gallery offers, in the order its chips are drawn. */
+export const visaCardGalleryKeys: Key[] = [
   "start",
   "ready",
   "identity",
@@ -108,6 +189,19 @@ const KEYS: Key[] = [
   "revealed",
   "frozen",
   "empty",
+  "load",
+  "loadTyped",
+  "loadCap",
+  "loadLimit",
+  "loadCash",
+  "loadFrozen",
+  "loadBusy",
+  "loadSending",
+  "loadDone",
+  "loadReturned",
+  "loadFailed",
+  "loadChecking",
+  "loadOff",
   "error",
   "history",
   "off",
@@ -164,7 +258,7 @@ export const VisaCardGalleryScreen: React.FC = () => {
       style={{ paddingHorizontal: sg.space.page, paddingVertical: sg.space.lg }}
     >
       <View style={[styles.chips, { gap: sg.space.xs, marginBottom: sg.space.lg }]}>
-        {KEYS.map((item) => (
+        {visaCardGalleryKeys.map((item) => (
           <Pressable
             key={item}
             onPress={() => pick(item)}
@@ -195,7 +289,8 @@ export const VisaCardGalleryScreen: React.FC = () => {
       {key === "history" ? (
         <View style={[styles.history, { marginHorizontal: -sg.space.page }]}>
           <VisaCardHistoryView
-            purchases={historyFixtures(Math.floor(Date.now() / 1000))}
+            purchases={historyFixtures(nowSec())}
+            loads={historyLoads(nowSec())}
             last4={base.last4}
             status="ready"
             hasMore={false}
@@ -245,6 +340,23 @@ export const VisaCardGalleryScreen: React.FC = () => {
             }))
           }}
           onSupport={noop}
+          loadPreview={PREVIEWS[key]}
+          onLoad={(amountCents) => {
+            if (key === "loadSending") {
+              // Never settles: the entry holds on its sending face.
+              return new Promise<VisaCardLoadAttempt>(() => {
+                /* the server never answers in the gallery */
+              })
+            }
+            const started = STARTS[key]
+            if (started) {
+              return Promise.resolve({
+                kind: "started" as const,
+                load: { ...started, amountCents },
+              })
+            }
+            return Promise.resolve({ kind: "network" as const })
+          }}
         />
       )}
     </Screen>

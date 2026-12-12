@@ -62,6 +62,7 @@ export const noRetryOperations = [
   "VisaCardIssue",
   "VisaCardReveal",
   "VisaCardFreeze",
+  "VisaCardLoad",
   "VisaCardTestAddMoney",
   "VisaCardTestPurchase",
 

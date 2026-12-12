@@ -149,6 +149,9 @@ const state = (step: string, overrides: Record<string, unknown> = {}) => ({
   },
   card: null,
   purchases: [],
+  loadLimits: null,
+  lastLoad: null,
+  loads: [],
   terms: {
     __typename: "VirtualCardTerms",
     version: "v1",
