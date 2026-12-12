@@ -203,6 +203,48 @@ describe("the Load button", () => {
   })
 })
 
+describe("an answered amount on the card", () => {
+  const answer = (status: VisaCardLoad["status"]) =>
+    jest.fn(async () => ({
+      kind: "started" as const,
+      load: { id: "load-1", amountCents: 100, status, createdAt: 1 },
+    }))
+
+  const answers: Array<VisaCardLoad["status"]> = ["RETURNED", "CHECKING"]
+  answers.forEach((status) => {
+    it(`draws a ${status} amount in full in one ink, and a typed one with muted cents`, async () => {
+      const tree = renderView(baseView(), answer(status))
+      fireEvent.press(tree.getByTestId("visa-card-load"))
+      typeKeys(tree, "1")
+      expect(joinText(tree.getByTestId("visa-card-load-amount").props.children)).toBe(
+        "$1.00",
+      )
+      expect(textOf(tree, "visa-card-load-rest")).toBe(".00")
+      await act(async () => {
+        propsOf(tree, "visa-card-load-confirm").onPress()
+      })
+      expect(textOf(tree, "visa-card-load-amount")).toBe("$1.00")
+      expect(tree.queryByTestId("visa-card-load-rest")).toBeNull()
+    })
+  })
+
+  it("keeps Load off while this load is being checked, and a press sends nothing", async () => {
+    const onLoad = answer("CHECKING")
+    const tree = renderView(baseView(), onLoad)
+    fireEvent.press(tree.getByTestId("visa-card-load"))
+    typeKeys(tree, "1")
+    await act(async () => {
+      propsOf(tree, "visa-card-load-confirm").onPress()
+    })
+    expect(hint(tree)).toBe(LL.VisaCard.loadChecking())
+    expect(confirmDisabled(tree)).toBe(true)
+    await act(async () => {
+      propsOf(tree, "visa-card-load-confirm").onPress()
+    })
+    expect(onLoad).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe("load mode in place", () => {
   type Json = { type: string; props: Record<string, unknown>; children: Json[] | null }
   const rootJson = (tree: RenderAPI): Json => {
