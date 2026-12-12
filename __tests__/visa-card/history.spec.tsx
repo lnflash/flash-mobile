@@ -116,6 +116,8 @@ const reachEnd = async (tree: RenderAPI) => {
 
 beforeEach(() => {
   jest.useFakeTimers()
+  // Local midday, so "now minus a few minutes" is always today and "minus a day" always yesterday.
+  jest.setSystemTime(new Date(2026, 5, 15, 12, 0, 0))
   jest.clearAllMocks()
 })
 
