@@ -20,7 +20,7 @@ import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { usePersistentStateContext } from "@app/store/persistent-state"
 
-import { MoreItem, MoreSheet } from "./more-sheet"
+import { MoreIslands, MoreItem } from "./more-islands"
 
 type Props = {
   /** Opens the account-create sheet, for a signed-out user. */
@@ -30,9 +30,10 @@ type Props = {
 }
 
 /**
- * Send, Receive and More. More holds what the old screen's header and button
- * row also offered: Swap (advanced mode), Top up and cash out (account level
- * and flag), Price, and Ask Flash (its flag).
+ * Send, Receive and More. More opens the islands: the eCash Card and the Visa
+ * card (its switches), Swap (advanced mode), Top up and cash out (account level
+ * and flag), Price, the Bitcoin switch (signed in, when available), and Ask
+ * Flash (its flag).
  */
 export const HomeActions: React.FC<Props> = ({
   setModalVisible,
@@ -72,7 +73,7 @@ export const HomeActions: React.FC<Props> = ({
     navigation.navigate(target as never)
   }
 
-  /** Closes the sheet; the item acts once the sheet has hidden. */
+  /** Closes the islands; the item acts once they have hidden. */
   const fromMore = (act: () => void) => () => {
     pendingMore.current = act
     setMoreVisible(false)
@@ -89,10 +90,10 @@ export const HomeActions: React.FC<Props> = ({
       ? [
           {
             key: "bitcoin-mode",
+            group: "pill" as const,
             icon: "bitcoin" as const,
-            label: mode.enabled
-              ? LL.SettingsScreen.hideBtcAccount()
-              : LL.SettingsScreen.showBtcAccount(),
+            label: LL.common.bitcoin(),
+            checked: mode.enabled,
             onPress: fromMore(() => {
               mode
                 .request(!mode.enabled)
@@ -108,6 +109,8 @@ export const HomeActions: React.FC<Props> = ({
       : []),
     {
       key: "scan-card",
+      group: "card",
+      picture: "ecash",
       icon: "contactlessCard",
       label: LL.HomeScreen.scanCard(),
       onPress: fromMore(() => {
@@ -120,6 +123,7 @@ export const HomeActions: React.FC<Props> = ({
       ? [
           {
             key: "swap",
+            group: "tool" as const,
             icon: "swap" as const,
             label: LL.ConversionDetailsScreen.title(),
             onPress: fromMore(() => go("conversionDetails")),
@@ -130,6 +134,7 @@ export const HomeActions: React.FC<Props> = ({
       ? [
           {
             key: "topup-cashout",
+            group: "tool" as const,
             icon: "topUpCashOut" as const,
             label: LL.HomeScreen.topUpCashOut(),
             onPress: fromMore(() => go("TopupCashout")),
@@ -138,6 +143,7 @@ export const HomeActions: React.FC<Props> = ({
       : []),
     {
       key: "price",
+      group: "tool",
       icon: "price",
       label: LL.HomeScreen.price(),
       onPress: fromMore(() => navigation.navigate("priceHistory")),
@@ -146,6 +152,7 @@ export const HomeActions: React.FC<Props> = ({
       ? [
           {
             key: "ask-flash",
+            group: "pill" as const,
             icon: "sparkle" as const,
             label: LL.HomeScreen.askFlash(),
             onPress: fromMore(() => go("askFlash")),
@@ -156,6 +163,8 @@ export const HomeActions: React.FC<Props> = ({
       ? [
           {
             key: "visa-card",
+            group: "card" as const,
+            picture: "visa" as const,
             icon: "contactlessCard" as const,
             label: LL.VisaCard.title(),
             onPress: fromMore(() => go("VisaCard")),
@@ -195,7 +204,7 @@ export const HomeActions: React.FC<Props> = ({
           hasRecoveryPhrase={mode.hasRecoveryPhrase}
         />
       )}
-      <MoreSheet
+      <MoreIslands
         isVisible={moreVisible}
         onClose={() => setMoreVisible(false)}
         items={moreItems}

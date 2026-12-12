@@ -149,6 +149,8 @@ export type RootStackParamList = {
   VisaCardHistory: undefined
   /** Every state of the Visa card screen from fixtures; developer screen, test servers only. */
   VisaCardGallery: undefined
+  /** The More islands in fixed states; developer screen, test servers only. */
+  MoreIslandsGallery: undefined
   /** The Cashu card screen (ENG-616). Reads the card from FlashcardContext. */
   FlashcardV2: undefined
   FedimintCard: undefined

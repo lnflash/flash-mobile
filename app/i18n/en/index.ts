@@ -1088,7 +1088,7 @@ const en: BaseTranslation = {
     wallet: "Wallet",
     more: "More",
     price: "Price",
-    scanCard: "Scan card",
+    scanCard: "eCash Card",
     topUpCashOut: "Top up and cash out",
     recentActivity: "Recent activity",
     seeAllActivity: "See all activity",
