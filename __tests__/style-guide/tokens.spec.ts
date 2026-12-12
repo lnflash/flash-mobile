@@ -19,6 +19,10 @@ const luminance = (hex: string) => {
   const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
 }
+/** The card's lightest stop, where its light ink is hardest to read. */
+const litStop = (sg: typeof porcelain) =>
+  sg.visaCard.surface.gradient?.colors[0] ?? "#FFFFFF"
+
 const contrast = (a: string, b: string) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
   return (hi + 0.05) / (lo + 0.05)
@@ -68,9 +72,47 @@ describe("the style guide's design values", () => {
       ["dark money in on the list", obsidian.row.inAmount, "#121418"],
       ["dark Send text on its darkest", obsidian.primaryButton.text, "#0E9E6E"],
       ["dark Receive text on its lightest", obsidian.secondaryButton.text, "#25292F"],
+      ["light card ink on its lightest", porcelain.visaCard.ink, litStop(porcelain)],
+      [
+        "light card muted ink on its lightest",
+        porcelain.visaCard.inkMuted,
+        litStop(porcelain),
+      ],
+      [
+        "light card frost word on the frost",
+        porcelain.visaCard.frost.text,
+        litStop(porcelain),
+      ],
+      ["light test tag", porcelain.visaCard.tag.text, porcelain.visaCard.tag.fill],
+      ["light declined on the list", porcelain.visaCard.danger, "#FFFFFF"],
+      ["dark card ink on its lightest", obsidian.visaCard.ink, litStop(obsidian)],
+      [
+        "dark card muted ink on its lightest",
+        obsidian.visaCard.inkMuted,
+        litStop(obsidian),
+      ],
+      ["dark test tag", obsidian.visaCard.tag.text, obsidian.visaCard.tag.fill],
+      ["dark declined on the list", obsidian.visaCard.danger, "#121418"],
     ]
     pairs.forEach(([name, fg, bg]) => {
       expect({ name, ok: contrast(fg, bg) >= 4.5 }).toEqual({ name, ok: true })
+    })
+  })
+
+  it("make the Visa card the same black metal on either page", () => {
+    expect(porcelain.visaCard.surface.gradient).toEqual(
+      obsidian.visaCard.surface.gradient,
+    )
+    expect(porcelain.visaCard.ink).toBe(obsidian.visaCard.ink)
+    const lum = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    // Every stop is dark metal, well below the Porcelain page.
+    const stops = porcelain.visaCard.surface.gradient?.colors ?? []
+    expect(stops).toHaveLength(5)
+    stops.forEach((stop) => {
+      expect(lum(stop)).toBeLessThan(80)
     })
   })
 

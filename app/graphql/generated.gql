@@ -433,6 +433,289 @@ mutation UpdateExternalWallet($input: UpdateExternalWalletInput!) {
   }
 }
 
+mutation VisaCardFreeze($frozen: Boolean!) {
+  virtualCardFreeze(input: {frozen: $frozen}) {
+    errors {
+      message
+      code
+      __typename
+    }
+    state {
+      balance {
+        availableCents
+        currency
+        pendingCents
+        __typename
+      }
+      card {
+        brand
+        expMonth
+        expYear
+        id
+        last4
+        status
+        __typename
+      }
+      purchases {
+        amountCents
+        createdAt
+        currency
+        declineReason
+        id
+        isCredit
+        merchant
+        status
+        __typename
+      }
+      step
+      terms {
+        documents {
+          kind
+          url
+          __typename
+        }
+        version
+        __typename
+      }
+      testTools
+      __typename
+    }
+    __typename
+  }
+}
+
+mutation VisaCardIdentityLink {
+  virtualCardIdentityLink {
+    errors {
+      message
+      code
+      __typename
+    }
+    expiresAt
+    url
+    __typename
+  }
+}
+
+mutation VisaCardIssue {
+  virtualCardIssue {
+    errors {
+      message
+      code
+      __typename
+    }
+    state {
+      balance {
+        availableCents
+        currency
+        pendingCents
+        __typename
+      }
+      card {
+        brand
+        expMonth
+        expYear
+        id
+        last4
+        status
+        __typename
+      }
+      purchases {
+        amountCents
+        createdAt
+        currency
+        declineReason
+        id
+        isCredit
+        merchant
+        status
+        __typename
+      }
+      step
+      terms {
+        documents {
+          kind
+          url
+          __typename
+        }
+        version
+        __typename
+      }
+      testTools
+      __typename
+    }
+    __typename
+  }
+}
+
+mutation VisaCardReveal {
+  virtualCardReveal {
+    errors {
+      message
+      code
+      __typename
+    }
+    expiresAt
+    url
+    __typename
+  }
+}
+
+mutation VisaCardStart($legalName: String!, $termsVersion: String!, $acceptTerms: Boolean!) {
+  virtualCardStart(
+    input: {legalName: $legalName, termsVersion: $termsVersion, acceptTerms: $acceptTerms}
+  ) {
+    errors {
+      message
+      code
+      __typename
+    }
+    state {
+      balance {
+        availableCents
+        currency
+        pendingCents
+        __typename
+      }
+      card {
+        brand
+        expMonth
+        expYear
+        id
+        last4
+        status
+        __typename
+      }
+      purchases {
+        amountCents
+        createdAt
+        currency
+        declineReason
+        id
+        isCredit
+        merchant
+        status
+        __typename
+      }
+      step
+      terms {
+        documents {
+          kind
+          url
+          __typename
+        }
+        version
+        __typename
+      }
+      testTools
+      __typename
+    }
+    __typename
+  }
+}
+
+mutation VisaCardTestAddMoney($amountCents: Int!) {
+  virtualCardTestAddMoney(input: {amountCents: $amountCents}) {
+    errors {
+      message
+      code
+      __typename
+    }
+    state {
+      balance {
+        availableCents
+        currency
+        pendingCents
+        __typename
+      }
+      card {
+        brand
+        expMonth
+        expYear
+        id
+        last4
+        status
+        __typename
+      }
+      purchases {
+        amountCents
+        createdAt
+        currency
+        declineReason
+        id
+        isCredit
+        merchant
+        status
+        __typename
+      }
+      step
+      terms {
+        documents {
+          kind
+          url
+          __typename
+        }
+        version
+        __typename
+      }
+      testTools
+      __typename
+    }
+    __typename
+  }
+}
+
+mutation VisaCardTestPurchase($amountCents: Int!, $merchant: VirtualCardTestMerchant!) {
+  virtualCardTestPurchase(input: {amountCents: $amountCents, merchant: $merchant}) {
+    errors {
+      message
+      code
+      __typename
+    }
+    state {
+      balance {
+        availableCents
+        currency
+        pendingCents
+        __typename
+      }
+      card {
+        brand
+        expMonth
+        expYear
+        id
+        last4
+        status
+        __typename
+      }
+      purchases {
+        amountCents
+        createdAt
+        currency
+        declineReason
+        id
+        isCredit
+        merchant
+        status
+        __typename
+      }
+      step
+      terms {
+        documents {
+          kind
+          url
+          __typename
+        }
+        version
+        __typename
+      }
+      testTools
+      __typename
+    }
+    __typename
+  }
+}
+
 mutation accountDelete {
   accountDelete {
     errors {
@@ -1418,6 +1701,74 @@ query LatestAccountUpgradeRequest {
 query SupportedBanks {
   supportedBanks {
     name
+    __typename
+  }
+}
+
+query VisaCardGlobals {
+  globals {
+    virtualCardEnabled
+    __typename
+  }
+}
+
+query VisaCardPurchases($first: Int, $after: String) {
+  virtualCardPurchases(first: $first, after: $after) {
+    nextCursor
+    purchases {
+      amountCents
+      createdAt
+      currency
+      declineReason
+      id
+      isCredit
+      merchant
+      status
+      __typename
+    }
+    __typename
+  }
+}
+
+query VisaCardState {
+  virtualCard {
+    balance {
+      availableCents
+      currency
+      pendingCents
+      __typename
+    }
+    card {
+      brand
+      expMonth
+      expYear
+      id
+      last4
+      status
+      __typename
+    }
+    purchases {
+      amountCents
+      createdAt
+      currency
+      declineReason
+      id
+      isCredit
+      merchant
+      status
+      __typename
+    }
+    step
+    terms {
+      documents {
+        kind
+        url
+        __typename
+      }
+      version
+      __typename
+    }
+    testTools
     __typename
   }
 }

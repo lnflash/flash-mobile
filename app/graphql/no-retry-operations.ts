@@ -51,6 +51,20 @@ export const noRetryOperations = [
   // completed" — until the duplicate holds lapse.
   "fygaroCheckoutCreate",
 
+  // Card mutations (app/hooks/use-visa-card.ts) carry no idempotency key. A
+  // replay after a lost reply can add test money twice, buy two coffees from
+  // one tap, or start/issue a second card. The card queries (VisaCardState,
+  // VisaCardGlobals) are reads and stay retryable. The spec derives every
+  // VisaCard* mutation from the generated documents, so a new one cannot be
+  // left off this list.
+  "VisaCardStart",
+  "VisaCardIdentityLink",
+  "VisaCardIssue",
+  "VisaCardReveal",
+  "VisaCardFreeze",
+  "VisaCardTestAddMoney",
+  "VisaCardTestPurchase",
+
   // no need to retry to upload the token
   // specially as it's running on app start
   // and can create some unwanted loop when token is not valid

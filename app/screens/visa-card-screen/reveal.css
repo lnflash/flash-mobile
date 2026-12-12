@@ -1,0 +1,109 @@
+/*
+ * The card details page, laid onto the black metal card face in the app.
+ *
+ * The card provider's own page draws the number; the app hosts it in a
+ * transparent web view over the card's number zone and never sees it. This
+ * stylesheet only arranges the documented ids (card, pan, expiry, cvv) and the
+ * pan-separator class. It fetches nothing: no imports, no url(), no web fonts.
+ * Sizes are in vw, so the type scales with the card on any phone.
+ * Production serves this file from Flash's own domain.
+ */
+
+html,
+body {
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  background: transparent !important;
+}
+
+/* Anything the page draws outside the card details stays off the card face. */
+body * {
+  visibility: hidden !important;
+}
+
+#card,
+#card * {
+  visibility: visible !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+#card {
+  position: fixed !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  flex-flow: row wrap !important;
+  align-content: flex-end !important;
+  align-items: baseline !important;
+  column-gap: 8vw !important;
+  row-gap: 1.6vw !important;
+  font-family: system-ui, -apple-system, "Roboto", "Helvetica Neue", sans-serif !important;
+  font-variant-numeric: tabular-nums !important;
+  font-feature-settings: "tnum" 1 !important;
+  -webkit-font-smoothing: antialiased;
+  color: #e9ecf1 !important;
+}
+
+#card * {
+  margin: 0 !important;
+  padding: 0 !important;
+  font: inherit !important;
+  color: inherit !important;
+  line-height: inherit !important;
+}
+
+#pan {
+  flex: 0 0 100% !important;
+  order: 1 !important;
+  font-size: 7.6vw !important;
+  font-weight: 600 !important;
+  line-height: 1.15 !important;
+  letter-spacing: 0.05em !important;
+  white-space: nowrap !important;
+  color: #eef1f5 !important;
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.7),
+    0 -0.5px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+#pan .pan-separator,
+.pan-separator {
+  display: inline-block !important;
+  width: 0.6em !important;
+}
+
+#expiry,
+#cvv {
+  order: 2 !important;
+  font-size: 5.4vw !important;
+  font-weight: 500 !important;
+  line-height: 1.2 !important;
+  letter-spacing: 0.08em !important;
+  white-space: nowrap !important;
+  color: #b4bac4 !important;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7) !important;
+}
+
+/* A flex row drops the spaces the page leaves between month, slash and year. */
+#expiry,
+#cvv {
+  display: inline-flex !important;
+  align-items: baseline !important;
+}
+
+#expiry *,
+#cvv * {
+  display: inline !important;
+}

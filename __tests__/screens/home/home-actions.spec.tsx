@@ -36,6 +36,7 @@ let mockLevel = "ONE"
 let mockTransferEnabled = true
 let mockAssistantEnabled = false
 let mockPrompted = false
+let mockVisaCard = false
 
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
@@ -60,6 +61,9 @@ jest.mock("@app/graphql/generated", () => ({
   useHasPromptedSetDefaultAccountQuery: () => ({
     data: { hasPromptedSetDefaultAccount: mockPrompted },
   }),
+}))
+jest.mock("@app/hooks/use-visa-card-enabled", () => ({
+  useVisaCardEnabled: () => mockVisaCard,
 }))
 jest.mock("@app/config/feature-flags-context", () => ({
   useFeatureFlags: () => ({ assistantEnabled: mockAssistantEnabled }),
@@ -108,6 +112,7 @@ beforeEach(() => {
   mockTransferEnabled = true
   mockAssistantEnabled = false
   mockPrompted = false
+  mockVisaCard = false
   mockAvailable = true
   mockHasPhrase = false
   mockScanCard.mockResolvedValue({})
@@ -286,6 +291,32 @@ describe("More", () => {
     expect(setModalVisible).not.toHaveBeenCalled()
     hideMore()
     expect(setModalVisible).toHaveBeenCalledWith(true)
+  })
+
+  it("holds the Visa card only when its switches agree, and opens it after hiding", () => {
+    show()
+    openMore()
+    expect(screen.queryByTestId("home-more-visa-card")).toBeNull()
+    screen.unmount()
+
+    mockVisaCard = true
+    show()
+    openMore()
+    fireEvent.press(screen.getByTestId("home-more-visa-card"))
+    expect(mockNavigate).not.toHaveBeenCalled()
+    hideMore()
+    expect(mockNavigate).toHaveBeenCalledWith("VisaCard")
+  })
+
+  it("asks a signed-out user for an account before the Visa card", () => {
+    mockAuthed = false
+    mockVisaCard = true
+    show()
+    openMore()
+    fireEvent.press(screen.getByTestId("home-more-visa-card"))
+    hideMore()
+    expect(setModalVisible).toHaveBeenCalledWith(true)
+    expect(mockNavigate).not.toHaveBeenCalled()
   })
 
   it("acts only once the sheet has hidden, so iOS can open the next sheet", () => {

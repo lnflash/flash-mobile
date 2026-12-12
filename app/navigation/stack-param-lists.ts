@@ -143,6 +143,12 @@ export type RootStackParamList = {
   transactionHistory?: undefined
   Earn: undefined
   Card: undefined
+  /** The Visa card screen: start, identity check, making, and the card. */
+  VisaCard: undefined
+  /** The Visa card's whole purchase history; opened only from the card screen. */
+  VisaCardHistory: undefined
+  /** Every state of the Visa card screen from fixtures; developer screen, test servers only. */
+  VisaCardGallery: undefined
   /** The Cashu card screen (ENG-616). Reads the card from FlashcardContext. */
   FlashcardV2: undefined
   FedimintCard: undefined

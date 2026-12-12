@@ -11,6 +11,7 @@ import {
 
 const DeviceAccountEnabledKey = "deviceAccountEnabledRestAuth"
 const BridgeTopupEnabledKey = "bridgeTopupEnabled"
+const VirtualCardEnabledKey = "virtualCardEnabled"
 // Lets a Cashu card be topped up in USD as well as sats (ENG-616 D1). Off
 // until flash-pos refuses or supports USD cards (ENG-619): today it prices
 // every card proof as sats, so a USD card would be charged many times over.
@@ -33,6 +34,9 @@ const AssistantOnDeviceModelKey = "assistantOnDeviceModel"
 type FeatureFlags = {
   deviceAccountEnabled: boolean
   bridgeTopupEnabled: boolean
+  // Optional so older test fixtures that build a FeatureFlags literal do not
+  // have to know about the card; the provider always supplies it.
+  virtualCardEnabled?: boolean
   cashuCardUsdEnabled: boolean
   assistantEnabled: boolean
   assistantVoice: boolean
@@ -44,6 +48,7 @@ type FeatureFlags = {
 type BooleanKey =
   | typeof DeviceAccountEnabledKey
   | typeof BridgeTopupEnabledKey
+  | typeof VirtualCardEnabledKey
   | typeof CashuCardUsdEnabledKey
   | typeof AssistantEnabledKey
   | typeof AssistantVoiceKey
@@ -54,6 +59,7 @@ type BooleanKey =
 type RemoteConfig = {
   [DeviceAccountEnabledKey]: boolean
   [BridgeTopupEnabledKey]: boolean
+  [VirtualCardEnabledKey]: boolean
   [CashuCardUsdEnabledKey]: boolean
   [AssistantEnabledKey]: boolean
   [AssistantVoiceKey]: boolean
@@ -65,6 +71,7 @@ type RemoteConfig = {
 const defaultRemoteConfig: RemoteConfig = {
   deviceAccountEnabledRestAuth: true,
   bridgeTopupEnabled: false,
+  virtualCardEnabled: true,
   cashuCardUsdEnabled: false,
   assistantEnabled: false,
   assistantVoice: false,
@@ -76,6 +83,7 @@ const defaultRemoteConfig: RemoteConfig = {
 const defaultFeatureFlags: FeatureFlags = {
   deviceAccountEnabled: false,
   bridgeTopupEnabled: false,
+  virtualCardEnabled: true,
   cashuCardUsdEnabled: false,
   assistantEnabled: false,
   assistantVoice: false,
@@ -115,6 +123,7 @@ const readActive = (): RemoteConfig => {
   return {
     [DeviceAccountEnabledKey]: read(DeviceAccountEnabledKey),
     [BridgeTopupEnabledKey]: read(BridgeTopupEnabledKey),
+    [VirtualCardEnabledKey]: read(VirtualCardEnabledKey),
     [CashuCardUsdEnabledKey]: read(CashuCardUsdEnabledKey),
     [AssistantEnabledKey]: read(AssistantEnabledKey),
     [AssistantVoiceKey]: read(AssistantVoiceKey),
@@ -185,6 +194,7 @@ export const FeatureFlagContextProvider: React.FC<React.PropsWithChildren> = ({
     deviceAccountEnabled:
       remoteConfig.deviceAccountEnabledRestAuth || galoyInstance.id === "Local",
     bridgeTopupEnabled: remoteConfig.bridgeTopupEnabled || galoyInstance.id === "Local",
+    virtualCardEnabled: remoteConfig.virtualCardEnabled,
     cashuCardUsdEnabled: remoteConfig.cashuCardUsdEnabled || galoyInstance.id === "Local",
     // No Local override for the assistant flags (spec §1, rule 7). A debug
     // or e2e build, or a local phone build with ASSISTANT_DEV_LINK, may turn

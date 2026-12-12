@@ -33,6 +33,8 @@ const line = {
 type Props = {
   /** Width in points; the height follows at the wordmark's proportions. */
   width?: number
+  /** A treatment for a surface that is not the page, such as the black metal card. */
+  look?: "bevel" | "lit"
   testID?: string
 }
 
@@ -163,11 +165,12 @@ const Bevel: React.FC = () => (
 
 /** Lit from within: pale glass letters lit by emerald, for dark backgrounds. */
 /** The Flash logo for the theme in force, named "Flash" for screen readers. */
-export const FlashLogo: React.FC<Props> = ({ width, testID }) => {
+export const FlashLogo: React.FC<Props> = ({ width, look, testID }) => {
   const sg = useStyleGuide()
+  const treatment = look ?? sg.logo
   const w = width ?? sg.size.logo.width
   const h = (w * sg.size.logo.height) / sg.size.logo.width
-  if (sg.logo === "lit") {
+  if (treatment === "lit") {
     // Pre-render the approved glow and mask into transparent pixels at each density.
     return (
       <Image
@@ -189,7 +192,7 @@ export const FlashLogo: React.FC<Props> = ({ width, testID }) => {
       accessible
       accessibilityRole="image"
       accessibilityLabel="Flash"
-      testID={testID ?? `flash-logo-${sg.logo}`}
+      testID={testID ?? `flash-logo-${treatment}`}
     >
       <Bevel />
     </Svg>

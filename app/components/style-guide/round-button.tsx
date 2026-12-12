@@ -1,5 +1,5 @@
 import React from "react"
-import { Pressable, StyleSheet } from "react-native"
+import { AccessibilityState, Pressable, StyleSheet } from "react-native"
 
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
@@ -13,7 +13,11 @@ type Props = {
   icon: SgIconName | "more"
   /** Says what the button does: a round button shows no words. */
   accessibilityLabel: string
+  /** For a toggle, whether it is on now; Pressable adds the disabled state. */
+  accessibilityState?: AccessibilityState
   onPress: () => void
+  /** Dims the button and ignores presses, for example while its request runs. */
+  disabled?: boolean
   children?: React.ReactNode
   testID?: string
 }
@@ -23,7 +27,9 @@ export const RoundButton: React.FC<Props> = ({
   size,
   icon,
   accessibilityLabel,
+  accessibilityState,
   onPress,
+  disabled,
   children,
   testID,
 }) => {
@@ -37,11 +43,17 @@ export const RoundButton: React.FC<Props> = ({
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={accessibilityState}
       testID={testID}
       hitSlop={4}
-      style={({ pressed }) => [pressed && styles.pressed]}
+      style={({ pressed }) =>
+        disabled
+          ? [pressed && styles.pressed, styles.disabled]
+          : [pressed && styles.pressed]
+      }
     >
       <Surface
         look={look}
@@ -66,6 +78,9 @@ export const RoundButton: React.FC<Props> = ({
 const styles = StyleSheet.create({
   pressed: {
     opacity: 0.85,
+  },
+  disabled: {
+    opacity: 0.5,
   },
   center: {
     alignItems: "center",

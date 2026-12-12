@@ -1,13 +1,18 @@
+import fs from "fs"
+import path from "path"
+
 import { OperationDefinitionNode } from "graphql"
 
 import { noRetryOperations } from "@app/graphql/no-retry-operations"
-import {
+import * as generated from "@app/graphql/generated"
+import type { DocumentNode } from "@apollo/client"
+
+const {
   FygaroCheckoutCreateDocument,
   IntraLedgerPaymentSendDocument,
   LnInvoicePaymentSendDocument,
   OnChainPaymentSendDocument,
-} from "@app/graphql/generated"
-import type { DocumentNode } from "@apollo/client"
+} = generated
 
 // The name the RetryLink actually compares against is the one baked into the
 // operation definition, not a string typed into a list by hand. Reading it
@@ -46,6 +51,52 @@ describe("noRetryOperations", () => {
       LnInvoicePaymentSendDocument,
       OnChainPaymentSendDocument,
     ].forEach((doc) => expect(noRetryOperations).toContain(operationName(doc)))
+  })
+
+  describe("card", () => {
+    // Every VisaCard* operation in the generated documents, by kind. Deriving
+    // them (rather than typing a second list) means a card mutation added to
+    // use-visa-card.ts fails here until it is also on the no-retry list.
+    const cardOperations = Object.entries(generated)
+      .filter(([key]) => key.startsWith("VisaCard") && key.endsWith("Document"))
+      .map(([, doc]) => {
+        const definition = (doc as DocumentNode).definitions.find(
+          (d): d is OperationDefinitionNode => d.kind === "OperationDefinition",
+        )
+        if (!definition?.name?.value) throw new Error("document has no named operation")
+        return { name: definition.name.value, kind: definition.operation }
+      })
+    const cardMutations = cardOperations
+      .filter((op) => op.kind === "mutation")
+      .map((op) => op.name)
+    const cardQueries = cardOperations
+      .filter((op) => op.kind === "query")
+      .map((op) => op.name)
+
+    it("never replays a card mutation, which carries no idempotency key", () => {
+      // A lost reply on VisaCardTestAddMoney or VisaCardTestPurchase would
+      // otherwise add the money twice or buy two coffees from one tap.
+      expect(cardMutations.length).toBeGreaterThanOrEqual(7)
+      cardMutations.forEach((name) => expect(noRetryOperations).toContain(name))
+    })
+
+    it("derives the same mutations the hook file declares", () => {
+      // Guards against a stale generated.ts: the hook source is the truth.
+      const source = fs.readFileSync(
+        path.join(__dirname, "../../app/hooks/use-visa-card.ts"),
+        "utf8",
+      )
+      const declared = Array.from(source.matchAll(/^\s*mutation\s+(\w+)/gm), (m) => m[1])
+      expect(declared.length).toBeGreaterThanOrEqual(7)
+      expect([...cardMutations].sort()).toEqual([...declared].sort())
+    })
+
+    it("keeps the card queries retryable", () => {
+      expect(cardQueries).toEqual(
+        expect.arrayContaining(["VisaCardState", "VisaCardGlobals"]),
+      )
+      cardQueries.forEach((name) => expect(noRetryOperations).not.toContain(name))
+    })
   })
 
   it("has no duplicate entries", () => {

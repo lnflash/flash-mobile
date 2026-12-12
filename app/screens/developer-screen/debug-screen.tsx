@@ -14,12 +14,16 @@ import { getCrashlytics } from "@react-native-firebase/crashlytics"
 import { Button, Text, makeStyles } from "@rneui/themed"
 import * as React from "react"
 import { Alert, DevSettings, View } from "react-native"
+import { useNavigation } from "@react-navigation/native"
+import type { StackNavigationProp } from "@react-navigation/stack"
+import type { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { Screen } from "../../components/screen"
 import { usePriceConversion } from "../../hooks"
 import useLogout from "../../hooks/use-logout"
 import { addDeviceToken } from "../../utils/notifications"
 import { testProps } from "../../utils/testProps"
 import { UsdtSendSimulationSwitch } from "@app/screens/usdt-send/usdt-send-simulation-switch"
+import { visaCardGalleryAllowed } from "@app/screens/visa-card-screen/visa-card-gallery"
 
 const usingHermes = typeof HermesInternal === "object" && HermesInternal !== null
 
@@ -140,6 +144,7 @@ export const DeveloperScreen: React.FC = () => {
 
   const [newToken, setNewToken] = React.useState(token)
   const currentGaloyInstance = appConfig.galoyInstance
+  const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
 
   const [newGraphqlUri, setNewGraphqlUri] = React.useState(
     currentGaloyInstance.id === "Custom" ? currentGaloyInstance.graphqlUri : "",
@@ -279,6 +284,14 @@ export const DeveloperScreen: React.FC = () => {
           </>
         )}
         <UsdtSendSimulationSwitch />
+        {visaCardGalleryAllowed(appConfig.galoyInstance.id) && (
+          <Button
+            title="Visa card states"
+            containerStyle={styles.button}
+            onPress={() => navigation.navigate("VisaCardGallery")}
+            {...testProps("visa card gallery button")}
+          />
+        )}
         <View>
           <Text style={styles.textHeader}>Environment Information</Text>
           <Text selectable>Galoy Instance: {appConfig.galoyInstance.id}</Text>

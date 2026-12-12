@@ -110,6 +110,48 @@ const idleCoinOpacity = 0.6
 /** A control that is off is drawn at this opacity. */
 const disabledOpacity = 0.45
 
+/**
+ * The Visa card is black metal on either page: anodised black lit from the top
+ * left, a crisp lit edge, a sweep of light, a platinum chip, light metal type.
+ * Only how it stands on the page (shadow, rim) changes with the mode.
+ */
+const blackMetal = {
+  edge: [
+    "rgba(255, 255, 255, 0.85)",
+    "rgba(255, 255, 255, 0)",
+    "rgba(255, 255, 255, 0.2)",
+  ],
+  /** The crisp band that sweeps across the card. */
+  specular: [
+    "rgba(255, 255, 255, 0)",
+    "rgba(255, 255, 255, 0.34)",
+    "rgba(255, 255, 255, 0)",
+  ],
+  /** The soft light that follows a tilt. */
+  glow: ["rgba(255, 255, 255, 0)", "rgba(255, 255, 255, 0.12)", "rgba(255, 255, 255, 0)"],
+  /** Fine brushed lines. */
+  grain: "rgba(255, 255, 255, 0.045)",
+  ink: "#EEF1F5",
+  inkMuted: "#B4BAC4",
+  emboss: "rgba(0, 0, 0, 0.75)",
+  chip: ["#CDD2D9", "#7F8690", "#B3B9C1", "#5A6069"],
+  chipLine: "rgba(0, 0, 0, 0.45)",
+  frost: {
+    fill: "rgba(160, 192, 230, 0.36)",
+    crystal: "rgba(222, 236, 255, 0.62)",
+    text: "#F4F5F7",
+  },
+  /** Laid over the card while it cannot be used. */
+  veil: "rgba(8, 9, 11, 0.5)",
+}
+
+/** The anodised black, lightest at the lit corner. */
+const blackMetalGradient = {
+  colors: ["#3E434B", "#1E2126", "#0A0B0E", "#24272D", "#101215"],
+  locations: [0, 0.28, 0.55, 0.8, 1],
+  angle: 120,
+}
+
 export const porcelain = {
   mode: "light" as "light" | "dark",
   font,
@@ -422,6 +464,30 @@ export const porcelain = {
       errorIcon: { color: "#C62828", strokeWidth: 2.2 } as IconLook,
     },
   },
+  /** The Visa card screen: the card's metal and light, its frost, the test tools. */
+  visaCard: {
+    ...blackMetal,
+    /** On Porcelain the black card stands on a soft, deep shadow. */
+    surface: {
+      radius: 22,
+      gradient: blackMetalGradient,
+      // A dark rim on the light page; the lit contour comes from the edge.
+      borderColor: "rgba(10, 11, 14, 0.85)",
+      shadow:
+        "0px 1px 2px rgba(15, 23, 42, 0.22), 0px 12px 24px rgba(15, 23, 42, 0.24), 0px 34px 64px rgba(15, 23, 42, 0.30)",
+      inset:
+        "inset 0px 1.5px 0px rgba(255, 255, 255, 0.4), inset 0px -1.5px 0px rgba(0, 0, 0, 0.7)",
+    } as SurfaceLook,
+    testOutline: "rgba(15, 23, 42, 0.22)",
+    tag: { fill: "#FFFFFF", text: "#4B515C" },
+    danger: "#C62828",
+    dangerSoft: "#FDECEC",
+    sheet: {
+      backdrop: "rgba(15, 18, 22, 0.55)",
+      frame: "#0F1216",
+      track: "rgba(15, 23, 42, 0.10)",
+    },
+  },
   logo: "bevel" as "bevel" | "lit",
 }
 
@@ -732,6 +798,28 @@ export const obsidian: StyleGuide = {
       okIcon: { color: "#3FD3A0", strokeWidth: 2.8 },
       errorSoft: "rgba(229, 72, 77, 0.14)",
       errorIcon: { color: "#FF8A85", strokeWidth: 2.2 },
+    },
+  },
+  visaCard: {
+    ...blackMetal,
+    /** On Obsidian the lit rim and a deep shadow part the card from the page. */
+    surface: {
+      radius: 22,
+      gradient: blackMetalGradient,
+      borderColor: "rgba(255, 255, 255, 0.2)",
+      shadow:
+        "0px 0px 0px 1px rgba(0, 0, 0, 0.6), 0px 0px 24px rgba(255, 255, 255, 0.05), 0px 18px 40px rgba(0, 0, 0, 0.75)",
+      inset:
+        "inset 0px 1px 0px rgba(255, 255, 255, 0.34), inset 0px -1px 0px rgba(0, 0, 0, 0.7)",
+    },
+    testOutline: "rgba(255, 255, 255, 0.24)",
+    tag: { fill: "#15171B", text: "#BCC2CC" },
+    danger: "#FF7A75",
+    dangerSoft: "rgba(229, 72, 77, 0.14)",
+    sheet: {
+      backdrop: "rgba(0, 0, 0, 0.72)",
+      frame: "#0B0C0F",
+      track: "rgba(255, 255, 255, 0.12)",
     },
   },
   logo: "lit",

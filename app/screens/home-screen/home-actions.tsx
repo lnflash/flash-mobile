@@ -13,6 +13,7 @@ import {
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { useLevel } from "@app/graphql/level-context"
 import { useBitcoinWalletMode } from "@app/hooks/use-bitcoin-wallet-mode"
+import { useVisaCardEnabled } from "@app/hooks/use-visa-card-enabled"
 import { useTapFlashcard, useTransferFlags } from "@app/hooks"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
@@ -48,6 +49,7 @@ export const HomeActions: React.FC<Props> = ({
   const { data } = useHasPromptedSetDefaultAccountQuery()
   const { transferEnabled } = useTransferFlags()
   const { assistantEnabled } = useFeatureFlags()
+  const visaCardEnabled = useVisaCardEnabled()
   const [moreVisible, setMoreVisible] = useState(false)
   // What a More item asked for, run once the sheet has hidden: iOS cannot open
   // the account-create sheet while this one is still closing.
@@ -147,6 +149,16 @@ export const HomeActions: React.FC<Props> = ({
             icon: "sparkle" as const,
             label: LL.HomeScreen.askFlash(),
             onPress: fromMore(() => go("askFlash")),
+          },
+        ]
+      : []),
+    ...(visaCardEnabled
+      ? [
+          {
+            key: "visa-card",
+            icon: "contactlessCard" as const,
+            label: LL.VisaCard.title(),
+            onPress: fromMore(() => go("VisaCard")),
           },
         ]
       : []),
