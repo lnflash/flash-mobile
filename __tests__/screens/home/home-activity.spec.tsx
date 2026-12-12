@@ -3,13 +3,21 @@
 import React from "react"
 import moment from "moment"
 import { createTheme, ThemeProvider } from "@rneui/themed"
-import { fireEvent, render, screen } from "@testing-library/react-native"
+import {
+  act,
+  fireEvent,
+  isHiddenFromAccessibility,
+  render,
+  screen,
+} from "@testing-library/react-native"
+import { ReactTestInstance } from "react-test-renderer"
 
 import { i18nObject } from "../../../app/i18n/i18n-util"
 import { loadLocale } from "../../../app/i18n/i18n-util.sync"
 import {
   activityTime,
   HomeActivity,
+  homeActivityMemory,
 } from "../../../app/screens/home-screen/home-activity"
 
 loadLocale("en")
@@ -41,6 +49,12 @@ jest.mock("@app/graphql/generated", () => ({
 jest.mock("@app/i18n/i18n-react", () => ({
   useI18nContext: () => ({ LL: i18nObject("en") }),
 }))
+jest.mock("@app/hooks/use-reduce-motion", () => ({ useReduceMotion: () => false }))
+jest.mock("react-native-reanimated", () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const mock = require("react-native-reanimated/mock")
+  return { ...mock, withTiming: jest.fn(mock.withTiming) }
+})
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
   useNavigation: () => ({ navigate: mockNavigate }),
@@ -80,8 +94,23 @@ const show = () =>
     </ThemeProvider>,
   )
 
+/** Opens the panel; with instant motion the open has settled when this returns. */
+const openPanel = () => fireEvent.press(screen.getByTestId("home-activity-toggle"))
+const expanded = () =>
+  screen.getByTestId("home-activity-toggle").props.accessibilityState?.expanded
+const all = { includeHiddenElements: true }
+/** Calls a pressable's own handler, past any pointerEvents the views carry. */
+const pressHandler = (element: ReactTestInstance) => {
+  let node: ReactTestInstance | null = element
+  while (node && typeof node.props.onPress !== "function") node = node.parent
+  if (!node) throw new Error("no press handler")
+  const handler = node.props.onPress
+  act(() => handler())
+}
+
 beforeEach(() => {
   jest.clearAllMocks()
+  homeActivityMemory.open = false
   mockHidden = false
   mockTransactions = [
     ibex({}),
@@ -233,8 +262,9 @@ describe("HomeActivity", () => {
     expect(screen.getByText(LL.HomeScreen.pending())).toBeTruthy()
   })
 
-  it("opens a payment, and every payment from the chevron", () => {
+  it("opens a payment, and every payment from the link, once open", () => {
     show()
+    openPanel()
     fireEvent.press(screen.getByTestId("home-activity-tx1"))
     expect(mockNavigate).toHaveBeenCalledWith("transactionDetail", {
       tx: expect.objectContaining({ id: "tx1" }),
@@ -249,5 +279,161 @@ describe("HomeActivity", () => {
     expect(screen.queryByText(/2000/)).toBeNull()
     expect(screen.getAllByText("••••")).toHaveLength(2)
     expect(screen.getByText("received from @tanya")).toBeTruthy()
+  })
+})
+
+describe("the recent activity panel", () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const reanimated = require("react-native-reanimated")
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const instant = jest.requireActual("react-native-reanimated/mock").withTiming
+  /** Motions still running: where each is going and its end callback. */
+  const held: Array<{ to: number; end: (done: boolean) => void }> = []
+  const holdMotion = () =>
+    reanimated.withTiming.mockImplementation(
+      (value: number, _config: unknown, end?: (done: boolean) => void) => {
+        if (end) held.push({ to: value, end })
+        return value
+      },
+    )
+  /** Ends every running motion: the last one finishes, any it replaced was cut. */
+  const settle = () =>
+    act(() => {
+      const running = held.splice(0)
+      running.forEach(({ end }, index) => end(index === running.length - 1))
+    })
+  afterEach(() => {
+    reanimated.withTiming.mockImplementation(instant)
+    held.splice(0)
+  })
+
+  const row = () => screen.getByTestId("home-activity-tx1", all)
+  const seeAll = () => screen.getByTestId("activity-see-all", all)
+
+  it("starts closed, as a bar with the words and the toggle", () => {
+    show()
+    expect(screen.getByTestId("home-activity")).toBeTruthy()
+    expect(screen.getByTestId("home-activity-toggle")).toBeTruthy()
+    expect(expanded()).toBe(false)
+    expect(isHiddenFromAccessibility(row())).toBe(true)
+    expect(isHiddenFromAccessibility(seeAll())).toBe(true)
+  })
+
+  it("opens on a tap and closes on a tap", () => {
+    show()
+    openPanel()
+    expect(expanded()).toBe(true)
+    expect(isHiddenFromAccessibility(row())).toBe(false)
+    fireEvent.press(screen.getByTestId("home-activity-toggle"))
+    expect(expanded()).toBe(false)
+    expect(isHiddenFromAccessibility(row())).toBe(true)
+  })
+
+  it("keeps the state the user left it in when Home is left and shown again", () => {
+    const first = show()
+    openPanel()
+    first.unmount()
+    const second = show()
+    expect(expanded()).toBe(true)
+    fireEvent.press(screen.getByTestId("home-activity-toggle"))
+    second.unmount()
+    show()
+    expect(expanded()).toBe(false)
+  })
+
+  it("takes no row or link press while closed", () => {
+    show()
+    pressHandler(row())
+    pressHandler(seeAll())
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
+  it("takes no row or link press while opening, closing or closed again", () => {
+    holdMotion()
+    show()
+    openPanel()
+    pressHandler(row())
+    expect(mockNavigate).not.toHaveBeenCalled()
+    settle()
+    fireEvent.press(screen.getByTestId("home-activity-toggle"))
+    pressHandler(row())
+    pressHandler(seeAll())
+    expect(mockNavigate).not.toHaveBeenCalled()
+    settle()
+    pressHandler(row())
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
+  it("an open cut short by a close never makes the rows pressable", () => {
+    holdMotion()
+    show()
+    openPanel()
+    fireEvent.press(screen.getByTestId("home-activity-toggle"))
+    // The open's end arrives after the close was asked for.
+    act(() => held[0].end(true))
+    pressHandler(row())
+    expect(mockNavigate).not.toHaveBeenCalled()
+    expect(expanded()).toBe(false)
+  })
+
+  it("two taps in one act leave it closed and consistent", () => {
+    show()
+    const toggle = screen.getByTestId("home-activity-toggle")
+    act(() => {
+      fireEvent.press(toggle)
+      fireEvent.press(toggle)
+    })
+    expect(expanded()).toBe(false)
+    expect(homeActivityMemory.open).toBe(false)
+    expect(isHiddenFromAccessibility(row())).toBe(true)
+    pressHandler(row())
+    expect(mockNavigate).not.toHaveBeenCalled()
+    openPanel()
+    expect(expanded()).toBe(true)
+    pressHandler(row())
+    expect(mockNavigate).toHaveBeenCalledTimes(1)
+  })
+
+  it("calls today's handlers for a row and the link when open", () => {
+    show()
+    openPanel()
+    pressHandler(row())
+    expect(mockNavigate).toHaveBeenCalledWith("transactionDetail", {
+      tx: expect.objectContaining({ id: "tx1" }),
+    })
+    pressHandler(seeAll())
+    expect(mockNavigate).toHaveBeenLastCalledWith("USDTransactionHistory")
+  })
+
+  it("is not drawn when there is nothing to show, as before", () => {
+    mockTransactions = []
+    show()
+    expect(screen.queryByTestId("home-activity", all)).toBeNull()
+    expect(screen.queryByTestId("home-activity-toggle", all)).toBeNull()
+  })
+})
+
+describe("fitActivityRows", () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { fitActivityRows } = require("../../../app/screens/home-screen/activity-panel")
+  const fixed = 110
+
+  it("shows every row when the room is not known yet", () => {
+    expect(fitActivityRows({ heights: [56, 56, 56], fixed })).toBe(3)
+  })
+
+  it("shows the whole rows that fit below the Send row", () => {
+    expect(fitActivityRows({ heights: [56, 56, 56], room: 230, fixed })).toBe(2)
+    expect(fitActivityRows({ heights: [56, 56, 56], room: 300, fixed })).toBe(3)
+  })
+
+  it("rises toward the balance line only when no row fits below the Send row", () => {
+    expect(
+      fitActivityRows({ heights: [56, 56, 56], room: 140, fallbackRoom: 440, fixed }),
+    ).toBe(3)
+    expect(
+      fitActivityRows({ heights: [56, 56, 56], room: 140, fallbackRoom: 200, fixed }),
+    ).toBe(1)
+    expect(fitActivityRows({ heights: [], room: 0, fallbackRoom: 0, fixed })).toBe(0)
   })
 })
