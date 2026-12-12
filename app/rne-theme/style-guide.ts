@@ -112,6 +112,7 @@ const size = {
     tileIcon: 30,
     toolLabelGap: 6,
     pillHeight: 52,
+    pillPadV: 12,
     pillGap: 10,
     coin: 30,
     sparkle: 28,
@@ -127,6 +128,9 @@ const size = {
     labelLine: 20,
     toolLabelSize: 13,
     toolLabelLine: 16,
+    /** The largest text size the labels take, as a multiple of the design's. */
+    maxFontScale: 1.4,
+    toolMaxFontScale: 1.3,
   },
   icon: {
     header: 24,

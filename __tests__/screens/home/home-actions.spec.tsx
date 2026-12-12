@@ -5,7 +5,7 @@
 import React from "react"
 import { createTheme, ThemeProvider } from "@rneui/themed"
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native"
-import { Modal } from "react-native"
+import { Modal, Platform } from "react-native"
 
 import { i18nObject } from "../../../app/i18n/i18n-util"
 import { loadLocale } from "../../../app/i18n/i18n-util.sync"
@@ -73,10 +73,11 @@ jest.mock("react-native-safe-area-context", () =>
   require("../../helpers/safe-area-context-mock").build(),
 )
 jest.mock("@app/hooks/use-reduce-motion", () => ({ useReduceMotion: () => false }))
-jest.mock("react-native-reanimated", () =>
+jest.mock("react-native-reanimated", () => {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
-  require("react-native-reanimated/mock"),
-)
+  const mock = require("react-native-reanimated/mock")
+  return { ...mock, withTiming: jest.fn(mock.withTiming) }
+})
 jest.mock("@app/i18n/i18n-react", () => ({
   useI18nContext: () => ({ LL: i18nObject("en") }),
 }))
@@ -94,8 +95,13 @@ const show = (mode: "light" | "dark" = "light") =>
     </ThemeProvider>,
   )
 
-const openMore = () =>
+/** Presses More; the modal reports it is shown and the open settles. */
+const openMore = () => {
   fireEvent.press(screen.getByRole("button", { name: LL.HomeScreen.more() }))
+  act(() => {
+    screen.UNSAFE_getByType(Modal).props.onShow?.()
+  })
+}
 
 /** What iOS calls once the islands' modal has gone. */
 const hideMore = () =>
@@ -353,6 +359,128 @@ describe("More", () => {
     expect(mockNavigate).toHaveBeenCalledWith("priceHistory")
     hideMore()
     expect(mockNavigate).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("More on Android", () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const reanimated = require("react-native-reanimated")
+  const instant = jest.requireActual("react-native-reanimated/mock").withTiming
+  /** Fades still running: where each is going and its end callback. */
+  const held: Array<{ to: number; end: (done: boolean) => void }> = []
+  /** Ends every running fade; a close ends with `closeDone`, an open always finishes. */
+  const settle = (closeDone = true) =>
+    act(() => {
+      held.splice(0).forEach(({ to, end }) => end(to === 0 ? closeDone : true))
+    })
+  const pressMore = () =>
+    fireEvent.press(screen.getByRole("button", { name: LL.HomeScreen.more() }))
+  const shown = () =>
+    act(() => {
+      screen.UNSAFE_getByType(Modal).props.onShow?.()
+    })
+  const visible = () => screen.UNSAFE_getByType(Modal).props.visible
+
+  beforeEach(() => {
+    Platform.OS = "android"
+    held.length = 0
+    reanimated.withTiming.mockImplementation(
+      (value: number, _config: unknown, end?: (done: boolean) => void) => {
+        if (end) held.push({ to: value, end })
+        return value
+      },
+    )
+  })
+  afterEach(() => {
+    Platform.OS = "ios"
+    reanimated.withTiming.mockImplementation(instant)
+  })
+
+  it("runs the chosen action once, after the hide is committed", () => {
+    const visibleWhenRun: boolean[] = []
+    mockNavigate.mockImplementation(() => visibleWhenRun.push(visible()))
+    show()
+    openMore()
+    settle()
+    expect(screen.UNSAFE_getByType(Modal).props.onDismiss).toBeUndefined()
+    fireEvent.press(screen.getByTestId("home-more-price"))
+    // Still fading out: nothing has run yet.
+    expect(visible()).toBe(true)
+    expect(mockNavigate).not.toHaveBeenCalled()
+    settle()
+    expect(visible()).toBe(false)
+    expect(mockNavigate).toHaveBeenCalledTimes(1)
+    expect(mockNavigate).toHaveBeenCalledWith("priceHistory")
+    expect(visibleWhenRun).toEqual([false])
+    settle()
+    expect(mockNavigate).toHaveBeenCalledTimes(1)
+  })
+
+  it("runs nothing when closed without a choice", () => {
+    show()
+    openMore()
+    settle()
+    fireEvent.press(screen.getByTestId("home-more-dismiss"))
+    settle()
+    expect(visible()).toBe(false)
+    expect(mockNavigate).not.toHaveBeenCalled()
+    expect(mockScanCard).not.toHaveBeenCalled()
+    expect(mockModeRequest).not.toHaveBeenCalled()
+    expect(setModalVisible).not.toHaveBeenCalled()
+  })
+
+  it("ends open and usable when reopened during the close", () => {
+    show()
+    openMore()
+    settle()
+    fireEvent.press(screen.getByTestId("home-more-close"))
+    expect(held).toHaveLength(1)
+    pressMore()
+    // The interrupted close reports that it did not finish; the open finishes.
+    settle(false)
+    expect(visible()).toBe(true)
+    fireEvent.press(screen.getByTestId("home-more-price"))
+    expect(mockNavigate).not.toHaveBeenCalled()
+    settle()
+    expect(visible()).toBe(false)
+    expect(mockNavigate).toHaveBeenCalledTimes(1)
+    expect(mockNavigate).toHaveBeenCalledWith("priceHistory")
+  })
+
+  it("ignores an entry pressed before the open has settled, then takes it", () => {
+    show()
+    pressMore()
+    shown()
+    // The open is still running: a second tap where More sits does nothing.
+    fireEvent.press(screen.getByTestId("home-more-price"))
+    fireEvent.press(screen.getByTestId("home-more-scan-card"))
+    fireEvent.press(screen.getByRole("switch", { name: "Bitcoin" }))
+    expect(visible()).toBe(true)
+    settle()
+    expect(visible()).toBe(true)
+    expect(mockNavigate).not.toHaveBeenCalled()
+    expect(mockScanCard).not.toHaveBeenCalled()
+    expect(mockModeRequest).not.toHaveBeenCalled()
+    fireEvent.press(screen.getByTestId("home-more-price"))
+    settle()
+    expect(visible()).toBe(false)
+    expect(mockNavigate).toHaveBeenCalledTimes(1)
+    expect(mockNavigate).toHaveBeenCalledWith("priceHistory")
+  })
+
+  it("takes no touch from the moment the close starts", () => {
+    mockVisaCard = true
+    show()
+    openMore()
+    settle()
+    fireEvent.press(screen.getByTestId("home-more-close"))
+    expect(screen.getByTestId("home-more-islands").props.pointerEvents).toBe("none")
+    // A tap where the Visa card sits, while the islands fade out.
+    fireEvent.press(screen.getByTestId("home-more-visa-card"))
+    settle()
+    expect(visible()).toBe(false)
+    expect(mockNavigate).not.toHaveBeenCalled()
+    expect(setModalVisible).not.toHaveBeenCalled()
   })
 })
 

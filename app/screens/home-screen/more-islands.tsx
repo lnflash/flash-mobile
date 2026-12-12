@@ -95,22 +95,44 @@ export const MoreIslands: React.FC<Props> = ({ isVisible, onClose, items, onHidd
   hiddenRef.current = onHidden
   const timing = (ms: number) => (reduceMotion === false ? ms : 1)
 
-  const finish = React.useCallback(() => {
-    mountedRef.current = false
-    setMounted(false)
-    // iOS reports the end through the modal's own dismissal, below.
-    if (Platform.OS !== "ios") hiddenRef.current?.()
+  // Set when a close has finished fading, until the hide has been committed.
+  const hidingRef = React.useRef(false)
+  // From the moment a close starts, nothing in the overlay takes a touch.
+  const [closing, setClosing] = React.useState(false)
+  // Entries take a press only once the open has settled, so a second tap on
+  // More cannot land on whatever sits over it.
+  const readyRef = React.useRef(false)
+  const markReady = React.useCallback(() => {
+    readyRef.current = true
   }, [])
 
+  const finish = React.useCallback(() => {
+    mountedRef.current = false
+    hidingRef.current = true
+    setMounted(false)
+  }, [])
+
+  // Android reports the end once the hide is committed; iOS reports it through
+  // the modal's own native dismissal, below.
+  React.useEffect(() => {
+    if (mounted || !hidingRef.current) return
+    hidingRef.current = false
+    if (Platform.OS !== "ios") hiddenRef.current?.()
+  }, [mounted])
+
   const open = () => {
-    progress.value = withTiming(1, {
-      duration: timing(OPEN_MS),
-      easing: Easing.out(Easing.cubic),
-    })
+    progress.value = withTiming(
+      1,
+      { duration: timing(OPEN_MS), easing: Easing.out(Easing.cubic) },
+      (done) => {
+        if (done) runOnJS(markReady)()
+      },
+    )
   }
 
   React.useEffect(() => {
     if (isVisible) {
+      setClosing(false)
       if (mountedRef.current) {
         // Reopened while closing: turn the same views back around.
         open()
@@ -122,6 +144,8 @@ export const MoreIslands: React.FC<Props> = ({ isVisible, onClose, items, onHidd
       return
     }
     if (!mountedRef.current) return
+    readyRef.current = false
+    setClosing(true)
     progress.value = withTiming(
       0,
       { duration: timing(CLOSE_MS), easing: Easing.in(Easing.quad) },
@@ -147,7 +171,13 @@ export const MoreIslands: React.FC<Props> = ({ isVisible, onClose, items, onHidd
     >
       {/* The modal's own window, measured for its own system bars. */}
       <SafeAreaProvider style={styles.fill}>
-        <MoreIslandsBody items={items} onClose={onClose} progress={progress} />
+        <MoreIslandsBody
+          items={items}
+          onClose={onClose}
+          progress={progress}
+          closing={closing}
+          ready={readyRef}
+        />
       </SafeAreaProvider>
     </Modal>
   )
@@ -157,13 +187,19 @@ const MoreIslandsBody: React.FC<{
   items: MoreItem[]
   onClose: () => void
   progress: SharedValue<number>
-}> = ({ items, onClose, progress }) => {
+  closing: boolean
+  ready: React.MutableRefObject<boolean>
+}> = ({ items, onClose, progress, closing, ready }) => {
   const sg = useStyleGuide()
   const m = sg.size.moreIslands
   const look = sg.moreIslands
   const { LL } = useI18nContext()
   const insets = useSafeAreaInsets()
-  const { width, height } = useWindowDimensions()
+  const { width, height, fontScale } = useWindowDimensions()
+  // Labels grow with the phone's text size up to a cap, and the sums below
+  // count that growth so the islands still fit.
+  const scale = Math.min(Math.max(fontScale, 1), m.maxFontScale)
+  const toolScale = Math.min(scale, m.toolMaxFontScale)
 
   const cards = items.filter((item) => item.group === "card")
   const tools = items.filter((item) => item.group === "tool")
@@ -171,11 +207,22 @@ const MoreIslandsBody: React.FC<{
 
   const islandWidth = Math.min(m.width, width - 2 * m.edge)
   const groupWidth = Math.min(m.groupWidth, islandWidth)
-  const cardChrome = m.cardPadTop + m.cardLabelGap + m.labelLine + m.cardLabelBottom
+  const cardChrome =
+    m.cardPadTop + m.cardLabelGap + m.labelLine * scale + m.cardLabelBottom
   const toolsHeight =
-    m.toolPadTop + m.tile + m.toolLabelGap + 2 * m.toolLabelLine + m.toolPadBottom
+    m.toolPadTop +
+    m.tile +
+    m.toolLabelGap +
+    2 * m.toolLabelLine * toolScale +
+    m.toolPadBottom
+  // Past the default text size a pill's label no longer fits beside its icon
+  // and switch at half width, so the pills stand one above the other.
+  const stackPills = scale > 1.05
+  const pillHeight = Math.max(m.pillHeight, m.labelLine * scale + 2 * m.pillPadV)
+  const pillRows = stackPills ? pills.length : Math.min(1, pills.length)
+  const pillsHeight = pillRows * pillHeight + Math.max(0, pillRows - 1) * m.pillGap
   const islandsAbove =
-    (tools.length ? toolsHeight + m.gap : 0) + (pills.length ? m.pillHeight + m.gap : 0)
+    (tools.length ? toolsHeight + m.gap : 0) + (pills.length ? pillsHeight + m.gap : 0)
   const room =
     height -
     insets.top -
@@ -195,8 +242,11 @@ const MoreIslandsBody: React.FC<{
   })
   const cardHeight = Math.round(cardWidth / CARD_RATIO)
   const column = (islandWidth - 2 * m.cardPadSide - m.cardGap) / 2
-  const toolWidth = Math.min(m.toolWidth, (groupWidth - 12) / Math.max(1, tools.length))
-  const pillWidth = (groupWidth - m.pillGap) / 2
+  const toolWidth = Math.min(
+    m.toolWidth * toolScale,
+    (groupWidth - 12) / Math.max(1, tools.length),
+  )
+  const pillWidth = stackPills ? groupWidth : (groupWidth - m.pillGap) / 2
 
   const veilStyle = useAnimatedStyle(() => ({ opacity: progress.value }), [progress])
   const riseStyle = useAnimatedStyle(
@@ -207,6 +257,10 @@ const MoreIslandsBody: React.FC<{
     [progress, m.rise],
   )
 
+  /** An entry's press, ignored until the open has settled. */
+  const whenReady = (act: () => void) => () => {
+    if (ready.current) act()
+  }
   const pressed = ({ pressed: down }: PressableStateCallbackType) =>
     down ? { opacity: sg.firstOpen.pressedOpacity } : null
   const label = {
@@ -219,6 +273,7 @@ const MoreIslandsBody: React.FC<{
   return (
     <View
       style={styles.fill}
+      pointerEvents={closing ? "none" : "auto"}
       accessibilityViewIsModal
       onAccessibilityEscape={onClose}
       testID="home-more-islands"
@@ -267,7 +322,7 @@ const MoreIslandsBody: React.FC<{
             {cards.map((item) => (
               <Pressable
                 key={item.key}
-                onPress={item.onPress}
+                onPress={whenReady(item.onPress)}
                 accessibilityRole="button"
                 accessibilityLabel={item.label}
                 testID={`home-more-${item.key}`}
@@ -299,7 +354,13 @@ const MoreIslandsBody: React.FC<{
                     />
                   )}
                 </View>
-                <Text numberOfLines={1} style={[label, styles.centerText]}>
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                  maxFontSizeMultiplier={m.maxFontScale}
+                  style={[label, styles.centerText]}
+                >
                   {item.label}
                 </Text>
               </Pressable>
@@ -319,7 +380,7 @@ const MoreIslandsBody: React.FC<{
             {tools.map((item) => (
               <Pressable
                 key={item.key}
-                onPress={item.onPress}
+                onPress={whenReady(item.onPress)}
                 accessibilityRole="button"
                 accessibilityLabel={item.label}
                 testID={`home-more-${item.key}`}
@@ -338,6 +399,7 @@ const MoreIslandsBody: React.FC<{
                 </Surface>
                 <Text
                   numberOfLines={2}
+                  maxFontSizeMultiplier={m.toolMaxFontScale}
                   style={[
                     label,
                     styles.centerText,
@@ -351,13 +413,18 @@ const MoreIslandsBody: React.FC<{
           </Surface>
         )}
         {pills.length > 0 && (
-          <View style={[styles.row, { gap: m.pillGap, width: groupWidth }]}>
+          <View
+            style={[
+              stackPills ? styles.column : styles.row,
+              { gap: m.pillGap, width: groupWidth },
+            ]}
+          >
             {pills.map((item) => {
               const isSwitch = item.checked !== undefined
               return (
                 <Pressable
                   key={item.key}
-                  onPress={item.onPress}
+                  onPress={whenReady(item.onPress)}
                   accessibilityRole={isSwitch ? "switch" : "button"}
                   accessibilityLabel={item.label}
                   accessibilityState={isSwitch ? { checked: item.checked } : undefined}
@@ -366,7 +433,7 @@ const MoreIslandsBody: React.FC<{
                 >
                   <Surface
                     look={look.pill}
-                    style={{ height: m.pillHeight }}
+                    style={{ minHeight: pillHeight }}
                     contentStyle={[
                       styles.pill,
                       isSwitch ? styles.pillSwitch : styles.pillCentered,
@@ -382,6 +449,9 @@ const MoreIslandsBody: React.FC<{
                     )}
                     <Text
                       numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.8}
+                      maxFontSizeMultiplier={m.maxFontScale}
                       style={[label, isSwitch ? styles.grow : null]}
                     >
                       {item.label}
@@ -504,6 +574,7 @@ const VisaPicture: React.FC<{ width: number; height: number }> = ({ width, heigh
       </View>
       <CardChip width={Math.round(width * 0.125)} />
       <Text
+        maxFontSizeMultiplier={1}
         style={[
           styles.visaBrand,
           {
@@ -531,6 +602,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "center",
   },
+  column: { alignItems: "stretch" },
   spread: {
     flexDirection: "row",
     justifyContent: "space-around",
