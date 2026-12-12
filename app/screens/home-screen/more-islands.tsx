@@ -152,9 +152,21 @@ export const MoreIslands: React.FC<Props> = ({ isVisible, onClose, items, onHidd
   // Entries take a press only once the open has settled, so a second tap on
   // More cannot land on whatever sits over it.
   const readyRef = React.useRef(false)
+  // Set the moment a close is asked for from inside the menu; a new open clears it.
+  const closeAskedRef = React.useRef(false)
+  const visibleRef = React.useRef(isVisible)
+  visibleRef.current = isVisible
   const markReady = React.useCallback(() => {
-    readyRef.current = true
+    if (visibleRef.current && !closeAskedRef.current) readyRef.current = true
   }, [])
+  // A close is under way as soon as it is asked for or the parent hides the
+  // menu: shut the press path now, before any re-render or native update.
+  if (!isVisible) readyRef.current = false
+  const requestClose = React.useCallback(() => {
+    closeAskedRef.current = true
+    readyRef.current = false
+    onClose()
+  }, [onClose])
 
   const finish = React.useCallback(() => {
     mountedRef.current = false
@@ -182,6 +194,7 @@ export const MoreIslands: React.FC<Props> = ({ isVisible, onClose, items, onHidd
 
   React.useEffect(() => {
     if (isVisible) {
+      closeAskedRef.current = false
       setClosing(false)
       if (mountedRef.current) {
         // Reopened while closing: turn the same views back around.
@@ -194,7 +207,6 @@ export const MoreIslands: React.FC<Props> = ({ isVisible, onClose, items, onHidd
       return
     }
     if (!mountedRef.current) return
-    readyRef.current = false
     setClosing(true)
     progress.value = withTiming(
       0,
@@ -215,7 +227,7 @@ export const MoreIslands: React.FC<Props> = ({ isVisible, onClose, items, onHidd
       animationType="none"
       visible={mounted}
       onShow={open}
-      onRequestClose={onClose}
+      onRequestClose={requestClose}
       onDismiss={Platform.OS === "ios" ? onHidden : undefined}
       testID="home-more-sheet"
     >
@@ -223,7 +235,7 @@ export const MoreIslands: React.FC<Props> = ({ isVisible, onClose, items, onHidd
       <SafeAreaProvider style={styles.fill}>
         <MoreIslandsBody
           items={items}
-          onClose={onClose}
+          onClose={requestClose}
           progress={progress}
           closing={closing}
           ready={readyRef}
@@ -313,9 +325,13 @@ const MoreIslandsBody: React.FC<{
     [progress, m.rise],
   )
 
-  /** An entry's press, ignored until the open has settled. */
+  /** An entry's press: taken once, only after the open has settled and before any close. */
   const whenReady = (act: () => void) => () => {
-    if (ready.current) act()
+    if (!ready.current) return
+    // The first accepted press closes the path, so a second press in the
+    // same frame cannot replace the chosen action.
+    ready.current = false
+    act()
   }
   const pressed = ({ pressed: down }: PressableStateCallbackType) =>
     down ? { opacity: sg.firstOpen.pressedOpacity } : null

@@ -354,6 +354,43 @@ describe("More", () => {
     expect(mockNavigate).not.toHaveBeenCalled()
   })
 
+  /** An entry's own press handler, called directly (no pointer events involved). */
+  const pressOf = (id: string): (() => void) =>
+    screen
+      .UNSAFE_getAllByProps({ testID: id })
+      .find((node) => typeof node.props.onPress === "function")?.props.onPress
+
+  it("drops an entry pressed in the same frame as a close request", () => {
+    mockVisaCard = true
+    show()
+    openMore()
+    const requestClose = screen.UNSAFE_getByType(Modal).props.onRequestClose
+    const visa = pressOf("home-more-visa-card")
+    act(() => {
+      requestClose()
+      visa()
+    })
+    hideMore()
+    expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(false)
+    expect(mockNavigate).not.toHaveBeenCalled()
+    expect(setModalVisible).not.toHaveBeenCalled()
+  })
+
+  it("takes only the first of two entries pressed in one frame", () => {
+    show()
+    openMore()
+    const price = pressOf("home-more-price")
+    const card = pressOf("home-more-scan-card")
+    act(() => {
+      price()
+      card()
+    })
+    hideMore()
+    expect(mockNavigate).toHaveBeenCalledTimes(1)
+    expect(mockNavigate).toHaveBeenCalledWith("priceHistory")
+    expect(mockScanCard).not.toHaveBeenCalled()
+  })
+
   it("acts only once the islands have hidden, so iOS can open the next sheet", () => {
     show()
     openMore()
