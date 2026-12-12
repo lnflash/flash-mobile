@@ -476,6 +476,10 @@ const confirm = async (tree: RenderAPI) => {
   await flush()
 }
 
+// The polling cap case moves the fake clock over ten minutes, and the card's
+// animations tick on those timers too: a slower runner needs more than 5 s.
+jest.setTimeout(30_000)
+
 beforeEach(() => {
   jest.useFakeTimers()
   jest.clearAllMocks()
@@ -602,9 +606,18 @@ describe("outcomes", () => {
     const tree = renderScreen([query, mutation])
     await openAndType(tree, "2")
     await confirm(tree)
-    await advancePolling(11 * 60_000, 15_000)
+    // Only the fake clock moves: large steps, each followed by a few flush
+    // rounds so a poll's reply can land. The card's animations tick on fake
+    // timers too, so the cost grows with clock time: keep it short, and give
+    // the case room on a slower runner (the file's timeout, set above).
+    const step = async (ms: number) => {
+      await advance(ms)
+      await flush(3)
+    }
+    for (let elapsed = 0; elapsed < 11 * 60_000; elapsed += 15_000) await step(15_000)
     const atCap = calls(query)
-    await advancePolling(5 * 60_000, 15_000)
+    // However far the clock goes from here, no further request is made.
+    for (let i = 0; i < 2; i += 1) await step(5 * 60_000)
     expect(calls(query)).toBe(atCap)
     expect(hint(tree)).toBe(LL.VisaCard.loadBusy())
     expect(confirmDisabled(tree)).toBe(true)

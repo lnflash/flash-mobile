@@ -124,7 +124,7 @@ export const appendAmountKey = (text: string, key: Key): string => {
   return `${whole}${key}`
 }
 
-/** The amount text as whole cents; anything unparseable is zero. */
+/** The amount text as whole cents; anything unparsable is zero. */
 export const centsOf = (text: string): number => {
   const match = /^(\d*)(?:\.(\d*))?$/.exec(text)
   if (!match) return 0
