@@ -366,6 +366,23 @@ describe("VisaCardHistoryView loads", () => {
     )
     expect(label(tree, 1)).toBe(`Shop a1, −$4.50`)
   })
+
+  it("strikes through a returned load's amount, as a declined purchase's is, and not a landed one", () => {
+    const tree = renderView({
+      purchases: [purchase("a1", 300)],
+      loads: [
+        load("l1", 60, { status: "RETURNED", amountCents: 1500 }),
+        load("l2", 900, { amountCents: 700 }),
+      ],
+    })
+    const decoration = (text: string) =>
+      StyleSheet.flatten(tree.getByText(text).props.style)?.textDecorationLine
+    expect(decoration("+$15.00")).toBe("line-through")
+    expect(decoration("+$7.00")).toBeUndefined()
+    expect(label(tree, 0)).toBe(
+      `${LL.VisaCard.loadRow()}, ${LL.VisaCard.loadRowReturned()}, +$15.00`,
+    )
+  })
 })
 
 describe("VisaCardGallery history", () => {

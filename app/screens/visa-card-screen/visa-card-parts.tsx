@@ -684,7 +684,8 @@ const LoadRowBase: React.FC<LoadRowProps> = ({ load, index, still, testID }) => 
               fontSize: sg.type.label.size,
               fontVariant: ["tabular-nums"],
             },
-            failed ? styles.struck : null,
+            // A load that came back never landed: struck through like a declined purchase.
+            failed || returned ? styles.struck : null,
           ]}
         >
           {amount}

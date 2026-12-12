@@ -189,15 +189,19 @@ export const useLoadMode = ({
   else if (heldCents !== undefined) amountText = amountTextOf(heldCents)
 
   useEffect(() => {
-    if (outcome !== "done" || landing) return undefined
-    setLanding(true)
+    if (outcome === "done" && !landing) setLanding(true)
+  }, [outcome, landing])
+  // Once started, the landing closes the mode on its own timer, whatever the
+  // load's state does next: a refetch mid-landing cannot leave it stuck.
+  useEffect(() => {
+    if (!landing) return undefined
     // The balance counts up with its own light tap; standing still, it cannot.
     if (still) haptic("impactLight")
     const timer = setTimeout(close, still ? 0 : LOAD_LANDING_MS)
     return () => clearTimeout(timer)
-    // The landing runs once per load; `landing` only guards against a re-run.
+    // The landing runs once per load: only its start arms the timer.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [outcome])
+  }, [landing])
 
   const cents = centsOf(amountText)
   // A held amount was checked when it first went out, and the server answers its
@@ -217,7 +221,14 @@ export const useLoadMode = ({
         lastLoad: view.lastLoad,
       })
     : { hint: "upTo" as const, canConfirm: false }
-  const canConfirm = check.canConfirm && !busy && !working && !pending && !landing
+  // A load still being checked is open: the next one waits for its outcome.
+  const canConfirm =
+    check.canConfirm &&
+    !busy &&
+    !working &&
+    !pending &&
+    outcome !== "checking" &&
+    !landing
 
   let hint: { text: string; tone: LoadTone }
   if (landing) {
@@ -291,13 +302,18 @@ export const useLoadMode = ({
 
   const cashCents = limits?.cashCents
   const breathing = working || pending
+  // An amount the server answered or a key holds is final: drawn in full, in one
+  // ink. Only one still being typed shows its missing cents muted.
+  const final = Boolean(started) || held
+  const typedAmount = amountText === "" ? "$0" : `$${amountText}`
+  const shownAmount = final ? `$${amountText}${amountRestOf(amountText)}` : typedAmount
   // One object per change, so the memoised card draws again only when its face does.
   const face = useMemo<CardLoadFace | undefined>(
     () =>
       open
         ? {
-            amount: amountText === "" ? "$0" : `$${amountText}`,
-            rest: amountRestOf(amountText),
+            amount: shownAmount,
+            rest: final ? "" : amountRestOf(amountText),
             empty: amountText === "",
             cash:
               cashCents === undefined
@@ -307,7 +323,7 @@ export const useLoadMode = ({
             landing,
           }
         : undefined,
-    [open, amountText, cashCents, breathing, landing, LL],
+    [open, final, shownAmount, amountText, cashCents, breathing, landing, LL],
   )
 
   return {

@@ -197,12 +197,13 @@ const VisaCardArtBase: React.FC<Props> = ({
     cancelAnimation(land)
     land.value = 0
   }, [loadOpen, land])
-  // Sending: the amount breathes until the load settles.
+  // Sending: the amount breathes until the load settles. A close snaps it back,
+  // so a quick reopen draws the amount fully.
   const breathing = load?.breathing === true
   useEffect(() => {
     if (!breathing || still) {
       cancelAnimation(breath)
-      breath.value = still ? 0 : withTiming(0, { duration: 200 })
+      breath.value = still || !loadOpen ? 0 : withTiming(0, { duration: 200 })
       return undefined
     }
     breath.value = withRepeat(
@@ -211,7 +212,7 @@ const VisaCardArtBase: React.FC<Props> = ({
       true,
     )
     return () => cancelAnimation(breath)
-  }, [breathing, still, breath])
+  }, [breathing, still, loadOpen, breath])
   // Loaded: the amount slides down off the card into the balance beneath.
   const landing = load?.landing === true
   useEffect(() => {
@@ -474,58 +475,63 @@ const VisaCardArtBase: React.FC<Props> = ({
             </View>
             <CardChip width={Math.round(width * 0.125)} />
             <View style={styles.bottom}>
-              <Animated.View style={[styles.details, maskedStyle]}>
-                {shownHolder ? (
-                  <Text
-                    numberOfLines={1}
-                    style={[
-                      styles.holder,
-                      emboss,
-                      {
-                        color: card.inkMuted,
-                        fontFamily: sg.font.semibold,
-                        fontSize: Math.round(width * 0.034),
-                      },
-                    ]}
-                  >
-                    {shownHolder}
-                  </Text>
-                ) : null}
-                <Text
-                  numberOfLines={1}
-                  {...hiddenWhileShowing}
-                  testID="visa-card-masked-number"
-                  style={[
-                    styles.number,
-                    emboss,
-                    {
-                      color: issued ? card.ink : card.inkMuted,
-                      fontFamily: sg.font.semibold,
-                      fontSize: Math.round(width * 0.05),
-                    },
-                  ]}
-                >
-                  {issued ? `••••  ${last4}` : "••••  ••••  ••••  ••••"}
-                </Text>
-                {expiry ? (
+              {/* Load mode hides the details with a plain parent that is never
+                  animated: Reanimated keeps the last value it wrote to a view and
+                  puts it back on every commit, over any plain style on that view. */}
+              <View style={[styles.detailsSlot, loadOpen && styles.hidden]}>
+                <Animated.View style={[styles.details, maskedStyle]}>
+                  {shownHolder ? (
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.holder,
+                        emboss,
+                        {
+                          color: card.inkMuted,
+                          fontFamily: sg.font.semibold,
+                          fontSize: Math.round(width * 0.034),
+                        },
+                      ]}
+                    >
+                      {shownHolder}
+                    </Text>
+                  ) : null}
                   <Text
                     numberOfLines={1}
                     {...hiddenWhileShowing}
+                    testID="visa-card-masked-number"
                     style={[
-                      styles.expiry,
+                      styles.number,
                       emboss,
                       {
-                        color: card.inkMuted,
-                        fontFamily: sg.font.medium,
-                        fontSize: Math.round(width * 0.034),
+                        color: issued ? card.ink : card.inkMuted,
+                        fontFamily: sg.font.semibold,
+                        fontSize: Math.round(width * 0.05),
                       },
                     ]}
-                    testID="visa-card-expiry"
                   >
-                    {expiry}
+                    {issued ? `••••  ${last4}` : "••••  ••••  ••••  ••••"}
                   </Text>
-                ) : null}
-              </Animated.View>
+                  {expiry ? (
+                    <Text
+                      numberOfLines={1}
+                      {...hiddenWhileShowing}
+                      style={[
+                        styles.expiry,
+                        emboss,
+                        {
+                          color: card.inkMuted,
+                          fontFamily: sg.font.medium,
+                          fontSize: Math.round(width * 0.034),
+                        },
+                      ]}
+                      testID="visa-card-expiry"
+                    >
+                      {expiry}
+                    </Text>
+                  ) : null}
+                </Animated.View>
+              </View>
               <Text
                 style={[
                   styles.brand,
@@ -738,6 +744,13 @@ const styles = StyleSheet.create({
   details: {
     flexShrink: 1,
     gap: 2,
+  },
+  // Takes the details' place in the bottom row: shrinks like them, no size of its own.
+  detailsSlot: {
+    flexShrink: 1,
+  },
+  hidden: {
+    opacity: 0,
   },
   holder: {
     letterSpacing: 1.5,

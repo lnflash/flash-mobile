@@ -570,8 +570,10 @@ export const useVisaCardLoad = () => {
     client.refetchQueries({ include: [VisaCardStateDocument] }).catch(() => undefined)
   }, [client])
 
-  // A load that ended moved Cash: the home screen's balance and activity read
-  // again by name, not awaited, and a failure there never reaches this screen.
+  // A load moves Cash when it starts and again if it is returned: the home
+  // screen's balance and activity read again by name on every reply that started
+  // one, on a lost reply that may have, and once more when it settles. Not
+  // awaited, and a failure there never reaches this screen.
   const refreshHome = useCallback(() => {
     client.refetchQueries({ include: HOME_QUERIES }).catch(() => undefined)
   }, [client])
@@ -593,7 +595,10 @@ export const useVisaCardLoad = () => {
     (
       payload: VisaCardLoadMutation["virtualCardLoad"] | undefined,
     ): VisaCardLoadAttempt => {
-      if (!payload) return { kind: "network" }
+      if (!payload) {
+        refreshHome()
+        return { kind: "network" }
+      }
       if (payload.load) {
         const started: VisaCardStartedLoad = {
           id: payload.load.id,
@@ -601,6 +606,8 @@ export const useVisaCardLoad = () => {
           status: payload.load.status,
           createdAt: payload.load.createdAt,
         }
+        // Cash may have left already, settled or not.
+        refreshHome()
         // A refetch may already hold this load settled.
         const seen = lastLoadRef.current
         const settled =
@@ -609,7 +616,6 @@ export const useVisaCardLoad = () => {
         if (settled) {
           openIdRef.current = undefined
           dropKey()
-          refreshHome()
         } else {
           openIdRef.current = started.id
         }
@@ -650,8 +656,10 @@ export const useVisaCardLoad = () => {
             return settle(result.data?.virtualCardLoad)
           },
           (): VisaCardLoadAttempt => {
-            // A lost reply may have started a load: the state shows it and blocks Load.
+            // A lost reply may have started a load: the state shows it and blocks
+            // Load, and home shows the Cash it may have taken.
             refreshState()
+            refreshHome()
             return { kind: "network" }
           },
         )
@@ -660,7 +668,7 @@ export const useVisaCardLoad = () => {
           setSending(false)
         })
     },
-    [mutate, refreshState, settle],
+    [mutate, refreshState, refreshHome, settle],
   )
 
   return { load, sending, heldCents }
