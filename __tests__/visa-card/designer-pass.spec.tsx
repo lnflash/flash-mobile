@@ -24,6 +24,7 @@ import {
 import {
   VisaCardGalleryScreen,
   visaCardGalleryAllowed,
+  visaCardGalleryKeys,
 } from "@app/screens/visa-card-screen/visa-card-gallery"
 import { RECENT_ROWS, VisaCardView } from "@app/screens/visa-card-screen/visa-card-view"
 import { REVEAL_SECONDS, RevealRing } from "@app/screens/visa-card-screen/card-reveal"
@@ -298,6 +299,31 @@ describe("the state gallery", () => {
     mockInstanceId = "Main"
     const tree = render(themed(<VisaCardGalleryScreen />))
     expect(tree.toJSON()).toBeNull()
+  })
+
+  it("draws every entry, load mode included, without error", async () => {
+    mockInstanceId = "Test"
+    const tree = render(themed(<VisaCardGalleryScreen />))
+    for (const key of visaCardGalleryKeys) {
+      fireEvent.press(tree.getByTestId(`visa-gallery-${key}`))
+      await act(async () => undefined)
+      expect(tree.toJSON()).not.toBeNull()
+      if (key === "error") {
+        expect(tree.getByTestId("visa-card-error")).toBeTruthy()
+      } else if (key === "history") {
+        expect(tree.getByTestId("visa-card-history")).toBeTruthy()
+      }
+      if (key === "loadOff") {
+        // The card cannot take a load: the button is not offered at all.
+        expect(tree.getByTestId("visa-card-view")).toBeTruthy()
+        expect(tree.queryByTestId("visa-card-load")).toBeNull()
+        expect(tree.queryByTestId("visa-card-load-region")).toBeNull()
+      } else if (key.startsWith("load")) {
+        expect(tree.getByTestId("visa-card-view")).toBeTruthy()
+        expect(tree.getByTestId("visa-card-load-region")).toBeTruthy()
+      }
+    }
+    tree.unmount()
   })
 
   it("draws on a test server without any server client", () => {

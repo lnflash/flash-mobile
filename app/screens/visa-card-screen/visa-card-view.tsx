@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native"
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated"
 
@@ -9,6 +9,7 @@ import {
   SgIcon,
   Surface,
 } from "@app/components/style-guide"
+import type { Key } from "@app/components/amount-input-screen/number-pad-reducer"
 import type { VirtualCardTermsKind } from "@app/graphql/generated"
 import type { VisaCardLoadAttempt } from "@app/hooks/use-visa-card"
 import { useReduceMotion } from "@app/hooks/use-reduce-motion"
@@ -21,6 +22,7 @@ import { LoadRegion, useLoadMode } from "./load-mode"
 import { VisaCardArt } from "./visa-card-art"
 import {
   CountingBalance,
+  LoadRow,
   PurchaseRow,
   Snowflake,
   StatusPill,
@@ -29,9 +31,13 @@ import {
   TestTray,
   haptic,
 } from "./visa-card-parts"
-import type {
-  VisaCardRecentPurchase,
-  VisaCardView as VisaCardViewModel,
+import {
+  recentActivity,
+  toVisaCardPurchase,
+  type VisaCardRecentPurchase,
+  type VisaCardRecentPurchaseStatus,
+  type VisaCardView as VisaCardViewModel,
+  type VisaCardViewState,
 } from "./view-model"
 
 type Props = {
@@ -58,6 +64,14 @@ type Props = {
   onSeeAll?: () => void
   /** Moves dollars from Cash onto the card: one call per confirm tap. */
   onLoad?: (amountCents: number) => Promise<VisaCardLoadAttempt>
+  /**
+   * The gallery's scripted look of load mode, with no server behind it: the
+   * mode opens on mount, types these keys, and confirms if `sending` is set.
+   */
+  loadPreview?: {
+    keys: ReadonlyArray<Key>
+    sending?: boolean
+  }
 }
 
 /** A name is ready once it has a first and a last word. */
@@ -81,6 +95,40 @@ export const purchaseSubtitle = (
   if (purchase.credit) return LL.VisaCard.refund()
   return ""
 }
+
+/** The dollars and cents a drawn amount holds; anything else is zero. */
+const centsOfAmount = (amount: string): number => {
+  const match = /^(-?)\$(\d+)\.(\d{2})$/.exec(amount)
+  if (!match) return 0
+  const cents = Number(match[2]) * 100 + Number(match[3])
+  return match[1] ? -cents : cents
+}
+
+type ServerPurchaseStatus = VisaCardViewState["purchases"][number]["status"]
+
+const serverStatus = (status: VisaCardRecentPurchaseStatus): ServerPurchaseStatus => {
+  if (status === "pending") return "PENDING"
+  if (status === "done") return "SETTLED"
+  return "DECLINED"
+}
+
+/**
+ * The view's recent purchases in the activity list's form. The view keeps them
+ * newest first but without times, so each one sits a step further back than
+ * the one before it, and a load of this card comes before them: a load that
+ * has just landed is the row the person must not miss.
+ */
+const recentPurchases = (
+  recent: ReadonlyArray<VisaCardRecentPurchase>,
+): VisaCardViewState["purchases"] =>
+  recent.map((purchase, index) => ({
+    id: purchase.id,
+    merchant: purchase.merchant,
+    amountCents: centsOfAmount(purchase.amount),
+    isCredit: purchase.credit,
+    createdAt: -(index + 1),
+    status: serverStatus(purchase.status),
+  }))
 
 /**
  * The purchase card always keeps room for this many rows, so a row that comes
@@ -113,6 +161,7 @@ export const VisaCardView: React.FC<Props> = ({
   onSupport,
   onSeeAll = noop,
   onLoad = noLoad,
+  loadPreview,
 }) => {
   const sg = useStyleGuide()
   const { LL } = useI18nContext()
@@ -121,6 +170,26 @@ export const VisaCardView: React.FC<Props> = ({
   const [name, setName] = useState("")
   const [accepted, setAccepted] = useState(false)
   const loadMode = useLoadMode({ view, busy, still, onLoad })
+
+  // The gallery's scripted load: open the mode and type the amount once.
+  const previewKeys = loadPreview?.keys
+  const previewSending = loadPreview?.sending === true
+  const previewConfirmed = useRef(false)
+  useEffect(() => {
+    previewConfirmed.current = false
+    if (!previewKeys) return
+    loadMode.enter()
+    previewKeys.forEach((key) => loadMode.press(key))
+    // The script runs once per entry; the mode's callbacks are fresh each draw.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewKeys])
+  // With the amount typed, the script's confirm goes out and is never answered.
+  useEffect(() => {
+    if (!previewSending || previewConfirmed.current) return
+    if (!loadMode.open || !loadMode.canConfirm) return
+    previewConfirmed.current = true
+    loadMode.confirm().catch(() => undefined)
+  }, [previewSending, loadMode])
 
   // The card that was being made has just arrived: it lands with a tap of success.
   const lastScreen = useRef(view.screen)
@@ -181,6 +250,8 @@ export const VisaCardView: React.FC<Props> = ({
   )
 
   const revealed = Boolean(revealUrl) || revealPreview === true
+  // The newest purchases and loads as one list, three rows at most.
+  const recentRows = recentActivity(recentPurchases(view.recent), view.loads)
 
   if (view.screen === "off") {
     return (
@@ -553,7 +624,7 @@ export const VisaCardView: React.FC<Props> = ({
               style={{ minHeight: RECENT_ROWS * sg.size.rowHeight }}
               testID="visa-card-recent-rows"
             >
-              {view.recent.length === 0 ? (
+              {recentRows.length === 0 ? (
                 <Text
                   style={[
                     styles.empty,
@@ -568,18 +639,30 @@ export const VisaCardView: React.FC<Props> = ({
                   {LL.VisaCard.noPurchases()}
                 </Text>
               ) : (
-                view.recent
-                  .slice(0, RECENT_ROWS)
-                  .map((purchase, index) => (
+                recentRows.map((row, index) => {
+                  if (row.kind === "load") {
+                    return (
+                      <LoadRow
+                        key={`load-${row.id}`}
+                        load={row}
+                        index={index}
+                        still={still}
+                        testID={`visa-card-recent-${index}`}
+                      />
+                    )
+                  }
+                  const purchase = toVisaCardPurchase(row)
+                  return (
                     <PurchaseRow
-                      key={purchase.id}
+                      key={`purchase-${purchase.id}`}
                       purchase={purchase}
                       subtitle={subtitleFor(purchase)}
                       index={index}
                       still={still}
                       testID={`visa-card-recent-${index}`}
                     />
-                  ))
+                  )
+                })
               )}
             </View>
           </ActivityCard>
