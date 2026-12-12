@@ -35,6 +35,11 @@ import { httpsOrigin, WebSheet } from "./web-sheet"
 
 const POLL_INTERVAL_MS = 2000
 const POLL_WINDOW_MS = 60_000
+// A load still PENDING after the first window is checked this often...
+const POLL_SLOW_MS = 15_000
+// ...until this long after the window opened; then the screen keeps saying it
+// is still going, and focus, the foreground or a push catch up.
+const POLL_CAP_MS = 10 * 60_000
 const WEBHOOK_RETRY_MS = [1000, 3000, 6000]
 
 type MutationError = { code?: string | null }
@@ -61,7 +66,7 @@ export const VisaCardScreen: React.FC = () => {
   const [reveal] = useVisaCardReveal()
   const [testAddMoney] = useVisaCardTestAddMoney()
   const [testPurchase] = useVisaCardTestPurchase()
-  const { load } = useVisaCardLoad()
+  const { load, sending: loadSending, heldCents: loadHeldCents } = useVisaCardLoad()
 
   const [busy, setBusy] = useState(false)
   const [identityUrl, setIdentityUrl] = useState<string>()
@@ -106,14 +111,18 @@ export const VisaCardScreen: React.FC = () => {
   const openPollingWindow = useCallback(() => {
     startPolling(POLL_INTERVAL_MS)
     clearDeadline()
-    const endWindow = () => {
-      // The window ends with the load still PENDING: a fresh window starts.
-      if (loadPendingRef.current) {
-        deadlineRef.current = setTimeout(endWindow, POLL_WINDOW_MS)
-        return
-      }
+    const stop = () => {
       deadlineRef.current = undefined
       stopPolling()
+    }
+    const endWindow = () => {
+      // The window ends with the load still PENDING: slower checks, up to a cap.
+      if (loadPendingRef.current) {
+        startPolling(POLL_SLOW_MS)
+        deadlineRef.current = setTimeout(stop, POLL_CAP_MS - POLL_WINDOW_MS)
+        return
+      }
+      stop()
     }
     deadlineRef.current = setTimeout(endWindow, POLL_WINDOW_MS)
   }, [clearDeadline, startPolling, stopPolling])
@@ -424,6 +433,8 @@ export const VisaCardScreen: React.FC = () => {
           onSupport={() => setSupportVisible(true)}
           onSeeAll={() => navigation.navigate("VisaCardHistory")}
           onLoad={onLoad}
+          loadHeldCents={loadHeldCents}
+          loadSending={loadSending}
         />
       ) : error && !loading ? (
         <VisaCardErrorView

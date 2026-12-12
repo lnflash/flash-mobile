@@ -27,6 +27,12 @@ import {
 export const formatUsd = (cents: number): string =>
   `$${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`
 
+/** Cents as the keypad would have typed them: "2", "1.50". */
+export const amountTextOf = (cents: number): string =>
+  cents % 100 === 0
+    ? String(cents / 100)
+    : `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`
+
 /** The one hint line under the balance: always this tall, one line, never wraps. */
 export const LOAD_HINT_LINE = 20
 
@@ -99,6 +105,10 @@ type LoadModeArgs = {
   busy: boolean
   still: boolean
   onLoad: (amountCents: number) => Promise<VisaCardLoadAttempt>
+  /** The amount a held load key was made for; set until an outcome is seen. */
+  heldCents?: number
+  /** A load call is out, perhaps from before a close and reopen. */
+  outstanding?: boolean
 }
 
 /**
@@ -106,8 +116,18 @@ type LoadModeArgs = {
  * drawn on the card; one confirm makes one call (a second press while it is
  * out does nothing); the load it started is followed through the polled card
  * state until it settles. DONE lands the amount in the balance and closes.
+ * While a load key is held the keys are locked and the amount is the held one,
+ * so a resend can only send what the key was made for; once a reply comes, the
+ * amount drawn is the server's.
  */
-export const useLoadMode = ({ view, busy, still, onLoad }: LoadModeArgs) => {
+export const useLoadMode = ({
+  view,
+  busy,
+  still,
+  onLoad,
+  heldCents,
+  outstanding = false,
+}: LoadModeArgs) => {
   const { LL } = useI18nContext()
   const [open, setOpen] = useState(false)
   const [text, setText] = useState("")
@@ -149,6 +169,12 @@ export const useLoadMode = ({ view, busy, still, onLoad }: LoadModeArgs) => {
     started && view.lastLoad?.id === started.id ? view.lastLoad.status : started?.status
   const outcome = status ? loadOutcomeHint(status) : undefined
   const pending = outcome === "busy"
+  const held = heldCents !== undefined
+  const working = sending || outstanding
+  // The server's amount once it has answered, then the held one, then the typed one.
+  let amountText = text
+  if (started) amountText = amountTextOf(started.amountCents)
+  else if (heldCents !== undefined) amountText = amountTextOf(heldCents)
 
   useEffect(() => {
     if (outcome !== "done" || landing) return undefined
@@ -161,11 +187,25 @@ export const useLoadMode = ({ view, busy, still, onLoad }: LoadModeArgs) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [outcome])
 
-  const cents = centsOf(text)
+  const cents = centsOf(amountText)
+  // A held amount was checked when it first went out, and the server answers its
+  // key with the load it already made, so only an open load or a freeze stop it.
+  const heldLimits = limits && {
+    ...limits,
+    minCents: 0,
+    maxCents: Infinity,
+    leftTodayCents: Infinity,
+    cashCents: undefined,
+  }
   const check = limits
-    ? loadHint({ cents, limits, frozen: view.frozen, lastLoad: view.lastLoad })
+    ? loadHint({
+        cents,
+        limits: held && heldLimits ? heldLimits : limits,
+        frozen: view.frozen,
+        lastLoad: view.lastLoad,
+      })
     : { hint: "upTo" as const, canConfirm: false }
-  const canConfirm = check.canConfirm && !busy && !sending && !pending && !landing
+  const canConfirm = check.canConfirm && !busy && !working && !pending && !landing
 
   let hint: { text: string; tone: LoadTone }
   if (landing) {
@@ -179,13 +219,18 @@ export const useLoadMode = ({ view, busy, still, onLoad }: LoadModeArgs) => {
     hint = { text: LL.VisaCard.loadFailed(), tone: "text" }
   } else if (outcome === "checking") {
     hint = { text: LL.VisaCard.loadChecking(), tone: "muted" }
-  } else if (pending || sending) {
+  } else if (pending || working || check.hint === "busy") {
     hint = { text: LL.VisaCard.loadBusy(), tone: "muted" }
+  } else if (check.hint === "checking") {
+    hint = { text: LL.VisaCard.loadChecking(), tone: "muted" }
   } else if (error) {
     hint = {
       text: hintWords(error, view, LL),
       tone: error === "generic" ? "danger" : "text",
     }
+  } else if (held && check.canConfirm) {
+    // A held load whose reply never came: the way on is to send it again.
+    hint = { text: LL.VisaCard.loadGeneric(), tone: "danger" }
   } else {
     hint = {
       text: hintWords(check.hint, view, LL),
@@ -194,7 +239,8 @@ export const useLoadMode = ({ view, busy, still, onLoad }: LoadModeArgs) => {
   }
 
   const press = (key: Key) => {
-    if (sending || pending || landing) return
+    // A held key keeps its amount: no key changes it until an outcome.
+    if (working || pending || landing || held) return
     setText((value) => appendAmountKey(value, key))
     setError(undefined)
     // A settled outcome gives way to the next attempt as soon as a key is typed.
@@ -209,12 +255,20 @@ export const useLoadMode = ({ view, busy, still, onLoad }: LoadModeArgs) => {
     setError(undefined)
     setStarted(undefined)
     const current = () => epochRef.current === epoch
-    return onLoad(cents)
+    const sent = cents
+    return onLoad(sent)
       .then((attempt) => {
         if (!current()) return
-        if (attempt.kind === "started") setStarted(attempt.load)
-        else if (attempt.kind === "refused") setError(loadErrorHint(attempt.code))
-        else if (attempt.kind === "network") setError("generic")
+        if (attempt.kind === "started") {
+          setStarted(attempt.load)
+          setText(amountTextOf(attempt.load.amountCents))
+        } else if (attempt.kind === "refused") {
+          setText(amountTextOf(sent))
+          setError(loadErrorHint(attempt.code))
+        } else if (attempt.kind === "held") {
+          setText(amountTextOf(attempt.amountCents))
+          setError("generic")
+        } else if (attempt.kind === "network") setError("generic")
       })
       .finally(() => {
         if (!current()) return
@@ -224,14 +278,14 @@ export const useLoadMode = ({ view, busy, still, onLoad }: LoadModeArgs) => {
   }
 
   const cashCents = limits?.cashCents
-  const breathing = sending || pending
+  const breathing = working || pending
   // One object per change, so the memoised card draws again only when its face does.
   const face = useMemo<CardLoadFace | undefined>(
     () =>
       open
         ? {
-            amount: text === "" ? "$0" : `$${text}`,
-            empty: text === "",
+            amount: amountText === "" ? "$0" : `$${amountText}`,
+            empty: amountText === "",
             cash:
               cashCents === undefined
                 ? undefined
@@ -240,7 +294,7 @@ export const useLoadMode = ({ view, busy, still, onLoad }: LoadModeArgs) => {
             landing,
           }
         : undefined,
-    [open, text, cashCents, breathing, landing, LL],
+    [open, amountText, cashCents, breathing, landing, LL],
   )
 
   return {
@@ -252,7 +306,7 @@ export const useLoadMode = ({ view, busy, still, onLoad }: LoadModeArgs) => {
     press,
     confirm,
     canConfirm,
-    working: sending || pending,
+    working: working || pending,
     label:
       cents > 0
         ? LL.VisaCard.loadAmount({ amount: formatUsd(cents) })

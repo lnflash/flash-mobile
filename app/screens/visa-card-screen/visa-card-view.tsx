@@ -64,6 +64,10 @@ type Props = {
   onSeeAll?: () => void
   /** Moves dollars from Cash onto the card: one call per confirm tap. */
   onLoad?: (amountCents: number) => Promise<VisaCardLoadAttempt>
+  /** The amount a held load key was made for, until an outcome is seen. */
+  loadHeldCents?: number
+  /** A load call is out. */
+  loadSending?: boolean
   /**
    * The gallery's scripted look of load mode, with no server behind it: the
    * mode opens on mount, types these keys, and confirms if `sending` is set.
@@ -161,6 +165,8 @@ export const VisaCardView: React.FC<Props> = ({
   onSupport,
   onSeeAll = noop,
   onLoad = noLoad,
+  loadHeldCents,
+  loadSending = false,
   loadPreview,
 }) => {
   const sg = useStyleGuide()
@@ -169,7 +175,14 @@ export const VisaCardView: React.FC<Props> = ({
   const still = reduceMotion === true
   const [name, setName] = useState("")
   const [accepted, setAccepted] = useState(false)
-  const loadMode = useLoadMode({ view, busy, still, onLoad })
+  const loadMode = useLoadMode({
+    view,
+    busy,
+    still,
+    onLoad,
+    heldCents: loadHeldCents,
+    outstanding: loadSending,
+  })
 
   // The gallery's scripted load: open the mode and type the amount once.
   const previewKeys = loadPreview?.keys

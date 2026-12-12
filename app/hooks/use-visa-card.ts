@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { gql } from "@apollo/client"
+import { gql, useApolloClient } from "@apollo/client"
 import { v4 as uuidv4 } from "uuid"
 
 import {
@@ -517,13 +517,15 @@ export type VisaCardStartedLoad = {
 /**
  * What one confirm tap came to: the server started a load (its status may
  * already be final), refused it with a code, or could not be reached. A press
- * while a call is still out is ignored and sends nothing.
+ * while a call is still out is ignored and sends nothing. A press for another
+ * amount while a key is held sends nothing and names the held amount.
  */
 export type VisaCardLoadAttempt =
   | { kind: "started"; load: VisaCardStartedLoad }
   | { kind: "refused"; code?: string | null }
   | { kind: "network" }
   | { kind: "ignored" }
+  | { kind: "held"; amountCents: number }
 
 /**
  * Moves dollars from Cash onto the card. One call at a time: a press while a
@@ -532,13 +534,18 @@ export type VisaCardLoadAttempt =
  * become a second load: the server answers a repeated key with the same load.
  * An outcome is a load that is no longer PENDING (in the reply, or later in the
  * cached card state as polling brings it) or a refusal the server named. A
- * network error, or an error the app cannot name, keeps the key. The key lives
- * only as long as the screen; after an app kill `lastLoad` shows what happened.
+ * network error, or an error the app cannot name, keeps the key. The key is
+ * held together with its amount: every resend under it sends that amount, and
+ * no other amount goes out until an outcome drops it (`heldCents` says which).
+ * The key lives only as long as the screen; after an app kill `lastLoad` shows
+ * what happened.
  */
 export const useVisaCardLoad = () => {
   const [mutate] = useVisaCardLoadMutation()
+  const client = useApolloClient()
   const { data } = useVisaCardStateQuery({ fetchPolicy: "cache-only" })
-  const keyRef = useRef<string | undefined>(undefined)
+  const keyRef = useRef<{ key: string; amountCents: number } | undefined>(undefined)
+  const [heldCents, setHeldCents] = useState<number>()
   // The load this key started that has not settled yet.
   const openIdRef = useRef<string | undefined>(undefined)
   const inFlightRef = useRef(false)
@@ -547,6 +554,19 @@ export const useVisaCardLoad = () => {
   const lastLoad = data?.virtualCard?.lastLoad
   const lastLoadRef = useRef(lastLoad)
   lastLoadRef.current = lastLoad
+
+  /** An outcome was seen: the key and its amount go together. */
+  const dropKey = useCallback(() => {
+    keyRef.current = undefined
+    setHeldCents(undefined)
+  }, [])
+
+  // Not awaited: the load's own reply decides what the screen says, and a
+  // refetch that fails must never turn a load the server took into an error.
+  const refreshState = useCallback(() => {
+    client.refetchQueries({ include: [VisaCardStateDocument] }).catch(() => undefined)
+  }, [client])
+
   useEffect(() => {
     if (
       openIdRef.current !== undefined &&
@@ -554,9 +574,9 @@ export const useVisaCardLoad = () => {
       lastLoad.status !== "PENDING"
     ) {
       openIdRef.current = undefined
-      keyRef.current = undefined
+      dropKey()
     }
-  }, [lastLoad?.id, lastLoad?.status])
+  }, [lastLoad?.id, lastLoad?.status, dropKey])
 
   /** The server's answer as an attempt, dropping the key once there is an outcome. */
   const settle = useCallback(
@@ -571,14 +591,14 @@ export const useVisaCardLoad = () => {
           status: payload.load.status,
           createdAt: payload.load.createdAt,
         }
-        // The awaited refetch may already hold this load settled.
+        // A refetch may already hold this load settled.
         const seen = lastLoadRef.current
         const settled =
           started.status !== "PENDING" ||
           (seen?.id === started.id && seen.status !== "PENDING")
         if (settled) {
           openIdRef.current = undefined
-          keyRef.current = undefined
+          dropKey()
         } else {
           openIdRef.current = started.id
         }
@@ -587,35 +607,50 @@ export const useVisaCardLoad = () => {
       const code = payload.errors[0]?.code
       // Only a refusal the app can name is an outcome; anything else may have
       // started a load, so its key stays for the resend.
-      if (loadErrorHint(code) !== "generic") keyRef.current = undefined
+      if (loadErrorHint(code) !== "generic") dropKey()
       return { kind: "refused", code }
     },
-    [],
+    [dropKey],
   )
 
   const load = useCallback(
     (amountCents: number): Promise<VisaCardLoadAttempt> => {
       if (inFlightRef.current) return Promise.resolve({ kind: "ignored" as const })
+      // A held key goes out only with the amount it was made for.
+      const held = keyRef.current
+      if (held && held.amountCents !== amountCents) {
+        return Promise.resolve({ kind: "held" as const, amountCents: held.amountCents })
+      }
+      const attempt = held ?? { key: uuidv4(), amountCents }
+      if (!held) {
+        keyRef.current = attempt
+        setHeldCents(attempt.amountCents)
+      }
       inFlightRef.current = true
       setSending(true)
-      if (keyRef.current === undefined) keyRef.current = uuidv4()
-      const clientKey = keyRef.current
       return mutate({
-        variables: { input: { amountCents, clientKey } },
-        refetchQueries: [VisaCardStateDocument],
-        awaitRefetchQueries: true,
+        variables: {
+          input: { amountCents: attempt.amountCents, clientKey: attempt.key },
+        },
       })
         .then(
-          (result) => settle(result.data?.virtualCardLoad),
-          (): VisaCardLoadAttempt => ({ kind: "network" }),
+          (result) => {
+            refreshState()
+            return settle(result.data?.virtualCardLoad)
+          },
+          (): VisaCardLoadAttempt => {
+            // A lost reply may have started a load: the state shows it and blocks Load.
+            refreshState()
+            return { kind: "network" }
+          },
         )
         .finally(() => {
           inFlightRef.current = false
           setSending(false)
         })
     },
-    [mutate, settle],
+    [mutate, refreshState, settle],
   )
 
-  return { load, sending }
+  return { load, sending, heldCents }
 }

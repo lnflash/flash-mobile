@@ -155,6 +155,12 @@ const flat = (style: unknown): ViewStyle =>
 
 const hint = (tree: RenderAPI) => textOf(tree, "visa-card-load-hint")
 
+/** Every string under a node, nested texts included: "$4" and ".50" read "$4.50". */
+const deepText = (node: ReactTestInstance | string): string =>
+  typeof node === "string" ? node : node.children.map(deepText).join("")
+
+const balanceOf = (tree: RenderAPI) => deepText(tree.getByTestId("visa-card-balance"))
+
 /** The composite button's own props, as its owner gave them. */
 const propsOf = (tree: RenderAPI, testID: string) =>
   (tree.UNSAFE_getAllByProps({ testID })[0] as ReactTestInstance).props
@@ -553,7 +559,7 @@ describe("one confirm, one request, one key", () => {
 })
 
 describe("outcomes", () => {
-  it("stays open while PENDING, polls past a window, and closes on DONE into the balance", async () => {
+  it("stays open while PENDING, polls slower past a window, and closes on DONE into the balance", async () => {
     let settled = false
     const query = stateQuery((call) => {
       if (call === 0) return loadState()
@@ -567,19 +573,56 @@ describe("outcomes", () => {
     expect(hint(tree)).toBe(LL.VisaCard.loadBusy())
     expect(confirmDisabled(tree)).toBe(true)
     expect(propsOf(tree, "visa-card-load-confirm").loading).toBe(true)
-    // Past the 60 second window the load is still moving: polling goes on.
+    expect(balanceOf(tree)).toBe("$4.50")
+    // Past the 60 second window the load is still moving: polling goes on,
+    // every 15 seconds instead of every 2.
     await advancePolling(62_000)
     const atWindowEnd = calls(query)
-    await advancePolling(6_000)
-    expect(calls(query)).toBeGreaterThan(atWindowEnd)
+    await advancePolling(30_000)
+    const slow = calls(query) - atWindowEnd
+    expect(slow).toBeGreaterThanOrEqual(1)
+    expect(slow).toBeLessThanOrEqual(3)
     expect(tree.getByTestId("visa-card-load-region")).toBeTruthy()
     settled = true
-    await advancePolling(2_000)
+    await advancePolling(16_000)
     expect(hint(tree)).toBe(LL.VisaCard.loadDone())
     await advance(LOAD_LANDING_MS)
     await flush()
     expect(tree.queryByTestId("visa-card-load-region")).toBeNull()
     expect(tree.getByTestId("visa-card-load")).toBeTruthy()
+    // The balance is the server's figure, never one the screen added up.
+    expect(balanceOf(tree)).toBe("$6.50")
+  })
+
+  it("stops polling a load stuck in PENDING after about ten minutes, still saying it is going", async () => {
+    const query = stateQuery((call) =>
+      call === 0 ? loadState() : loadState({ lastLoad: serverLoad("PENDING") }),
+    )
+    const mutation = loadMock("key-1", { status: "PENDING" })
+    const tree = renderScreen([query, mutation])
+    await openAndType(tree, "2")
+    await confirm(tree)
+    await advancePolling(11 * 60_000, 15_000)
+    const atCap = calls(query)
+    await advancePolling(5 * 60_000, 15_000)
+    expect(calls(query)).toBe(atCap)
+    expect(hint(tree)).toBe(LL.VisaCard.loadBusy())
+    expect(confirmDisabled(tree)).toBe(true)
+  })
+
+  it("says FAILED when polling brings it, and nothing was taken", async () => {
+    const query = stateQuery((call) =>
+      call === 0 ? loadState() : loadState({ lastLoad: serverLoad("FAILED") }),
+    )
+    const mutation = loadMock("key-1", { status: "PENDING" })
+    const tree = renderScreen([query, mutation])
+    await openAndType(tree, "2")
+    await confirm(tree)
+    await advancePolling(2_000)
+    expect(hint(tree)).toBe(LL.VisaCard.loadFailed())
+    expect(hint(tree)).toContain("Nothing was taken")
+    expect(balanceOf(tree)).toBe("$4.50")
+    expect(confirmDisabled(tree)).toBe(false)
   })
 
   it("says RETURNED in the error colour and lets the person try again", async () => {
@@ -608,5 +651,127 @@ describe("outcomes", () => {
     await confirm(tree)
     expect(hint(tree)).toBe(LL.VisaCard.loadChecking())
     expect(confirmDisabled(tree)).toBe(true)
+  })
+})
+
+/** A reply whose load the server sized, whatever was asked. */
+const replyMock = (
+  clientKey: string,
+  sentCents: number,
+  load: ReturnType<typeof serverLoad>,
+): MockedResponse => ({
+  request: {
+    query: VisaCardLoadDocument,
+    variables: { input: { amountCents: sentCents, clientKey } },
+  },
+  result: jest.fn(() => ({
+    data: {
+      virtualCardLoad: { __typename: "VirtualCardLoadPayload", errors: [], load },
+    },
+  })),
+})
+
+const closeAndReopen = async (tree: RenderAPI) => {
+  await act(async () => {
+    propsOf(tree, "visa-card-load-close").onPress()
+  })
+  await flush()
+  fireEvent.press(tree.getByTestId("visa-card-load"))
+  await flush()
+}
+
+describe("a held key keeps its amount", () => {
+  it("locks the keys to the held amount after a network error and resends only that", async () => {
+    const query = stateQuery(() => loadState())
+    const lost = loadMock("key-1", { network: true })
+    const edited = loadMock("key-1", { status: "DONE" }, 500)
+    const resend = loadMock("key-1", { status: "PENDING" })
+    const tree = renderScreen([query, lost, edited, resend])
+    await openAndType(tree, "2")
+    const before = calls(query)
+    await confirm(tree)
+    // The lost reply refetches the state, so a load it started shows up.
+    expect(calls(query)).toBeGreaterThan(before)
+    typeKeys(tree, "⌫5")
+    expect(textOf(tree, "visa-card-load-amount")).toBe("$2")
+    expect(propsOf(tree, "visa-card-load-confirm").label).toBe(
+      LL.VisaCard.loadAmount({ amount: "$2.00" }),
+    )
+    await confirm(tree)
+    expect(calls(edited)).toBe(0)
+    expect(calls(resend)).toBe(1)
+    expect(mockUuid).toHaveBeenCalledTimes(1)
+  })
+
+  it("keeps the key and its amount across a close and reopen", async () => {
+    const query = stateQuery(() => loadState())
+    const lost = loadMock("key-1", { network: true })
+    const resend = loadMock("key-1", { status: "PENDING" })
+    const tree = renderScreen([query, lost, resend])
+    await openAndType(tree, "2")
+    await confirm(tree)
+    await closeAndReopen(tree)
+    expect(textOf(tree, "visa-card-load-amount")).toBe("$2")
+    expect(hint(tree)).toBe(LL.VisaCard.loadGeneric())
+    typeKeys(tree, "5")
+    expect(textOf(tree, "visa-card-load-amount")).toBe("$2")
+    expect(confirmDisabled(tree)).toBe(false)
+    await confirm(tree)
+    expect(calls(resend)).toBe(1)
+    expect(mockUuid).toHaveBeenCalledTimes(1)
+  })
+
+  it("says a load is still going after a close and reopen while the call is out", async () => {
+    const query = stateQuery(() => loadState())
+    const slow = { ...loadMock("key-1", { status: "PENDING" }), delay: 60_000 }
+    const tree = renderScreen([query, slow])
+    await openAndType(tree, "2")
+    await act(async () => {
+      propsOf(tree, "visa-card-load-confirm").onPress()
+    })
+    await closeAndReopen(tree)
+    expect(hint(tree)).toBe(LL.VisaCard.loadBusy())
+    expect(confirmDisabled(tree)).toBe(true)
+    expect(textOf(tree, "visa-card-load-amount")).toBe("$2")
+  })
+
+  it("draws the server's amount on any reply, not the typed one", async () => {
+    let settled = false
+    const query = stateQuery((call) => {
+      if (call === 0) return loadState()
+      if (!settled) return loadState({ lastLoad: serverLoad("PENDING", "load-1", 150) })
+      return loadState({ lastLoad: serverLoad("DONE", "load-1", 150) }, 600)
+    })
+    const reply = replyMock("key-1", 200, serverLoad("PENDING", "load-1", 150))
+    const tree = renderScreen([query, reply])
+    await openAndType(tree, "2")
+    await confirm(tree)
+    expect(textOf(tree, "visa-card-load-amount")).toBe("$1.50")
+    expect(propsOf(tree, "visa-card-load-confirm").label).toBe(
+      LL.VisaCard.loadAmount({ amount: "$1.50" }),
+    )
+    settled = true
+    await advancePolling(2_000)
+    await advance(LOAD_LANDING_MS)
+    await flush()
+    expect(balanceOf(tree)).toBe("$6.00")
+  })
+
+  it("shows the load's real outcome when the state refetch after it fails", async () => {
+    const first = { ...stateQuery(() => loadState()), maxUsageCount: 1 }
+    const broken: MockedResponse = {
+      request: { query: VisaCardStateDocument },
+      error: new Error("offline"),
+      maxUsageCount: 1000,
+    }
+    const mutation = loadMock("key-1", { status: "DONE" })
+    const tree = renderScreen([first, mutation, broken])
+    await openAndType(tree, "2")
+    await act(async () => {
+      propsOf(tree, "visa-card-load-confirm").onPress()
+    })
+    await flush(5)
+    expect(hint(tree)).toBe(LL.VisaCard.loadDone())
+    expect(hint(tree)).not.toBe(LL.VisaCard.loadGeneric())
   })
 })
