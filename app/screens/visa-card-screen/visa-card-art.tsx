@@ -24,12 +24,13 @@ import Svg, {
   Stop,
 } from "react-native-svg"
 
-import { FlashLogo, Glint, Surface } from "@app/components/style-guide"
+import { CashCoin, FlashLogo, Glint, Surface } from "@app/components/style-guide"
 import { useReduceMotion } from "@app/hooks/use-reduce-motion"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { gradientPoints, useStyleGuide } from "@app/rne-theme/style-guide"
 
 import { REVEAL_ZONE, RevealFace } from "./card-reveal"
+import { LOAD_LANDING_MS, type CardLoadFace } from "./load-mode"
 import { CardChip, Contactless, Snowflake, haptic } from "./visa-card-parts"
 
 /** Width over height of the physical card. */
@@ -64,6 +65,8 @@ type Props = {
   /** The number has been asked for and its link is not here yet. */
   pending?: boolean
   onRevealFail?: () => void
+  /** Load mode: the typed amount stands in the number zone, Cash beneath it. */
+  load?: CardLoadFace
 }
 
 const noop = () => undefined
@@ -89,6 +92,7 @@ const VisaCardArtBase: React.FC<Props> = ({
   revealPreview,
   pending,
   onRevealFail = noop,
+  load,
 }) => {
   const sg = useStyleGuide()
   const { LL } = useI18nContext()
@@ -179,6 +183,55 @@ const VisaCardArtBase: React.FC<Props> = ({
       )
     }
   }, [frozen, frost, still])
+
+  // Load mode: the number gives way to the amount being typed, in place. The
+  // last face is kept while it fades out, so leaving is a crossfade too.
+  const loadIn = useSharedValue(load ? 1 : 0)
+  const breath = useSharedValue(0)
+  const land = useSharedValue(0)
+  const [face, setFace] = useState(load)
+  const loadOpen = Boolean(load)
+  useEffect(() => {
+    if (load) setFace(load)
+  }, [load])
+  useEffect(() => {
+    if (loadOpen) {
+      land.value = 0
+      loadIn.value = still ? 1 : withTiming(1, { duration: 150 })
+      return
+    }
+    if (still) {
+      loadIn.value = 0
+      setFace(undefined)
+      return
+    }
+    loadIn.value = withTiming(0, { duration: 150 }, (done) => {
+      if (done) runOnJS(setFace)(undefined)
+    })
+  }, [loadOpen, still, loadIn, land])
+  // Sending: the amount breathes until the load settles.
+  const breathing = load?.breathing === true
+  useEffect(() => {
+    if (!breathing || still) {
+      cancelAnimation(breath)
+      breath.value = still ? 0 : withTiming(0, { duration: 200 })
+      return undefined
+    }
+    breath.value = withRepeat(
+      withTiming(1, { duration: 800, easing: Easing.inOut(Easing.quad) }),
+      -1,
+      true,
+    )
+    return () => cancelAnimation(breath)
+  }, [breathing, still, breath])
+  // Loaded: the amount slides down off the card into the balance beneath.
+  const landing = load?.landing === true
+  useEffect(() => {
+    if (!landing) return
+    land.value = still
+      ? 1
+      : withTiming(1, { duration: LOAD_LANDING_MS, easing: Easing.in(Easing.cubic) })
+  }, [landing, still, land])
 
   const resolve = useCallback(() => setLoaded(true), [])
   const showing = Boolean(reveal) || revealPreview === true
@@ -318,7 +371,21 @@ const VisaCardArtBase: React.FC<Props> = ({
     [frost],
   )
 
-  const maskedStyle = useAnimatedStyle(() => ({ opacity: 1 - digits.value }), [digits])
+  const maskedStyle = useAnimatedStyle(
+    () => ({ opacity: (1 - digits.value) * (1 - loadIn.value) }),
+    [digits, loadIn],
+  )
+  const faceStyle = useAnimatedStyle(() => ({ opacity: loadIn.value }), [loadIn])
+  const amountStyle = useAnimatedStyle(
+    () => ({
+      opacity: (1 - 0.5 * breath.value) * (1 - land.value),
+      transform: [
+        { translateY: land.value * size.value.height * 0.32 },
+        { scale: 1 - 0.12 * land.value },
+      ],
+    }),
+    [breath, land, size],
+  )
   const shownStyle = useAnimatedStyle(
     () => ({
       opacity: digits.value,
@@ -486,6 +553,56 @@ const VisaCardArtBase: React.FC<Props> = ({
                 VISA
               </Text>
             </View>
+            {face ? (
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  styles.loadFace,
+                  { left: pad, bottom: pad, width: Math.round(width * 0.66) },
+                  faceStyle,
+                ]}
+                testID="visa-card-load-face"
+              >
+                <Animated.Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  testID="visa-card-load-amount"
+                  style={[
+                    styles.loadAmount,
+                    emboss,
+                    {
+                      color: face.empty ? card.inkMuted : card.ink,
+                      fontFamily: sg.font.bold,
+                      fontSize: Math.round(width * 0.1),
+                      lineHeight: Math.round(width * 0.118),
+                    },
+                    amountStyle,
+                  ]}
+                >
+                  {face.amount}
+                </Animated.Text>
+                {face.cash ? (
+                  <View style={[styles.cashRow, { gap: Math.round(width * 0.018) }]}>
+                    <CashCoin size={Math.round(width * 0.05)} />
+                    <Text
+                      numberOfLines={1}
+                      testID="visa-card-load-cash"
+                      style={[
+                        styles.expiry,
+                        emboss,
+                        {
+                          color: card.inkMuted,
+                          fontFamily: sg.font.medium,
+                          fontSize: Math.round(width * 0.036),
+                        },
+                      ]}
+                    >
+                      {face.cash}
+                    </Text>
+                  </View>
+                ) : null}
+              </Animated.View>
+            ) : null}
             {showing ? (
               <Animated.View
                 pointerEvents="none"
@@ -651,6 +768,18 @@ const styles = StyleSheet.create({
   },
   zone: {
     position: "absolute",
+  },
+  loadFace: {
+    position: "absolute",
+    gap: 2,
+  },
+  loadAmount: {
+    letterSpacing: -0.5,
+    fontVariant: ["tabular-nums"],
+  },
+  cashRow: {
+    flexDirection: "row",
+    alignItems: "center",
   },
   previewDigits: {
     flex: 1,

@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react"
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native"
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated"
 
 import {
   ActivityCard,
@@ -9,12 +10,14 @@ import {
   Surface,
 } from "@app/components/style-guide"
 import type { VirtualCardTermsKind } from "@app/graphql/generated"
+import type { VisaCardLoadAttempt } from "@app/hooks/use-visa-card"
 import { useReduceMotion } from "@app/hooks/use-reduce-motion"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import type { TranslationFunctions } from "@app/i18n/i18n-types"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 import { RevealRing } from "./card-reveal"
+import { LoadRegion, useLoadMode } from "./load-mode"
 import { VisaCardArt } from "./visa-card-art"
 import {
   CountingBalance,
@@ -53,6 +56,8 @@ type Props = {
   onSupport: () => void
   /** Opens the card's whole purchase history. */
   onSeeAll?: () => void
+  /** Moves dollars from Cash onto the card: one call per confirm tap. */
+  onLoad?: (amountCents: number) => Promise<VisaCardLoadAttempt>
 }
 
 /** A name is ready once it has a first and a last word. */
@@ -64,6 +69,7 @@ const termsTestId = (kind: VirtualCardTermsKind): string =>
   `visa-card-terms-${kind.toLowerCase().replace(/_/g, "-")}`
 
 const noop = () => undefined
+const noLoad = async (): Promise<VisaCardLoadAttempt> => ({ kind: "network" })
 
 /** The word under a purchase: its state, or Refund for money back. */
 export const purchaseSubtitle = (
@@ -106,6 +112,7 @@ export const VisaCardView: React.FC<Props> = ({
   onTestPurchase,
   onSupport,
   onSeeAll = noop,
+  onLoad = noLoad,
 }) => {
   const sg = useStyleGuide()
   const { LL } = useI18nContext()
@@ -113,6 +120,7 @@ export const VisaCardView: React.FC<Props> = ({
   const still = reduceMotion === true
   const [name, setName] = useState("")
   const [accepted, setAccepted] = useState(false)
+  const loadMode = useLoadMode({ view, busy, still, onLoad })
 
   // The card that was being made has just arrived: it lands with a tap of success.
   const lastScreen = useRef(view.screen)
@@ -415,14 +423,32 @@ export const VisaCardView: React.FC<Props> = ({
     )
   }
 
+  const loading = loadMode.open && view.load !== undefined
+  const fade = still
+    ? undefined
+    : { entering: FadeIn.duration(150), exiting: FadeOut.duration(150) }
+  const openLoad = () => {
+    haptic("selection")
+    if (revealed) onHideNumber()
+    loadMode.enter()
+  }
+
   return (
     // Anchored from the top: the card, the balance and the buttons keep their
-    // places whatever the purchase card below them holds.
+    // places whatever the purchase card below them holds. Load mode swaps
+    // everything under the balance for its own region, so the card and the
+    // balance stay exactly where they are.
     <View
       style={[
         styles.root,
         styles.top,
-        { gap: sg.space.xl, paddingTop: sg.space.sm, paddingBottom: sg.space.xl },
+        {
+          gap: sg.space.xl,
+          paddingTop: sg.space.sm,
+          // Load mode takes the room down to the safe area; the bottom padding
+          // moves nothing above it, since the view is anchored from the top.
+          paddingBottom: loading ? sg.space.xs : sg.space.xl,
+        },
       ]}
       testID="visa-card-view"
     >
@@ -437,108 +463,128 @@ export const VisaCardView: React.FC<Props> = ({
           revealPreview={revealed && !revealUrl}
           pending={revealPending}
           onRevealFail={onRevealFail}
+          load={loading ? loadMode.face : undefined}
         />,
       )}
       <CountingBalance text={view.balance} still={still} />
-      <View style={[styles.controls, { gap: sg.space.lg }]}>
-        <View>
+      {loading ? <LoadRegion mode={loadMode} still={still} /> : null}
+      {loading ? null : (
+        <Animated.View {...fade} style={[styles.controls, { gap: sg.space.lg }]}>
+          {view.load ? (
+            <RoundButton
+              size="action"
+              icon="topUpCashOut"
+              accessibilityLabel={LL.VisaCard.load()}
+              onPress={openLoad}
+              disabled={busy}
+              testID="visa-card-load"
+            />
+          ) : null}
+          <View>
+            <RoundButton
+              size="action"
+              icon={revealed ? "eyeOff" : "eye"}
+              accessibilityLabel={
+                revealed ? LL.VisaCard.hideNumber() : LL.VisaCard.showNumber()
+              }
+              accessibilityState={{ selected: revealed }}
+              onPress={revealed ? onHideNumber : onReveal}
+              disabled={busy && !revealed}
+              testID="visa-card-eye"
+            />
+            {revealed ? (
+              <RevealRing key={revealUrl ?? "preview"} size={sg.size.actionHeight} />
+            ) : null}
+          </View>
           <RoundButton
             size="action"
-            icon={revealed ? "eyeOff" : "eye"}
+            icon="shield"
             accessibilityLabel={
-              revealed ? LL.VisaCard.hideNumber() : LL.VisaCard.showNumber()
+              view.frozen ? LL.VisaCard.unfreeze() : LL.VisaCard.freeze()
             }
-            accessibilityState={{ selected: revealed }}
-            onPress={revealed ? onHideNumber : onReveal}
-            disabled={busy && !revealed}
-            testID="visa-card-eye"
-          />
-          {revealed ? (
-            <RevealRing key={revealUrl ?? "preview"} size={sg.size.actionHeight} />
-          ) : null}
-        </View>
-        <RoundButton
-          size="action"
-          icon="shield"
-          accessibilityLabel={view.frozen ? LL.VisaCard.unfreeze() : LL.VisaCard.freeze()}
-          onPress={() => onFreeze(!view.frozen)}
-          disabled={busy}
-          testID="visa-card-freeze"
-        >
-          {view.frozen ? (
-            <View style={[styles.on, { backgroundColor: sg.color.text }]}>
-              <Snowflake size={22} color={sg.color.page} strokeWidth={2.2} />
-            </View>
-          ) : (
-            <Snowflake size={sg.size.icon.more} color={sg.secondaryButton.icon.color} />
-          )}
-        </RoundButton>
-        {view.testTools ? (
-          <TestTray>
-            <TestTool>
-              <RoundButton
-                size="action"
-                icon="invite"
-                accessibilityLabel={LL.VisaCard.addTestMoney()}
-                onPress={onAddTestMoney}
-                disabled={busy}
-                testID="visa-card-add-money"
-              />
-            </TestTool>
-            <TestTool>
-              <RoundButton
-                size="action"
-                icon="store"
-                accessibilityLabel={LL.VisaCard.testPurchase()}
-                onPress={onTestPurchase}
-                disabled={busy}
-                testID="visa-card-test-purchase"
-              />
-            </TestTool>
-          </TestTray>
-        ) : null}
-      </View>
-      <ActivityCard
-        title={LL.VisaCard.title()}
-        seeAllLabel={LL.VisaCard.title()}
-        onSeeAll={onSeeAll}
-        onHeaderPress={onSeeAll}
-        testID="visa-card-recent"
-      >
-        <View
-          style={{ minHeight: RECENT_ROWS * sg.size.rowHeight }}
-          testID="visa-card-recent-rows"
-        >
-          {view.recent.length === 0 ? (
-            <Text
-              style={[
-                styles.empty,
-                {
-                  color: sg.color.textMuted,
-                  fontFamily: sg.font.regular,
-                  fontSize: sg.type.caption.size,
-                  borderTopColor: sg.color.divider,
-                },
-              ]}
-            >
-              {LL.VisaCard.noPurchases()}
-            </Text>
-          ) : (
-            view.recent
-              .slice(0, RECENT_ROWS)
-              .map((purchase, index) => (
-                <PurchaseRow
-                  key={purchase.id}
-                  purchase={purchase}
-                  subtitle={subtitleFor(purchase)}
-                  index={index}
-                  still={still}
-                  testID={`visa-card-recent-${index}`}
+            onPress={() => onFreeze(!view.frozen)}
+            disabled={busy}
+            testID="visa-card-freeze"
+          >
+            {view.frozen ? (
+              <View style={[styles.on, { backgroundColor: sg.color.text }]}>
+                <Snowflake size={22} color={sg.color.page} strokeWidth={2.2} />
+              </View>
+            ) : (
+              <Snowflake size={sg.size.icon.more} color={sg.secondaryButton.icon.color} />
+            )}
+          </RoundButton>
+          {view.testTools ? (
+            <TestTray>
+              <TestTool>
+                <RoundButton
+                  size="action"
+                  icon="invite"
+                  accessibilityLabel={LL.VisaCard.addTestMoney()}
+                  onPress={onAddTestMoney}
+                  disabled={busy}
+                  testID="visa-card-add-money"
                 />
-              ))
-          )}
-        </View>
-      </ActivityCard>
+              </TestTool>
+              <TestTool>
+                <RoundButton
+                  size="action"
+                  icon="store"
+                  accessibilityLabel={LL.VisaCard.testPurchase()}
+                  onPress={onTestPurchase}
+                  disabled={busy}
+                  testID="visa-card-test-purchase"
+                />
+              </TestTool>
+            </TestTray>
+          ) : null}
+        </Animated.View>
+      )}
+      {loading ? null : (
+        <Animated.View {...fade}>
+          <ActivityCard
+            title={LL.VisaCard.title()}
+            seeAllLabel={LL.VisaCard.title()}
+            onSeeAll={onSeeAll}
+            onHeaderPress={onSeeAll}
+            testID="visa-card-recent"
+          >
+            <View
+              style={{ minHeight: RECENT_ROWS * sg.size.rowHeight }}
+              testID="visa-card-recent-rows"
+            >
+              {view.recent.length === 0 ? (
+                <Text
+                  style={[
+                    styles.empty,
+                    {
+                      color: sg.color.textMuted,
+                      fontFamily: sg.font.regular,
+                      fontSize: sg.type.caption.size,
+                      borderTopColor: sg.color.divider,
+                    },
+                  ]}
+                >
+                  {LL.VisaCard.noPurchases()}
+                </Text>
+              ) : (
+                view.recent
+                  .slice(0, RECENT_ROWS)
+                  .map((purchase, index) => (
+                    <PurchaseRow
+                      key={purchase.id}
+                      purchase={purchase}
+                      subtitle={subtitleFor(purchase)}
+                      index={index}
+                      still={still}
+                      testID={`visa-card-recent-${index}`}
+                    />
+                  ))
+              )}
+            </View>
+          </ActivityCard>
+        </Animated.View>
+      )}
     </View>
   )
 }

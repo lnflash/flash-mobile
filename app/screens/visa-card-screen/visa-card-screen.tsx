@@ -15,6 +15,7 @@ import {
   useVisaCardFreeze,
   useVisaCardIdentityLink,
   useVisaCardIssue,
+  useVisaCardLoad,
   useVisaCardReveal,
   useVisaCardStart,
   useVisaCardTestAddMoney,
@@ -60,6 +61,7 @@ export const VisaCardScreen: React.FC = () => {
   const [reveal] = useVisaCardReveal()
   const [testAddMoney] = useVisaCardTestAddMoney()
   const [testPurchase] = useVisaCardTestPurchase()
+  const { load } = useVisaCardLoad()
 
   const [busy, setBusy] = useState(false)
   const [identityUrl, setIdentityUrl] = useState<string>()
@@ -73,6 +75,9 @@ export const VisaCardScreen: React.FC = () => {
 
   const view = state ? toVisaCardView(state) : undefined
   const waiting = view?.waiting ?? false
+  // A load still moving keeps the polling going past the end of a window.
+  const loadPendingRef = useRef(false)
+  loadPendingRef.current = view?.lastLoad?.status === "PENDING"
 
   const focusedRef = useRef(false)
   // Moves on every hide and every time the user leaves the screen or the app,
@@ -101,10 +106,16 @@ export const VisaCardScreen: React.FC = () => {
   const openPollingWindow = useCallback(() => {
     startPolling(POLL_INTERVAL_MS)
     clearDeadline()
-    deadlineRef.current = setTimeout(() => {
+    const endWindow = () => {
+      // The window ends with the load still PENDING: a fresh window starts.
+      if (loadPendingRef.current) {
+        deadlineRef.current = setTimeout(endWindow, POLL_WINDOW_MS)
+        return
+      }
       deadlineRef.current = undefined
       stopPolling()
-    }, POLL_WINDOW_MS)
+    }
+    deadlineRef.current = setTimeout(endWindow, POLL_WINDOW_MS)
   }, [clearDeadline, startPolling, stopPolling])
 
   useEffect(() => {
@@ -370,6 +381,13 @@ export const VisaCardScreen: React.FC = () => {
     }
   })
 
+  // The load call has its own one-at-a-time guard and its own key; a load that
+  // lands after a polling deadline hands the screen a fresh window.
+  const onLoad = (amountCents: number) => {
+    restartPollingRef.current = true
+    return load(amountCents)
+  }
+
   const closeIdentity = useCallback(() => {
     setIdentityUrl(undefined)
     refetchRef.current().catch(() => undefined)
@@ -405,6 +423,7 @@ export const VisaCardScreen: React.FC = () => {
           onTestPurchase={onTestPurchase}
           onSupport={() => setSupportVisible(true)}
           onSeeAll={() => navigation.navigate("VisaCardHistory")}
+          onLoad={onLoad}
         />
       ) : error && !loading ? (
         <VisaCardErrorView

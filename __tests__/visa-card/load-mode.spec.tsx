@@ -1,0 +1,612 @@
+/**
+ * Load mode on the Visa card: the amount is typed in place and stands on the
+ * card, the region under the balance fits the phone without moving anything
+ * above it, and one confirm tap makes one request with one client key. A resend
+ * after a lost reply reuses the key; a new attempt after an outcome gets a new
+ * one. A load the screen started keeps load mode open until it settles.
+ */
+import React from "react"
+import {
+  AppState,
+  AppStateStatus,
+  Dimensions,
+  ScrollView,
+  StyleSheet,
+  StyleProp,
+  ViewStyle,
+} from "react-native"
+import { MockedProvider, MockedResponse } from "@apollo/client/testing"
+import { createTheme, ThemeProvider } from "@rneui/themed"
+import { act, fireEvent, render, RenderAPI } from "@testing-library/react-native"
+import type { ReactTestInstance } from "react-test-renderer"
+import { v4 as uuidv4 } from "uuid"
+
+import { VisaCardLoadDocument, VisaCardStateDocument } from "@app/graphql/generated"
+import { i18nObject } from "@app/i18n/i18n-util"
+import { loadLocale } from "@app/i18n/i18n-util.sync"
+import { porcelain } from "@app/rne-theme/style-guide"
+import {
+  LOAD_HINT_LINE,
+  LOAD_LANDING_MS,
+  loadRegionLayout,
+} from "@app/screens/visa-card-screen/load-mode"
+import { VisaCardScreen } from "@app/screens/visa-card-screen/visa-card-screen"
+import { VisaCardView } from "@app/screens/visa-card-screen/visa-card-view"
+import type {
+  VisaCardLoad,
+  VisaCardView as VisaCardViewModel,
+} from "@app/screens/visa-card-screen/view-model"
+
+loadLocale("en")
+const LL = i18nObject("en")
+
+jest.mock("uuid", () => ({ v4: jest.fn() }))
+const mockUuid = uuidv4 as unknown as jest.Mock
+
+jest.mock("@app/i18n/i18n-react", () => {
+  const { i18nObject: i18n } = jest.requireActual("@app/i18n/i18n-util")
+  return { useI18nContext: () => ({ LL: i18n("en") }) }
+})
+jest.mock("@app/utils/toast", () => ({ toastShow: jest.fn() }))
+jest.mock("@app/components/screen", () => {
+  const { View } = jest.requireActual("react-native")
+  return { Screen: View }
+})
+jest.mock("@app/hooks/use-app-config", () => ({
+  useAppConfig: () => ({ appConfig: { galoyInstance: { id: "Local", name: "Flash" } } }),
+}))
+jest.mock("react-native-device-info", () => ({ getReadableVersion: () => "1.0.0" }))
+jest.mock("@app/components/contact-modal/contact-modal", () => {
+  const react = jest.requireActual("react")
+  const { View } = jest.requireActual("react-native")
+  return {
+    __esModule: true,
+    SupportChannels: { Mattermost: "mattermost" },
+    default: () => react.createElement(View, { testID: "contact-modal" }),
+  }
+})
+jest.mock("@react-navigation/native", () => {
+  const actual = jest.requireActual("@react-navigation/native")
+  const react = jest.requireActual("react")
+  return {
+    ...actual,
+    useFocusEffect: (callback: () => void | (() => void)) => {
+      react.useEffect(() => callback(), [callback])
+    },
+    useNavigation: () => ({ navigate: jest.fn() }),
+  }
+})
+jest.mock("@react-native-firebase/messaging", () => ({
+  getMessaging: () => ({ onMessage: () => jest.fn() }),
+}))
+jest.mock("react-native-safe-area-context", () =>
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  require("../helpers/safe-area-context-mock").build(),
+)
+jest.mock("react-native-webview", () => {
+  const react = jest.requireActual("react")
+  const { View } = jest.requireActual("react-native")
+  return {
+    WebView: (props: Record<string, unknown>) =>
+      react.createElement(View, { ...props, testID: "webview" }),
+  }
+})
+
+const themed = (node: React.ReactNode) => (
+  <ThemeProvider theme={createTheme({})}>{node}</ThemeProvider>
+)
+
+const limits = { minCents: 100, maxCents: 500, leftTodayCents: 300, cashCents: 250 }
+
+const baseView = (overrides: Partial<VisaCardViewModel> = {}): VisaCardViewModel => ({
+  screen: "card",
+  frozen: false,
+  ready: false,
+  last4: "4242",
+  expiry: "12/29",
+  balance: "$4.50",
+  pendingCents: 0,
+  recent: [],
+  waiting: false,
+  testTools: false,
+  termsVersion: "2026-01",
+  termsLinks: [],
+  load: limits,
+  loads: [],
+  ...overrides,
+})
+
+const noop = () => undefined
+
+const renderView = (
+  view: VisaCardViewModel,
+  onLoad = jest.fn(async () => ({ kind: "network" as const })),
+) =>
+  render(
+    themed(
+      <VisaCardView
+        view={view}
+        busy={false}
+        onStart={noop}
+        onOpenTerms={noop}
+        onVerify={noop}
+        onIssue={noop}
+        onReveal={noop}
+        onFreeze={noop}
+        onAddTestMoney={noop}
+        onTestPurchase={noop}
+        onSupport={noop}
+        onLoad={onLoad}
+      />,
+    ),
+  )
+
+const typeKeys = (tree: RenderAPI, keys: string) => {
+  for (const key of keys) fireEvent.press(tree.getByTestId(`Key ${key}`))
+}
+
+const textOf = (tree: RenderAPI, testID: string): string => {
+  const children = tree.getByTestId(testID).props.children
+  return Array.isArray(children) ? children.join("") : String(children)
+}
+
+const flat = (style: unknown): ViewStyle =>
+  StyleSheet.flatten(style as StyleProp<ViewStyle>) ?? {}
+
+const hint = (tree: RenderAPI) => textOf(tree, "visa-card-load-hint")
+
+/** The composite button's own props, as its owner gave them. */
+const propsOf = (tree: RenderAPI, testID: string) =>
+  (tree.UNSAFE_getAllByProps({ testID })[0] as ReactTestInstance).props
+
+const confirmDisabled = (tree: RenderAPI) =>
+  propsOf(tree, "visa-card-load-confirm").disabled === true
+
+describe("the Load button", () => {
+  it("shows first in the controls only when loading is on", () => {
+    expect(
+      renderView(baseView({ load: undefined })).queryByTestId("visa-card-load"),
+    ).toBeNull()
+    const tree = renderView(baseView())
+    expect(tree.getByTestId("visa-card-load")).toBeTruthy()
+    expect(propsOf(tree, "visa-card-load").accessibilityLabel).toBe(LL.VisaCard.load())
+    expect(propsOf(tree, "visa-card-load").icon).toBe("topUpCashOut")
+  })
+
+  it("stays tappable on a frozen card, and load mode says why it cannot load", () => {
+    const tree = renderView(baseView({ frozen: true }))
+    expect(propsOf(tree, "visa-card-load").disabled).toBe(false)
+    fireEvent.press(tree.getByTestId("visa-card-load"))
+    typeKeys(tree, "2")
+    expect(hint(tree)).toBe(LL.VisaCard.loadUnfreeze())
+    expect(confirmDisabled(tree)).toBe(true)
+  })
+})
+
+describe("load mode in place", () => {
+  type Json = { type: string; props: Record<string, unknown>; children: Json[] | null }
+  const rootJson = (tree: RenderAPI): Json => {
+    const find = (node: Json | string): Json | undefined => {
+      if (typeof node === "string") return undefined
+      if (node.props.testID === "visa-card-view") return node
+      for (const child of node.children ?? []) {
+        const found = find(child)
+        if (found) return found
+      }
+      return undefined
+    }
+    const found = find(tree.toJSON() as unknown as Json)
+    if (!found) throw new Error("no card view")
+    return found
+  }
+  /** Where everything above the load region stands: the root and its first two children. */
+  const layoutAbove = (tree: RenderAPI) => {
+    const root = rootJson(tree)
+    const [card, balance] = root.children ?? []
+    return JSON.stringify({
+      // The bottom padding is left out: the view is anchored from the top, so
+      // it moves nothing above the region (load mode gives it to the keys).
+      root: { ...flat(root.props.style), paddingBottom: 0 },
+      card: [card.type, flat(card.props.style)],
+      art: StyleSheet.flatten(tree.getByTestId("visa-card-art").props.style),
+      balance: [balance.type, flat(balance.props.style)],
+    })
+  }
+
+  it("leaves the card and the balance where they were on the way in and out", () => {
+    const tree = renderView(baseView())
+    const before = layoutAbove(tree)
+    expect(StyleSheet.flatten(rootJson(tree).props.style as never)).toMatchObject({
+      justifyContent: "flex-start",
+    })
+    fireEvent.press(tree.getByTestId("visa-card-load"))
+    expect(tree.getByTestId("visa-card-load-region")).toBeTruthy()
+    expect(rootJson(tree).children?.[2]?.props.testID).toBe("visa-card-load-region")
+    expect(layoutAbove(tree)).toBe(before)
+    fireEvent.press(tree.getByTestId("visa-card-load-close"))
+    expect(tree.queryByTestId("visa-card-load-region")).toBeNull()
+    expect(layoutAbove(tree)).toBe(before)
+  })
+
+  it("puts the typed amount on the card, muted $0 first, with Cash beneath", () => {
+    const tree = renderView(baseView())
+    fireEvent.press(tree.getByTestId("visa-card-load"))
+    expect(textOf(tree, "visa-card-load-amount")).toBe("$0")
+    expect(textOf(tree, "visa-card-load-cash")).toBe(
+      LL.VisaCard.cashBalance({ amount: "$2.50" }),
+    )
+    typeKeys(tree, "12.5")
+    expect(textOf(tree, "visa-card-load-amount")).toBe("$12.5")
+    typeKeys(tree, "⌫⌫⌫")
+    expect(textOf(tree, "visa-card-load-amount")).toBe("$1")
+    expect(propsOf(tree, "visa-card-load-confirm").label).toBe(
+      LL.VisaCard.loadAmount({ amount: "$1.00" }),
+    )
+  })
+
+  it("says one thing at a time about the amount", () => {
+    const tree = renderView(baseView())
+    fireEvent.press(tree.getByTestId("visa-card-load"))
+    const cases: Array<[string, string, boolean]> = [
+      ["", LL.VisaCard.loadUpTo({ amount: "$5.00" }), true],
+      ["0.5", LL.VisaCard.loadAtLeast({ amount: "$1.00" }), true],
+      ["6", LL.VisaCard.loadUpTo({ amount: "$5.00" }), true],
+      ["4", LL.VisaCard.loadLeftToday({ amount: "$3.00" }), true],
+      ["2.75", LL.VisaCard.loadNotEnough(), true],
+      ["2", LL.VisaCard.loadUpTo({ amount: "$5.00" }), false],
+    ]
+    for (const [keys, words, disabled] of cases) {
+      typeKeys(tree, "⌫⌫⌫⌫⌫")
+      typeKeys(tree, keys)
+      expect([keys, hint(tree)]).toEqual([keys, words])
+      expect([keys, confirmDisabled(tree)]).toEqual([keys, disabled])
+    }
+  })
+
+  const open = (status: VisaCardLoad["status"]): VisaCardLoad => ({
+    id: "load-0",
+    amountCents: 200,
+    status,
+    createdAt: 1,
+  })
+
+  const openLoads: Array<[VisaCardLoad["status"], string]> = [
+    ["PENDING", LL.VisaCard.loadBusy()],
+    ["CHECKING", LL.VisaCard.loadChecking()],
+  ]
+  openLoads.forEach(([status, words]) => {
+    it(`an open ${status} load disables Load with its words`, () => {
+      const tree = renderView(baseView({ lastLoad: open(status) }))
+      fireEvent.press(tree.getByTestId("visa-card-load"))
+      typeKeys(tree, "2")
+      expect(hint(tree)).toBe(words)
+      expect(confirmDisabled(tree)).toBe(true)
+    })
+  })
+})
+
+describe("the region fits the phone", () => {
+  // Above the region on the phone: status bar and header, the screen's padding,
+  // the view's top padding, the card, a gap, the balance line, a gap, and the
+  // view's bottom padding in load mode.
+  const regionHeight = (width: number, height: number) => {
+    const sg = porcelain
+    const card = (width - 2 * sg.space.page) / 1.586
+    return Math.floor(
+      height -
+        24 -
+        56 -
+        24 -
+        sg.space.sm -
+        card -
+        sg.space.xl -
+        sg.type.balance.lineHeight -
+        sg.space.xl -
+        sg.space.xs,
+    )
+  }
+
+  const phones: Array<[number, number]> = [
+    [360, 640],
+    [412, 892],
+  ]
+  phones.forEach(([width, height]) =>
+    it(`at ${width}x${height} the keys shrink to fit and nothing scrolls`, () => {
+      jest
+        .spyOn(Dimensions, "get")
+        .mockReturnValue({ width, height, scale: 2, fontScale: 1 })
+      const tree = renderView(baseView())
+      fireEvent.press(tree.getByTestId("visa-card-load"))
+      const region = regionHeight(width, height)
+      fireEvent(tree.getByTestId("visa-card-load-region"), "layout", {
+        nativeEvent: { layout: { x: 0, y: 0, width: width - 40, height: region } },
+      })
+      const rows = tree.getAllByTestId("visa-card-load-key-row")
+      expect(rows).toHaveLength(4)
+      const key = StyleSheet.flatten(rows[0].props.style).height as number
+      const layout = loadRegionLayout(region, porcelain)
+      expect(key).toBe(layout.key)
+      const used =
+        LOAD_HINT_LINE +
+        layout.gap +
+        4 * key +
+        3 * layout.rowGap +
+        layout.gap +
+        porcelain.size.actionHeight
+      expect(used).toBeLessThanOrEqual(region)
+      // Large enough to hit on the small phone; the app keyboard's size on the tall one.
+      expect(key).toBeGreaterThanOrEqual(28)
+      expect(key).toBeLessThanOrEqual(porcelain.size.rowHeight + porcelain.space.lg)
+      if (height > 800) expect(key).toBe(porcelain.size.rowHeight + porcelain.space.lg)
+      expect(tree.UNSAFE_queryAllByType(ScrollView)).toHaveLength(0)
+    }),
+  )
+})
+
+/* ---------------------------------- wiring ---------------------------------- */
+
+const loadState = (overrides: Record<string, unknown> = {}, availableCents = 450) => ({
+  __typename: "VirtualCardState",
+  step: "ACTIVE",
+  testTools: false,
+  balance: {
+    __typename: "VirtualCardBalance",
+    availableCents,
+    currency: "USD",
+    pendingCents: 0,
+  },
+  card: {
+    __typename: "VirtualCard",
+    brand: "VISA",
+    expMonth: 12,
+    expYear: 2030,
+    id: "card-1",
+    last4: "4242",
+    status: "ACTIVE",
+  },
+  purchases: [],
+  lastLoad: null,
+  loadLimits: {
+    __typename: "VirtualCardLoadLimits",
+    cashCents: 250,
+    enabled: true,
+    leftTodayCents: 300,
+    maxCents: 500,
+    minCents: 100,
+  },
+  loads: [],
+  terms: null,
+  ...overrides,
+})
+
+const serverLoad = (status: string, id = "load-1", amountCents = 200) => ({
+  __typename: "VirtualCardLoad",
+  amountCents,
+  createdAt: 1_765_000_000,
+  id,
+  status,
+})
+
+const stateQuery = (next: (call: number) => unknown): MockedResponse => {
+  let calls = 0
+  const result = jest.fn(() => {
+    const data = next(calls)
+    calls += 1
+    return { data: { virtualCard: data } }
+  })
+  return { request: { query: VisaCardStateDocument }, result, maxUsageCount: 1000 }
+}
+
+const loadMock = (
+  clientKey: string,
+  answer: { status?: string; code?: string; network?: boolean },
+  amountCents = 200,
+): MockedResponse => {
+  const request = {
+    query: VisaCardLoadDocument,
+    variables: { input: { amountCents, clientKey } },
+  }
+  if (answer.network) {
+    return { request, error: new Error("offline") }
+  }
+  return {
+    request,
+    result: jest.fn(() => ({
+      data: {
+        virtualCardLoad: {
+          __typename: "VirtualCardLoadPayload",
+          errors: answer.code
+            ? [
+                {
+                  __typename: "GraphQLApplicationError",
+                  code: answer.code,
+                  message: "refused",
+                },
+              ]
+            : [],
+          load: answer.status ? serverLoad(answer.status, "load-1", amountCents) : null,
+        },
+      },
+    })),
+  }
+}
+
+const calls = (mock: MockedResponse) => (mock.result as jest.Mock).mock.calls.length
+
+const renderScreen = (mocks: MockedResponse[]) =>
+  render(themed(<MockedProvider mocks={mocks}>{<VisaCardScreen />}</MockedProvider>))
+
+const advance = async (ms: number) => {
+  await act(async () => {
+    jest.advanceTimersByTime(ms)
+  })
+}
+
+/** MockLink answers on zero-delay timers; each flush round moves the clock 1 ms. */
+const flush = async (times = 20) => {
+  for (let i = 0; i < times; i += 1) await advance(1)
+}
+
+const advancePolling = async (ms: number, step = 2000) => {
+  let elapsed = 0
+  while (elapsed < ms) {
+    const by = Math.min(step, ms - elapsed)
+    await advance(by)
+    await flush()
+    elapsed += by
+  }
+}
+
+const openAndType = async (tree: RenderAPI, keys: string) => {
+  await flush()
+  fireEvent.press(tree.getByTestId("visa-card-load"))
+  typeKeys(tree, keys)
+}
+
+const confirm = async (tree: RenderAPI) => {
+  await act(async () => {
+    propsOf(tree, "visa-card-load-confirm").onPress()
+  })
+  await flush()
+}
+
+beforeEach(() => {
+  jest.useFakeTimers()
+  jest.clearAllMocks()
+  mockUuid.mockReset()
+  mockUuid.mockReturnValueOnce("key-1").mockReturnValueOnce("key-2")
+  AppState.currentState = "active"
+  jest
+    .spyOn(AppState, "addEventListener")
+    .mockImplementation((_type, _handler: (state: AppStateStatus) => void) => ({
+      remove: jest.fn(),
+    }))
+})
+
+afterEach(() => {
+  jest.useRealTimers()
+  jest.restoreAllMocks()
+})
+
+describe("one confirm, one request, one key", () => {
+  it("sends the amount with a fresh key, once, however fast the taps", async () => {
+    const query = stateQuery(() => loadState())
+    const mutation = loadMock("key-1", { status: "DONE" })
+    const tree = renderScreen([query, mutation])
+    await openAndType(tree, "2")
+    const press = propsOf(tree, "visa-card-load-confirm").onPress
+    await act(async () => {
+      press()
+      press()
+    })
+    await flush()
+    expect(calls(mutation)).toBe(1)
+    expect(mockUuid).toHaveBeenCalledTimes(1)
+  })
+
+  it("resends with the same key after a network error", async () => {
+    const query = stateQuery(() => loadState())
+    const lost = loadMock("key-1", { network: true })
+    const resend = loadMock("key-1", { status: "PENDING" })
+    const tree = renderScreen([query, lost, resend])
+    await openAndType(tree, "2")
+    await confirm(tree)
+    expect(hint(tree)).toBe(LL.VisaCard.loadGeneric())
+    expect(textOf(tree, "visa-card-load-amount")).toBe("$2")
+    expect(confirmDisabled(tree)).toBe(false)
+    await confirm(tree)
+    expect(calls(resend)).toBe(1)
+    expect(mockUuid).toHaveBeenCalledTimes(1)
+  })
+
+  it("keeps the key after a reply it cannot name, and drops it after a named refusal", async () => {
+    const query = stateQuery(() => loadState())
+    const unnamed = loadMock("key-1", { code: "VIRTUAL_CARD_UNAVAILABLE" })
+    const named = loadMock("key-1", { code: "VIRTUAL_CARD_LOAD_NOT_ENOUGH_CASH" })
+    const fresh = loadMock("key-2", { status: "DONE" })
+    const tree = renderScreen([query, unnamed, named, fresh])
+    await openAndType(tree, "2")
+    await confirm(tree)
+    expect(hint(tree)).toBe(LL.VisaCard.loadGeneric())
+    await confirm(tree)
+    expect(calls(named)).toBe(1)
+    expect(hint(tree)).toBe(LL.VisaCard.loadNotEnough())
+    expect(textOf(tree, "visa-card-load-amount")).toBe("$2")
+    await confirm(tree)
+    expect(calls(fresh)).toBe(1)
+    expect(mockUuid).toHaveBeenCalledTimes(2)
+  })
+
+  it("makes a new key for a new attempt after an outcome", async () => {
+    const query = stateQuery(() => loadState())
+    const failed = loadMock("key-1", { status: "FAILED" })
+    const again = loadMock("key-2", { status: "PENDING" }, 150)
+    const tree = renderScreen([query, failed, again])
+    await openAndType(tree, "2")
+    await confirm(tree)
+    expect(hint(tree)).toBe(LL.VisaCard.loadFailed())
+    typeKeys(tree, "⌫1.5")
+    await confirm(tree)
+    expect(calls(again)).toBe(1)
+    expect(mockUuid).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe("outcomes", () => {
+  it("stays open while PENDING, polls past a window, and closes on DONE into the balance", async () => {
+    let settled = false
+    const query = stateQuery((call) => {
+      if (call === 0) return loadState()
+      if (settled) return loadState({ lastLoad: serverLoad("DONE") }, 650)
+      return loadState({ lastLoad: serverLoad("PENDING") })
+    })
+    const mutation = loadMock("key-1", { status: "PENDING" })
+    const tree = renderScreen([query, mutation])
+    await openAndType(tree, "2")
+    await confirm(tree)
+    expect(hint(tree)).toBe(LL.VisaCard.loadBusy())
+    expect(confirmDisabled(tree)).toBe(true)
+    expect(propsOf(tree, "visa-card-load-confirm").loading).toBe(true)
+    // Past the 60 second window the load is still moving: polling goes on.
+    await advancePolling(62_000)
+    const atWindowEnd = calls(query)
+    await advancePolling(6_000)
+    expect(calls(query)).toBeGreaterThan(atWindowEnd)
+    expect(tree.getByTestId("visa-card-load-region")).toBeTruthy()
+    settled = true
+    await advancePolling(2_000)
+    expect(hint(tree)).toBe(LL.VisaCard.loadDone())
+    await advance(LOAD_LANDING_MS)
+    await flush()
+    expect(tree.queryByTestId("visa-card-load-region")).toBeNull()
+    expect(tree.getByTestId("visa-card-load")).toBeTruthy()
+  })
+
+  it("says RETURNED in the error colour and lets the person try again", async () => {
+    const query = stateQuery((call) =>
+      call === 0 ? loadState() : loadState({ lastLoad: serverLoad("RETURNED") }),
+    )
+    const mutation = loadMock("key-1", { status: "PENDING" })
+    const tree = renderScreen([query, mutation])
+    await openAndType(tree, "2")
+    await confirm(tree)
+    await advancePolling(2_000)
+    expect(hint(tree)).toBe(LL.VisaCard.loadReturned({ amount: "$2.00" }))
+    expect(
+      StyleSheet.flatten(tree.getByTestId("visa-card-load-hint").props.style).color,
+    ).toBe(porcelain.visaCard.danger)
+    expect(confirmDisabled(tree)).toBe(false)
+  })
+
+  it("says CHECKING and keeps Load off", async () => {
+    const query = stateQuery((call) =>
+      call === 0 ? loadState() : loadState({ lastLoad: serverLoad("CHECKING") }),
+    )
+    const mutation = loadMock("key-1", { status: "CHECKING" })
+    const tree = renderScreen([query, mutation])
+    await openAndType(tree, "2")
+    await confirm(tree)
+    expect(hint(tree)).toBe(LL.VisaCard.loadChecking())
+    expect(confirmDisabled(tree)).toBe(true)
+  })
+})

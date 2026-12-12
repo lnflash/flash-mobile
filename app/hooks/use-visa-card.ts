@@ -1,17 +1,23 @@
-import { useCallback, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { gql } from "@apollo/client"
+import { v4 as uuidv4 } from "uuid"
 
 import {
   useVisaCardFreezeMutation,
   useVisaCardIdentityLinkMutation,
   useVisaCardIssueMutation,
+  useVisaCardLoadMutation,
   useVisaCardPurchasesQuery,
   useVisaCardRevealMutation,
   useVisaCardStartMutation,
   useVisaCardStateQuery,
   useVisaCardTestAddMoneyMutation,
   useVisaCardTestPurchaseMutation,
+  VisaCardStateDocument,
+  type VirtualCardLoadStatus,
+  type VisaCardLoadMutation,
 } from "@app/graphql/generated"
+import { loadErrorHint } from "@app/screens/visa-card-screen/view-model"
 
 // Every operation name in this file starts with "VisaCard": the server redacts
 // card operations from its logs by that prefix, so renaming one would leak
@@ -499,3 +505,117 @@ export const useVisaCardIssue = () => useVisaCardIssueMutation()
 export const useVisaCardFreeze = () => useVisaCardFreezeMutation()
 export const useVisaCardTestAddMoney = () => useVisaCardTestAddMoneyMutation()
 export const useVisaCardTestPurchase = () => useVisaCardTestPurchaseMutation()
+
+/** A load the server has started, as the mutation hands it back. */
+export type VisaCardStartedLoad = {
+  id: string
+  amountCents: number
+  status: VirtualCardLoadStatus
+  createdAt: number
+}
+
+/**
+ * What one confirm tap came to: the server started a load (its status may
+ * already be final), refused it with a code, or could not be reached. A press
+ * while a call is still out is ignored and sends nothing.
+ */
+export type VisaCardLoadAttempt =
+  | { kind: "started"; load: VisaCardStartedLoad }
+  | { kind: "refused"; code?: string | null }
+  | { kind: "network" }
+  | { kind: "ignored" }
+
+/**
+ * Moves dollars from Cash onto the card. One call at a time: a press while a
+ * call is out does nothing. The `clientKey` is made at the first confirm and
+ * reused for every resend until an outcome is seen, so a lost reply can never
+ * become a second load: the server answers a repeated key with the same load.
+ * An outcome is a load that is no longer PENDING (in the reply, or later in the
+ * cached card state as polling brings it) or a refusal the server named. A
+ * network error, or an error the app cannot name, keeps the key. The key lives
+ * only as long as the screen; after an app kill `lastLoad` shows what happened.
+ */
+export const useVisaCardLoad = () => {
+  const [mutate] = useVisaCardLoadMutation()
+  const { data } = useVisaCardStateQuery({ fetchPolicy: "cache-only" })
+  const keyRef = useRef<string | undefined>(undefined)
+  // The load this key started that has not settled yet.
+  const openIdRef = useRef<string | undefined>(undefined)
+  const inFlightRef = useRef(false)
+  const [sending, setSending] = useState(false)
+
+  const lastLoad = data?.virtualCard?.lastLoad
+  const lastLoadRef = useRef(lastLoad)
+  lastLoadRef.current = lastLoad
+  useEffect(() => {
+    if (
+      openIdRef.current !== undefined &&
+      lastLoad?.id === openIdRef.current &&
+      lastLoad.status !== "PENDING"
+    ) {
+      openIdRef.current = undefined
+      keyRef.current = undefined
+    }
+  }, [lastLoad?.id, lastLoad?.status])
+
+  /** The server's answer as an attempt, dropping the key once there is an outcome. */
+  const settle = useCallback(
+    (
+      payload: VisaCardLoadMutation["virtualCardLoad"] | undefined,
+    ): VisaCardLoadAttempt => {
+      if (!payload) return { kind: "network" }
+      if (payload.load) {
+        const started: VisaCardStartedLoad = {
+          id: payload.load.id,
+          amountCents: payload.load.amountCents,
+          status: payload.load.status,
+          createdAt: payload.load.createdAt,
+        }
+        // The awaited refetch may already hold this load settled.
+        const seen = lastLoadRef.current
+        const settled =
+          started.status !== "PENDING" ||
+          (seen?.id === started.id && seen.status !== "PENDING")
+        if (settled) {
+          openIdRef.current = undefined
+          keyRef.current = undefined
+        } else {
+          openIdRef.current = started.id
+        }
+        return { kind: "started", load: started }
+      }
+      const code = payload.errors[0]?.code
+      // Only a refusal the app can name is an outcome; anything else may have
+      // started a load, so its key stays for the resend.
+      if (loadErrorHint(code) !== "generic") keyRef.current = undefined
+      return { kind: "refused", code }
+    },
+    [],
+  )
+
+  const load = useCallback(
+    (amountCents: number): Promise<VisaCardLoadAttempt> => {
+      if (inFlightRef.current) return Promise.resolve({ kind: "ignored" as const })
+      inFlightRef.current = true
+      setSending(true)
+      if (keyRef.current === undefined) keyRef.current = uuidv4()
+      const clientKey = keyRef.current
+      return mutate({
+        variables: { input: { amountCents, clientKey } },
+        refetchQueries: [VisaCardStateDocument],
+        awaitRefetchQueries: true,
+      })
+        .then(
+          (result) => settle(result.data?.virtualCardLoad),
+          (): VisaCardLoadAttempt => ({ kind: "network" }),
+        )
+        .finally(() => {
+          inFlightRef.current = false
+          setSending(false)
+        })
+    },
+    [mutate, settle],
+  )
+
+  return { load, sending }
+}
