@@ -488,14 +488,16 @@ describe("load mode fits a short screen", () => {
         expect(fit.cardWidth).toBeGreaterThanOrEqual(Math.round(width * LOAD_CARD_MIN))
         expect(fit.gap).toBe(sg.space.sm)
         expect(fit.balanceScale).toBe(LOAD_BALANCE_SCALE)
-        expect(fit.balanceHeight + 2 * fit.balanceTrim).toBe(sg.type.balance.lineHeight)
+        expect(fit.balanceHeight).toBe(
+          Math.round(sg.type.balance.lineHeight * LOAD_BALANCE_SCALE) + 4,
+        )
       }),
     )
     // The card takes what the keys leave: 48 points of keys on the 512 point box.
     const fit = loadFit({ width: 320, height: 512, footnote: true, sg })
     expect(fit && keysFitted(512, fit)).toBe(LOAD_KEY_FIT)
-    expect(fit?.cardWidth).toBe(220)
-    expect(loadFit({ width: 320, height: 488, footnote: true, sg })?.cardWidth).toBe(198)
+    expect(fit?.cardWidth).toBe(214)
+    expect(loadFit({ width: 320, height: 488, footnote: true, sg })?.cardWidth).toBe(192)
   })
 
   it("never answers for a box it has not measured", () => {
@@ -511,22 +513,41 @@ describe("load mode fits a short screen", () => {
     })
   const cardWidth = (tree: RenderAPI) =>
     StyleSheet.flatten(tree.getByTestId("visa-card-art-wrap").props.style).width
+  // The footnote stays mounted on a short screen and folds to nothing.
+  const footnoteHeight = (tree: RenderAPI) =>
+    StyleSheet.flatten(tree.getByTestId("visa-card-powered-by").props.style).height
 
-  it("on a short box draws a smaller card without the footnote, only in load mode", () => {
+  it("on a short box draws a smaller card and folds the footnote, only in load mode", () => {
     const tree = renderView(baseView({ testTools: true }))
     layoutBox(tree, 320, 488)
+    const line = porcelain.type.caption.lineHeight
     // The plain card screen is as drawn.
     expect(cardWidth(tree)).toBeUndefined()
-    expect(tree.queryByTestId("visa-card-powered-by")).not.toBeNull()
+    expect(footnoteHeight(tree)).toBe(line)
     fireEvent.press(tree.getByTestId("visa-card-load"))
-    expect(cardWidth(tree)).toBe(198)
-    expect(tree.queryByTestId("visa-card-powered-by")).toBeNull()
+    expect(cardWidth(tree)).toBe(192)
+    expect(footnoteHeight(tree)).toBe(0)
     fireEvent.press(tree.getByTestId("visa-card-load-close"))
     expect(cardWidth(tree)).toBeUndefined()
-    expect(tree.queryByTestId("visa-card-powered-by")).not.toBeNull()
+    expect(footnoteHeight(tree)).toBe(line)
     // The second entry fits the same way.
     fireEvent.press(tree.getByTestId("visa-card-load"))
-    expect(cardWidth(tree)).toBe(198)
+    expect(cardWidth(tree)).toBe(192)
+    expect(footnoteHeight(tree)).toBe(0)
+  })
+
+  it("draws load mode on a tall box exactly as with no box measured", () => {
+    // Handlers are closures made per render, so the trees are compared as data.
+    const drawn = (box?: [number, number]) => {
+      const tree = renderView(baseView({ testTools: true }))
+      if (box) layoutBox(tree, box[0], box[1])
+      fireEvent.press(tree.getByTestId("visa-card-load"))
+      typeKeys(tree, "2")
+      const json = JSON.stringify(tree.toJSON())
+      tree.unmount()
+      return json
+    }
+    expect(drawn([408, 869])).toEqual(drawn())
   })
 
   it("on a tall box draws load mode exactly as before", () => {

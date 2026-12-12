@@ -238,29 +238,31 @@ export const VisaCardView: React.FC<Props> = ({
     purchaseSubtitle(purchase, LL)
   const stage = [styles.root, { gap: sg.space.xxl, paddingTop: sg.space.sm }]
   // A quiet footnote under the card, only where the sandbox's test tools are on.
-  // Load mode on a short screen drops the line; the card keeps its place.
+  // Load mode on a short screen folds the line away. It stays mounted, so the
+  // native views under the screen are the same ones in either mode.
   const footnote = (card: React.ReactNode, line = true) =>
     view.testTools ? (
-      <View style={{ gap: sg.space.sm }}>
+      <View style={line ? { gap: sg.space.sm } : styles.unspaced}>
         {card}
-        {line ? (
-          <Text
-            numberOfLines={1}
-            testID="visa-card-powered-by"
-            style={[
-              styles.centerText,
-              {
-                color: sg.color.textMuted,
-                fontFamily: sg.font.regular,
-                fontSize: sg.type.caption.size,
-                lineHeight: sg.type.caption.lineHeight,
-                height: sg.type.caption.lineHeight,
-              },
-            ]}
-          >
-            {LL.VisaCard.poweredBy()}
-          </Text>
-        ) : null}
+        <Text
+          numberOfLines={1}
+          testID="visa-card-powered-by"
+          accessibilityElementsHidden={line ? undefined : true}
+          importantForAccessibility={line ? undefined : "no-hide-descendants"}
+          style={[
+            styles.centerText,
+            {
+              color: sg.color.textMuted,
+              fontFamily: sg.font.regular,
+              fontSize: sg.type.caption.size,
+              lineHeight: sg.type.caption.lineHeight,
+              height: sg.type.caption.lineHeight,
+            },
+            line ? null : styles.folded,
+          ]}
+        >
+          {LL.VisaCard.poweredBy()}
+        </Text>
       </View>
     ) : (
       card
@@ -543,8 +545,9 @@ export const VisaCardView: React.FC<Props> = ({
   return (
     // Anchored from the top: the card, the balance and the buttons keep their
     // places whatever the purchase card below them holds. Load mode swaps
-    // everything under the balance for its own region, so the card and the
-    // balance stay exactly where they are.
+    // everything under the balance for its own region. Where the keys have
+    // room, the card and the balance stay exactly where they are; on a short
+    // screen they are drawn smaller at once (loadFit).
     <View
       style={[
         styles.root,
@@ -576,11 +579,7 @@ export const VisaCardView: React.FC<Props> = ({
         />,
         !fit,
       )}
-      <CountingBalance
-        text={view.balance}
-        still={still}
-        fit={fit ? { scale: fit.balanceScale, trim: fit.balanceTrim } : undefined}
-      />
+      <CountingBalance text={view.balance} still={still} scale={fit?.balanceScale} />
       {loading ? <LoadRegion mode={loadMode} still={still} /> : null}
       {loading ? null : (
         <Animated.View {...fade} style={[styles.controls, { gap: sg.space.lg }]}>
@@ -773,6 +772,13 @@ const styles = StyleSheet.create({
   },
   centerText: {
     textAlign: "center",
+  },
+  unspaced: {
+    gap: 0,
+  },
+  folded: {
+    height: 0,
+    opacity: 0,
   },
   field: {
     flexDirection: "row",

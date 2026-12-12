@@ -340,6 +340,9 @@ export const useCountingAmount = (text: string | undefined, still: boolean): str
   return shown
 }
 
+/** The balance line's top margin; load mode's fit counts it. */
+export const BALANCE_TOP = 4
+
 /**
  * The balance under the card. The count lives here, so each of its frames
  * redraws these two lines of type and nothing else on the screen. The real
@@ -349,30 +352,16 @@ export const useCountingAmount = (text: string | undefined, still: boolean): str
 export const CountingBalance: React.FC<{
   text?: string
   still: boolean
-  /**
-   * Load mode on a short screen: drawn at `scale`, its line `trim` shorter at
-   * the top and at the bottom, so the type keeps its own box and never shrinks.
-   */
-  fit?: { scale: number; trim: number }
-}> = ({ text, still, fit }) => {
+  /** Load mode on a short screen: the type is set at this share of its size. */
+  scale?: number
+}> = ({ text, still, scale }) => {
   const real = text ?? ""
   const shown = useCountingAmount(text, still)
   const counting = shown !== real
   return (
-    <View
-      style={[
-        styles.amount,
-        fit
-          ? {
-              marginTop: -fit.trim,
-              marginBottom: -fit.trim,
-              transform: [{ scale: fit.scale }],
-            }
-          : null,
-      ]}
-    >
+    <View style={styles.amount}>
       <View style={counting ? styles.underCount : null}>
-        <BigAmount text={real} testID="visa-card-balance" />
+        <BigAmount text={real} testID="visa-card-balance" scale={scale} />
       </View>
       {counting ? (
         <View
@@ -382,7 +371,7 @@ export const CountingBalance: React.FC<{
           importantForAccessibility="no-hide-descendants"
           testID="visa-card-balance-count"
         >
-          <BigAmount text={shown} />
+          <BigAmount text={shown} scale={scale} />
         </View>
       ) : null}
     </View>
@@ -717,7 +706,7 @@ export const LoadRow = React.memo(LoadRowBase)
 const styles = StyleSheet.create({
   amount: {
     alignItems: "center",
-    marginTop: 4,
+    marginTop: BALANCE_TOP,
   },
   // Not fully clear, so iOS keeps the real balance for VoiceOver during a count.
   underCount: {

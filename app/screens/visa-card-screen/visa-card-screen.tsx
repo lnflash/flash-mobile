@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react"
 import { ActivityIndicator, AppState, Linking, StyleSheet } from "react-native"
+import { LayoutAnimationConfig } from "react-native-reanimated"
 import { useFocusEffect, useNavigation } from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
 import { getMessaging } from "@react-native-firebase/messaging"
@@ -79,6 +80,16 @@ export const VisaCardScreen: React.FC = () => {
   const inFlightRef = useRef(false)
 
   const view = state ? toVisaCardView(state) : undefined
+  // The slot under the screen: the view, the error or the spinner. A swap
+  // between them, or the view leaving the card for another step, mounts it
+  // afresh with its exit fades skipped, so no faded view is still held while
+  // the next one mounts in its place. Steps into the card keep the same view,
+  // so its arrival still knows the card was just made.
+  const slotRef = useRef({ screen: view?.screen, epoch: 0 })
+  if (view && view.screen !== slotRef.current.screen) {
+    if (slotRef.current.screen === "card") slotRef.current.epoch += 1
+    slotRef.current.screen = view.screen
+  }
   const waiting = view?.waiting ?? false
   // A load still moving keeps the polling going past the end of a window.
   const loadPendingRef = useRef(false)
@@ -414,37 +425,44 @@ export const VisaCardScreen: React.FC = () => {
 
   return (
     <Screen preset="fixed" style={styles.screen}>
-      {view ? (
-        <VisaCardView
-          view={view}
-          busy={busy}
-          onStart={onStart}
-          onOpenTerms={onOpenTerms}
-          onVerify={onVerify}
-          onIssue={runIssue}
-          onReveal={onReveal}
-          revealUrl={revealUrl}
-          revealPending={revealPending}
-          onHideNumber={hideNumber}
-          onRevealFail={onRevealFail}
-          onFreeze={onFreeze}
-          onAddTestMoney={onAddTestMoney}
-          onTestPurchase={onTestPurchase}
-          onSupport={() => setSupportVisible(true)}
-          onSeeAll={() => navigation.navigate("VisaCardHistory")}
-          onLoad={onLoad}
-          loadHeldCents={loadHeldCents}
-          loadSending={loadSending}
-        />
-      ) : error && !loading ? (
-        <VisaCardErrorView
-          onRetry={() => {
-            refetch().catch(() => undefined)
-          }}
-        />
-      ) : (
-        <ActivityIndicator color={sg.color.accent} style={styles.loading} />
-      )}
+      <LayoutAnimationConfig
+        key={
+          view ? `view-${slotRef.current.epoch}` : error && !loading ? "error" : "loading"
+        }
+        skipExiting
+      >
+        {view ? (
+          <VisaCardView
+            view={view}
+            busy={busy}
+            onStart={onStart}
+            onOpenTerms={onOpenTerms}
+            onVerify={onVerify}
+            onIssue={runIssue}
+            onReveal={onReveal}
+            revealUrl={revealUrl}
+            revealPending={revealPending}
+            onHideNumber={hideNumber}
+            onRevealFail={onRevealFail}
+            onFreeze={onFreeze}
+            onAddTestMoney={onAddTestMoney}
+            onTestPurchase={onTestPurchase}
+            onSupport={() => setSupportVisible(true)}
+            onSeeAll={() => navigation.navigate("VisaCardHistory")}
+            onLoad={onLoad}
+            loadHeldCents={loadHeldCents}
+            loadSending={loadSending}
+          />
+        ) : error && !loading ? (
+          <VisaCardErrorView
+            onRetry={() => {
+              refetch().catch(() => undefined)
+            }}
+          />
+        ) : (
+          <ActivityIndicator color={sg.color.accent} style={styles.loading} />
+        )}
+      </LayoutAnimationConfig>
       {identityUrl ? <WebSheet url={identityUrl} onClose={closeIdentity} /> : null}
       {/* No legal name or card data goes into the message. */}
       <ContactModal

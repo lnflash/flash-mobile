@@ -11,7 +11,7 @@ import type { TranslationFunctions } from "@app/i18n/i18n-types"
 import { StyleGuide, useStyleGuide } from "@app/rne-theme/style-guide"
 import { testProps } from "@app/utils/testProps"
 
-import { haptic } from "./visa-card-parts"
+import { BALANCE_TOP, haptic } from "./visa-card-parts"
 import {
   appendAmountKey,
   centsOf,
@@ -74,29 +74,24 @@ export const CARD_RATIO = 1.586
 export const LOAD_KEY_FIT = 48
 
 /** When fitting, the card never narrows below this share of its full width. */
-export const LOAD_CARD_MIN = 0.62
+export const LOAD_CARD_MIN = 0.6
 
 /** When fitting, the balance is drawn at this share of its size. */
 export const LOAD_BALANCE_SCALE = 0.75
-
-/** The balance's own top margin, as the card's parts draw it. */
-const BALANCE_TOP = 4
 
 /** How load mode fits a short screen: a smaller card and balance, tighter gaps. */
 export type LoadFit = {
   cardWidth: number
   gap: number
   balanceScale: number
-  /** The room the balance line takes. */
+  /** The room the balance line takes, its top margin included. */
   balanceHeight: number
-  /** How much shorter the balance line is at its top and at its bottom. */
-  balanceTrim: number
 }
 
 /**
  * Load mode on the card view's measured box. Where the screen as drawn would
  * give the keys LOAD_KEY_FIT or more, the answer is undefined and nothing
- * changes. Shorter, the footnote line goes, the gaps tighten to `sm`, the
+ * changes. Shorter, the footnote line folds away, the gaps tighten to `sm`, the
  * balance is drawn at LOAD_BALANCE_SCALE, and the card, whole and in
  * proportion, narrows until the keys get LOAD_KEY_FIT, but never below
  * LOAD_CARD_MIN of its width; then the keys take what is left.
@@ -120,7 +115,8 @@ export const loadFit = ({
   const asDrawn = height - chrome - width / CARD_RATIO - line - balance - 2 * sg.space.xl
   if (loadRegionLayout(asDrawn, sg).key >= LOAD_KEY_FIT) return undefined
   const gap = sg.space.sm
-  const balanceHeight = Math.round(sg.type.balance.lineHeight * LOAD_BALANCE_SCALE)
+  const balanceHeight =
+    Math.round(sg.type.balance.lineHeight * LOAD_BALANCE_SCALE) + BALANCE_TOP
   const parts = loadRegionLayout(0, sg)
   const region =
     parts.hint + parts.action + 2 * parts.gap + 4 * LOAD_KEY_FIT + 3 * parts.rowGap
@@ -134,7 +130,6 @@ export const loadFit = ({
     gap,
     balanceScale: LOAD_BALANCE_SCALE,
     balanceHeight,
-    balanceTrim: (sg.type.balance.lineHeight - balanceHeight) / 2,
   }
 }
 
