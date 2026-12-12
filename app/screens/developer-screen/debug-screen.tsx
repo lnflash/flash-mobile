@@ -292,6 +292,14 @@ export const DeveloperScreen: React.FC = () => {
             {...testProps("visa card gallery button")}
           />
         )}
+        {visaCardGalleryAllowed(appConfig.galoyInstance.id) && (
+          <Button
+            title="More menu gallery"
+            containerStyle={styles.button}
+            onPress={() => navigation.navigate("MoreIslandsGallery")}
+            {...testProps("more menu gallery button")}
+          />
+        )}
         <View>
           <Text style={styles.textHeader}>Environment Information</Text>
           <Text selectable>Galoy Instance: {appConfig.galoyInstance.id}</Text>

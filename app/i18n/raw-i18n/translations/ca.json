@@ -876,7 +876,7 @@
     "promptPost": "Post",
     "promptInvite": "Invite friends",
     "hidePrompt": "Hide this",
-    "scanCard": "Scan card"
+    "scanCard": "eCash Card"
   },
   "PinScreen": {
     "attemptsRemaining": "PIN incorrecte. Queden {attemptsRemaining} intents.",

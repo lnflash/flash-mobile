@@ -1,16 +1,21 @@
-// Send, Receive and More on the home screen. More holds what the old header
-// and button row offered: Swap in advanced mode, Top up and cash out with an
-// account level and the flag, Price, and Ask Flash with its flag.
+// Send, Receive and More on the home screen. More opens the islands: the eCash
+// Card and the Visa card with its switches, Swap in advanced mode, Top up and
+// cash out with an account level and the flag, Price, the Bitcoin switch, and
+// Ask Flash with its flag.
 import React from "react"
 import { createTheme, ThemeProvider } from "@rneui/themed"
-import { act, fireEvent, render, screen } from "@testing-library/react-native"
-import { Modal } from "react-native"
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native"
+import { Modal, Platform } from "react-native"
 
 import { i18nObject } from "../../../app/i18n/i18n-util"
 import { loadLocale } from "../../../app/i18n/i18n-util.sync"
 import { HomeActions } from "../../../app/screens/home-screen/home-actions"
-
-import { moreRowLengths } from "../../../app/screens/home-screen/more-sheet"
+import {
+  MoreIslands,
+  estimateLabelWidth,
+  moreCardWidth,
+  stackMorePills,
+} from "../../../app/screens/home-screen/more-islands"
 
 loadLocale("en")
 const LL = i18nObject("en")
@@ -72,6 +77,12 @@ jest.mock("react-native-safe-area-context", () =>
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   require("../../helpers/safe-area-context-mock").build(),
 )
+jest.mock("@app/hooks/use-reduce-motion", () => ({ useReduceMotion: () => false }))
+jest.mock("react-native-reanimated", () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const mock = require("react-native-reanimated/mock")
+  return { ...mock, withTiming: jest.fn(mock.withTiming) }
+})
 jest.mock("@app/i18n/i18n-react", () => ({
   useI18nContext: () => ({ LL: i18nObject("en") }),
 }))
@@ -89,10 +100,15 @@ const show = (mode: "light" | "dark" = "light") =>
     </ThemeProvider>,
   )
 
-const openMore = () =>
+/** Presses More; the modal reports it is shown and the open settles. */
+const openMore = () => {
   fireEvent.press(screen.getByRole("button", { name: LL.HomeScreen.more() }))
+  act(() => {
+    screen.UNSAFE_getByType(Modal).props.onShow?.()
+  })
+}
 
-/** What the sheet's library calls once its closing animation has ended. */
+/** What iOS calls once the islands' modal has gone. */
 const hideMore = () =>
   act(() => {
     screen.UNSAFE_getByType(Modal).props.onDismiss()
@@ -102,7 +118,11 @@ const moreKeys = () =>
   screen
     .queryAllByTestId(/^home-more-/)
     .map((node) => node.props.testID)
-    .filter((id: string) => id !== "home-more-sheet" && id !== "home-more-dismiss")
+    .filter((id: string) =>
+      /^home-more-(?!sheet$|dismiss$|close$|islands$|cards$|tools$|visa-picture$)/.test(
+        id,
+      ),
+    )
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -151,30 +171,45 @@ describe("Send and Receive", () => {
 })
 
 describe("More", () => {
-  it("opens on the first press and reopens after a backdrop dismissal", () => {
+  it("opens on the first press and reopens after a veil tap or the close button", () => {
     show()
-    for (let cycle = 0; cycle < 3; cycle += 1) {
+    const closers = ["home-more-dismiss", "home-more-close", "home-more-dismiss"]
+    closers.forEach((closer) => {
       openMore()
-      expect(screen.getByRole("button", { name: "Scan card" })).toBeTruthy()
-      fireEvent.press(screen.getByTestId("home-more-dismiss"))
+      expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(true)
+      expect(screen.getByRole("button", { name: "eCash Card" })).toBeTruthy()
+      fireEvent.press(screen.getByTestId(closer))
       hideMore()
       expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(false)
-    }
+    })
     expect(mockNavigate).not.toHaveBeenCalled()
   })
 
-  const labelCases = [
-    [false, false, "Show Bitcoin"],
-    [false, true, "Show Bitcoin"],
-    [true, true, "Hide Bitcoin"],
+  it("closes on Android back", () => {
+    show()
+    openMore()
+    act(() => {
+      screen.UNSAFE_getByType(Modal).props.onRequestClose()
+    })
+    expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(false)
+  })
+
+  const switchCases = [
+    [false, false],
+    [false, true],
+    [true, true],
   ] as const
-  labelCases.forEach(([enabled, recovery, label]) => {
-    it(`offers ${label} with enabled=${enabled} and recovery=${recovery}`, () => {
+  switchCases.forEach(([enabled, recovery]) => {
+    it(`shows the Bitcoin switch ${
+      enabled ? "on" : "off"
+    } with recovery=${recovery} and flips it`, () => {
       mockAdvanced = enabled
       mockHasPhrase = recovery
       show()
       openMore()
-      fireEvent.press(screen.getByRole("button", { name: label }))
+      const toggle = screen.getByRole("switch", { name: "Bitcoin" })
+      expect(toggle.props.accessibilityState).toEqual({ checked: enabled })
+      fireEvent.press(toggle)
       expect(mockModeRequest).not.toHaveBeenCalled()
       hideMore()
       hideMore()
@@ -199,10 +234,10 @@ describe("More", () => {
     show()
     openMore()
     expect(moreKeys()).toEqual([
-      "home-more-bitcoin-mode",
       "home-more-scan-card",
       "home-more-topup-cashout",
       "home-more-price",
+      "home-more-bitcoin-mode",
     ])
   })
 
@@ -212,11 +247,11 @@ describe("More", () => {
     show()
     openMore()
     expect(moreKeys()).toEqual([
-      "home-more-bitcoin-mode",
       "home-more-scan-card",
       "home-more-swap",
       "home-more-topup-cashout",
       "home-more-price",
+      "home-more-bitcoin-mode",
       "home-more-ask-flash",
     ])
   })
@@ -226,9 +261,9 @@ describe("More", () => {
     show()
     openMore()
     expect(moreKeys()).toEqual([
-      "home-more-bitcoin-mode",
       "home-more-scan-card",
       "home-more-price",
+      "home-more-bitcoin-mode",
     ])
     screen.unmount()
     mockLevel = "ONE"
@@ -236,9 +271,9 @@ describe("More", () => {
     show()
     openMore()
     expect(moreKeys()).toEqual([
-      "home-more-bitcoin-mode",
       "home-more-scan-card",
       "home-more-price",
+      "home-more-bitcoin-mode",
     ])
   })
 
@@ -248,7 +283,7 @@ describe("More", () => {
       mockAuthed = authed
       show()
       openMore()
-      fireEvent.press(screen.getByRole("button", { name: "Scan card" }))
+      fireEvent.press(screen.getByRole("button", { name: "eCash Card" }))
       expect(mockScanCard).not.toHaveBeenCalled()
       hideMore()
       hideMore()
@@ -319,7 +354,44 @@ describe("More", () => {
     expect(mockNavigate).not.toHaveBeenCalled()
   })
 
-  it("acts only once the sheet has hidden, so iOS can open the next sheet", () => {
+  /** An entry's own press handler, called directly (no pointer events involved). */
+  const pressOf = (id: string): (() => void) =>
+    screen
+      .UNSAFE_getAllByProps({ testID: id })
+      .find((node) => typeof node.props.onPress === "function")?.props.onPress
+
+  it("drops an entry pressed in the same frame as a close request", () => {
+    mockVisaCard = true
+    show()
+    openMore()
+    const requestClose = screen.UNSAFE_getByType(Modal).props.onRequestClose
+    const visa = pressOf("home-more-visa-card")
+    act(() => {
+      requestClose()
+      visa()
+    })
+    hideMore()
+    expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(false)
+    expect(mockNavigate).not.toHaveBeenCalled()
+    expect(setModalVisible).not.toHaveBeenCalled()
+  })
+
+  it("takes only the first of two entries pressed in one frame", () => {
+    show()
+    openMore()
+    const price = pressOf("home-more-price")
+    const card = pressOf("home-more-scan-card")
+    act(() => {
+      price()
+      card()
+    })
+    hideMore()
+    expect(mockNavigate).toHaveBeenCalledTimes(1)
+    expect(mockNavigate).toHaveBeenCalledWith("priceHistory")
+    expect(mockScanCard).not.toHaveBeenCalled()
+  })
+
+  it("acts only once the islands have hidden, so iOS can open the next sheet", () => {
     show()
     openMore()
     fireEvent.press(screen.getByTestId("home-more-price"))
@@ -332,18 +404,210 @@ describe("More", () => {
   })
 })
 
-describe("More action rows", () => {
-  const cases: Array<[number, number, number[]]> = [
-    [5, 5, [5]],
-    [5, 4, [3, 2]],
-    [4, 3, [2, 2]],
-    [5, 2, [2, 2, 1]],
-    [2, 0, [1, 1]],
-    [0, 5, []],
-  ]
-  for (const [count, capacity, rows] of cases) {
-    it(`balances ${count} actions at a capacity of ${capacity}`, () => {
-      expect(moreRowLengths(count, capacity)).toEqual(rows)
+describe("More on Android", () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const reanimated = require("react-native-reanimated")
+  const instant = jest.requireActual("react-native-reanimated/mock").withTiming
+  /** Fades still running: where each is going and its end callback. */
+  const held: Array<{ to: number; end: (done: boolean) => void }> = []
+  /** Ends every running fade; a close ends with `closeDone`, an open always finishes. */
+  const settle = (closeDone = true) =>
+    act(() => {
+      held.splice(0).forEach(({ to, end }) => end(to === 0 ? closeDone : true))
     })
-  }
+  const pressMore = () =>
+    fireEvent.press(screen.getByRole("button", { name: LL.HomeScreen.more() }))
+  const shown = () =>
+    act(() => {
+      screen.UNSAFE_getByType(Modal).props.onShow?.()
+    })
+  const visible = () => screen.UNSAFE_getByType(Modal).props.visible
+
+  beforeEach(() => {
+    Platform.OS = "android"
+    held.length = 0
+    reanimated.withTiming.mockImplementation(
+      (value: number, _config: unknown, end?: (done: boolean) => void) => {
+        if (end) held.push({ to: value, end })
+        return value
+      },
+    )
+  })
+  afterEach(() => {
+    Platform.OS = "ios"
+    reanimated.withTiming.mockImplementation(instant)
+  })
+
+  it("runs the chosen action once, after the hide is committed", () => {
+    const visibleWhenRun: boolean[] = []
+    mockNavigate.mockImplementation(() => visibleWhenRun.push(visible()))
+    show()
+    openMore()
+    settle()
+    expect(screen.UNSAFE_getByType(Modal).props.onDismiss).toBeUndefined()
+    fireEvent.press(screen.getByTestId("home-more-price"))
+    // Still fading out: nothing has run yet.
+    expect(visible()).toBe(true)
+    expect(mockNavigate).not.toHaveBeenCalled()
+    settle()
+    expect(visible()).toBe(false)
+    expect(mockNavigate).toHaveBeenCalledTimes(1)
+    expect(mockNavigate).toHaveBeenCalledWith("priceHistory")
+    expect(visibleWhenRun).toEqual([false])
+    settle()
+    expect(mockNavigate).toHaveBeenCalledTimes(1)
+  })
+
+  it("runs nothing when closed without a choice", () => {
+    show()
+    openMore()
+    settle()
+    fireEvent.press(screen.getByTestId("home-more-dismiss"))
+    settle()
+    expect(visible()).toBe(false)
+    expect(mockNavigate).not.toHaveBeenCalled()
+    expect(mockScanCard).not.toHaveBeenCalled()
+    expect(mockModeRequest).not.toHaveBeenCalled()
+    expect(setModalVisible).not.toHaveBeenCalled()
+  })
+
+  it("ends open and usable when reopened during the close", () => {
+    show()
+    openMore()
+    settle()
+    fireEvent.press(screen.getByTestId("home-more-close"))
+    expect(held).toHaveLength(1)
+    pressMore()
+    // The interrupted close reports that it did not finish; the open finishes.
+    settle(false)
+    expect(visible()).toBe(true)
+    fireEvent.press(screen.getByTestId("home-more-price"))
+    expect(mockNavigate).not.toHaveBeenCalled()
+    settle()
+    expect(visible()).toBe(false)
+    expect(mockNavigate).toHaveBeenCalledTimes(1)
+    expect(mockNavigate).toHaveBeenCalledWith("priceHistory")
+  })
+
+  it("ignores an entry pressed before the open has settled, then takes it", () => {
+    show()
+    pressMore()
+    shown()
+    // The open is still running: a second tap where More sits does nothing.
+    fireEvent.press(screen.getByTestId("home-more-price"))
+    fireEvent.press(screen.getByTestId("home-more-scan-card"))
+    fireEvent.press(screen.getByRole("switch", { name: "Bitcoin" }))
+    expect(visible()).toBe(true)
+    settle()
+    expect(visible()).toBe(true)
+    expect(mockNavigate).not.toHaveBeenCalled()
+    expect(mockScanCard).not.toHaveBeenCalled()
+    expect(mockModeRequest).not.toHaveBeenCalled()
+    fireEvent.press(screen.getByTestId("home-more-price"))
+    settle()
+    expect(visible()).toBe(false)
+    expect(mockNavigate).toHaveBeenCalledTimes(1)
+    expect(mockNavigate).toHaveBeenCalledWith("priceHistory")
+  })
+
+  it("takes no touch from the moment the close starts", () => {
+    mockVisaCard = true
+    show()
+    openMore()
+    settle()
+    fireEvent.press(screen.getByTestId("home-more-close"))
+    expect(screen.getByTestId("home-more-islands").props.pointerEvents).toBe("none")
+    // A tap where the Visa card sits, while the islands fade out.
+    fireEvent.press(screen.getByTestId("home-more-visa-card"))
+    settle()
+    expect(visible()).toBe(false)
+    expect(mockNavigate).not.toHaveBeenCalled()
+    expect(setModalVisible).not.toHaveBeenCalled()
+  })
+})
+
+describe("More islands", () => {
+  it("draws a lone card centred and leaves out an empty island", () => {
+    mockAuthed = false
+    mockLevel = "ZERO"
+    show()
+    openMore()
+    const cards = screen.getByTestId("home-more-cards")
+    expect(within(cards).getAllByRole("button")).toHaveLength(1)
+    expect(screen.queryByTestId("home-more-visa-picture")).toBeNull()
+    expect(moreKeys()).toEqual(["home-more-scan-card", "home-more-price"])
+    // Price alone holds the tools island; no pill means no pill row.
+    expect(
+      within(screen.getByTestId("home-more-tools")).getAllByRole("button"),
+    ).toHaveLength(1)
+    expect(screen.queryByRole("switch")).toBeNull()
+  })
+
+  it("draws the bare Visa card beside the eCash Card", () => {
+    mockVisaCard = true
+    show("dark")
+    openMore()
+    const cards = screen.getByTestId("home-more-cards")
+    expect(within(cards).getAllByRole("button")).toHaveLength(2)
+    const picture = screen.getByTestId("home-more-visa-picture")
+    expect(within(picture).getByText("VISA")).toBeTruthy()
+    expect(within(picture).queryByText(/\d/)).toBeNull()
+  })
+
+  it("leaves out the tools island when it holds nothing", () => {
+    const items = [
+      {
+        key: "scan-card",
+        group: "card" as const,
+        icon: "contactlessCard" as const,
+        label: "eCash Card",
+        onPress: jest.fn(),
+      },
+    ]
+    render(
+      <ThemeProvider theme={createTheme({ mode: "light" })}>
+        <MoreIslands isVisible onClose={jest.fn()} items={items} />
+      </ThemeProvider>,
+    )
+    expect(screen.getByTestId("home-more-cards")).toBeTruthy()
+    expect(screen.queryByTestId("home-more-tools")).toBeNull()
+  })
+})
+
+describe("More pill row", () => {
+  const sizes = { pillGap: 10, coin: 30, sparkle: 28, switchWidth: 44 }
+  const pills = (fontSize: number) => [
+    { width: estimateLabelWidth("Bitcoin", fontSize), isSwitch: true },
+    { width: estimateLabelWidth("Ask Flash", fontSize), isSwitch: false },
+  ]
+  it("keeps the pills side by side at the default size on a small phone", () => {
+    expect(stackMorePills({ groupWidth: 328, pills: pills(15), sizes })).toBe(false)
+  })
+  it("keeps them side by side at 1.3 on a 395 dp phone", () => {
+    // 395 dp wide: the group is its full 330; labels at 15 x 1.3.
+    expect(stackMorePills({ groupWidth: 330, pills: pills(15 * 1.3), sizes })).toBe(false)
+  })
+  it("stands them in a column at the largest size on a 360 dp phone", () => {
+    // 360 dp wide: the group is 328; labels at their 1.4 cap.
+    expect(stackMorePills({ groupWidth: 328, pills: pills(15 * 1.4), sizes })).toBe(true)
+  })
+  it("never stacks a lone pill", () => {
+    expect(stackMorePills({ groupWidth: 328, pills: pills(40).slice(0, 1), sizes })).toBe(
+      false,
+    )
+  })
+})
+
+describe("More card size", () => {
+  const base = { full: 148, min: 96, padSide: 14, gap: 12 }
+  it("keeps the full size where there is room", () => {
+    expect(moreCardWidth({ ...base, islandWidth: 358, room: 400 })).toBe(148)
+  })
+  it("fits the column on a narrow phone", () => {
+    expect(moreCardWidth({ ...base, islandWidth: 328, room: 400 })).toBe(144)
+  })
+  it("shrinks on a short screen, but not below the floor", () => {
+    expect(moreCardWidth({ ...base, islandWidth: 358, room: 70 })).toBe(111)
+    expect(moreCardWidth({ ...base, islandWidth: 358, room: 10 })).toBe(96)
+  })
 })

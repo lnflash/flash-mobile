@@ -3593,7 +3593,7 @@ type RootTranslation = {
 		 */
 		price: string
 		/**
-		 * S​c​a​n​ ​c​a​r​d
+		 * e​C​a​s​h​ ​C​a​r​d
 		 */
 		scanCard: string
 		/**
@@ -13457,7 +13457,7 @@ export type TranslationFunctions = {
 		 */
 		price: () => LocalizedString
 		/**
-		 * Scan card
+		 * eCash Card
 		 */
 		scanCard: () => LocalizedString
 		/**
