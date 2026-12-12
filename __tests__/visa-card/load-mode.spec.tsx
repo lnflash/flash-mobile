@@ -863,34 +863,47 @@ describe("the amount on the card", () => {
     expect(textOf(tree, "visa-card-load-amount")).toBe("$2.25")
   })
 
-  // A layer between the masked number and the card hidden by a plain style: an
-  // animated one is a value the UI thread may not have applied yet.
-  const maskedHiddenPlainly = (tree: RenderAPI): boolean => {
+  const isAnimatedLayer = (layer: unknown): boolean =>
+    typeof layer === "object" &&
+    layer !== null &&
+    ("viewDescriptors" in layer || "initial" in layer)
+
+  /**
+   * How the masked details are drawn: whether the view that carries their
+   * animated style still has it, and whether a plain view above that one, which
+   * never carries an animated style, has opacity 0. On the New Architecture
+   * Reanimated puts its last value back over any plain style on an animated
+   * view, so only a plain parent hides them for sure.
+   */
+  const maskedDetails = (tree: RenderAPI) => {
     let node: ReactTestInstance | null = tree.getByTestId("visa-card-masked-number")
+    let animated = false
+    let hiddenAbove = false
     while (node && node.props.testID !== "visa-card-art") {
       const layers = ([] as unknown[]).concat(node.props.style ?? [])
-      const plain = layers.filter(
-        (layer) =>
-          typeof layer === "object" &&
-          layer !== null &&
-          !("viewDescriptors" in layer) &&
-          !("initial" in layer),
-      )
-      if (StyleSheet.flatten(plain as StyleProp<ViewStyle>)?.opacity === 0) return true
+      if (layers.some(isAnimatedLayer)) animated = true
+      else if (
+        animated &&
+        StyleSheet.flatten(layers as StyleProp<ViewStyle>)?.opacity === 0
+      ) {
+        hiddenAbove = true
+      }
       node = node.parent
     }
-    return false
+    return { animated, hiddenAbove }
   }
 
-  it("hides the masked details with a plain style while load mode is open, and only then", () => {
+  it("hides the masked details with a plain parent while load mode is open, and only then", () => {
     const tree = renderView(baseView())
-    expect(maskedHiddenPlainly(tree)).toBe(false)
+    expect(maskedDetails(tree)).toEqual({ animated: true, hiddenAbove: false })
     fireEvent.press(tree.getByTestId("visa-card-load"))
-    expect(maskedHiddenPlainly(tree)).toBe(true)
+    expect(maskedDetails(tree)).toEqual({ animated: true, hiddenAbove: true })
     typeKeys(tree, "2")
-    expect(maskedHiddenPlainly(tree)).toBe(true)
+    expect(maskedDetails(tree)).toEqual({ animated: true, hiddenAbove: true })
     fireEvent.press(tree.getByTestId("visa-card-load-close"))
-    expect(maskedHiddenPlainly(tree)).toBe(false)
+    expect(maskedDetails(tree)).toEqual({ animated: true, hiddenAbove: false })
+    fireEvent.press(tree.getByTestId("visa-card-load"))
+    expect(maskedDetails(tree)).toEqual({ animated: true, hiddenAbove: true })
   })
 
   it("closes after a landing even when the load's state changes during it", async () => {
