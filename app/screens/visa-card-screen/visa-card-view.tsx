@@ -1,5 +1,12 @@
 import React, { useEffect, useRef, useState } from "react"
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native"
+import {
+  LayoutChangeEvent,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native"
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated"
 
 import {
@@ -18,7 +25,7 @@ import type { TranslationFunctions } from "@app/i18n/i18n-types"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 import { RevealRing } from "./card-reveal"
-import { LoadRegion, useLoadMode } from "./load-mode"
+import { LoadRegion, loadFit, useLoadMode } from "./load-mode"
 import { VisaCardArt } from "./visa-card-art"
 import {
   CountingBalance,
@@ -183,6 +190,14 @@ export const VisaCardView: React.FC<Props> = ({
     heldCents: loadHeldCents,
     outstanding: loadSending,
   })
+  // The card view's own box, so load mode can fit a short screen.
+  const [box, setBox] = useState<{ width: number; height: number }>()
+  const onBox = (event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout
+    setBox((now) =>
+      now && now.width === width && now.height === height ? now : { width, height },
+    )
+  }
 
   // The gallery's scripted load: open the mode and type the amount once.
   const previewKeys = loadPreview?.keys
@@ -223,26 +238,29 @@ export const VisaCardView: React.FC<Props> = ({
     purchaseSubtitle(purchase, LL)
   const stage = [styles.root, { gap: sg.space.xxl, paddingTop: sg.space.sm }]
   // A quiet footnote under the card, only where the sandbox's test tools are on.
-  const footnote = (card: React.ReactNode) =>
+  // Load mode on a short screen drops the line; the card keeps its place.
+  const footnote = (card: React.ReactNode, line = true) =>
     view.testTools ? (
       <View style={{ gap: sg.space.sm }}>
         {card}
-        <Text
-          numberOfLines={1}
-          testID="visa-card-powered-by"
-          style={[
-            styles.centerText,
-            {
-              color: sg.color.textMuted,
-              fontFamily: sg.font.regular,
-              fontSize: sg.type.caption.size,
-              lineHeight: sg.type.caption.lineHeight,
-              height: sg.type.caption.lineHeight,
-            },
-          ]}
-        >
-          {LL.VisaCard.poweredBy()}
-        </Text>
+        {line ? (
+          <Text
+            numberOfLines={1}
+            testID="visa-card-powered-by"
+            style={[
+              styles.centerText,
+              {
+                color: sg.color.textMuted,
+                fontFamily: sg.font.regular,
+                fontSize: sg.type.caption.size,
+                lineHeight: sg.type.caption.lineHeight,
+                height: sg.type.caption.lineHeight,
+              },
+            ]}
+          >
+            {LL.VisaCard.poweredBy()}
+          </Text>
+        ) : null}
       </View>
     ) : (
       card
@@ -508,6 +526,11 @@ export const VisaCardView: React.FC<Props> = ({
   }
 
   const loading = loadMode.open && view.load !== undefined
+  // Undefined wherever the keys already have room: the screen as drawn.
+  const fit =
+    loading && box
+      ? loadFit({ ...box, footnote: Boolean(view.testTools), sg })
+      : undefined
   const fade = still
     ? undefined
     : { entering: FadeIn.duration(150), exiting: FadeOut.duration(150) }
@@ -527,13 +550,14 @@ export const VisaCardView: React.FC<Props> = ({
         styles.root,
         styles.top,
         {
-          gap: sg.space.xl,
+          gap: fit ? fit.gap : sg.space.xl,
           paddingTop: sg.space.sm,
           // Load mode takes the room down to the safe area; the bottom padding
           // moves nothing above it, since the view is anchored from the top.
           paddingBottom: loading ? sg.space.xs : sg.space.xl,
         },
       ]}
+      onLayout={onBox}
       testID="visa-card-view"
     >
       {footnote(
@@ -548,9 +572,15 @@ export const VisaCardView: React.FC<Props> = ({
           pending={revealPending}
           onRevealFail={onRevealFail}
           load={loading ? loadMode.face : undefined}
+          fitWidth={fit?.cardWidth}
         />,
+        !fit,
       )}
-      <CountingBalance text={view.balance} still={still} />
+      <CountingBalance
+        text={view.balance}
+        still={still}
+        fit={fit ? { scale: fit.balanceScale, trim: fit.balanceTrim } : undefined}
+      />
       {loading ? <LoadRegion mode={loadMode} still={still} /> : null}
       {loading ? null : (
         <Animated.View {...fade} style={[styles.controls, { gap: sg.space.lg }]}>

@@ -28,8 +28,13 @@ import { i18nObject } from "@app/i18n/i18n-util"
 import { loadLocale } from "@app/i18n/i18n-util.sync"
 import { porcelain } from "@app/rne-theme/style-guide"
 import {
+  CARD_RATIO,
+  LOAD_BALANCE_SCALE,
+  LOAD_CARD_MIN,
   LOAD_HINT_LINE,
+  LOAD_KEY_FIT,
   LOAD_LANDING_MS,
+  loadFit,
   loadRegionLayout,
 } from "@app/screens/visa-card-screen/load-mode"
 import { VisaCardScreen } from "@app/screens/visa-card-screen/visa-card-screen"
@@ -403,6 +408,136 @@ describe("the region fits the phone", () => {
       expect(tree.UNSAFE_queryAllByType(ScrollView)).toHaveLength(0)
     }),
   )
+})
+
+describe("load mode fits a short screen", () => {
+  const sg = porcelain
+  // The keys as drawn today, from the card view's box.
+  const keysAsDrawn = (width: number, height: number, footnote: boolean) =>
+    loadRegionLayout(
+      height -
+        sg.space.sm -
+        sg.space.xs -
+        width / CARD_RATIO -
+        (footnote ? sg.space.sm + sg.type.caption.lineHeight : 0) -
+        (sg.type.balance.lineHeight + 4) -
+        2 * sg.space.xl,
+      sg,
+    ).key
+  // The keys once fitted: the same sum with the fitted card, balance and gaps.
+  const keysFitted = (height: number, fit: NonNullable<ReturnType<typeof loadFit>>) =>
+    loadRegionLayout(
+      height -
+        sg.space.sm -
+        sg.space.xs -
+        fit.cardWidth / CARD_RATIO -
+        fit.balanceHeight -
+        2 * fit.gap,
+      sg,
+    ).key
+
+  const loadKeyMaxOf = () => sg.size.rowHeight + sg.space.lg
+
+  it("leaves the tall phones exactly as drawn", () => {
+    // Pixel 8 Pro (448 x 997 dp) and a 360 x 800 phone, gesture and 3-button bars.
+    const boxes: Array<[number, number]> = [
+      [408, 869],
+      [408, 845],
+      [320, 672],
+      [320, 648],
+    ]
+    boxes.forEach(([width, height]) => {
+      expect(keysAsDrawn(width, height, true)).toBeGreaterThanOrEqual(LOAD_KEY_FIT)
+      expect(loadFit({ width, height, footnote: true, sg })).toBeUndefined()
+      expect(loadFit({ width, height, footnote: false, sg })).toBeUndefined()
+    })
+    expect(keysAsDrawn(408, 869, true)).toBe(loadKeyMaxOf())
+  })
+
+  it("fits from the first point where the keys as drawn fall under LOAD_KEY_FIT", () => {
+    ;[true, false].forEach((footnote) =>
+      [320, 335, 408].forEach((width) => {
+        let edge = 900
+        while (keysAsDrawn(width, edge - 1, footnote) >= LOAD_KEY_FIT) edge -= 1
+        expect(loadFit({ width, height: edge, footnote, sg })).toBeUndefined()
+        const fit = loadFit({ width, height: edge - 1, footnote, sg })
+        expect(fit).toBeDefined()
+        // At the edge the card is still whole and full width.
+        expect(fit?.cardWidth).toBe(width)
+      }),
+    )
+  })
+
+  it("gives the keys 44 points or more on the small phones, gesture and 3-button", () => {
+    // 360 x 640 and 375 x 667: boxes as the card view gets them and as the bars leave them.
+    const cases: Array<[number, number]> = [
+      [320, 536],
+      [320, 512],
+      [320, 488],
+      [335, 563],
+      [335, 539],
+      [335, 515],
+    ]
+    cases.forEach(([width, height]) =>
+      [true, false].forEach((footnote) => {
+        expect(keysAsDrawn(width, height, footnote)).toBeLessThan(LOAD_KEY_FIT)
+        const fit = loadFit({ width, height, footnote, sg })
+        if (!fit) throw new Error(`no fit at ${width}x${height}`)
+        expect(keysFitted(height, fit)).toBeGreaterThanOrEqual(44)
+        expect(fit.cardWidth).toBeLessThanOrEqual(width)
+        expect(fit.cardWidth).toBeGreaterThanOrEqual(Math.round(width * LOAD_CARD_MIN))
+        expect(fit.gap).toBe(sg.space.sm)
+        expect(fit.balanceScale).toBe(LOAD_BALANCE_SCALE)
+        expect(fit.balanceHeight + 2 * fit.balanceTrim).toBe(sg.type.balance.lineHeight)
+      }),
+    )
+    // The card takes what the keys leave: 48 points of keys on the 512 point box.
+    const fit = loadFit({ width: 320, height: 512, footnote: true, sg })
+    expect(fit && keysFitted(512, fit)).toBe(LOAD_KEY_FIT)
+    expect(fit?.cardWidth).toBe(220)
+    expect(loadFit({ width: 320, height: 488, footnote: true, sg })?.cardWidth).toBe(198)
+  })
+
+  it("never answers for a box it has not measured", () => {
+    expect(loadFit({ width: 0, height: 0, footnote: false, sg })).toBeUndefined()
+    expect(
+      loadFit({ width: 320, height: Number.NaN, footnote: false, sg }),
+    ).toBeUndefined()
+  })
+
+  const layoutBox = (tree: RenderAPI, width: number, height: number) =>
+    fireEvent(tree.getByTestId("visa-card-view"), "layout", {
+      nativeEvent: { layout: { x: 0, y: 0, width, height } },
+    })
+  const cardWidth = (tree: RenderAPI) =>
+    StyleSheet.flatten(tree.getByTestId("visa-card-art-wrap").props.style).width
+
+  it("on a short box draws a smaller card without the footnote, only in load mode", () => {
+    const tree = renderView(baseView({ testTools: true }))
+    layoutBox(tree, 320, 488)
+    // The plain card screen is as drawn.
+    expect(cardWidth(tree)).toBeUndefined()
+    expect(tree.queryByTestId("visa-card-powered-by")).not.toBeNull()
+    fireEvent.press(tree.getByTestId("visa-card-load"))
+    expect(cardWidth(tree)).toBe(198)
+    expect(tree.queryByTestId("visa-card-powered-by")).toBeNull()
+    fireEvent.press(tree.getByTestId("visa-card-load-close"))
+    expect(cardWidth(tree)).toBeUndefined()
+    expect(tree.queryByTestId("visa-card-powered-by")).not.toBeNull()
+    // The second entry fits the same way.
+    fireEvent.press(tree.getByTestId("visa-card-load"))
+    expect(cardWidth(tree)).toBe(198)
+  })
+
+  it("on a tall box draws load mode exactly as before", () => {
+    const tree = renderView(baseView({ testTools: true }))
+    layoutBox(tree, 408, 869)
+    fireEvent.press(tree.getByTestId("visa-card-load"))
+    expect(cardWidth(tree)).toBeUndefined()
+    expect(tree.queryByTestId("visa-card-powered-by")).not.toBeNull()
+    const root = StyleSheet.flatten(tree.getByTestId("visa-card-view").props.style)
+    expect(root.gap).toBe(porcelain.space.xl)
+  })
 })
 
 /* ---------------------------------- wiring ---------------------------------- */

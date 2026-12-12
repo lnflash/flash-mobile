@@ -346,15 +346,31 @@ export const useCountingAmount = (text: string | undefined, still: boolean): str
  * balance is always the one in the tree for screen readers; while it counts,
  * the eye sees the count drawn over it.
  */
-export const CountingBalance: React.FC<{ text?: string; still: boolean }> = ({
-  text,
-  still,
-}) => {
+export const CountingBalance: React.FC<{
+  text?: string
+  still: boolean
+  /**
+   * Load mode on a short screen: drawn at `scale`, its line `trim` shorter at
+   * the top and at the bottom, so the type keeps its own box and never shrinks.
+   */
+  fit?: { scale: number; trim: number }
+}> = ({ text, still, fit }) => {
   const real = text ?? ""
   const shown = useCountingAmount(text, still)
   const counting = shown !== real
   return (
-    <View style={styles.amount}>
+    <View
+      style={[
+        styles.amount,
+        fit
+          ? {
+              marginTop: -fit.trim,
+              marginBottom: -fit.trim,
+              transform: [{ scale: fit.scale }],
+            }
+          : null,
+      ]}
+    >
       <View style={counting ? styles.underCount : null}>
         <BigAmount text={real} testID="visa-card-balance" />
       </View>

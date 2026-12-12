@@ -64,6 +64,80 @@ export const loadRegionLayout = (height: number, sg: StyleGuide) => {
   return { gap, rowGap, action, hint: LOAD_HINT_LINE, key, keypad: 4 * key + 3 * rowGap }
 }
 
+/** Width over height of the physical card. */
+export const CARD_RATIO = 1.586
+
+/**
+ * Keys at least this tall leave load mode exactly as it is drawn on a tall
+ * phone. Shorter, and load mode fits itself to the screen.
+ */
+export const LOAD_KEY_FIT = 48
+
+/** When fitting, the card never narrows below this share of its full width. */
+export const LOAD_CARD_MIN = 0.62
+
+/** When fitting, the balance is drawn at this share of its size. */
+export const LOAD_BALANCE_SCALE = 0.75
+
+/** The balance's own top margin, as the card's parts draw it. */
+const BALANCE_TOP = 4
+
+/** How load mode fits a short screen: a smaller card and balance, tighter gaps. */
+export type LoadFit = {
+  cardWidth: number
+  gap: number
+  balanceScale: number
+  /** The room the balance line takes. */
+  balanceHeight: number
+  /** How much shorter the balance line is at its top and at its bottom. */
+  balanceTrim: number
+}
+
+/**
+ * Load mode on the card view's measured box. Where the screen as drawn would
+ * give the keys LOAD_KEY_FIT or more, the answer is undefined and nothing
+ * changes. Shorter, the footnote line goes, the gaps tighten to `sm`, the
+ * balance is drawn at LOAD_BALANCE_SCALE, and the card, whole and in
+ * proportion, narrows until the keys get LOAD_KEY_FIT, but never below
+ * LOAD_CARD_MIN of its width; then the keys take what is left.
+ */
+export const loadFit = ({
+  height,
+  width,
+  footnote,
+  sg,
+}: {
+  height: number
+  width: number
+  footnote: boolean
+  sg: StyleGuide
+}): LoadFit | undefined => {
+  if (!(height > 0) || !(width > 0)) return undefined
+  // Padding above the card and, in load mode, below the button row.
+  const chrome = sg.space.sm + sg.space.xs
+  const line = footnote ? sg.space.sm + sg.type.caption.lineHeight : 0
+  const balance = sg.type.balance.lineHeight + BALANCE_TOP
+  const asDrawn = height - chrome - width / CARD_RATIO - line - balance - 2 * sg.space.xl
+  if (loadRegionLayout(asDrawn, sg).key >= LOAD_KEY_FIT) return undefined
+  const gap = sg.space.sm
+  const balanceHeight = Math.round(sg.type.balance.lineHeight * LOAD_BALANCE_SCALE)
+  const parts = loadRegionLayout(0, sg)
+  const region =
+    parts.hint + parts.action + 2 * parts.gap + 4 * LOAD_KEY_FIT + 3 * parts.rowGap
+  // One point of slack, so rounding never costs the keys their last point.
+  const room = height - chrome - balanceHeight - 2 * gap - region - 1
+  const cardWidth = Math.round(
+    Math.min(width, Math.max(width * LOAD_CARD_MIN, room * CARD_RATIO)),
+  )
+  return {
+    cardWidth,
+    gap,
+    balanceScale: LOAD_BALANCE_SCALE,
+    balanceHeight,
+    balanceTrim: (sg.type.balance.lineHeight - balanceHeight) / 2,
+  }
+}
+
 /** How long the amount takes to slide off the card into the balance. */
 export const LOAD_LANDING_MS = 420
 
