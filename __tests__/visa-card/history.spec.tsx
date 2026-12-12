@@ -13,7 +13,15 @@ import { VisaCardPurchasesDocument } from "@app/graphql/generated"
 import { i18nObject } from "@app/i18n/i18n-util"
 import { loadLocale } from "@app/i18n/i18n-util.sync"
 import { VisaCardGalleryScreen } from "@app/screens/visa-card-screen/visa-card-gallery"
-import { VisaCardHistoryScreen } from "@app/screens/visa-card-screen/visa-card-history"
+import {
+  VisaCardHistoryScreen,
+  VisaCardHistoryView,
+  type VisaCardHistoryStatus,
+} from "@app/screens/visa-card-screen/visa-card-history"
+import type {
+  VisaCardLoad,
+  VisaCardViewState,
+} from "@app/screens/visa-card-screen/view-model"
 
 loadLocale("en")
 const LL = i18nObject("en")
@@ -47,7 +55,18 @@ jest.mock("react-native-webview", () => {
 
 const now = () => Math.floor(Date.now() / 1000)
 
-const purchase = (id: string, ago: number, overrides: Record<string, unknown> = {}) => ({
+/** A purchase as the server sends it; also shaped as the view's own row. */
+type ServerPurchase = VisaCardViewState["purchases"][number] & {
+  __typename: string
+  currency: string
+  declineReason: null
+}
+
+const purchase = (
+  id: string,
+  ago: number,
+  overrides: Partial<ServerPurchase> = {},
+): ServerPurchase => ({
   __typename: "VirtualCardPurchase",
   amountCents: 450,
   createdAt: now() - ago,
@@ -93,6 +112,43 @@ const renderHistory = (mocks: MockedResponse[]) =>
   render(
     themed(<MockedProvider mocks={mocks}>{<VisaCardHistoryScreen />}</MockedProvider>),
   )
+
+/** One load of the card state: `ago` seconds before now, as the server sends it. */
+const load = (
+  id: string,
+  ago: number,
+  { status = "DONE", amountCents = 1000 }: Partial<VisaCardLoad> = {},
+): VisaCardLoad => ({ id, amountCents, status, createdAt: now() - ago })
+
+type ViewProps = {
+  purchases: VisaCardViewState["purchases"]
+  loads: ReadonlyArray<VisaCardLoad>
+  hasMore?: boolean
+  status?: VisaCardHistoryStatus
+}
+
+const historyView = ({
+  purchases,
+  loads,
+  hasMore = false,
+  status = "ready",
+}: ViewProps) => (
+  <VisaCardHistoryView
+    purchases={purchases}
+    loads={loads}
+    last4="4242"
+    status={status}
+    hasMore={hasMore}
+    loadingMore={false}
+    moreFailed={false}
+    refreshing={false}
+    onEndReached={jest.fn()}
+    onRefresh={jest.fn()}
+    onRetry={jest.fn()}
+  />
+)
+
+const renderView = (props: ViewProps) => render(themed(historyView(props)))
 
 /** MockLink answers on a zero-delay timer: move the fake clock 1 ms per round. */
 const flush = async (times = 20) => {
@@ -263,13 +319,64 @@ describe("VisaCardHistoryScreen", () => {
   })
 })
 
+describe("VisaCardHistoryView loads", () => {
+  it("places each load among the purchases by its time", () => {
+    const tree = renderView({
+      purchases: [purchase("a1", 60), purchase("a2", 240), purchase("a3", 600)],
+      loads: [load("l1", 120), load("l2", 400, { status: "PENDING" })],
+    })
+
+    expect(rowCount(tree)).toBe(5)
+    expect(label(tree, 0)).toBe(`Shop a1, −$4.50`)
+    expect(label(tree, 1)).toBe(`${LL.VisaCard.loadRow()}, +$10.00`)
+    expect(label(tree, 2)).toBe(`Shop a2, −$4.50`)
+    expect(label(tree, 3)).toBe(
+      `${LL.VisaCard.loadRow()}, ${LL.VisaCard.pending()}, +$10.00`,
+    )
+    expect(label(tree, 4)).toBe(`Shop a3, −$4.50`)
+  })
+
+  it("shows an older load only after the last page has arrived", () => {
+    const purchases = [purchase("a1", 60), purchase("a2", 1200)]
+    const loads = [load("l1", 600), load("l2", 2400)]
+    const tree = renderView({ purchases, loads, hasMore: true })
+
+    // l2 is older than the oldest purchase in hand: a purchase not yet loaded
+    // could still belong below it, so it waits.
+    expect(rowCount(tree)).toBe(3)
+    expect(label(tree, 1)).toBe(`${LL.VisaCard.loadRow()}, +$10.00`)
+
+    tree.rerender(themed(historyView({ purchases, loads, hasMore: false })))
+
+    expect(rowCount(tree)).toBe(4)
+    expect(label(tree, 0)).toBe(`Shop a1, −$4.50`)
+    expect(label(tree, 1)).toBe(`${LL.VisaCard.loadRow()}, +$10.00`)
+    expect(label(tree, 2)).toBe(`Shop a2, −$4.50`)
+    expect(label(tree, 3)).toBe(`${LL.VisaCard.loadRow()}, +$10.00`)
+  })
+
+  it("says when a load went back to Cash", () => {
+    const tree = renderView({
+      purchases: [purchase("a1", 300)],
+      loads: [load("l1", 60, { status: "RETURNED", amountCents: 1500 })],
+    })
+
+    expect(label(tree, 0)).toBe(
+      `${LL.VisaCard.loadRow()}, ${LL.VisaCard.loadRowReturned()}, +$15.00`,
+    )
+    expect(label(tree, 1)).toBe(`Shop a1, −$4.50`)
+  })
+})
+
 describe("VisaCardGallery history", () => {
-  it("draws twelve fixed rows with no server", () => {
+  it("draws twelve purchases and three loads with no server", () => {
     const tree = render(themed(<VisaCardGalleryScreen />))
     fireEvent.press(tree.getByTestId("visa-gallery-history"))
 
     expect(tree.getByTestId("visa-card-history")).toBeTruthy()
-    expect(rowCount(tree)).toBe(12)
+    expect(rowCount(tree)).toBe(15)
+    expect(tree.getAllByText(LL.VisaCard.loadRow())).toHaveLength(3)
+    expect(tree.getByText(LL.VisaCard.loadRowReturned())).toBeTruthy()
     expect(tree.getByTestId("visa-card-history-last4").props.children).toBe("•••• 4242")
   })
 })

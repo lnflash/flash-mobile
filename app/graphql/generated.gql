@@ -548,6 +548,24 @@ mutation VisaCardIssue {
   }
 }
 
+mutation VisaCardLoad($input: VirtualCardLoadInput!) {
+  virtualCardLoad(input: $input) {
+    errors {
+      code
+      message
+      __typename
+    }
+    load {
+      amountCents
+      createdAt
+      id
+      status
+      __typename
+    }
+    __typename
+  }
+}
+
 mutation VisaCardReveal {
   virtualCardReveal {
     errors {
@@ -1755,6 +1773,28 @@ query VisaCardState {
       id
       isCredit
       merchant
+      status
+      __typename
+    }
+    lastLoad {
+      amountCents
+      createdAt
+      id
+      status
+      __typename
+    }
+    loadLimits {
+      cashCents
+      enabled
+      leftTodayCents
+      maxCents
+      minCents
+      __typename
+    }
+    loads {
+      amountCents
+      createdAt
+      id
       status
       __typename
     }

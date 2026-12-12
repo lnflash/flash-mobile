@@ -9883,6 +9883,88 @@ type RootTranslation = {
 		 * A​c​c​e​p​t​ ​t​h​e​ ​t​e​r​m​s​ ​t​o​ ​c​o​n​t​i​n​u​e
 		 */
 		errorTerms: string
+		/**
+		 * L​o​a​d
+		 */
+		load: string
+		/**
+		 * L​o​a​d​ ​{​a​m​o​u​n​t​}
+		 * @param {string} amount
+		 */
+		loadAmount: RequiredParams<'amount'>
+		/**
+		 * C​l​o​s​e
+		 */
+		loadClose: string
+		/**
+		 * C​a​s​h​ ​{​a​m​o​u​n​t​}
+		 * @param {string} amount
+		 */
+		cashBalance: RequiredParams<'amount'>
+		/**
+		 * U​p​ ​t​o​ ​{​a​m​o​u​n​t​}​ ​a​ ​l​o​a​d
+		 * @param {string} amount
+		 */
+		loadUpTo: RequiredParams<'amount'>
+		/**
+		 * A​t​ ​l​e​a​s​t​ ​{​a​m​o​u​n​t​}
+		 * @param {string} amount
+		 */
+		loadAtLeast: RequiredParams<'amount'>
+		/**
+		 * {​a​m​o​u​n​t​}​ ​l​e​f​t​ ​t​o​d​a​y
+		 * @param {string} amount
+		 */
+		loadLeftToday: RequiredParams<'amount'>
+		/**
+		 * N​o​t​ ​e​n​o​u​g​h​ ​i​n​ ​C​a​s​h
+		 */
+		loadNotEnough: string
+		/**
+		 * U​n​f​r​e​e​z​e​ ​t​h​e​ ​c​a​r​d​ ​t​o​ ​l​o​a​d​ ​i​t
+		 */
+		loadUnfreeze: string
+		/**
+		 * A​ ​l​o​a​d​ ​i​s​ ​s​t​i​l​l​ ​g​o​i​n​g
+		 */
+		loadBusy: string
+		/**
+		 * L​o​a​d​i​n​g​ ​i​s​ ​n​o​t​ ​o​p​e​n​ ​f​o​r​ ​t​h​i​s​ ​a​c​c​o​u​n​t
+		 */
+		loadNotAllowed: string
+		/**
+		 * L​o​a​d​i​n​g​ ​i​s​ ​o​f​f
+		 */
+		loadOff: string
+		/**
+		 * L​o​a​d​e​d
+		 */
+		loadDone: string
+		/**
+		 * C​o​u​l​d​ ​n​o​t​ ​l​o​a​d​.​ ​{​a​m​o​u​n​t​}​ ​i​s​ ​b​a​c​k​ ​i​n​ ​C​a​s​h​.
+		 * @param {string} amount
+		 */
+		loadReturned: RequiredParams<'amount'>
+		/**
+		 * C​o​u​l​d​ ​n​o​t​ ​l​o​a​d​.​ ​N​o​t​h​i​n​g​ ​w​a​s​ ​t​a​k​e​n​.
+		 */
+		loadFailed: string
+		/**
+		 * S​t​i​l​l​ ​c​h​e​c​k​i​n​g​.​ ​Y​o​u​r​ ​m​o​n​e​y​ ​i​s​ ​s​a​f​e​.
+		 */
+		loadChecking: string
+		/**
+		 * S​o​m​e​t​h​i​n​g​ ​w​e​n​t​ ​w​r​o​n​g​.​ ​T​r​y​ ​a​g​a​i​n​.
+		 */
+		loadGeneric: string
+		/**
+		 * L​o​a​d​e​d​ ​f​r​o​m​ ​C​a​s​h
+		 */
+		loadRow: string
+		/**
+		 * R​e​t​u​r​n​e​d​ ​t​o​ ​C​a​s​h
+		 */
+		loadRowReturned: string
 	}
 }
 
@@ -19526,6 +19608,82 @@ export type TranslationFunctions = {
 		 * Accept the terms to continue
 		 */
 		errorTerms: () => LocalizedString
+		/**
+		 * Load
+		 */
+		load: () => LocalizedString
+		/**
+		 * Load {amount}
+		 */
+		loadAmount: (arg: { amount: string }) => LocalizedString
+		/**
+		 * Close
+		 */
+		loadClose: () => LocalizedString
+		/**
+		 * Cash {amount}
+		 */
+		cashBalance: (arg: { amount: string }) => LocalizedString
+		/**
+		 * Up to {amount} a load
+		 */
+		loadUpTo: (arg: { amount: string }) => LocalizedString
+		/**
+		 * At least {amount}
+		 */
+		loadAtLeast: (arg: { amount: string }) => LocalizedString
+		/**
+		 * {amount} left today
+		 */
+		loadLeftToday: (arg: { amount: string }) => LocalizedString
+		/**
+		 * Not enough in Cash
+		 */
+		loadNotEnough: () => LocalizedString
+		/**
+		 * Unfreeze the card to load it
+		 */
+		loadUnfreeze: () => LocalizedString
+		/**
+		 * A load is still going
+		 */
+		loadBusy: () => LocalizedString
+		/**
+		 * Loading is not open for this account
+		 */
+		loadNotAllowed: () => LocalizedString
+		/**
+		 * Loading is off
+		 */
+		loadOff: () => LocalizedString
+		/**
+		 * Loaded
+		 */
+		loadDone: () => LocalizedString
+		/**
+		 * Could not load. {amount} is back in Cash.
+		 */
+		loadReturned: (arg: { amount: string }) => LocalizedString
+		/**
+		 * Could not load. Nothing was taken.
+		 */
+		loadFailed: () => LocalizedString
+		/**
+		 * Still checking. Your money is safe.
+		 */
+		loadChecking: () => LocalizedString
+		/**
+		 * Something went wrong. Try again.
+		 */
+		loadGeneric: () => LocalizedString
+		/**
+		 * Loaded from Cash
+		 */
+		loadRow: () => LocalizedString
+		/**
+		 * Returned to Cash
+		 */
+		loadRowReturned: () => LocalizedString
 	}
 }
 

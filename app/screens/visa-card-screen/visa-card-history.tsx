@@ -3,14 +3,21 @@ import { ActivityIndicator, SectionList, StyleSheet, Text, View } from "react-na
 
 import { Screen } from "@app/components/screen"
 import { PillButton, SgIcon } from "@app/components/style-guide"
+import { useVisaCardStateQuery } from "@app/graphql/generated"
 import { useVisaCardLast4, useVisaCardPurchases } from "@app/hooks/use-visa-card"
 import { useReduceMotion } from "@app/hooks/use-reduce-motion"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { groupByDate } from "@app/utils/transactions"
 
-import { toVisaCardHistoryPurchase, type VisaCardHistoryPurchase } from "./view-model"
-import { PurchaseRow } from "./visa-card-parts"
+import {
+  mergeActivity,
+  toVisaCardHistoryPurchase,
+  type VisaCardHistoryPurchase,
+  type VisaCardLoad,
+  type VisaCardViewState,
+} from "./view-model"
+import { LoadRow, PurchaseRow } from "./visa-card-parts"
 import { purchaseSubtitle } from "./visa-card-view"
 
 /** Rows past this one appear without the entrance slide. */
@@ -19,8 +26,10 @@ const ANIMATED_ROWS = 8
 export type VisaCardHistoryStatus = "loading" | "error" | "ready"
 
 type Props = {
-  /** Newest first, already free of repeats. */
-  purchases: VisaCardHistoryPurchase[]
+  /** The pages loaded so far, as the server sent them, newest first. */
+  purchases: VisaCardViewState["purchases"]
+  /** Every load on the card, from its state. */
+  loads: ReadonlyArray<VisaCardLoad>
   last4?: string
   status: VisaCardHistoryStatus
   /** The server has an older page. */
@@ -33,16 +42,21 @@ type Props = {
   onRetry: () => void
 }
 
-type Row = VisaCardHistoryPurchase & { index: number }
+type HistoryLoadRow = VisaCardLoad & { kind: "load"; index: number }
+type HistoryPurchaseRow = VisaCardHistoryPurchase & { kind: "purchase"; index: number }
+type Row = HistoryLoadRow | HistoryPurchaseRow
 
 /**
  * The card's whole purchase history, drawn like the wallet's own history: rows
  * grouped under Today, Yesterday and then the month, the same row the card
- * screen shows, and a quiet heading with the card's last four digits. This is
- * the one card screen that scrolls.
+ * screen shows, and a quiet heading with the card's last four digits. Loads
+ * sit among the purchases by their time, and, as on the card, an older load
+ * waits until the last page has shown every purchase it could belong among.
+ * This is the one card screen that scrolls.
  */
 export const VisaCardHistoryView: React.FC<Props> = ({
   purchases,
+  loads,
   last4,
   status,
   hasMore,
@@ -57,15 +71,28 @@ export const VisaCardHistoryView: React.FC<Props> = ({
   const { LL, locale } = useI18nContext()
   const still = useReduceMotion() === true
 
+  // Purchases and loads as one list, newest first. Until the last page has
+  // arrived, a load younger than the oldest purchase in hand may still belong
+  // above a purchase not yet loaded, so only those are shown.
+  const rows = useMemo<Row[]>(
+    () =>
+      mergeActivity({ purchases, loads, reachedEnd: !hasMore }).map((row, index) =>
+        row.kind === "load"
+          ? { ...row, index }
+          : { ...toVisaCardHistoryPurchase(row), kind: "purchase" as const, index },
+      ),
+    [purchases, loads, hasMore],
+  )
+
   const sections = useMemo(
     () =>
       groupByDate<Row>({
-        items: purchases.map((purchase, index) => ({ ...purchase, index })),
+        items: rows,
         getTimestamp: (row) => row.createdAt,
         LL,
         locale,
       }),
-    [purchases, LL, locale],
+    [rows, LL, locale],
   )
 
   const muted = {
@@ -161,7 +188,7 @@ export const VisaCardHistoryView: React.FC<Props> = ({
         {retry("visa-card-history-retry-more", onEndReached)}
       </View>
     )
-  } else if (!hasMore && purchases.length > 0) {
+  } else if (!hasMore && rows.length > 0) {
     // The end of the history: a short rule, no words.
     footer = (
       <View
@@ -182,16 +209,25 @@ export const VisaCardHistoryView: React.FC<Props> = ({
         maxToRenderPerBatch={10}
         initialNumToRender={20}
         sections={sections}
-        keyExtractor={(row) => row.id}
-        renderItem={({ item }) => (
-          <PurchaseRow
-            purchase={item}
-            subtitle={purchaseSubtitle(item, LL)}
-            index={item.index}
-            still={still || item.index >= ANIMATED_ROWS}
-            testID={`visa-card-history-row-${item.index}`}
-          />
-        )}
+        keyExtractor={(row) => `${row.kind}-${row.id}`}
+        renderItem={({ item }) =>
+          item.kind === "load" ? (
+            <LoadRow
+              load={item}
+              index={item.index}
+              still={still || item.index >= ANIMATED_ROWS}
+              testID={`visa-card-history-row-${item.index}`}
+            />
+          ) : (
+            <PurchaseRow
+              purchase={item}
+              subtitle={purchaseSubtitle(item, LL)}
+              index={item.index}
+              still={still || item.index >= ANIMATED_ROWS}
+              testID={`visa-card-history-row-${item.index}`}
+            />
+          )
+        }
         renderSectionHeader={({ section: { title } }) => (
           <View
             style={{
@@ -241,18 +277,25 @@ export const VisaCardHistoryView: React.FC<Props> = ({
   )
 }
 
-/** The route: the history hook and the cached card's last four digits. */
+const NO_LOADS: ReadonlyArray<VisaCardLoad> = []
+
+/** The card's loads from its cached state; it never asks the server. */
+const useVisaCardLoads = (): ReadonlyArray<VisaCardLoad> => {
+  const { data } = useVisaCardStateQuery({ fetchPolicy: "cache-only" })
+  return data?.virtualCard?.loads ?? NO_LOADS
+}
+
+/**
+ * The route: the history hook, the cached card's last four digits and the
+ * loads its cached state holds. Paging stays the server's alone.
+ */
 export const VisaCardHistoryScreen: React.FC = () => {
   const sg = useStyleGuide()
   const last4 = useVisaCardLast4()
+  const loads = useVisaCardLoads()
   const history = useVisaCardPurchases()
   const [refreshing, setRefreshing] = useState(false)
   const { refresh, loadMore } = history
-
-  const purchases = useMemo(
-    () => history.purchases.map(toVisaCardHistoryPurchase),
-    [history.purchases],
-  )
 
   let status: VisaCardHistoryStatus = "loading"
   if (history.loaded) status = "ready"
@@ -276,7 +319,8 @@ export const VisaCardHistoryScreen: React.FC = () => {
   return (
     <Screen backgroundColor={sg.color.page}>
       <VisaCardHistoryView
-        purchases={purchases}
+        purchases={history.purchases}
+        loads={loads}
         last4={last4}
         status={status}
         hasMore={history.nextCursor !== null}
