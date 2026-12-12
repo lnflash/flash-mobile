@@ -7,6 +7,7 @@ import {
   FlashLogo,
   HeroSurface,
   PillButton,
+  PromptPill,
   RoundButton,
   Surface,
 } from "@app/components/style-guide"
@@ -117,6 +118,9 @@ const StandInBody: React.FC<{ count: number; onClose: () => void }> = ({
   // Each visit starts closed, like each start of the app.
   const memory = React.useRef<ActivityMemory>({ open: false }).current
   const noop = () => undefined
+  // Stand-ins for the history screen and the prompt's own action.
+  const [history, setHistory] = React.useState(false)
+  const [promptTaps, setPromptTaps] = React.useState(0)
 
   return (
     <View
@@ -169,14 +173,15 @@ const StandInBody: React.FC<{ count: number; onClose: () => void }> = ({
             />
           </View>
         }
-        activity={(rooms) =>
+        memory={memory}
+        activity={(dock) =>
           count === 0 ? null : (
             <ActivityPanel
               title={LL.HomeScreen.recentActivity()}
               seeAllLabel={LL.HomeScreen.seeAllActivity()}
-              onSeeAll={noop}
+              onSeeAll={() => setHistory(true)}
               memory={memory}
-              {...rooms}
+              {...dock}
               rows={SAMPLES.slice(0, count).map((sample, index) => ({
                 key: `sample-${index}`,
                 render: (guard) => (
@@ -192,7 +197,13 @@ const StandInBody: React.FC<{ count: number; onClose: () => void }> = ({
           )
         }
       >
-        <Surface look={sg.prompt.surface} style={{ height: sg.size.promptHeight }} />
+        <PromptPill
+          icon="shield"
+          label={LL.HomeScreen.promptBackUp()}
+          accessibilityLabel={LL.HomeScreen.backupTitle()}
+          onPress={() => setPromptTaps((taps) => taps + 1)}
+          testID={`gallery-prompt-${promptTaps}`}
+        />
       </ActivityFrame>
       <View
         style={{
@@ -202,6 +213,23 @@ const StandInBody: React.FC<{ count: number; onClose: () => void }> = ({
       >
         <Surface look={sg.tabBar.surface} style={{ height: sg.size.tabBarHeight }} />
       </View>
+      {history && (
+        <Pressable
+          onPress={() => setHistory(false)}
+          accessibilityRole="button"
+          accessibilityLabel="history"
+          testID="activity-gallery-history"
+          style={[
+            StyleSheet.absoluteFill,
+            styles.history,
+            { backgroundColor: sg.color.page },
+          ]}
+        >
+          <Text style={{ color: sg.color.text, fontFamily: sg.font.semibold }}>
+            history
+          </Text>
+        </Pressable>
+      )}
     </View>
   )
 }
@@ -211,4 +239,5 @@ const styles = StyleSheet.create({
   header: { justifyContent: "center", paddingHorizontal: 20 },
   centerFill: { flexGrow: 1, alignItems: "center", justifyContent: "center" },
   row: { flexDirection: "row" },
+  history: { alignItems: "center", justifyContent: "center" },
 })

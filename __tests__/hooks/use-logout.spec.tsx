@@ -8,6 +8,7 @@
  * forgets it existed.
  */
 import { renderHook, act } from "@testing-library/react-native"
+import { homeActivityMemory } from "@app/screens/home-screen/activity-memory"
 
 const mockDispatch = jest.fn()
 const mockResetState = jest.fn()
@@ -103,6 +104,15 @@ describe("useLogout cleanUp", () => {
     expect(mockStopUsdtLockScreens).toHaveBeenCalledTimes(1)
     expect(mockClearUsdtReceipts).toHaveBeenCalledTimes(1)
     expect(mockClearUsdtSends).toHaveBeenCalledTimes(1)
+  })
+
+  it("closes Home's recent activity, so the next person starts with it closed (ENG-931)", async () => {
+    homeActivityMemory.open = true
+    const { result } = renderHook(() => useLogout())
+    await act(async () => {
+      await result.current.cleanUp()
+    })
+    expect(homeActivityMemory.open).toBe(false)
   })
 
   it("forgets every Cashu card this phone read, so the next account starts with none (ENG-616)", async () => {

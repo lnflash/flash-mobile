@@ -10,6 +10,7 @@ import { AccountCreateModal, Info } from "@app/components/home-screen"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // sections
+import { homeActivityMemory } from "./activity-memory"
 import { ActivityFrame } from "./activity-panel"
 import { HomeActions } from "./home-actions"
 import { HomeActivity } from "./home-activity"
@@ -141,6 +142,7 @@ export const HomeScreen: React.FC = () => {
       <HomeHeader />
       <ActivityFrame
         refreshControl={renderRefreshControl()}
+        memory={homeActivityMemory}
         hero={<HomeBalance />}
         actions={
           <HomeActions
@@ -148,12 +150,12 @@ export const HomeScreen: React.FC = () => {
             setDefaultAccountModalVisible={setDefaultAccountModalVisible}
           />
         }
-        activity={(rooms) => (
+        activity={(dock) => (
           <HomeActivity
             refreshTriggered={refreshTriggered}
             loadingAuthed={loadingAuthed}
             transactionsEdges={transactions as TransactionEdge[]}
-            {...rooms}
+            {...dock}
           />
         )}
       >

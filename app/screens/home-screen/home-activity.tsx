@@ -24,20 +24,17 @@ import {
   isIbexTransaction,
 } from "@app/types/transactions"
 
-import { ActivityMemory, ActivityPanel, ActivityRooms } from "./activity-panel"
+import { homeActivityMemory } from "./activity-memory"
+import { ActivityDock, ActivityPanel } from "./activity-panel"
 import { useRecentActivity } from "./use-recent-activity"
 
-type Props = ActivityRooms & {
+export { homeActivityMemory } from "./activity-memory"
+
+type Props = ActivityDock & {
   loadingAuthed: boolean
   transactionsEdges: TransactionEdge[]
   refreshTriggered: boolean
 }
-
-/**
- * Whether the panel is open. It starts closed each time the app starts and
- * keeps the user's choice for the rest of the run, across visits to Home.
- */
-export const homeActivityMemory: ActivityMemory = { open: false }
 
 /** A row's time: the clock time today, the day and month before. */
 export const activityTime = (
@@ -60,7 +57,7 @@ export const HomeActivity: React.FC<Props> = (props) => {
   const { persistentState } = usePersistentStateContext()
   const { moneyAmountToDisplayCurrencyString } = useDisplayCurrency()
   const { data: { hideBalance = false } = {} } = useHideBalanceQuery()
-  const { loadingAuthed, transactionsEdges, refreshTriggered, room, fallbackRoom } = props
+  const { loadingAuthed, transactionsEdges, refreshTriggered, ...dock } = props
   const { transactions, loading } = useRecentActivity({
     loadingAuthed,
     transactionsEdges,
@@ -129,8 +126,7 @@ export const HomeActivity: React.FC<Props> = (props) => {
       onSeeAll={seeAll}
       rows={rows}
       memory={homeActivityMemory}
-      room={room}
-      fallbackRoom={fallbackRoom}
+      {...dock}
       testID="home-activity"
     />
   )

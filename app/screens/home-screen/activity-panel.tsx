@@ -11,6 +11,7 @@ import {
 import Animated, {
   Easing,
   runOnJS,
+  SharedValue,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -20,21 +21,26 @@ import { SgIcon, Surface } from "@app/components/style-guide"
 import { useReduceMotion } from "@app/hooks/use-reduce-motion"
 import { StyleGuide, useStyleGuide } from "@app/rne-theme/style-guide"
 
+import { ActivityMemory } from "./activity-memory"
+
+export type { ActivityMemory } from "./activity-memory"
+
 const OPEN_MS = 260
 const CLOSE_MS = 200
 /** The largest text size the bar and the link take, as with the More menu. */
 const MAX_FONT_SCALE = 1.4
 
-/** Where the panel may reach when open, in points above its own bottom edge. */
-export type ActivityRooms = {
-  /** Up to just under the Send / Receive / More row. */
+/** What Home's frame hands the panel docked in it. */
+export type ActivityDock = {
+  /** How far the open panel may reach above its own bottom edge: up to just under the Send / Receive / More row. */
   room?: number
-  /** Up to just under the balance line: used only when `room` holds no row. */
-  fallbackRoom?: number
+  /** The frame's rise, 0 closed to 1 open: the panel drives it, the page below the actions fades with it. */
+  progress?: SharedValue<number>
+  /** Called from the panel's own handler, the moment an open or a close is asked for. */
+  onOpenChange?: (open: boolean) => void
+  /** Whether a panel is drawn at all. */
+  onShown?: (shown: boolean) => void
 }
-
-/** Whether the panel is open, kept by its owner across mounts. */
-export type ActivityMemory = { open: boolean }
 
 export type ActivityPanelRow = {
   key: string
@@ -42,7 +48,7 @@ export type ActivityPanelRow = {
   render: (guard: (act: () => void) => () => void) => React.ReactNode
 }
 
-type Props = ActivityRooms & {
+type Props = ActivityDock & {
   title: string
   seeAllLabel: string
   onSeeAll: () => void
@@ -60,40 +66,34 @@ const chrome = (sg: StyleGuide) => ({
 
 /**
  * How many rows show when the panel opens: as many whole rows as the room
- * holds below the Send row; on a phone too short for even one, as many as
- * the room up to just under the balance line holds, and never fewer than one.
+ * below the Send row holds, possibly none. Every row while the room is unknown.
  */
 export function fitActivityRows({
   heights,
   room,
-  fallbackRoom,
   fixed,
 }: {
   heights: number[]
   room?: number
-  fallbackRoom?: number
   /** The bar, the link and the bottom edge together. */
   fixed: number
 }): number {
-  const fit = (limit?: number) => {
-    if (limit === undefined) return heights.length
-    let used = 0
-    let count = 0
-    while (count < heights.length && used + heights[count] <= limit - fixed) {
-      used += heights[count]
-      count += 1
-    }
-    return count
+  if (room === undefined) return heights.length
+  let used = 0
+  let count = 0
+  while (count < heights.length && used + heights[count] <= room - fixed) {
+    used += heights[count]
+    count += 1
   }
-  const first = fit(room)
-  if (first > 0 || heights.length === 0) return first
-  return Math.max(1, fit(fallbackRoom))
+  return count
 }
 
 /**
  * Recent activity as a glass panel docked at the bottom of Home. Closed, it
  * is a slim bar: the clock, the words and a chevron. A tap raises it to show
  * the rows that fit and the way to every payment; a tap on the bar lowers it.
+ * When not one row fits below the Send row, the bar never opens: it is a link
+ * to every payment, its chevron pointing right.
  *
  * The rise is one shared value driving the height, the fade and the chevron
  * on views that stay mounted; no layout animation runs here (ENG-929). The
@@ -107,7 +107,9 @@ export const ActivityPanel: React.FC<Props> = ({
   rows,
   memory,
   room,
-  fallbackRoom,
+  progress: frameProgress,
+  onOpenChange,
+  onShown,
   testID,
 }) => {
   const sg = useStyleGuide()
@@ -118,14 +120,18 @@ export const ActivityPanel: React.FC<Props> = ({
   const openRef = React.useRef(memory.open)
   // Rows and the link take a press only while this is set.
   const readyRef = React.useRef(memory.open)
-  const progress = useSharedValue(memory.open ? 1 : 0)
+  const ownProgress = useSharedValue(memory.open ? 1 : 0)
+  const progress = frameProgress ?? ownProgress
+  const openChangeRef = React.useRef(onOpenChange)
+  openChangeRef.current = onOpenChange
+  const shownChangeRef = React.useRef(onShown)
+  shownChangeRef.current = onShown
 
   const [measured, setMeasured] = React.useState<Record<string, number>>({})
   const heights = rows.map((row) => measured[row.key] ?? sg.size.rowHeight)
   const shown = fitActivityRows({
     heights,
     room,
-    fallbackRoom,
     fixed: fixed.bar + fixed.link + fixed.pad,
   })
   const shownRef = React.useRef(shown)
@@ -137,12 +143,15 @@ export const ActivityPanel: React.FC<Props> = ({
     if (openRef.current) readyRef.current = true
   }, [])
 
-  const toggle = () => {
-    const next = !openRef.current
+  // No room for one row: the bar is a link, and an open panel closes.
+  const linkOnly = shown === 0
+
+  const move = (next: boolean) => {
     openRef.current = next
     memory.open = next
     // Closed or on its way: nothing inside takes a press until an open settles.
     readyRef.current = false
+    openChangeRef.current?.(next)
     setOpen(next)
     const ms = reduceMotion === false ? (next ? OPEN_MS : CLOSE_MS) : 1
     progress.value = withTiming(
@@ -153,6 +162,25 @@ export const ActivityPanel: React.FC<Props> = ({
       },
     )
   }
+
+  const pressBar = () => {
+    if (shownRef.current === 0) {
+      onSeeAll()
+      return
+    }
+    move(!openRef.current)
+  }
+
+  React.useEffect(() => {
+    if (linkOnly && openRef.current) move(false)
+    // Only losing the room for every row closes the panel.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkOnly])
+
+  React.useEffect(() => {
+    shownChangeRef.current?.(true)
+    return () => shownChangeRef.current?.(false)
+  }, [])
 
   const guard = (index: number) => (act: () => void) => (): void => {
     if (!readyRef.current || index >= shownRef.current) return
@@ -165,8 +193,10 @@ export const ActivityPanel: React.FC<Props> = ({
   )
   const fadeStyle = useAnimatedStyle(() => ({ opacity: progress.value }), [progress])
   const chevronStyle = useAnimatedStyle(
-    () => ({ transform: [{ rotate: `${-90 + 180 * progress.value}deg` }] }),
-    [progress],
+    () => ({
+      transform: [{ rotate: linkOnly ? "0deg" : `${-90 + 180 * progress.value}deg` }],
+    }),
+    [progress, linkOnly],
   )
 
   const pressed = ({ pressed: down }: PressableStateCallbackType) =>
@@ -187,10 +217,10 @@ export const ActivityPanel: React.FC<Props> = ({
       {/* The surface takes this view's height; its own layer rounds the corners. */}
       <Animated.View style={[styles.clip, heightStyle]}>
         <Pressable
-          onPress={toggle}
+          onPress={pressBar}
           accessibilityRole="button"
           accessibilityLabel={title}
-          accessibilityState={{ expanded: open }}
+          accessibilityState={linkOnly ? undefined : { expanded: open }}
           testID="home-activity-toggle"
           style={(state) => [
             styles.bar,
@@ -275,34 +305,57 @@ export const ActivityPanel: React.FC<Props> = ({
 }
 
 /**
- * Home's frame: the page scrolls as before, with the balance card and the
- * actions measured so the activity panel knows how far it may rise, and the
- * panel docked over the bottom, just above the tab bar.
+ * Home's frame: the page scrolls as before, with the actions measured so the
+ * activity panel never rises above them, and the panel docked over the
+ * bottom, just above the tab bar. While the panel is open, what sits below
+ * the actions (the prompt, the banners) fades out with the same shared value
+ * and takes no touch; it comes back as the panel closes.
  */
 export const ActivityFrame: React.FC<{
   hero: React.ReactNode
   actions: React.ReactNode
+  /** What sits below the actions. */
   children?: React.ReactNode
-  activity: (rooms: ActivityRooms) => React.ReactNode
+  memory: ActivityMemory
+  activity: (dock: ActivityDock) => React.ReactNode
   refreshControl?: React.ComponentProps<typeof ScrollView>["refreshControl"]
-}> = ({ hero, actions, children, activity, refreshControl }) => {
+}> = ({ hero, actions, children, memory, activity, refreshControl }) => {
   const sg = useStyleGuide()
   const fixed = chrome(sg)
   const [area, setArea] = React.useState<number>()
-  const [heroBox, setHeroBox] = React.useState<{ y: number; height: number }>()
   const [actionsBottom, setActionsBottom] = React.useState<number>()
   const dockBottom = sg.space.lg
-  const rooms: ActivityRooms =
-    area === undefined || heroBox === undefined || actionsBottom === undefined
-      ? {}
-      : {
-          room: area - dockBottom - sg.space.lg - actionsBottom,
-          // On a short phone: keep the balance line, at the card's middle, clear.
-          fallbackRoom:
-            area -
-            dockBottom -
-            (heroBox.y + heroBox.height / 2 + sg.type.balance.lineHeight),
-        }
+  const room =
+    area === undefined || actionsBottom === undefined
+      ? undefined
+      : area - dockBottom - sg.space.lg - actionsBottom
+
+  const progress = useSharedValue(memory.open ? 1 : 0)
+  // Whether a panel is drawn; the page below fades only under a drawn one.
+  const shownValue = useSharedValue(0)
+  const [shown, setShown] = React.useState(false)
+  const [open, setOpen] = React.useState(memory.open)
+  // Written in the panel's handler: from the moment an open is asked for,
+  // the page below the actions takes no touch.
+  const openRef = React.useRef(memory.open)
+  const shownRef = React.useRef(false)
+  const onOpenChange = React.useCallback((next: boolean) => {
+    openRef.current = next
+    setOpen(next)
+  }, [])
+  const onShown = React.useCallback(
+    (next: boolean) => {
+      shownRef.current = next
+      shownValue.value = next ? 1 : 0
+      setShown(next)
+    },
+    [shownValue],
+  )
+  const faded = open && shown
+  const belowStyle = useAnimatedStyle(
+    () => ({ opacity: 1 - shownValue.value * progress.value }),
+    [progress, shownValue],
+  )
 
   return (
     <View
@@ -316,28 +369,31 @@ export const ActivityFrame: React.FC<{
         contentContainerStyle={{
           paddingHorizontal: sg.space.xl,
           paddingTop: sg.space.sm,
-          // The closed bar's place, so nothing ends up under it.
-          paddingBottom: fixed.bar + dockBottom + sg.space.lg,
+          // The closed bar's place, only while a panel is drawn.
+          paddingBottom: shown ? fixed.bar + dockBottom + sg.space.lg : sg.space.xl,
           gap: sg.space.xl,
         }}
       >
-        <View
-          onLayout={(event) => {
-            const { y, height } = event.nativeEvent.layout
-            setHeroBox({ y, height })
-          }}
-        >
-          {hero}
-        </View>
+        {hero}
         <View
           onLayout={(event) => {
             const { y, height } = event.nativeEvent.layout
             setActionsBottom(y + height)
           }}
+          testID="home-frame-actions"
         >
           {actions}
         </View>
-        {children}
+        <Animated.View
+          style={[{ gap: sg.space.xl }, belowStyle]}
+          pointerEvents={faded ? "none" : "box-none"}
+          importantForAccessibility={faded ? "no-hide-descendants" : "auto"}
+          accessibilityElementsHidden={faded}
+          onStartShouldSetResponderCapture={() => openRef.current && shownRef.current}
+          testID="home-frame-below"
+        >
+          {children}
+        </Animated.View>
       </ScrollView>
       <View
         pointerEvents="box-none"
@@ -346,7 +402,7 @@ export const ActivityFrame: React.FC<{
           { left: sg.space.xl, right: sg.space.xl, bottom: dockBottom },
         ]}
       >
-        {activity(rooms)}
+        {activity({ room, progress, onOpenChange, onShown })}
       </View>
     </View>
   )

@@ -10,6 +10,7 @@ import {
   render,
   screen,
 } from "@testing-library/react-native"
+import { Pressable, ScrollView, View } from "react-native"
 import { ReactTestInstance } from "react-test-renderer"
 
 import { i18nObject } from "../../../app/i18n/i18n-util"
@@ -19,6 +20,7 @@ import {
   HomeActivity,
   homeActivityMemory,
 } from "../../../app/screens/home-screen/home-activity"
+import { ActivityFrame } from "../../../app/screens/home-screen/activity-panel"
 
 loadLocale("en")
 const LL = i18nObject("en")
@@ -422,18 +424,132 @@ describe("fitActivityRows", () => {
     expect(fitActivityRows({ heights: [56, 56, 56], fixed })).toBe(3)
   })
 
-  it("shows the whole rows that fit below the Send row", () => {
+  it("shows only the whole rows that fit below the Send row, possibly none", () => {
     expect(fitActivityRows({ heights: [56, 56, 56], room: 230, fixed })).toBe(2)
     expect(fitActivityRows({ heights: [56, 56, 56], room: 300, fixed })).toBe(3)
+    expect(fitActivityRows({ heights: [56, 56, 56], room: 140, fixed })).toBe(0)
+    expect(fitActivityRows({ heights: [56, 56, 56], room: -80, fixed })).toBe(0)
+  })
+})
+
+describe("Home's frame and the docked panel", () => {
+  const mockPrompt = jest.fn()
+  // The actions end 376 points down the page: an 8-point top, the 288-point
+  // card, a 16-point gap, the 64-point row.
+  const ACTIONS = { x: 16, y: 312, width: 361, height: 64 }
+  const layout = (testID: string, box: object) =>
+    fireEvent(screen.getByTestId(testID), "layout", { nativeEvent: { layout: box } })
+  /** Draws the frame and lays it out with this much room for the panel. */
+  const frame = (room: number) => {
+    render(
+      <ThemeProvider theme={createTheme({ mode: "light" })}>
+        <ActivityFrame
+          hero={<View testID="hero" />}
+          actions={<View testID="actions" />}
+          memory={homeActivityMemory}
+          activity={(dock) => (
+            <HomeActivity
+              loadingAuthed={false}
+              transactionsEdges={[]}
+              refreshTriggered={false}
+              {...dock}
+            />
+          )}
+        >
+          <Pressable testID="prompt" onPress={mockPrompt} accessibilityRole="button" />
+        </ActivityFrame>
+      </ThemeProvider>,
+    )
+    // The frame height that leaves `room` between the actions and the dock.
+    layout("home-frame", { x: 0, y: 0, width: 393, height: 376 + 24 + room })
+    layout("home-frame-actions", ACTIONS)
+  }
+  const exposed = (id: string) =>
+    !isHiddenFromAccessibility(screen.getByTestId(`home-activity-${id}`, all))
+  const below = () => screen.getByTestId("home-frame-below")
+  const three = () => {
+    mockTransactions = [
+      ...mockTransactions,
+      ibex({ id: "tx3", createdAt: moment("2026-11-20T10:00:00").unix() }),
+    ]
+  }
+
+  beforeEach(() => mockPrompt.mockClear())
+
+  it("opens to 3 rows when the room below the actions holds 3", () => {
+    three()
+    frame(300)
+    openPanel()
+    expect(expanded()).toBe(true)
+    expect(["tx1", "tx2", "tx3"].map(exposed)).toEqual([true, true, true])
   })
 
-  it("rises toward the balance line only when no row fits below the Send row", () => {
-    expect(
-      fitActivityRows({ heights: [56, 56, 56], room: 140, fallbackRoom: 440, fixed }),
-    ).toBe(3)
-    expect(
-      fitActivityRows({ heights: [56, 56, 56], room: 140, fallbackRoom: 200, fixed }),
-    ).toBe(1)
-    expect(fitActivityRows({ heights: [], room: 0, fallbackRoom: 0, fixed })).toBe(0)
+  it("opens to 1 row when the room holds only 1, the rest behind the link", () => {
+    three()
+    frame(200)
+    openPanel()
+    expect(["tx1", "tx2", "tx3"].map(exposed)).toEqual([true, false, false])
+    pressHandler(screen.getByTestId("home-activity-tx2", all))
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
+  it("never opens when no row fits: the bar opens every payment, as the link does", () => {
+    frame(150)
+    const bar = screen.getByTestId("home-activity-toggle")
+    expect(bar.props.accessibilityState?.expanded).toBeUndefined()
+    fireEvent.press(bar)
+    expect(mockNavigate).toHaveBeenCalledWith("USDTransactionHistory")
+    expect(homeActivityMemory.open).toBe(false)
+    expect(isHiddenFromAccessibility(screen.getByTestId("home-activity-tx1", all))).toBe(
+      true,
+    )
+  })
+
+  it("never opens in landscape, where the actions reach past the dock", () => {
+    frame(-200)
+    fireEvent.press(screen.getByTestId("home-activity-toggle"))
+    expect(mockNavigate).toHaveBeenCalledWith("USDTransactionHistory")
+    expect(homeActivityMemory.open).toBe(false)
+  })
+
+  it("an open panel closes when the room for every row goes, as on a turn to landscape", () => {
+    frame(300)
+    openPanel()
+    expect(expanded()).toBe(true)
+    layout("home-frame", { x: 0, y: 0, width: 800, height: 360 })
+    expect(expanded()).toBeUndefined()
+    expect(homeActivityMemory.open).toBe(false)
+    expect(below().props.pointerEvents).toBe("box-none")
+  })
+
+  it("fades the prompt below the actions while open: no touch, no screen reader", () => {
+    frame(300)
+    expect(below().props.onStartShouldSetResponderCapture()).toBe(false)
+    fireEvent.press(screen.getByTestId("prompt"))
+    expect(mockPrompt).toHaveBeenCalledTimes(1)
+    openPanel()
+    expect(below().props.onStartShouldSetResponderCapture()).toBe(true)
+    expect(below().props.pointerEvents).toBe("none")
+    expect(isHiddenFromAccessibility(screen.getByTestId("prompt", all))).toBe(true)
+    fireEvent.press(screen.getByTestId("prompt"))
+    expect(mockPrompt).toHaveBeenCalledTimes(1)
+    fireEvent.press(screen.getByTestId("home-activity-toggle"))
+    expect(below().props.onStartShouldSetResponderCapture()).toBe(false)
+    expect(isHiddenFromAccessibility(screen.getByTestId("prompt"))).toBe(false)
+    fireEvent.press(screen.getByTestId("prompt"))
+    expect(mockPrompt).toHaveBeenCalledTimes(2)
+  })
+
+  it("reserves the closed bar's place only while a panel is drawn", () => {
+    frame(300)
+    const padding = () =>
+      screen.UNSAFE_getByType(ScrollView).props.contentContainerStyle.paddingBottom
+    expect(padding()).toBe(56 + 12 + 12)
+    screen.unmount()
+    mockTransactions = []
+    frame(300)
+    expect(screen.queryByTestId("home-activity-toggle")).toBeNull()
+    expect(padding()).toBe(16)
+    expect(below().props.onStartShouldSetResponderCapture()).toBe(false)
   })
 })
