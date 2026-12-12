@@ -185,30 +185,18 @@ const VisaCardArtBase: React.FC<Props> = ({
   }, [frozen, frost, still])
 
   // Load mode: the number gives way to the amount being typed, in place. The
-  // last face is kept while it fades out, so leaving is a crossfade too.
-  const loadIn = useSharedValue(load ? 1 : 0)
+  // swap is a plain render with no fade: a face that mounts while a fade is
+  // still running can miss its last frame on the New Architecture and stay
+  // transparent, and the amount on the card is the one thing this mode is for.
   const breath = useSharedValue(0)
   const land = useSharedValue(0)
-  const [face, setFace] = useState(load)
   const loadOpen = Boolean(load)
+  // Leaving resets the landing, so the next face mounts fully drawn.
   useEffect(() => {
-    if (load) setFace(load)
-  }, [load])
-  useEffect(() => {
-    if (loadOpen) {
-      land.value = 0
-      loadIn.value = still ? 1 : withTiming(1, { duration: 150 })
-      return
-    }
-    if (still) {
-      loadIn.value = 0
-      setFace(undefined)
-      return
-    }
-    loadIn.value = withTiming(0, { duration: 150 }, (done) => {
-      if (done) runOnJS(setFace)(undefined)
-    })
-  }, [loadOpen, still, loadIn, land])
+    if (loadOpen) return
+    cancelAnimation(land)
+    land.value = 0
+  }, [loadOpen, land])
   // Sending: the amount breathes until the load settles.
   const breathing = load?.breathing === true
   useEffect(() => {
@@ -372,10 +360,9 @@ const VisaCardArtBase: React.FC<Props> = ({
   )
 
   const maskedStyle = useAnimatedStyle(
-    () => ({ opacity: (1 - digits.value) * (1 - loadIn.value) }),
-    [digits, loadIn],
+    () => ({ opacity: loadOpen ? 0 : 1 - digits.value }),
+    [digits, loadOpen],
   )
-  const faceStyle = useAnimatedStyle(() => ({ opacity: loadIn.value }), [loadIn])
   const amountStyle = useAnimatedStyle(
     () => ({
       opacity: (1 - 0.5 * breath.value) * (1 - land.value),
@@ -553,13 +540,12 @@ const VisaCardArtBase: React.FC<Props> = ({
                 VISA
               </Text>
             </View>
-            {face ? (
-              <Animated.View
+            {load ? (
+              <View
                 pointerEvents="none"
                 style={[
                   styles.loadFace,
                   { left: pad, bottom: pad, width: Math.round(width * 0.66) },
-                  faceStyle,
                 ]}
                 testID="visa-card-load-face"
               >
@@ -571,7 +557,7 @@ const VisaCardArtBase: React.FC<Props> = ({
                     styles.loadAmount,
                     emboss,
                     {
-                      color: face.empty ? card.inkMuted : card.ink,
+                      color: load.empty ? card.inkMuted : card.ink,
                       fontFamily: sg.font.bold,
                       fontSize: Math.round(width * 0.1),
                       lineHeight: Math.round(width * 0.118),
@@ -579,9 +565,14 @@ const VisaCardArtBase: React.FC<Props> = ({
                     amountStyle,
                   ]}
                 >
-                  {face.amount}
+                  {load.amount}
+                  {load.rest ? (
+                    <Text testID="visa-card-load-rest" style={{ color: card.inkMuted }}>
+                      {load.rest}
+                    </Text>
+                  ) : null}
                 </Animated.Text>
-                {face.cash ? (
+                {load.cash ? (
                   <View style={[styles.cashRow, { gap: Math.round(width * 0.018) }]}>
                     <CashCoin size={Math.round(width * 0.05)} />
                     <Text
@@ -597,11 +588,11 @@ const VisaCardArtBase: React.FC<Props> = ({
                         },
                       ]}
                     >
-                      {face.cash}
+                      {load.cash}
                     </Text>
                   </View>
                 ) : null}
-              </Animated.View>
+              </View>
             ) : null}
             {showing ? (
               <Animated.View

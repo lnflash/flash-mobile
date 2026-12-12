@@ -15,6 +15,7 @@ import {
   StyleProp,
   ViewStyle,
 } from "react-native"
+import { ApolloClient } from "@apollo/client"
 import { MockedProvider, MockedResponse } from "@apollo/client/testing"
 import { createTheme, ThemeProvider } from "@rneui/themed"
 import { act, fireEvent, render, RenderAPI } from "@testing-library/react-native"
@@ -22,6 +23,7 @@ import type { ReactTestInstance } from "react-test-renderer"
 import { v4 as uuidv4 } from "uuid"
 
 import { VisaCardLoadDocument, VisaCardStateDocument } from "@app/graphql/generated"
+import { HOME_QUERIES } from "@app/hooks/use-visa-card"
 import { i18nObject } from "@app/i18n/i18n-util"
 import { loadLocale } from "@app/i18n/i18n-util.sync"
 import { porcelain } from "@app/rne-theme/style-guide"
@@ -145,10 +147,20 @@ const typeKeys = (tree: RenderAPI, keys: string) => {
   for (const key of keys) fireEvent.press(tree.getByTestId(`Key ${key}`))
 }
 
-const textOf = (tree: RenderAPI, testID: string): string => {
-  const children = tree.getByTestId(testID).props.children
-  return Array.isArray(children) ? children.join("") : String(children)
+// Text as drawn, nested runs included: "$1.5" with a muted "0" reads "$1.50".
+const joinText = (children: unknown): string => {
+  if (Array.isArray(children)) return children.map(joinText).join("")
+  if (children === null || children === undefined || typeof children === "boolean") {
+    return ""
+  }
+  if (typeof children === "object") {
+    return joinText((children as { props?: { children?: unknown } }).props?.children)
+  }
+  return String(children)
 }
+
+const textOf = (tree: RenderAPI, testID: string): string =>
+  joinText(tree.getByTestId(testID).props.children)
 
 const flat = (style: unknown): ViewStyle =>
   StyleSheet.flatten(style as StyleProp<ViewStyle>) ?? {}
@@ -237,14 +249,14 @@ describe("load mode in place", () => {
   it("puts the typed amount on the card, muted $0 first, with Cash beneath", () => {
     const tree = renderView(baseView())
     fireEvent.press(tree.getByTestId("visa-card-load"))
-    expect(textOf(tree, "visa-card-load-amount")).toBe("$0")
+    expect(textOf(tree, "visa-card-load-amount")).toBe("$0.00")
     expect(textOf(tree, "visa-card-load-cash")).toBe(
       LL.VisaCard.cashBalance({ amount: "$2.50" }),
     )
     typeKeys(tree, "12.5")
-    expect(textOf(tree, "visa-card-load-amount")).toBe("$12.5")
+    expect(textOf(tree, "visa-card-load-amount")).toBe("$12.50")
     typeKeys(tree, "⌫⌫⌫")
-    expect(textOf(tree, "visa-card-load-amount")).toBe("$1")
+    expect(textOf(tree, "visa-card-load-amount")).toBe("$1.00")
     expect(propsOf(tree, "visa-card-load-confirm").label).toBe(
       LL.VisaCard.loadAmount({ amount: "$1.00" }),
     )
@@ -522,7 +534,7 @@ describe("one confirm, one request, one key", () => {
     await openAndType(tree, "2")
     await confirm(tree)
     expect(hint(tree)).toBe(LL.VisaCard.loadGeneric())
-    expect(textOf(tree, "visa-card-load-amount")).toBe("$2")
+    expect(textOf(tree, "visa-card-load-amount")).toBe("$2.00")
     expect(confirmDisabled(tree)).toBe(false)
     await confirm(tree)
     expect(calls(resend)).toBe(1)
@@ -541,7 +553,7 @@ describe("one confirm, one request, one key", () => {
     await confirm(tree)
     expect(calls(named)).toBe(1)
     expect(hint(tree)).toBe(LL.VisaCard.loadNotEnough())
-    expect(textOf(tree, "visa-card-load-amount")).toBe("$2")
+    expect(textOf(tree, "visa-card-load-amount")).toBe("$2.00")
     await confirm(tree)
     expect(calls(fresh)).toBe(1)
     expect(mockUuid).toHaveBeenCalledTimes(2)
@@ -706,7 +718,7 @@ describe("a held key keeps its amount", () => {
     // The lost reply refetches the state, so a load it started shows up.
     expect(calls(query)).toBeGreaterThan(before)
     typeKeys(tree, "⌫5")
-    expect(textOf(tree, "visa-card-load-amount")).toBe("$2")
+    expect(textOf(tree, "visa-card-load-amount")).toBe("$2.00")
     expect(propsOf(tree, "visa-card-load-confirm").label).toBe(
       LL.VisaCard.loadAmount({ amount: "$2.00" }),
     )
@@ -724,10 +736,10 @@ describe("a held key keeps its amount", () => {
     await openAndType(tree, "2")
     await confirm(tree)
     await closeAndReopen(tree)
-    expect(textOf(tree, "visa-card-load-amount")).toBe("$2")
+    expect(textOf(tree, "visa-card-load-amount")).toBe("$2.00")
     expect(hint(tree)).toBe(LL.VisaCard.loadGeneric())
     typeKeys(tree, "5")
-    expect(textOf(tree, "visa-card-load-amount")).toBe("$2")
+    expect(textOf(tree, "visa-card-load-amount")).toBe("$2.00")
     expect(confirmDisabled(tree)).toBe(false)
     await confirm(tree)
     expect(calls(resend)).toBe(1)
@@ -745,7 +757,7 @@ describe("a held key keeps its amount", () => {
     await closeAndReopen(tree)
     expect(hint(tree)).toBe(LL.VisaCard.loadBusy())
     expect(confirmDisabled(tree)).toBe(true)
-    expect(textOf(tree, "visa-card-load-amount")).toBe("$2")
+    expect(textOf(tree, "visa-card-load-amount")).toBe("$2.00")
   })
 
   it("draws the server's amount on any reply, not the typed one", async () => {
@@ -786,5 +798,92 @@ describe("a held key keeps its amount", () => {
     await flush(5)
     expect(hint(tree)).toBe(LL.VisaCard.loadDone())
     expect(hint(tree)).not.toBe(LL.VisaCard.loadGeneric())
+  })
+})
+
+describe("the amount on the card", () => {
+  const opacityOf = (node: ReactTestInstance): number | undefined =>
+    (StyleSheet.flatten(node.props.style as StyleProp<ViewStyle>) ?? {}).opacity as
+      | number
+      | undefined
+
+  // Every layer from the amount up to the card: none may be transparent.
+  const drawn = (tree: RenderAPI): boolean => {
+    let node: ReactTestInstance | null = tree.getByTestId("visa-card-load-amount")
+    while (node && node.props.testID !== "visa-card-art") {
+      if (opacityOf(node) === 0) return false
+      node = node.parent
+    }
+    return node !== null
+  }
+
+  it("is on the card on the first frame after opening, before any timer runs", () => {
+    const tree = renderView(baseView())
+    fireEvent.press(tree.getByTestId("visa-card-load"))
+    expect(drawn(tree)).toBe(true)
+    expect(textOf(tree, "visa-card-load-amount")).toBe("$0.00")
+    expect(tree.getByTestId("visa-card-load-cash")).toBeTruthy()
+  })
+
+  it("stays drawn while typing at once and after a close and quick reopen", () => {
+    const tree = renderView(baseView())
+    fireEvent.press(tree.getByTestId("visa-card-load"))
+    typeKeys(tree, "1.5")
+    expect(drawn(tree)).toBe(true)
+    expect(textOf(tree, "visa-card-load-amount")).toBe("$1.50")
+    expect(textOf(tree, "visa-card-load-rest")).toBe("0")
+    fireEvent.press(tree.getByTestId("visa-card-load-close"))
+    expect(tree.queryByTestId("visa-card-load-face")).toBeNull()
+    fireEvent.press(tree.getByTestId("visa-card-load"))
+    expect(drawn(tree)).toBe(true)
+    expect(tree.getByTestId("visa-card-load-cash")).toBeTruthy()
+  })
+
+  it("draws the untyped cents muted, so it reads like the Load button", () => {
+    const tree = renderView(baseView())
+    fireEvent.press(tree.getByTestId("visa-card-load"))
+    typeKeys(tree, "2")
+    expect(textOf(tree, "visa-card-load-amount")).toBe("$2.00")
+    expect(textOf(tree, "visa-card-load-rest")).toBe(".00")
+    expect(propsOf(tree, "visa-card-load-confirm").label).toBe(
+      LL.VisaCard.loadAmount({ amount: "$2.00" }),
+    )
+    const color = (testID: string) =>
+      (
+        StyleSheet.flatten(
+          tree.getByTestId(testID).props.style as StyleProp<ViewStyle>,
+        ) as { color?: unknown } | undefined
+      )?.color
+    expect(color("visa-card-load-rest")).toBe(color("visa-card-load-cash"))
+    expect(color("visa-card-load-rest")).not.toBe(color("visa-card-load-amount"))
+    typeKeys(tree, ".25")
+    expect(tree.queryByTestId("visa-card-load-rest")).toBeNull()
+    expect(textOf(tree, "visa-card-load-amount")).toBe("$2.25")
+  })
+})
+
+describe("the home screen after a load", () => {
+  it("refetches the home queries by name once a load ends, and a failed refetch is ignored", async () => {
+    // The home queries fail here; the card's own refetch answers empty.
+    const refetch = jest
+      .spyOn(ApolloClient.prototype, "refetchQueries")
+      .mockImplementation(
+        (options) =>
+          (options.include === HOME_QUERIES
+            ? Promise.reject(new Error("offline"))
+            : Promise.resolve([])) as never,
+      )
+    try {
+      const query = stateQuery(() => loadState())
+      const done = loadMock("key-1", { status: "DONE" })
+      const tree = renderScreen([query, done])
+      await openAndType(tree, "2")
+      expect(refetch).not.toHaveBeenCalledWith({ include: HOME_QUERIES })
+      await confirm(tree)
+      expect(refetch).toHaveBeenCalledWith({ include: HOME_QUERIES })
+      expect(HOME_QUERIES).toEqual(["homeAuthed"])
+    } finally {
+      refetch.mockRestore()
+    }
   })
 })

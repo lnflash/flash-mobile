@@ -19,6 +19,9 @@ import {
 } from "@app/graphql/generated"
 import { loadErrorHint } from "@app/screens/visa-card-screen/view-model"
 
+/** The home screen's queries that show Cash and recent activity, refetched by name after a load. */
+export const HOME_QUERIES = ["homeAuthed"]
+
 // Every operation name in this file starts with "VisaCard": the server redacts
 // card operations from its logs by that prefix, so renaming one would leak
 // card data into logs. The legal name is always the `legalName` field/variable
@@ -567,6 +570,12 @@ export const useVisaCardLoad = () => {
     client.refetchQueries({ include: [VisaCardStateDocument] }).catch(() => undefined)
   }, [client])
 
+  // A load that ended moved Cash: the home screen's balance and activity read
+  // again by name, not awaited, and a failure there never reaches this screen.
+  const refreshHome = useCallback(() => {
+    client.refetchQueries({ include: HOME_QUERIES }).catch(() => undefined)
+  }, [client])
+
   useEffect(() => {
     if (
       openIdRef.current !== undefined &&
@@ -575,8 +584,9 @@ export const useVisaCardLoad = () => {
     ) {
       openIdRef.current = undefined
       dropKey()
+      refreshHome()
     }
-  }, [lastLoad?.id, lastLoad?.status, dropKey])
+  }, [lastLoad?.id, lastLoad?.status, dropKey, refreshHome])
 
   /** The server's answer as an attempt, dropping the key once there is an outcome. */
   const settle = useCallback(
@@ -599,6 +609,7 @@ export const useVisaCardLoad = () => {
         if (settled) {
           openIdRef.current = undefined
           dropKey()
+          refreshHome()
         } else {
           openIdRef.current = started.id
         }
@@ -610,7 +621,7 @@ export const useVisaCardLoad = () => {
       if (loadErrorHint(code) !== "generic") dropKey()
       return { kind: "refused", code }
     },
-    [dropKey],
+    [dropKey, refreshHome],
   )
 
   const load = useCallback(

@@ -33,6 +33,16 @@ export const amountTextOf = (cents: number): string =>
     ? String(cents / 100)
     : `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`
 
+/**
+ * The cents the keypad has not typed yet, drawn muted after the typed amount so
+ * the card always reads as dollars and cents, like the Load button: "1.5" gives "0".
+ */
+export const amountRestOf = (typed: string): string => {
+  const dot = typed.indexOf(".")
+  if (dot < 0) return ".00"
+  return "0".repeat(Math.max(0, 2 - (typed.length - dot - 1)))
+}
+
 /** The one hint line under the balance: always this tall, one line, never wraps. */
 export const LOAD_HINT_LINE = 20
 
@@ -62,6 +72,8 @@ export type LoadTone = "muted" | "text" | "danger" | "accent"
 /** What load mode draws on the card face. */
 export type CardLoadFace = {
   amount: string
+  /** The untyped cents, drawn muted after `amount`. */
+  rest: string
   empty: boolean
   cash?: string
   breathing: boolean
@@ -285,6 +297,7 @@ export const useLoadMode = ({
       open
         ? {
             amount: amountText === "" ? "$0" : `$${amountText}`,
+            rest: amountRestOf(amountText),
             empty: amountText === "",
             cash:
               cashCents === undefined
