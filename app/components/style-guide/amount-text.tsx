@@ -21,6 +21,8 @@ type Props = {
   /** Shown in place of the amount while balances are hidden. */
   hidden?: boolean
   testID?: string
+  /** The type at this share of its size, for a screen short of room. */
+  scale?: number
 }
 
 /** What a hidden amount shows. */
@@ -31,7 +33,7 @@ export const HIDDEN_AMOUNT = "••••"
  * digits of equal width so the amount does not jump as it changes, and one
  * line that shrinks to fit a long amount.
  */
-export const BigAmount: React.FC<Props> = ({ text, hidden, testID }) => {
+export const BigAmount: React.FC<Props> = ({ text, hidden, testID, scale = 1 }) => {
   const sg = useStyleGuide()
   const { whole, fraction } = splitAmount(text)
   return (
@@ -45,9 +47,9 @@ export const BigAmount: React.FC<Props> = ({ text, hidden, testID }) => {
         {
           color: sg.color.balance,
           fontFamily: sg.font.bold,
-          fontSize: sg.type.balance.size,
-          letterSpacing: sg.type.balance.tracking,
-          lineHeight: sg.type.balance.lineHeight,
+          fontSize: sg.type.balance.size * scale,
+          letterSpacing: sg.type.balance.tracking * scale,
+          lineHeight: sg.type.balance.lineHeight * scale,
         },
       ]}
     >
@@ -56,8 +58,8 @@ export const BigAmount: React.FC<Props> = ({ text, hidden, testID }) => {
         <Text
           style={{
             color: sg.color.fraction,
-            fontSize: sg.type.balanceFraction.size,
-            letterSpacing: sg.type.balanceFraction.tracking,
+            fontSize: sg.type.balanceFraction.size * scale,
+            letterSpacing: sg.type.balanceFraction.tracking * scale,
           }}
         >
           {fraction}

@@ -30,11 +30,8 @@ import { useI18nContext } from "@app/i18n/i18n-react"
 import { gradientPoints, useStyleGuide } from "@app/rne-theme/style-guide"
 
 import { REVEAL_ZONE, RevealFace } from "./card-reveal"
-import { LOAD_LANDING_MS, type CardLoadFace } from "./load-mode"
+import { CARD_RATIO, LOAD_LANDING_MS, type CardLoadFace } from "./load-mode"
 import { CardChip, Contactless, Snowflake, haptic } from "./visa-card-parts"
-
-/** Width over height of the physical card. */
-const CARD_RATIO = 1.586
 
 /** Where frost crystals settle, as fractions of the card, with their size. */
 const CRYSTALS: ReadonlyArray<[number, number, number]> = [
@@ -67,6 +64,11 @@ type Props = {
   onRevealFail?: () => void
   /** Load mode: the typed amount stands in the number zone, Cash beneath it. */
   load?: CardLoadFace
+  /**
+   * Load mode on a short screen: the card is drawn this wide, centred, whole and
+   * in proportion. Unset, it fills the width it is given.
+   */
+  fitWidth?: number
 }
 
 const noop = () => undefined
@@ -93,15 +95,19 @@ const VisaCardArtBase: React.FC<Props> = ({
   pending,
   onRevealFail = noop,
   load,
+  fitWidth,
 }) => {
   const sg = useStyleGuide()
   const { LL } = useI18nContext()
   const reduceMotion = useReduceMotion()
   const still = reduceMotion === true
   const card = sg.visaCard
-  const [width, setWidth] = useState(() =>
+  const [measured, setMeasured] = useState(() =>
     Math.max(0, Dimensions.get("window").width - 2 * sg.space.page),
   )
+  // A fitted card is drawn at its given width in the same commit as its frame,
+  // and the full width stays known for when the fit ends.
+  const width = fitWidth ?? measured
   const height = width / CARD_RATIO
   const pad = Math.round(width * 0.065)
 
@@ -398,8 +404,13 @@ const VisaCardArtBase: React.FC<Props> = ({
 
   return (
     <View
-      style={styles.wrap}
-      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+      style={[
+        styles.wrap,
+        fitWidth === undefined ? null : [styles.fitted, { width: fitWidth }],
+      ]}
+      onLayout={(event) => {
+        if (fitWidth === undefined) setMeasured(event.nativeEvent.layout.width)
+      }}
       testID="visa-card-art-wrap"
     >
       <GestureDetector gesture={tilt}>
@@ -580,7 +591,13 @@ const VisaCardArtBase: React.FC<Props> = ({
                 </Animated.Text>
                 {load.cash ? (
                   <View style={[styles.cashRow, { gap: Math.round(width * 0.018) }]}>
-                    <CashCoin size={Math.round(width * 0.05)} />
+                    <CashCoin
+                      size={
+                        fitWidth === undefined
+                          ? Math.round(width * 0.05)
+                          : Math.max(13, Math.round(width * 0.05))
+                      }
+                    />
                     <Text
                       numberOfLines={1}
                       testID="visa-card-load-cash"
@@ -590,7 +607,11 @@ const VisaCardArtBase: React.FC<Props> = ({
                         {
                           color: card.inkMuted,
                           fontFamily: sg.font.medium,
-                          fontSize: Math.round(width * 0.036),
+                          // A fitted card keeps its Cash line readable.
+                          fontSize:
+                            fitWidth === undefined
+                              ? Math.round(width * 0.036)
+                              : Math.max(11, Math.round(width * 0.036)),
                         },
                       ]}
                     >
@@ -726,6 +747,9 @@ export const VisaCardArt = React.memo(VisaCardArtBase)
 const styles = StyleSheet.create({
   wrap: {
     alignSelf: "stretch",
+  },
+  fitted: {
+    alignSelf: "center",
   },
   content: {
     flex: 1,

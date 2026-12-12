@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react"
 import { Pressable, StyleSheet, Text, View } from "react-native"
+import { LayoutAnimationConfig } from "react-native-reanimated"
 
 import type { Key as AmountKey } from "@app/components/amount-input-screen/number-pad-reducer"
 import { Screen } from "@app/components/screen"
@@ -304,60 +305,63 @@ export const VisaCardGalleryScreen: React.FC = () => {
         </View>
       ) : null}
       {key === "error" || key === "history" ? null : (
-        <VisaCardView
-          key={key}
-          view={view}
-          busy={false}
-          onStart={noop}
-          onOpenTerms={noop}
-          onVerify={noop}
-          onIssue={noop}
-          onReveal={() => setPreview(true)}
-          revealPreview={preview}
-          onHideNumber={() => setPreview(false)}
-          onFreeze={(frozen) => setView((current) => ({ ...current, frozen }))}
-          onAddTestMoney={() =>
-            setView((current) => ({
-              ...current,
-              balance: dollars(cents(current.balance) + 5000),
-            }))
-          }
-          onTestPurchase={() => {
-            counter.current += 1
-            setView((current) => ({
-              ...current,
-              balance: dollars(Math.max(0, cents(current.balance) - 450)),
-              recent: [
-                {
-                  id: `t${counter.current}`,
-                  merchant: "Blue Mountain Coffee",
-                  amount: "-$4.50",
-                  credit: false,
-                  status: "done" as const,
-                },
-                ...current.recent,
-              ].slice(0, 3),
-            }))
-          }}
-          onSupport={noop}
-          loadPreview={PREVIEWS[key]}
-          onLoad={(amountCents) => {
-            if (key === "loadSending") {
-              // Never settles: the entry holds on its sending face.
-              return new Promise<VisaCardLoadAttempt>(() => {
-                /* the server never answers in the gallery */
-              })
+        // A chip swaps the whole view: its exit fades are skipped, so no faded
+        // view is still held while the next one mounts in its place.
+        <LayoutAnimationConfig key={key} skipExiting>
+          <VisaCardView
+            view={view}
+            busy={false}
+            onStart={noop}
+            onOpenTerms={noop}
+            onVerify={noop}
+            onIssue={noop}
+            onReveal={() => setPreview(true)}
+            revealPreview={preview}
+            onHideNumber={() => setPreview(false)}
+            onFreeze={(frozen) => setView((current) => ({ ...current, frozen }))}
+            onAddTestMoney={() =>
+              setView((current) => ({
+                ...current,
+                balance: dollars(cents(current.balance) + 5000),
+              }))
             }
-            const started = STARTS[key]
-            if (started) {
-              return Promise.resolve({
-                kind: "started" as const,
-                load: { ...started, amountCents },
-              })
-            }
-            return Promise.resolve({ kind: "network" as const })
-          }}
-        />
+            onTestPurchase={() => {
+              counter.current += 1
+              setView((current) => ({
+                ...current,
+                balance: dollars(Math.max(0, cents(current.balance) - 450)),
+                recent: [
+                  {
+                    id: `t${counter.current}`,
+                    merchant: "Blue Mountain Coffee",
+                    amount: "-$4.50",
+                    credit: false,
+                    status: "done" as const,
+                  },
+                  ...current.recent,
+                ].slice(0, 3),
+              }))
+            }}
+            onSupport={noop}
+            loadPreview={PREVIEWS[key]}
+            onLoad={(amountCents) => {
+              if (key === "loadSending") {
+                // Never settles: the entry holds on its sending face.
+                return new Promise<VisaCardLoadAttempt>(() => {
+                  /* the server never answers in the gallery */
+                })
+              }
+              const started = STARTS[key]
+              if (started) {
+                return Promise.resolve({
+                  kind: "started" as const,
+                  load: { ...started, amountCents },
+                })
+              }
+              return Promise.resolve({ kind: "network" as const })
+            }}
+          />
+        </LayoutAnimationConfig>
       )}
     </Screen>
   )
