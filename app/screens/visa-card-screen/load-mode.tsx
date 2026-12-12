@@ -189,15 +189,19 @@ export const useLoadMode = ({
   else if (heldCents !== undefined) amountText = amountTextOf(heldCents)
 
   useEffect(() => {
-    if (outcome !== "done" || landing) return undefined
-    setLanding(true)
+    if (outcome === "done" && !landing) setLanding(true)
+  }, [outcome, landing])
+  // Once started, the landing closes the mode on its own timer, whatever the
+  // load's state does next: a refetch mid-landing cannot leave it stuck.
+  useEffect(() => {
+    if (!landing) return undefined
     // The balance counts up with its own light tap; standing still, it cannot.
     if (still) haptic("impactLight")
     const timer = setTimeout(close, still ? 0 : LOAD_LANDING_MS)
     return () => clearTimeout(timer)
-    // The landing runs once per load; `landing` only guards against a re-run.
+    // The landing runs once per load: only its start arms the timer.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [outcome])
+  }, [landing])
 
   const cents = centsOf(amountText)
   // A held amount was checked when it first went out, and the server answers its

@@ -23,7 +23,7 @@ import type { ReactTestInstance } from "react-test-renderer"
 import { v4 as uuidv4 } from "uuid"
 
 import { VisaCardLoadDocument, VisaCardStateDocument } from "@app/graphql/generated"
-import { HOME_QUERIES } from "@app/hooks/use-visa-card"
+import type { VisaCardLoadAttempt } from "@app/hooks/use-visa-card"
 import { i18nObject } from "@app/i18n/i18n-util"
 import { loadLocale } from "@app/i18n/i18n-util.sync"
 import { porcelain } from "@app/rne-theme/style-guide"
@@ -120,28 +120,30 @@ const baseView = (overrides: Partial<VisaCardViewModel> = {}): VisaCardViewModel
 
 const noop = () => undefined
 
+type OnLoad = (amountCents: number) => Promise<VisaCardLoadAttempt>
+
+const viewElement = (view: VisaCardViewModel, onLoad: OnLoad) =>
+  themed(
+    <VisaCardView
+      view={view}
+      busy={false}
+      onStart={noop}
+      onOpenTerms={noop}
+      onVerify={noop}
+      onIssue={noop}
+      onReveal={noop}
+      onFreeze={noop}
+      onAddTestMoney={noop}
+      onTestPurchase={noop}
+      onSupport={noop}
+      onLoad={onLoad}
+    />,
+  )
+
 const renderView = (
   view: VisaCardViewModel,
-  onLoad = jest.fn(async () => ({ kind: "network" as const })),
-) =>
-  render(
-    themed(
-      <VisaCardView
-        view={view}
-        busy={false}
-        onStart={noop}
-        onOpenTerms={noop}
-        onVerify={noop}
-        onIssue={noop}
-        onReveal={noop}
-        onFreeze={noop}
-        onAddTestMoney={noop}
-        onTestPurchase={noop}
-        onSupport={noop}
-        onLoad={onLoad}
-      />,
-    ),
-  )
+  onLoad: OnLoad = jest.fn(async () => ({ kind: "network" as const })),
+) => render(viewElement(view, onLoad))
 
 const typeKeys = (tree: RenderAPI, keys: string) => {
   for (const key of keys) fireEvent.press(tree.getByTestId(`Key ${key}`))
@@ -860,30 +862,152 @@ describe("the amount on the card", () => {
     expect(tree.queryByTestId("visa-card-load-rest")).toBeNull()
     expect(textOf(tree, "visa-card-load-amount")).toBe("$2.25")
   })
+
+  // A layer between the masked number and the card hidden by a plain style: an
+  // animated one is a value the UI thread may not have applied yet.
+  const maskedHiddenPlainly = (tree: RenderAPI): boolean => {
+    let node: ReactTestInstance | null = tree.getByTestId("visa-card-masked-number")
+    while (node && node.props.testID !== "visa-card-art") {
+      const layers = ([] as unknown[]).concat(node.props.style ?? [])
+      const plain = layers.filter(
+        (layer) =>
+          typeof layer === "object" &&
+          layer !== null &&
+          !("viewDescriptors" in layer) &&
+          !("initial" in layer),
+      )
+      if (StyleSheet.flatten(plain as StyleProp<ViewStyle>)?.opacity === 0) return true
+      node = node.parent
+    }
+    return false
+  }
+
+  it("hides the masked details with a plain style while load mode is open, and only then", () => {
+    const tree = renderView(baseView())
+    expect(maskedHiddenPlainly(tree)).toBe(false)
+    fireEvent.press(tree.getByTestId("visa-card-load"))
+    expect(maskedHiddenPlainly(tree)).toBe(true)
+    typeKeys(tree, "2")
+    expect(maskedHiddenPlainly(tree)).toBe(true)
+    fireEvent.press(tree.getByTestId("visa-card-load-close"))
+    expect(maskedHiddenPlainly(tree)).toBe(false)
+  })
+
+  it("closes after a landing even when the load's state changes during it", async () => {
+    const started = {
+      id: "load-1",
+      amountCents: 200,
+      status: "PENDING" as const,
+      createdAt: 1,
+    }
+    const onLoad = jest.fn(async () => ({ kind: "started" as const, load: started }))
+    const tree = renderView(baseView(), onLoad)
+    fireEvent.press(tree.getByTestId("visa-card-load"))
+    typeKeys(tree, "2")
+    await act(async () => {
+      propsOf(tree, "visa-card-load-confirm").onPress()
+    })
+    expect(hint(tree)).toBe(LL.VisaCard.loadBusy())
+    const settled: VisaCardLoad = { ...started, status: "DONE" }
+    tree.rerender(viewElement(baseView({ lastLoad: settled }), onLoad))
+    expect(hint(tree)).toBe(LL.VisaCard.loadDone())
+    await advance(100)
+    // A refetch brings the card back without this load mid-landing.
+    tree.rerender(viewElement(baseView({ lastLoad: undefined }), onLoad))
+    await advance(LOAD_LANDING_MS)
+    expect(tree.queryByTestId("visa-card-load-region")).toBeNull()
+    expect(tree.getByTestId("visa-card-load")).toBeTruthy()
+  })
 })
 
 describe("the home screen after a load", () => {
-  it("refetches the home queries by name once a load ends, and a failed refetch is ignored", async () => {
-    // The home queries fail here; the card's own refetch answers empty.
-    const refetch = jest
+  /**
+   * Every refetch of the home query by its name, `homeAuthed`. Each one fails,
+   * and records whether the caller attached a handler to the failure; every
+   * other refetch runs against the mocks as usual.
+   */
+  const watchHome = () => {
+    const original = ApolloClient.prototype.refetchQueries
+    const home: Array<{ handled: boolean }> = []
+    jest
       .spyOn(ApolloClient.prototype, "refetchQueries")
-      .mockImplementation(
-        (options) =>
-          (options.include === HOME_QUERIES
-            ? Promise.reject(new Error("offline"))
-            : Promise.resolve([])) as never,
-      )
-    try {
-      const query = stateQuery(() => loadState())
-      const done = loadMock("key-1", { status: "DONE" })
-      const tree = renderScreen([query, done])
-      await openAndType(tree, "2")
-      expect(refetch).not.toHaveBeenCalledWith({ include: HOME_QUERIES })
-      await confirm(tree)
-      expect(refetch).toHaveBeenCalledWith({ include: HOME_QUERIES })
-      expect(HOME_QUERIES).toEqual(["homeAuthed"])
-    } finally {
-      refetch.mockRestore()
-    }
+      .mockImplementation(function passThrough(this: unknown, options) {
+        if (JSON.stringify(options.include) !== JSON.stringify(["homeAuthed"])) {
+          // The client the method was called on.
+          // eslint-disable-next-line no-invalid-this
+          return original.call(this as never, options as never) as never
+        }
+        const seen = { handled: false }
+        home.push(seen)
+        const failed = Promise.reject(new Error("offline"))
+        const then = failed.then.bind(failed)
+        const watched = {
+          then: (ok?: never, fail?: never) => {
+            if (fail) seen.handled = true
+            return then(ok, fail)
+          },
+          catch: (fail?: never) => {
+            if (fail) seen.handled = true
+            return then(undefined, fail)
+          },
+          finally: failed.finally.bind(failed),
+        }
+        return watched as never
+      })
+    return home
+  }
+
+  it("refreshes home once on a reply that has already settled", async () => {
+    const home = watchHome()
+    const query = stateQuery(() => loadState())
+    const done = loadMock("key-1", { status: "DONE" })
+    const tree = renderScreen([query, done])
+    await openAndType(tree, "2")
+    expect(home).toHaveLength(0)
+    await confirm(tree)
+    expect(home).toHaveLength(1)
+    expect(home.every((call) => call.handled)).toBe(true)
+  })
+
+  it("refreshes home on a pending reply, not on each poll, and again when polling settles it", async () => {
+    const home = watchHome()
+    let settled = false
+    const query = stateQuery((call) => {
+      if (call === 0) return loadState()
+      if (settled) return loadState({ lastLoad: serverLoad("DONE") }, 650)
+      return loadState({ lastLoad: serverLoad("PENDING") })
+    })
+    const mutation = loadMock("key-1", { status: "PENDING" })
+    const tree = renderScreen([query, mutation])
+    await openAndType(tree, "2")
+    await confirm(tree)
+    expect(hint(tree)).toBe(LL.VisaCard.loadBusy())
+    expect(home).toHaveLength(1)
+    await advancePolling(6_000)
+    expect(home).toHaveLength(1)
+    settled = true
+    await advancePolling(2_000)
+    expect(hint(tree)).toBe(LL.VisaCard.loadDone())
+    expect(home).toHaveLength(2)
+    expect(home.every((call) => call.handled)).toBe(true)
+  })
+
+  it("refreshes home once after a network error and keeps the key; a named refusal does not", async () => {
+    const home = watchHome()
+    const query = stateQuery(() => loadState())
+    const lost = loadMock("key-1", { network: true })
+    const named = loadMock("key-1", { code: "VIRTUAL_CARD_LOAD_NOT_ENOUGH_CASH" })
+    const tree = renderScreen([query, lost, named])
+    await openAndType(tree, "2")
+    await confirm(tree)
+    expect(hint(tree)).toBe(LL.VisaCard.loadGeneric())
+    expect(home).toHaveLength(1)
+    // The resend goes out under the same key.
+    await confirm(tree)
+    expect(calls(named)).toBe(1)
+    expect(mockUuid).toHaveBeenCalledTimes(1)
+    expect(hint(tree)).toBe(LL.VisaCard.loadNotEnough())
+    expect(home).toHaveLength(1)
+    expect(home.every((call) => call.handled)).toBe(true)
   })
 })

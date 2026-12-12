@@ -197,12 +197,13 @@ const VisaCardArtBase: React.FC<Props> = ({
     cancelAnimation(land)
     land.value = 0
   }, [loadOpen, land])
-  // Sending: the amount breathes until the load settles.
+  // Sending: the amount breathes until the load settles. A close snaps it back,
+  // so a quick reopen draws the amount fully.
   const breathing = load?.breathing === true
   useEffect(() => {
     if (!breathing || still) {
       cancelAnimation(breath)
-      breath.value = still ? 0 : withTiming(0, { duration: 200 })
+      breath.value = still || !loadOpen ? 0 : withTiming(0, { duration: 200 })
       return undefined
     }
     breath.value = withRepeat(
@@ -211,7 +212,7 @@ const VisaCardArtBase: React.FC<Props> = ({
       true,
     )
     return () => cancelAnimation(breath)
-  }, [breathing, still, breath])
+  }, [breathing, still, loadOpen, breath])
   // Loaded: the amount slides down off the card into the balance beneath.
   const landing = load?.landing === true
   useEffect(() => {
@@ -474,7 +475,10 @@ const VisaCardArtBase: React.FC<Props> = ({
             </View>
             <CardChip width={Math.round(width * 0.125)} />
             <View style={styles.bottom}>
-              <Animated.View style={[styles.details, maskedStyle]}>
+              {/* Load mode hides the details with a plain style, never a frame late. */}
+              <Animated.View
+                style={[styles.details, loadOpen ? styles.hidden : maskedStyle]}
+              >
                 {shownHolder ? (
                   <Text
                     numberOfLines={1}
@@ -738,6 +742,9 @@ const styles = StyleSheet.create({
   details: {
     flexShrink: 1,
     gap: 2,
+  },
+  hidden: {
+    opacity: 0,
   },
   holder: {
     letterSpacing: 1.5,
