@@ -25,15 +25,18 @@ tags: [flashcard]
 - runScript: scripts/card-state.js
 - assertTrue: ${output.card.counts.unspent === 2}
 # The read was this phone's, online: the offer, with no PIN to ask (no PIN set).
-- extendedWaitUntil:
-    visible:
+# The tidy section starts at the foot of the screen, so scroll to its button.
+- scrollUntilVisible:
+    element:
       id: flashcard-v2-tidy
+    direction: DOWN
     timeout: 20000
 - tapOn:
     id: flashcard-v2-tidy
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: flashcard-v2-tidy-notice
+    direction: DOWN
     timeout: 60000
 - assertNotVisible:
     id: flashcard-v2-tidy-pin
@@ -50,6 +53,10 @@ tags: [flashcard]
     env:
       AMOUNT: "3"
 - assertTrue: ${output.spent.balance === 9}
+- scrollUntilVisible:
+    element:
+      id: flashcard-v2-refresh
+    direction: UP
 - tapOn:
     id: flashcard-v2-refresh
 - extendedWaitUntil:
