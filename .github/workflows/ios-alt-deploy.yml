@@ -18,7 +18,7 @@ concurrency:
   group: ios-alt-deploy
   cancel-in-progress: false
 
-# The deploy pushes a version-bump commit + tag back to the repo.
+# The deploy pushes its build tag (which carries the bump commit) back to the repo.
 permissions:
   contents: write
 
@@ -104,15 +104,25 @@ jobs:
           APP_STORE_CONNECT_API_KEY_CONTENT: ${{ secrets.APP_STORE_CONNECT_API_KEY_CONTENT }}
         run: bundle exec fastlane ios ${{ steps.lane.outputs.lane }}
 
-      - name: Push version bump
+      # ENG-937: push only the build tag, never a branch. main is protected,
+      # and the Rewards bump commit sets the same CURRENT_PROJECT_VERSION lines
+      # in project.pbxproj as the iPhone bump, so it cannot ride a PR either.
+      # main needs no Rewards build number: beta_alt and release_alt take the
+      # next one from TestFlight (latest_testflight_build_number for
+      # com.flashapp.alt, plus one) and the version from the ios-alt/v* tag.
+      # The tag keeps the bump commit reachable as the record of each build.
+      - name: Push build tag
         if: success()
         run: |
-          # Tag-triggered runs check out in detached HEAD, so resolve the target
-          # branch explicitly (git rev-parse --abbrev-ref HEAD would give "HEAD").
-          BRANCH="${{ github.event.repository.default_branch }}"
-          git fetch origin "$BRANCH"
-          git rebase -X theirs --autostash "origin/$BRANCH"
-          git push origin "HEAD:$BRANCH" --follow-tags
+          TAGS=$(git tag --points-at HEAD --list 'ios-alt/*')
+          if [ -z "$TAGS" ]; then
+            echo "::error::Fastlane left no ios-alt/* tag on HEAD"
+            exit 1
+          fi
+          for TAG in $TAGS; do
+            git push origin "refs/tags/$TAG"
+            echo "Rewards build tag pushed: $TAG (no change to ${{ github.event.repository.default_branch }})" >> "$GITHUB_STEP_SUMMARY"
+          done
 
       - name: Upload artifacts on failure
         if: failure()
