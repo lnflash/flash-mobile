@@ -417,11 +417,25 @@ jobs:
       # the job.
       - name: Probe a cold start
         if: matrix.flows
-        timeout-minutes: 6
+        timeout-minutes: 8
         continue-on-error: true
         env:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
         run: scripts/e2e/probe-cold-start.sh "$SIM_ID"
+
+      # A probe ended by its timeout leaves Maestro half started: in run
+      # 49117307721 (v2, 0 ppk) the probe was killed inside `maestro
+      # hierarchy`, and the first pass then failed all 10 flows fast until the
+      # retry ended the driver. End whatever the probe left before the flows
+      # start their own driver.
+      - name: End the probe's Maestro driver
+        if: always() && matrix.flows
+        run: |
+          pkill -f "$HOME/.maestro/lib" 2> /dev/null || true
+          pkill -f "maestro-driver-ios" 2> /dev/null || true
+          xcrun simctl terminate "$SIM_ID" dev.mobile.maestro-driver-iosUITests.xctrunner > /dev/null 2>&1 || true
+          xcrun simctl terminate "$SIM_ID" com.lnflash > /dev/null 2>&1 || true
+          pgrep -fl maestro || echo "no Maestro process left"
 
       # Signed in last, just before the flows: the session token then never
       # sits in the environment of the install steps (bundle, pods, the
@@ -522,6 +536,27 @@ jobs:
           run_flows .e2e/maestro-1.log .e2e/maestro-junit.xml .maestro/flashcard/
           status=$?
           if [ $status -ne 0 ]; then
+            # Say why the first pass failed before the retry hides it: each
+            # failed flow's message from the report, then the first errors
+            # in Maestro's own log. Both pass the token scrub first (login.yaml
+            # types the token, and maestro.log records it).
+            scrub() {
+              perl -pe 's/\Q$ENV{E2E_TOKEN}\E/***/g if length $ENV{E2E_TOKEN}; s/ory_st_[A-Za-z0-9]+/ory_st_***/g'
+            }
+            echo "::group::Why the first pass failed"
+            python3 scripts/e2e/failed-flashcard-flows.py --causes \
+              .e2e/maestro-junit.xml | head -60 | scrub | cut -c1-300
+            # The newest run folder: the first pass is the last `maestro
+            # test` so far (the retries run after this), and it is newer than
+            # anything the probe's `maestro hierarchy` may have left.
+            first_log="$(ls -td "$HOME"/.maestro/tests/*/ 2> /dev/null | head -1)maestro.log"
+            if [ -f "$first_log" ]; then
+              echo "-- first errors in $first_log"
+              grep -m 20 -E "ERROR|Exception|Caused by" "$first_log" | scrub | cut -c1-300
+            else
+              echo "-- no maestro.log under ~/.maestro/tests"
+            fi
+            echo "::endgroup::"
             python3 scripts/e2e/failed-flashcard-flows.py \
               .e2e/maestro-junit.xml > .e2e/failed-flows.txt
             failed_flows=()

@@ -33,13 +33,27 @@ tags: [flashcard]
 # The read fed the card's clock the stub's tip header.
 - runScript: scripts/card-state.js
 - assertTrue: ${output.card.now === 1791814824}
-# A second tap reads the same card again.
+# A second tap reads the card again. A till first takes exactly 1 offline
+# (the 1-sat slot), so only a real re-read shows 20: a refresh that did
+# nothing would leave the 21 the first read put on screen.
+- runScript:
+    file: scripts/spend-exactly.js
+    env:
+      AMOUNT: "1"
+- assertTrue: ${output.spent.balance === 20}
+# Back to the top before the re-read. Scrolling until the refresh icon itself
+# is visible stops at once: Maestro counts an element inside the screen as
+# visible even under the navigation header, so the tap would land on the
+# header (the tidy flow's fix, f39e72689). With the card face fully on
+# screen, the refresh icon below it is clear of the header.
 - scrollUntilVisible:
     element:
-      id: flashcard-v2-refresh
+      id: flashcard-v2-card-art
     direction: UP
 - tapOn:
     id: flashcard-v2-refresh
-- assertVisible:
-    id: flashcard-v2-balance-sat
-    text: ".*21.*"
+- extendedWaitUntil:
+    visible:
+      id: flashcard-v2-balance-sat
+      text: ".*20.*"
+    timeout: 20000
