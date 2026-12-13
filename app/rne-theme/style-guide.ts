@@ -55,6 +55,8 @@ const type = {
   label: { size: 15 },
   rowTitle: { size: 14, lineHeight: 18 },
   caption: { size: 12, lineHeight: 16 },
+  /** The username under the logo on Home: small and quiet. */
+  handle: { size: 11, lineHeight: 14, tracking: 0.2 },
 } as const
 
 const space = {
@@ -143,6 +145,12 @@ const size = {
     tab: 26,
   },
   glint: { hero: 15, button: 12, picture: 10 },
+  /**
+   * The username under the logo on Home: its widest line, its gap below the
+   * logo, the touch target's height (it ends at the header row's foot and
+   * grows up over the logo), and the target's least width, for a short name.
+   */
+  handle: { maxWidth: 180, gap: 1, touch: 48, touchMinWidth: 48 },
 } as const
 
 const idleCoinOpacity = 0.6
@@ -205,6 +213,8 @@ export const porcelain = {
     text: "#0F1216",
     balance: "#0F1216",
     textMuted: "#5E6470",
+    /** The username under the logo on Home. */
+    handle: "#555B66",
     fraction: "#5E6470",
     accent: "#007856",
     accentText: "#006B4D",
@@ -613,6 +623,8 @@ export const obsidian: StyleGuide = {
     text: "#F4F5F7",
     balance: "#FFFFFF",
     textMuted: "#A3A8B3",
+    /** The username under the logo on Home. */
+    handle: "#A3A8B3",
     fraction: "#8E949F",
     accent: "#3FD3A0",
     accentText: "#3FD3A0",

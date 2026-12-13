@@ -62,11 +62,13 @@ describe("the style guide's design values", () => {
     const pairs: Array<[string, string, string]> = [
       ["light text on page", porcelain.color.text, porcelain.color.page],
       ["light muted on page", porcelain.color.textMuted, porcelain.color.page],
+      ["light username on page", porcelain.color.handle, porcelain.color.page],
       ["light fraction on the card's darkest", porcelain.color.fraction, "#E2E7ED"],
       ["light money in on the list", porcelain.row.inAmount, "#FFFFFF"],
       ["light idle tab on the bar", porcelain.tabBar.idle.color, "#FFFFFF"],
       ["light Send text on its lightest", porcelain.primaryButton.text, "#078560"],
       ["dark text on page", obsidian.color.text, obsidian.color.page],
+      ["dark username on page", obsidian.color.handle, obsidian.color.page],
       ["dark muted on the list", obsidian.color.textMuted, "#121418"],
       ["dark fraction on the card's lightest", obsidian.color.fraction, "#1F242A"],
       ["dark money in on the list", obsidian.row.inAmount, "#121418"],
