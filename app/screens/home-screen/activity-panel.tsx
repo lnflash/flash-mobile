@@ -141,8 +141,16 @@ export const ActivityPanel: React.FC<Props> = ({
   const rowsHeight = heights.slice(0, shown).reduce((sum, height) => sum + height, 0)
   const openHeight = fixed.bar + rowsHeight + fixed.link + fixed.pad
 
-  const markReady = React.useCallback(() => {
+  // False from the moment a move is asked for until its motion ends.
+  const [settled, setSettled] = React.useState(true)
+
+  // A motion's last frame can be dropped on Fabric when it lands while React
+  // is committing; nothing redraws it, so the bar rests part open (ENG-936).
+  // Each settle hands React the resting height, and that commit also lays
+  // down Reanimated's latest values for the whole screen.
+  const markSettled = React.useCallback(() => {
     if (openRef.current) readyRef.current = true
+    setSettled(true)
   }, [])
 
   // No room for one row: the bar is a link, and an open panel closes.
@@ -155,12 +163,13 @@ export const ActivityPanel: React.FC<Props> = ({
     readyRef.current = false
     openChangeRef.current?.(next)
     setOpen(next)
+    setSettled(false)
     const ms = reduceMotion === false ? (next ? OPEN_MS : CLOSE_MS) : 1
     progress.value = withTiming(
       next ? 1 : 0,
       { duration: ms, easing: next ? Easing.out(Easing.cubic) : Easing.in(Easing.quad) },
       (done) => {
-        if (done && next) runOnJS(markReady)()
+        if (done) runOnJS(markSettled)()
       },
     )
   }
@@ -194,6 +203,7 @@ export const ActivityPanel: React.FC<Props> = ({
       readyRef.current = remembered
       openChangeRef.current?.(remembered)
       setOpen(remembered)
+      setSettled(true)
       progressRef.current.value = remembered ? 1 : 0
     }
     sync()
@@ -237,7 +247,14 @@ export const ActivityPanel: React.FC<Props> = ({
   return (
     <Surface look={sg.list.surface} testID={testID}>
       {/* The surface takes this view's height; its own layer rounds the corners. */}
-      <Animated.View style={[styles.clip, heightStyle]}>
+      <Animated.View
+        style={[
+          styles.clip,
+          settled ? { height: open ? openHeight : fixed.bar } : null,
+          heightStyle,
+        ]}
+        testID={testID ? `${testID}-clip` : undefined}
+      >
         <Pressable
           onPress={pressBar}
           accessibilityRole="button"
