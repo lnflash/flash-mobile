@@ -28,7 +28,8 @@ def causes(report: str) -> None:
             lines = [line.strip() for line in text.splitlines() if line.strip()]
             print(f"{case.get('name', '?')}: {tag}")
             for line in lines[:3] or ["(no message)"]:
-                print(f"  {line[:300]}")
+                # Whole lines: the workflow scrubs, then cuts.
+                print(f"  {line}")
 
 
 def main() -> None:

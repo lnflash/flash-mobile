@@ -77,7 +77,9 @@ probe() {
       sort -u | head -40
   else
     echo "no hierarchy: maestro hierarchy gave nothing in the time this probe had. Its stderr:"
-    head -20 "$out/$name-hierarchy.err" 2> /dev/null | cut -c1-240
+    # Scrub before the cut, so a cut can never leave part of a token.
+    head -20 "$out/$name-hierarchy.err" 2> /dev/null |
+      perl -pe 's/ory_st_[A-Za-z0-9]+/ory_st_***/g' | cut -c1-240
   fi
 }
 

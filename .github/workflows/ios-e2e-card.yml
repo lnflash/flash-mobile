@@ -545,11 +545,14 @@ jobs:
             }
             echo "::group::Why the first pass failed"
             python3 scripts/e2e/failed-flashcard-flows.py --causes \
-              .e2e/maestro-junit.xml | head -60 | scrub
-            first_log="$(ls -td "$HOME"/.maestro/tests/*/ 2> /dev/null | tail -1)maestro.log"
+              .e2e/maestro-junit.xml | head -60 | scrub | cut -c1-300
+            # The newest run folder: the first pass is the last `maestro
+            # test` so far (the retries run after this), and it is newer than
+            # anything the probe's `maestro hierarchy` may have left.
+            first_log="$(ls -td "$HOME"/.maestro/tests/*/ 2> /dev/null | head -1)maestro.log"
             if [ -f "$first_log" ]; then
               echo "-- first errors in $first_log"
-              grep -m 20 -E "ERROR|Exception|Caused by" "$first_log" | cut -c1-300 | scrub
+              grep -m 20 -E "ERROR|Exception|Caused by" "$first_log" | scrub | cut -c1-300
             else
               echo "-- no maestro.log under ~/.maestro/tests"
             fi
