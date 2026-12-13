@@ -566,6 +566,10 @@ jobs:
           for f in .e2e/log-stream.pid .e2e/sampler.pid; do
             if [ -f "$f" ]; then kill "$(cat "$f")" 2> /dev/null || true; fi
           done
+          # The cold-start probe's own stream: its cleanup never runs when the
+          # probe step is ended by its timeout, and a stream left behind would
+          # keep writing into .e2e/probe after the token scan.
+          pkill -f "log stream --level info --style compact" || true
           wc -l .e2e/app.log || true
           ls .e2e/samples || true
 
@@ -581,12 +585,12 @@ jobs:
           [ -n "$E2E_TOKEN" ] || exit 0
           # Any Kratos session token, not just this one: a token typed with a
           # character dropped is still most of the real one.
-          for f in .e2e/*.log .e2e/maestro-*.xml .e2e/probe/* build/xcodebuild-e2e.log; do
+          for f in .e2e/*.log .e2e/maestro-*.xml .e2e/samples/*.txt .e2e/probe/* build/xcodebuild-e2e.log; do
             if [ -f "$f" ]; then
               perl -pi -e 's/\Q$ENV{E2E_TOKEN}\E/***/g; s/ory_st_[A-Za-z0-9]+/ory_st_***/g' "$f"
             fi
           done
-          if grep -rlF -- "$E2E_TOKEN" .e2e/*.log .e2e/maestro-*.xml .e2e/probe build/xcodebuild-e2e.log 2>/dev/null; then
+          if grep -rlF -- "$E2E_TOKEN" .e2e/*.log .e2e/maestro-*.xml .e2e/samples/*.txt .e2e/probe build/xcodebuild-e2e.log 2>/dev/null; then
             echo "::error::The session token is still in the results"
             exit 1
           fi

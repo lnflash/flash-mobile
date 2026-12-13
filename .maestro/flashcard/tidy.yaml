@@ -19,7 +19,7 @@ tags: [flashcard]
 - extendedWaitUntil:
     visible:
       id: flashcard-v2-balance-sat
-      text: ".*12.*"
+      text: "12 sats"
     timeout: 20000
 # Before the tidy, no pieces add up to 3.
 - runScript: scripts/card-state.js
@@ -68,5 +68,5 @@ tags: [flashcard]
 - extendedWaitUntil:
     visible:
       id: flashcard-v2-balance-sat
-      text: ".*9 sats.*"
+      text: "9 sats"
     timeout: 20000
