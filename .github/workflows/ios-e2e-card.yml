@@ -590,7 +590,10 @@ jobs:
               perl -pi -e 's/\Q$ENV{E2E_TOKEN}\E/***/g; s/ory_st_[A-Za-z0-9]+/ory_st_***/g' "$f"
             fi
           done
-          if grep -rlF -- "$E2E_TOKEN" .e2e/*.log .e2e/maestro-*.xml .e2e/samples/*.txt .e2e/probe build/xcodebuild-e2e.log 2>/dev/null; then
+          # Decide on the output, not the exit status: a missing path makes
+          # grep exit 2 even when it matched, which would hide a leftover token.
+          left="$(grep -rlF -- "$E2E_TOKEN" .e2e/*.log .e2e/maestro-*.xml .e2e/samples/*.txt .e2e/probe build/xcodebuild-e2e.log 2>/dev/null || true)"
+          if [ -n "$left" ]; then
             echo "::error::The session token is still in the results"
             exit 1
           fi
