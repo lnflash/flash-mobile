@@ -29,6 +29,13 @@ with_limit() {
 probe() {
   name="$1"
   start=$(date -u +"%Y-%m-%d %H:%M:%S")
+  # The JS console logs at info level, which `log show` never has (info
+  # lines are not kept in the log store): only a live stream records them.
+  xcrun simctl spawn "$sim" log stream --level info --style compact \
+    --predicate 'process == "Flash" AND subsystem == "com.facebook.react.log"' \
+    > "$out/$name-js.log" 2> /dev/null &
+  stream=$!
+  sleep 2
   xcrun simctl launch "$sim" "$app" || echo "launch failed"
   sleep 45
   xcrun simctl io "$sim" screenshot "$out/$name.png" > /dev/null 2>&1 || true
@@ -38,8 +45,9 @@ probe() {
     --predicate 'process == "Flash"' 2> /dev/null |
     grep -v -e "com.apple.network" -e "CFNetwork" > "$out/$name.log" || true
   xcrun simctl terminate "$sim" "$app" > /dev/null 2>&1 || true
-  echo "== $name: boot breadcrumbs and JS log"
-  grep -e "com.facebook.react.log" -e "e2e-boot" "$out/$name.log" | cut -c1-240 | head -40
+  kill "$stream" 2> /dev/null || true
+  echo "== $name: JS log"
+  grep -e "com.facebook.react.log" "$out/$name-js.log" | cut -c1-240 | head -40
   echo "== $name: hierarchy ids and labels"
   grep -oE '"(resource-id|accessibilityText|text)" *: *"[^"]+"' "$out/$name-hierarchy.json" |
     sort -u | head -40

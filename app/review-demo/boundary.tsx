@@ -1,7 +1,8 @@
 import { layout } from "./layout"
 import React, { useEffect, useState, useSyncExternalStore } from "react"
 import { ActivityIndicator, StatusBar, useColorScheme, View } from "react-native"
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context"
+import { SafeAreaView } from "react-native-safe-area-context"
+import { RootSafeAreaProvider } from "../components/root-safe-area-provider"
 import RNBootSplash from "react-native-bootsplash"
 import { ThemeProvider, createTheme } from "@rneui/themed"
 import { reviewWallet as repo } from "./session"
@@ -31,7 +32,6 @@ export function ReviewBoundary({ children }: { children: () => React.ReactNode }
     repo
       .load()
       .then(() => {
-        console.log("[e2e-boot] review boundary loaded") // ENG-935 DIAGNOSTIC
         if (live) R(true)
       })
       .catch(() => {
@@ -56,7 +56,7 @@ export function ReviewBoundary({ children }: { children: () => React.ReactNode }
   }
   if (ready && !book && !error) return <>{children()}</>
   return (
-    <SafeAreaProvider>
+    <RootSafeAreaProvider>
       <ThemeProvider theme={themes[scheme]}>
         <SafeAreaView style={[layout.fill, { backgroundColor: c.bg }]}>
           <StatusBar barStyle={scheme === "dark" ? "light-content" : "dark-content"} />
@@ -75,6 +75,6 @@ export function ReviewBoundary({ children }: { children: () => React.ReactNode }
           )}
         </SafeAreaView>
       </ThemeProvider>
-    </SafeAreaProvider>
+    </RootSafeAreaProvider>
   )
 }
