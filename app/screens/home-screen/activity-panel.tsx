@@ -122,6 +122,8 @@ export const ActivityPanel: React.FC<Props> = ({
   const readyRef = React.useRef(memory.open)
   const ownProgress = useSharedValue(memory.open ? 1 : 0)
   const progress = frameProgress ?? ownProgress
+  const progressRef = React.useRef(progress)
+  progressRef.current = progress
   const openChangeRef = React.useRef(onOpenChange)
   openChangeRef.current = onOpenChange
   const shownChangeRef = React.useRef(onShown)
@@ -181,6 +183,26 @@ export const ActivityPanel: React.FC<Props> = ({
     shownChangeRef.current?.(true)
     return () => shownChangeRef.current?.(false)
   }, [])
+
+  // What is drawn always matches what is remembered: on mount (the frame's
+  // rise may have outlived an earlier panel) and whenever the remembered
+  // state is reset from outside, such as on sign out.
+  React.useEffect(() => {
+    const sync = () => {
+      const remembered = memory.open
+      openRef.current = remembered
+      readyRef.current = remembered
+      openChangeRef.current?.(remembered)
+      setOpen(remembered)
+      progressRef.current.value = remembered ? 1 : 0
+    }
+    sync()
+    memory.listeners?.add(sync)
+    return () => {
+      memory.listeners?.delete(sync)
+    }
+    // Only a new memory re-subscribes; the rise is read through its ref.
+  }, [memory])
 
   const guard = (index: number) => (act: () => void) => (): void => {
     if (!readyRef.current || index >= shownRef.current) return
@@ -324,11 +346,20 @@ export const ActivityFrame: React.FC<{
   const fixed = chrome(sg)
   const [area, setArea] = React.useState<number>()
   const [actionsBottom, setActionsBottom] = React.useState<number>()
-  const dockBottom = sg.space.lg
-  const room =
-    area === undefined || actionsBottom === undefined
-      ? undefined
-      : area - dockBottom - sg.space.lg - actionsBottom
+  // The closed bar never covers the actions: on a short page the gap under
+  // the bar shrinks first (12 to 4), then the gap above it (12 to 0).
+  const space =
+    area === undefined || actionsBottom === undefined ? undefined : area - actionsBottom
+  const tight = space !== undefined && space < fixed.bar + 2 * sg.space.lg
+  const dockBottom =
+    space !== undefined && tight
+      ? Math.max(sg.space.xs, space - fixed.bar - sg.space.lg)
+      : sg.space.lg
+  const gapAbove =
+    space !== undefined && tight
+      ? Math.max(0, Math.min(sg.space.lg, space - fixed.bar - dockBottom))
+      : sg.space.lg
+  const room = space === undefined ? undefined : space - dockBottom - gapAbove
 
   const progress = useSharedValue(memory.open ? 1 : 0)
   // Whether a panel is drawn; the page below fades only under a drawn one.
@@ -370,7 +401,7 @@ export const ActivityFrame: React.FC<{
           paddingHorizontal: sg.space.xl,
           paddingTop: sg.space.sm,
           // The closed bar's place, only while a panel is drawn.
-          paddingBottom: shown ? fixed.bar + dockBottom + sg.space.lg : sg.space.xl,
+          paddingBottom: shown ? fixed.bar + dockBottom + gapAbove : sg.space.xl,
           gap: sg.space.xl,
         }}
       >
@@ -401,6 +432,7 @@ export const ActivityFrame: React.FC<{
           styles.dock,
           { left: sg.space.xl, right: sg.space.xl, bottom: dockBottom },
         ]}
+        testID="home-frame-dock"
       >
         {activity({ room, progress, onOpenChange, onShown })}
       </View>

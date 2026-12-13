@@ -10,7 +10,7 @@ import {
   render,
   screen,
 } from "@testing-library/react-native"
-import { Pressable, ScrollView, View } from "react-native"
+import { Pressable, ScrollView, StyleSheet, View } from "react-native"
 import { ReactTestInstance } from "react-test-renderer"
 
 import { i18nObject } from "../../../app/i18n/i18n-util"
@@ -21,6 +21,7 @@ import {
   homeActivityMemory,
 } from "../../../app/screens/home-screen/home-activity"
 import { ActivityFrame } from "../../../app/screens/home-screen/activity-panel"
+import { resetHomeActivity } from "../../../app/screens/home-screen/activity-memory"
 
 loadLocale("en")
 const LL = i18nObject("en")
@@ -538,6 +539,70 @@ describe("Home's frame and the docked panel", () => {
     expect(isHiddenFromAccessibility(screen.getByTestId("prompt"))).toBe(false)
     fireEvent.press(screen.getByTestId("prompt"))
     expect(mockPrompt).toHaveBeenCalledTimes(2)
+  })
+
+  it("keeps the closed bar off the actions on a short page: the gap under it shrinks first, then the gap above", () => {
+    // 360 x 640 with 3-button navigation: 60 points between the actions and the frame bottom.
+    render(
+      <ThemeProvider theme={createTheme({ mode: "light" })}>
+        <ActivityFrame
+          hero={<View testID="hero" />}
+          actions={<View testID="actions" />}
+          memory={homeActivityMemory}
+          activity={(dock) => (
+            <HomeActivity
+              loadingAuthed={false}
+              transactionsEdges={[]}
+              refreshTriggered={false}
+              {...dock}
+            />
+          )}
+        />
+      </ThemeProvider>,
+    )
+    const settle = (space: number) => {
+      layout("home-frame", { x: 0, y: 0, width: 360, height: 376 + space })
+      layout("home-frame-actions", ACTIONS)
+    }
+    const dockBottom = () =>
+      StyleSheet.flatten(screen.getByTestId("home-frame-dock").props.style).bottom
+    const padding = () =>
+      screen.UNSAFE_getByType(ScrollView).props.contentContainerStyle.paddingBottom
+    settle(60)
+    // 56 bar + 4 under + 0 above = 60: the bar's top meets the actions' bottom.
+    expect(dockBottom()).toBe(4)
+    expect(padding()).toBe(60)
+    settle(72)
+    expect(dockBottom()).toBe(4)
+    expect(padding()).toBe(72)
+    settle(200)
+    expect(dockBottom()).toBe(12)
+    expect(padding()).toBe(80)
+  })
+
+  it("follows a reset of the remembered state while Home stays mounted, as on sign out", () => {
+    frame(300)
+    openPanel()
+    expect(expanded()).toBe(true)
+    act(() => resetHomeActivity())
+    expect(expanded()).toBe(false)
+    expect(below().props.onStartShouldSetResponderCapture()).toBe(false)
+    expect(below().props.pointerEvents).toBe("box-none")
+    expect(isHiddenFromAccessibility(screen.getByTestId("home-activity-tx1", all))).toBe(
+      true,
+    )
+    pressHandler(screen.getByTestId("home-activity-tx1", all))
+    expect(mockNavigate).not.toHaveBeenCalled()
+    openPanel()
+    expect(expanded()).toBe(true)
+  })
+
+  it("draws a panel remounted under a remembered open state as open, ready at once", () => {
+    homeActivityMemory.open = true
+    frame(300)
+    expect(expanded()).toBe(true)
+    pressHandler(screen.getByTestId("home-activity-tx1", all))
+    expect(mockNavigate).toHaveBeenCalledTimes(1)
   })
 
   it("reserves the closed bar's place only while a panel is drawn", () => {
