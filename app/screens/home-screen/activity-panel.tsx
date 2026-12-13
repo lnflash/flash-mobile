@@ -144,10 +144,17 @@ export const ActivityPanel: React.FC<Props> = ({
   // False from the moment a move is asked for until its motion ends.
   const [settled, setSettled] = React.useState(true)
 
-  // A motion's last frame can be dropped on Fabric when it lands while React
-  // is committing; nothing redraws it, so the bar rests part open (ENG-936).
-  // Each settle hands React the resting height, and that commit also lays
-  // down Reanimated's latest values for the whole screen.
+  // Fault (ENG-936): after a close, the bar sometimes rested too tall (11 of
+  // 160 closes on a Samsung Galaxy A16). Each motion's end callback marks the
+  // motion settled, which forces one more React render and commit after every
+  // motion. On the device that left 0 stuck in 160 closes (plain 0 of 80, after
+  // "See all activity" 0 of 50, fast taps 0 of 30).
+  // The mechanism is empirical. The plain resting height below is likely
+  // shadowed by Reanimated's props filter (3.18.2 PropsFilter.tsx replaces the
+  // animated style with its first-render value, height included), so do not
+  // rely on it reaching the screen. The proof is the device count.
+  // Do not remove the settle render without re-running the count
+  // (height_rate.py, ENG-936).
   const markSettled = React.useCallback(() => {
     if (openRef.current) readyRef.current = true
     setSettled(true)

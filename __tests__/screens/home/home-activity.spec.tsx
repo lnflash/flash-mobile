@@ -397,10 +397,10 @@ describe("the recent activity panel", () => {
     expect(mockNavigate).toHaveBeenCalledTimes(1)
   })
 
-  it("hands React the resting height whenever a motion ends, so a dropped last frame cannot leave the bar part open (ENG-936)", () => {
+  it("renders once more in its settled state when a motion ends finished, and not when it is interrupted (ENG-936)", () => {
     holdMotion()
     show()
-    /** The plain height React draws under the animated one; null while moving. */
+    /** The plain height style: null until the motion settles, set once it has. It shows the settled render happened, not the height on screen. */
     const rest = () => {
       const style = screen.getByTestId("home-activity-clip", all).props.style
       return style[1] as { height: number } | null
