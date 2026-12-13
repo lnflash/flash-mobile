@@ -9,7 +9,8 @@ import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 type Props = {
   onDigit: (digit: string) => void
   onBackspace: () => void
-  onClear: () => void
+  /** Without it the bottom-left cell stays empty, as on the app's PIN lock. */
+  onClear?: () => void
 }
 
 /**
@@ -19,7 +20,10 @@ type Props = {
  *
  * Each key keeps its whole cell as its touch target; the round face drawn in
  * it is the style guide's secondary button surface, so the keys read the same
- * on Porcelain and Obsidian.
+ * on Porcelain and Obsidian. A press fades the key; there is no Android
+ * ripple, which ignores the round face and draws a square.
+ *
+ * The app's own PIN lock (pin-screen.tsx) uses it too, without Clear.
  */
 export const PinPad: React.FC<Props> = ({ onDigit, onBackspace, onClear }) => {
   const styles = useStyles()
@@ -57,12 +61,16 @@ export const PinPad: React.FC<Props> = ({ onDigit, onBackspace, onClear }) => {
       <View style={styles.row}>{["4", "5", "6"].map(digit)}</View>
       <View style={styles.row}>{["7", "8", "9"].map(digit)}</View>
       <View style={styles.row}>
-        {key({
-          id: "clear",
-          label: "C",
-          spoken: LL.FlashcardV2.pinPadClear(),
-          onPress: onClear,
-        })}
+        {onClear ? (
+          key({
+            id: "clear",
+            label: "C",
+            spoken: LL.FlashcardV2.pinPadClear(),
+            onPress: onClear,
+          })
+        ) : (
+          <View style={styles.key} testID="pin-empty" />
+        )}
         {digit("0")}
         {key({
           id: "backspace",
