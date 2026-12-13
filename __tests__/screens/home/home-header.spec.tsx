@@ -160,27 +160,44 @@ describe("the username under the logo", () => {
     expect(porcelain.size.handle.maxWidth).toBeLessThanOrEqual(between)
   })
 
-  it("sits just under the logo without moving it, with a 48-point touch target", () => {
+  it("sits just under the logo without moving it, with a 48-point touch target inside the header row", () => {
     show("light", "cayman")
-    const { logo, handle } = porcelain.size
+    const { logo, handle, headerHeight } = porcelain.size
+    const { sm } = porcelain.space
     // The logo keeps its own size, so the row lays out as before.
     expect(flat(screen.getByTestId("home-logo-box").props.style)).toMatchObject({
       width: logo.width,
       height: logo.height,
     })
+    // The row the geometry below is measured in: its height, top padding, and
+    // the logo centred in what is left.
+    const row = flat(screen.getByTestId("home-header").props.style)
+    expect(row).toMatchObject({
+      height: headerHeight,
+      paddingTop: sm,
+      alignItems: "center",
+    })
+    const logoTop = sm + (headerHeight - sm - logo.height) / 2
     const caption = screen.getByTestId("home-username")
     const box = flat(screen.getByTestId("home-username-box").props.style)
     expect(box.position).toBe("absolute")
     const style = flat(caption.props.style)
-    const lineTop = (box.top as number) + (style.paddingTop as number)
-    expect(lineTop).toBe(logo.height + handle.gap)
-    const lineHeight = porcelain.type.handle.lineHeight
-    expect(
-      (style.paddingTop as number) + lineHeight + (style.paddingBottom as number),
-    ).toBeGreaterThanOrEqual(48)
+    // The line sits just under the logo.
+    expect((box.top as number) + (style.paddingTop as number)).toBe(
+      logo.height + handle.gap,
+    )
+    // The target, in the row's own points: 48 tall, ending at the row's foot,
+    // grown up over the logo, and never over the page below.
+    const touchTop = logoTop + (box.top as number)
+    const touchBottom = touchTop + (style.height as number)
+    expect(style.height).toBeGreaterThanOrEqual(48)
+    expect(touchTop).toBeGreaterThanOrEqual(0)
+    expect(touchBottom).toBeLessThanOrEqual(headerHeight)
+    expect([touchTop, touchBottom]).toEqual([16, 64])
     expect(style.minWidth).toBeGreaterThanOrEqual(48)
-    // Lifted so the part of the target below the row takes touches first.
-    expect(flat(screen.getByTestId("home-header").props.style).zIndex).toBe(1)
+    // The few points of the line below the row take no touches.
+    expect(screen.getByTestId("home-username-line").props.pointerEvents).toBe("none")
+    expect(row.zIndex).toBe(1)
   })
 
   it("uses the guide's quiet caption colour in light and dark", () => {

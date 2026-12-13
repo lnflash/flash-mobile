@@ -3,7 +3,7 @@
 // appear there: no "@", no "undefined", no empty tap target.
 import React from "react"
 import { createTheme, ThemeProvider } from "@rneui/themed"
-import { render, screen, within } from "@testing-library/react-native"
+import { render, screen } from "@testing-library/react-native"
 
 import { fresh } from "../../../app/review-demo/book"
 import { DemoRepository } from "../../../app/review-demo/repository"
@@ -35,11 +35,10 @@ it("shows the demo account's name in its own place and no username caption", () 
   // The live Home's header is not drawn in the demo at all.
   expect(screen.queryByTestId("home-profile")).toBeNull()
   expect(screen.queryByText(/undefined/)).toBeNull()
-  // The demo's header holds only its logo and the demo tag: no handle.
-  const tag = screen.getByText("DEMO · SIMULATED FUNDS")
-  const header = tag.parent?.parent?.parent
-  expect(header).toBeTruthy()
-  if (header) expect(within(header).queryByText(/@/)).toBeNull()
+  // The demo's header holds only its logo and the demo tag, and no line on
+  // the demo screen reads as a handle.
+  expect(screen.getByText("DEMO · SIMULATED FUNDS")).toBeTruthy()
+  expect(screen.queryAllByText(/^@/)).toHaveLength(0)
   // The account's name is where the demo already shows it.
   expect(screen.getByText(new RegExp(`${book.name} · Level`))).toBeTruthy()
 })

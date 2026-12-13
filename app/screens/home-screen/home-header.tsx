@@ -32,7 +32,14 @@ const LogoWithUsername: React.FC<{ username: string }> = ({ username }) => {
   const { LL } = useI18nContext()
   const { appConfig } = useAppConfig()
   const address = `${username}@${appConfig.galoyInstance.lnAddressHostname}`
-  const { logo, handle } = sg.size
+  const { logo, handle, headerHeight } = sg.size
+  // The row centres the logo under its top padding, so this much of the row
+  // lies below the logo. The touch target ends there, at the row's foot, and
+  // grows up over the logo (which has no press of its own): none of it lies
+  // over the page below, so a drag that starts under the row scrolls.
+  const rowBelowLogo = (headerHeight - sg.space.sm - logo.height) / 2
+  const touchTop = logo.height + rowBelowLogo - handle.touch
+  const lineTop = logo.height + handle.gap
 
   const copy = () => {
     Clipboard.setString(address)
@@ -55,7 +62,7 @@ const LogoWithUsername: React.FC<{ username: string }> = ({ username }) => {
         style={[
           styles.caption,
           {
-            top: logo.height + handle.gap - handle.touchAbove,
+            top: touchTop,
             left: (logo.width - handle.maxWidth) / 2,
             width: handle.maxWidth,
           },
@@ -72,24 +79,28 @@ const LogoWithUsername: React.FC<{ username: string }> = ({ username }) => {
             {
               minWidth: handle.touchMinWidth,
               maxWidth: handle.maxWidth,
-              paddingTop: handle.touchAbove,
-              paddingBottom: handle.touchBelow,
+              height: handle.touch,
+              paddingTop: lineTop - touchTop,
             },
           ]}
         >
-          <Text
-            numberOfLines={1}
-            ellipsizeMode="tail"
-            style={{
-              color: sg.color.handle,
-              fontFamily: sg.font.medium,
-              fontSize: sg.type.handle.size,
-              lineHeight: sg.type.handle.lineHeight,
-              letterSpacing: sg.type.handle.tracking,
-            }}
-          >
-            @{username}
-          </Text>
+          {/* The line's box ends a few points past the row's foot; that strip
+              takes no touches, so the page under it keeps them. */}
+          <View pointerEvents="none" testID="home-username-line">
+            <Text
+              numberOfLines={1}
+              ellipsizeMode="tail"
+              style={{
+                color: sg.color.handle,
+                fontFamily: sg.font.medium,
+                fontSize: sg.type.handle.size,
+                lineHeight: sg.type.handle.lineHeight,
+                letterSpacing: sg.type.handle.tracking,
+              }}
+            >
+              @{username}
+            </Text>
+          </View>
         </Pressable>
       </View>
     </View>
@@ -139,8 +150,8 @@ export const HomeHeader: React.FC<Props> = ({ username }) => {
           paddingHorizontal: sg.space.page,
           paddingTop: sg.space.sm,
         },
-        // The caption's touch area reaches a little below the row; drawn above
-        // the page under it, the row gets those touches first.
+        // The caption's line ends a few points below the row; drawn above the
+        // page under it, it is not cut. That strip takes no touches.
         handle ? styles.above : undefined,
       ]}
     >

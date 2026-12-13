@@ -147,10 +147,10 @@ const size = {
   glint: { hero: 15, button: 12, picture: 10 },
   /**
    * The username under the logo on Home: its widest line, its gap below the
-   * logo, the touch area above and below the line (a 48-point target), and
-   * the target's least width, for a short name.
+   * logo, the touch target's height (it ends at the header row's foot and
+   * grows up over the logo), and the target's least width, for a short name.
    */
-  handle: { maxWidth: 180, gap: 1, touchAbove: 24, touchBelow: 10, touchMinWidth: 48 },
+  handle: { maxWidth: 180, gap: 1, touch: 48, touchMinWidth: 48 },
 } as const
 
 const idleCoinOpacity = 0.6
