@@ -33,16 +33,25 @@ on:
       - "app/components/amount-input-screen/**"
       - "app/components/currency-keyboard/**"
       - "app/utils/testProps.ts"
-      # The Ask Flash flows (ENG-689): the More sheet on Home
-      # (ENG-733), and the dev link and flag provider that turn the
+      # The Ask Flash flows (ENG-689): More on Home, which opens the Islands
+      # menu (ENG-930), and the dev link and flag provider that turn the
       # assistant on for them.
       - "app/screens/home-screen/home-actions.tsx"
-      - "app/screens/home-screen/more-sheet.tsx"
+      - "app/screens/home-screen/more-islands.tsx"
       - "app/config/assistant-dev-override.ts"
       - "app/config/feature-flags-context.tsx"
       # The dev-link wiring (useDevCardLinks mount, the linking guard) and the
       # sign-in path (logo taps, developer screen token field).
       - "app/navigation/**"
+      # Every flow's cold start: the entry point and the reviewer demo's
+      # boundary that wraps the whole app (ENG-935), the provider tree, and
+      # the iOS scene launch that mounts the root view and carries links.
+      - "index.js"
+      - "app/app.tsx"
+      - "app/review-demo/boundary.tsx"
+      - "app/review-demo/session.ts"
+      - "app/review-demo/repository.ts"
+      - "ios/LNFlash/AppDelegate.mm"
       - "app/screens/developer-screen/**"
       - "app/screens/get-started-screen/**"
       # The send seam (ENG-686) and the assistant that calls it (ENG-684).
@@ -402,6 +411,18 @@ jobs:
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
+      # A plain cold start before any flow and before sign-in (ENG-935): a
+      # screenshot, the view hierarchy and the app's log of two launches, so a
+      # launch that never leaves the splash says where it stopped. Never fails
+      # the job.
+      - name: Probe a cold start
+        if: matrix.flows
+        timeout-minutes: 6
+        continue-on-error: true
+        env:
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
+        run: scripts/e2e/probe-cold-start.sh "$SIM_ID"
+
       # Signed in last, just before the flows: the session token then never
       # sits in the environment of the install steps (bundle, pods, the
       # Maestro installer) that run third-party code.
@@ -545,6 +566,10 @@ jobs:
           for f in .e2e/log-stream.pid .e2e/sampler.pid; do
             if [ -f "$f" ]; then kill "$(cat "$f")" 2> /dev/null || true; fi
           done
+          # The cold-start probe's own stream: its cleanup never runs when the
+          # probe step is ended by its timeout, and a stream left behind would
+          # keep writing into .e2e/probe after the token scan.
+          pkill -f "log stream --level info --style compact" || true
           wc -l .e2e/app.log || true
           ls .e2e/samples || true
 
@@ -554,23 +579,27 @@ jobs:
       # screenshots go up from there. What does go up is scrubbed of the token
       # first, in case a failure message quotes it.
       - name: Scrub the session token from the results
+        id: scrub
         if: always()
         run: |
           [ -n "$E2E_TOKEN" ] || exit 0
           # Any Kratos session token, not just this one: a token typed with a
           # character dropped is still most of the real one.
-          for f in .e2e/*.log .e2e/maestro-*.xml build/xcodebuild-e2e.log; do
+          for f in .e2e/*.log .e2e/maestro-*.xml .e2e/samples/*.txt .e2e/probe/* build/xcodebuild-e2e.log; do
             if [ -f "$f" ]; then
               perl -pi -e 's/\Q$ENV{E2E_TOKEN}\E/***/g; s/ory_st_[A-Za-z0-9]+/ory_st_***/g' "$f"
             fi
           done
-          if grep -rlF -- "$E2E_TOKEN" .e2e/*.log .e2e/maestro-*.xml build/xcodebuild-e2e.log 2>/dev/null; then
+          # Decide on the output, not the exit status: a missing path makes
+          # grep exit 2 even when it matched, which would hide a leftover token.
+          left="$(grep -rlF -- "$E2E_TOKEN" .e2e/*.log .e2e/maestro-*.xml .e2e/samples/*.txt .e2e/probe build/xcodebuild-e2e.log 2>/dev/null || true)"
+          if [ -n "$left" ]; then
             echo "::error::The session token is still in the results"
             exit 1
           fi
 
       - name: Upload results
-        if: always() && env.PRIVATE_FLASHCARD_RESULTS != '1'
+        if: always() && steps.scrub.outcome == 'success' && env.PRIVATE_FLASHCARD_RESULTS != '1'
         uses: actions/upload-artifact@v4
         with:
           name: flashcard-e2e-${{ matrix.ids }}-${{ matrix.fee }}ppk
@@ -578,6 +607,7 @@ jobs:
             .e2e/*.log
             .e2e/maestro-*.xml
             .e2e/samples/*.txt
+            .e2e/probe/*
             ~/.maestro/tests/**/*.png
           # .e2e is a dot directory: without this the logs and the JUnit
           # report are silently left out and only the screenshots go up.
@@ -587,7 +617,7 @@ jobs:
 
       # Only on failure: the raw log runs to tens of megabytes.
       - name: Upload the raw xcodebuild log
-        if: failure() && env.PRIVATE_FLASHCARD_RESULTS != '1'
+        if: failure() && steps.scrub.outcome == 'success' && env.PRIVATE_FLASHCARD_RESULTS != '1'
         uses: actions/upload-artifact@v4
         with:
           name: xcodebuild-e2e-log-${{ matrix.ids }}-${{ matrix.fee }}ppk

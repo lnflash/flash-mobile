@@ -48,7 +48,7 @@ import { BreezProvider } from "./contexts/BreezContext"
 import { ChatContextProvider } from "./screens/chat/chatContext"
 import { AppUpdateBoundary } from "./components/app-update/app-update-boundary"
 import { NotificationsProvider } from "./components/notification"
-import { SafeAreaProvider } from "react-native-safe-area-context"
+import { RootSafeAreaProvider } from "./components/root-safe-area-provider"
 import { FlashcardProvider } from "./contexts/Flashcard"
 import { useTopUpMinter } from "./hooks/use-card-top-up"
 import { DevLinks } from "./components/dev-links"
@@ -106,7 +106,7 @@ export const App = () => {
   }, [])
 
   return (
-    <SafeAreaProvider>
+    <RootSafeAreaProvider>
       {/* eslint-disable-next-line react-native/no-inline-styles */}
       <GestureHandlerRootView style={{ flex: 1 }}>
         <PolyfillCrypto />
@@ -188,6 +188,6 @@ export const App = () => {
           </PersistGate>
         </Provider>
       </GestureHandlerRootView>
-    </SafeAreaProvider>
+    </RootSafeAreaProvider>
   )
 }

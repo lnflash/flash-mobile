@@ -19,21 +19,24 @@ tags: [flashcard]
 - extendedWaitUntil:
     visible:
       id: flashcard-v2-balance-sat
-      text: ".*12.*"
+      text: "12 sats"
     timeout: 20000
 # Before the tidy, no pieces add up to 3.
 - runScript: scripts/card-state.js
 - assertTrue: ${output.card.counts.unspent === 2}
 # The read was this phone's, online: the offer, with no PIN to ask (no PIN set).
-- extendedWaitUntil:
-    visible:
+# The tidy section starts at the foot of the screen, so scroll to its button.
+- scrollUntilVisible:
+    element:
       id: flashcard-v2-tidy
+    direction: DOWN
     timeout: 20000
 - tapOn:
     id: flashcard-v2-tidy
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: flashcard-v2-tidy-notice
+    direction: DOWN
     timeout: 60000
 - assertNotVisible:
     id: flashcard-v2-tidy-pin
@@ -50,10 +53,20 @@ tags: [flashcard]
     env:
       AMOUNT: "3"
 - assertTrue: ${output.spent.balance === 9}
+# Back to the top before the re-read. Scrolling until the refresh icon itself
+# is visible stops at once: Maestro counts an element inside the screen as
+# visible even under the navigation header, so the tap landed on the header,
+# nothing re-read, and the screen kept the 12 it showed before the till's 3.
+# The card face sits above the balance row: with all of it on screen, the
+# refresh icon is clear of the header.
+- scrollUntilVisible:
+    element:
+      id: flashcard-v2-card-art
+    direction: UP
 - tapOn:
     id: flashcard-v2-refresh
 - extendedWaitUntil:
     visible:
       id: flashcard-v2-balance-sat
-      text: ".*9 sats.*"
+      text: "9 sats"
     timeout: 20000
