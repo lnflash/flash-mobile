@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react"
-import { RefreshControl, ScrollView } from "react-native"
+import { RefreshControl } from "react-native"
 
 // components
 import { AppUpdate } from "@app/components/app-update/app-update"
@@ -10,6 +10,8 @@ import { AccountCreateModal, Info } from "@app/components/home-screen"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
 // sections
+import { homeActivityMemory } from "./activity-memory"
+import { ActivityFrame } from "./activity-panel"
 import { HomeActions } from "./home-actions"
 import { HomeActivity } from "./home-activity"
 import { HomeBalance } from "./home-balance"
@@ -92,7 +94,7 @@ export const HomeScreen: React.FC = () => {
         persistentState.defaultWallet.walletCurrency === "USDT") &&
         persistentState.defaultWallet.id !== defaultWallet?.id)
     ) {
-      updateState((state: any) => {
+      updateState((state) => {
         if (state)
           return {
             ...state,
@@ -138,30 +140,29 @@ export const HomeScreen: React.FC = () => {
   return (
     <Screen backgroundColor={sg.color.page}>
       <HomeHeader />
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
+      <ActivityFrame
         refreshControl={renderRefreshControl()}
-        contentContainerStyle={{
-          paddingHorizontal: sg.space.xl,
-          paddingTop: sg.space.sm,
-          paddingBottom: sg.space.xl,
-          gap: sg.space.xl,
-        }}
+        memory={homeActivityMemory}
+        hero={<HomeBalance />}
+        actions={
+          <HomeActions
+            setModalVisible={setModalVisible}
+            setDefaultAccountModalVisible={setDefaultAccountModalVisible}
+          />
+        }
+        activity={(dock) => (
+          <HomeActivity
+            refreshTriggered={refreshTriggered}
+            loadingAuthed={loadingAuthed}
+            transactionsEdges={transactions as TransactionEdge[]}
+            {...dock}
+          />
+        )}
       >
-        <HomeBalance />
-        <HomeActions
-          setModalVisible={setModalVisible}
-          setDefaultAccountModalVisible={setDefaultAccountModalVisible}
-        />
         <HomePrompt />
         <Info refreshTriggered={refreshTriggered} error={error} />
         <AppUpdate />
-        <HomeActivity
-          refreshTriggered={refreshTriggered}
-          loadingAuthed={loadingAuthed}
-          transactionsEdges={transactions as TransactionEdge[]}
-        />
-      </ScrollView>
+      </ActivityFrame>
       <SetDefaultAccountModal
         isVisible={defaultAccountModalVisible}
         toggleModal={() => setDefaultAccountModalVisible(!defaultAccountModalVisible)}

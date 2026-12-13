@@ -5,7 +5,7 @@ import { PaymentStatus } from "@breeztech/breez-sdk-spark-react-native"
 import { useNavigation } from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
 
-import { ActivityCard, ActivityRow } from "@app/components/style-guide"
+import { ActivityRow } from "@app/components/style-guide"
 import { TransactionEdge, useHideBalanceQuery } from "@app/graphql/generated"
 import { useDisplayCurrency } from "@app/hooks"
 import { useI18nContext } from "@app/i18n/i18n-react"
@@ -24,9 +24,13 @@ import {
   isIbexTransaction,
 } from "@app/types/transactions"
 
+import { homeActivityMemory } from "./activity-memory"
+import { ActivityDock, ActivityPanel } from "./activity-panel"
 import { useRecentActivity } from "./use-recent-activity"
 
-type Props = {
+export { homeActivityMemory } from "./activity-memory"
+
+type Props = ActivityDock & {
   loadingAuthed: boolean
   transactionsEdges: TransactionEdge[]
   refreshTriggered: boolean
@@ -42,8 +46,9 @@ export const activityTime = (
 }
 
 /**
- * The recent activity card: the three latest payments, and a way to all of
- * them. While none has loaded yet it shows the loading indicator, as before.
+ * The recent activity panel docked at the bottom of Home: the three latest
+ * payments, and a way to all of them. While none has loaded yet it shows the
+ * loading indicator in its place, as before.
  */
 export const HomeActivity: React.FC<Props> = (props) => {
   const sg = useStyleGuide()
@@ -52,7 +57,12 @@ export const HomeActivity: React.FC<Props> = (props) => {
   const { persistentState } = usePersistentStateContext()
   const { moneyAmountToDisplayCurrencyString } = useDisplayCurrency()
   const { data: { hideBalance = false } = {} } = useHideBalanceQuery()
-  const { transactions, loading } = useRecentActivity(props)
+  const { loadingAuthed, transactionsEdges, refreshTriggered, ...dock } = props
+  const { transactions, loading } = useRecentActivity({
+    loadingAuthed,
+    transactionsEdges,
+    refreshTriggered,
+  })
 
   if (transactions.length === 0) {
     return <ActivityIndicator animating={loading} size="large" color={sg.color.accent} />
@@ -63,58 +73,61 @@ export const HomeActivity: React.FC<Props> = (props) => {
       persistentState.isAdvanceMode ? "TransactionHistoryTabs" : "USDTransactionHistory",
     )
 
+  const rows = transactions.map((tx) => ({
+    key: getTransactionId(tx),
+    render: (guard: (act: () => void) => () => void) => {
+      const incoming = isReceiveTransaction(tx)
+      const pending = isBreezTransaction(tx)
+        ? tx.payment.status === PaymentStatus.Pending
+        : tx.transaction.status === "PENDING"
+      const moneyAmount = isBreezTransaction(tx)
+        ? toBtcMoneyAmount(Number(tx.payment.amount))
+        : toWalletAmount({
+            amount: Math.abs(tx.transaction.settlementAmount),
+            currency: tx.transaction.settlementCurrency,
+          })
+      const username = isIbexTransaction(tx)
+        ? getFlashCounterpartyUsername(tx.transaction)
+        : undefined
+      const flashTitle = username
+        ? incoming
+          ? LL.HomeScreen.receivedFrom({ username })
+          : LL.HomeScreen.sentTo({ username })
+        : undefined
+      const title =
+        flashTitle ||
+        getTransactionMemo(tx) ||
+        (incoming ? LL.HomeScreen.received() : LL.HomeScreen.sent())
+      const open = () =>
+        isIbexTransaction(tx)
+          ? navigation.navigate("transactionDetail", { tx: tx.transaction })
+          : navigation.navigate("breezTransactionDetail", { payment: tx.payment })
+      return (
+        <ActivityRow
+          route={getTransactionRoute(tx)}
+          direction={incoming ? "in" : "out"}
+          title={title}
+          subtitle={
+            pending ? LL.HomeScreen.pending() : activityTime(getTransactionTimestamp(tx))
+          }
+          amount={moneyAmountToDisplayCurrencyString({ moneyAmount }) ?? ""}
+          hidden={hideBalance}
+          onPress={guard(open)}
+          testID={`home-activity-${getTransactionId(tx)}`}
+        />
+      )
+    },
+  }))
+
   return (
-    <ActivityCard
+    <ActivityPanel
       title={LL.HomeScreen.recentActivity()}
       seeAllLabel={LL.HomeScreen.seeAllActivity()}
       onSeeAll={seeAll}
+      rows={rows}
+      memory={homeActivityMemory}
+      {...dock}
       testID="home-activity"
-    >
-      {transactions.map((tx) => {
-        const incoming = isReceiveTransaction(tx)
-        const pending = isBreezTransaction(tx)
-          ? tx.payment.status === PaymentStatus.Pending
-          : tx.transaction.status === "PENDING"
-        const moneyAmount = isBreezTransaction(tx)
-          ? toBtcMoneyAmount(Number(tx.payment.amount))
-          : toWalletAmount({
-              amount: Math.abs(tx.transaction.settlementAmount),
-              currency: tx.transaction.settlementCurrency,
-            })
-        const username = isIbexTransaction(tx)
-          ? getFlashCounterpartyUsername(tx.transaction)
-          : undefined
-        const flashTitle = username
-          ? incoming
-            ? LL.HomeScreen.receivedFrom({ username })
-            : LL.HomeScreen.sentTo({ username })
-          : undefined
-        const title =
-          flashTitle ||
-          getTransactionMemo(tx) ||
-          (incoming ? LL.HomeScreen.received() : LL.HomeScreen.sent())
-        const open = () =>
-          isIbexTransaction(tx)
-            ? navigation.navigate("transactionDetail", { tx: tx.transaction })
-            : navigation.navigate("breezTransactionDetail", { payment: tx.payment })
-        return (
-          <ActivityRow
-            key={getTransactionId(tx)}
-            route={getTransactionRoute(tx)}
-            direction={incoming ? "in" : "out"}
-            title={title}
-            subtitle={
-              pending
-                ? LL.HomeScreen.pending()
-                : activityTime(getTransactionTimestamp(tx))
-            }
-            amount={moneyAmountToDisplayCurrencyString({ moneyAmount }) ?? ""}
-            hidden={hideBalance}
-            onPress={open}
-            testID={`home-activity-${getTransactionId(tx)}`}
-          />
-        )
-      })}
-    </ActivityCard>
+    />
   )
 }

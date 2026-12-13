@@ -51,6 +51,15 @@ const shown = () =>
       ),
     )
 
+/** The More islands' own modal; the activity stand-in has another. */
+const moreModal = () => {
+  const modal = screen
+    .UNSAFE_getAllByType(Modal)
+    .find((node) => node.props.testID === "home-more-sheet")
+  if (!modal) throw new Error("no More modal")
+  return modal
+}
+
 beforeEach(() => {
   mockInstance = "Test"
 })
@@ -86,16 +95,36 @@ describe("More menu gallery", () => {
   cases.forEach(([chip, keys]) => {
     it(`opens the islands in the ${chip} state and returns to the chips`, () => {
       show()
-      expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(false)
+      expect(moreModal().props.visible).toBe(false)
       fireEvent.press(screen.getByTestId(`more-gallery-${chip}`))
-      expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(true)
+      expect(moreModal().props.visible).toBe(true)
       expect(shown()).toEqual(keys)
       fireEvent.press(screen.getByTestId("home-more-close"))
       act(() => {
-        screen.UNSAFE_getByType(Modal).props.onDismiss?.()
+        moreModal().props.onDismiss?.()
       })
-      expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(false)
+      expect(moreModal().props.visible).toBe(false)
       expect(screen.getByTestId(`more-gallery-${chip}`)).toBeTruthy()
+    })
+  })
+
+  it("shows Home's activity panel over 0, 1, 3 and 8 fake rows, closed first", () => {
+    show()
+    ;[0, 1, 3, 8].forEach((count) => {
+      fireEvent.press(screen.getByTestId(`activity-gallery-${count}`))
+      if (count === 0) {
+        expect(screen.queryByTestId("home-activity-toggle")).toBeNull()
+      } else {
+        const toggle = screen.getByTestId("home-activity-toggle")
+        expect(toggle.props.accessibilityState).toEqual({ expanded: false })
+        expect(
+          screen.queryAllByTestId(/^gallery-row-/, { includeHiddenElements: true }),
+        ).toHaveLength(count)
+        fireEvent.press(toggle)
+        expect(toggle.props.accessibilityState).toEqual({ expanded: true })
+      }
+      fireEvent.press(screen.getByTestId("activity-gallery-back"))
+      expect(screen.queryByTestId("activity-gallery-back")).toBeNull()
     })
   })
 

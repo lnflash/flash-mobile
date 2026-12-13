@@ -24,6 +24,7 @@ import { removeIdentityDir } from "@app/utils/identity-files"
 // store
 import { resetAccountUpgrade } from "@app/store/redux/slices/accountUpgradeSlice"
 import { resetFlashcardV2 } from "@app/store/redux/slices/flashcardV2Slice"
+import { resetHomeActivity } from "@app/screens/home-screen/activity-memory"
 
 const DEVICE_ACCOUNT_CREDENTIALS_KEY = "device-account"
 
@@ -74,6 +75,8 @@ const useLogout = () => {
     await removeIdentityDir()
     dispatch(resetAccountUpgrade())
     resetState()
+    // ENG-931: the next person starts with Home's recent activity closed.
+    resetHomeActivity()
     resetFlashcard()
     // ENG-616: the Cashu cards this phone read belong to the account that read
     // them; the next account on the phone starts with none.

@@ -8,6 +8,7 @@ import { TranslationFunctions } from "@app/i18n/i18n-types"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { visaCardGalleryAllowed } from "@app/screens/visa-card-screen/visa-card-gallery"
 
+import { activityGalleryCounts, ActivityStandIn } from "./activity-gallery"
 import { MoreIslands, MoreItem } from "./more-islands"
 
 export const moreGalleryKeys = ["all", "prod", "basic", "min"] as const
@@ -94,7 +95,8 @@ export const moreGalleryItems = (
 
 /**
  * The More islands in a few fixed states, for design review on test servers.
- * A chip opens the real islands with fake entries; closing returns here.
+ * A chip opens the real islands with fake entries; closing returns here. The
+ * activity chips open Home's recent activity panel over that many fake rows.
  */
 export const MoreIslandsGalleryScreen: React.FC = () => {
   const sg = useStyleGuide()
@@ -102,6 +104,7 @@ export const MoreIslandsGalleryScreen: React.FC = () => {
   const { appConfig } = useAppConfig()
   const [key, setKey] = useState<Key>("all")
   const [open, setOpen] = useState(false)
+  const [rows, setRows] = useState<number>()
 
   if (!visaCardGalleryAllowed(appConfig.galoyInstance.id)) return null
 
@@ -142,7 +145,31 @@ export const MoreIslandsGalleryScreen: React.FC = () => {
             </Text>
           </Pressable>
         ))}
+        {activityGalleryCounts.map((count) => (
+          <Pressable
+            key={`activity-${count}`}
+            onPress={() => setRows(count)}
+            testID={`activity-gallery-${count}`}
+            accessibilityRole="button"
+            accessibilityLabel={`activity ${count}`}
+            style={[
+              styles.chip,
+              { backgroundColor: sg.row.avatarFill, borderColor: sg.row.avatarBorder },
+            ]}
+          >
+            <Text
+              style={{
+                color: sg.color.text,
+                fontFamily: sg.font.medium,
+                fontSize: sg.type.label.size,
+              }}
+            >
+              {`activity ${count}`}
+            </Text>
+          </Pressable>
+        ))}
       </View>
+      <ActivityStandIn count={rows} onClose={() => setRows(undefined)} />
       <MoreIslands
         isVisible={open}
         onClose={close}
