@@ -46,6 +46,11 @@ probe() {
     grep -v -e "com.apple.network" -e "CFNetwork" > "$out/$name.log" || true
   xcrun simctl terminate "$sim" "$app" > /dev/null 2>&1 || true
   kill "$stream" 2> /dev/null || true
+  # Make sure the stream is gone, so the file is closed before the flows
+  # start: end any left over `log stream` of this simulator, then wait.
+  pkill -f "simctl spawn $sim log stream" 2> /dev/null || true
+  pkill -f "log stream --level info --style compact" 2> /dev/null || true
+  wait "$stream" 2> /dev/null || true
   echo "== $name: JS log"
   grep -e "com.facebook.react.log" "$out/$name-js.log" | cut -c1-240 | head -40
   echo "== $name: hierarchy ids and labels"

@@ -417,6 +417,8 @@ jobs:
       # the job.
       - name: Probe a cold start
         if: matrix.flows
+        timeout-minutes: 6
+        continue-on-error: true
         env:
           MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
         run: scripts/e2e/probe-cold-start.sh "$SIM_ID"
@@ -578,12 +580,12 @@ jobs:
           [ -n "$E2E_TOKEN" ] || exit 0
           # Any Kratos session token, not just this one: a token typed with a
           # character dropped is still most of the real one.
-          for f in .e2e/*.log .e2e/maestro-*.xml build/xcodebuild-e2e.log; do
+          for f in .e2e/*.log .e2e/maestro-*.xml .e2e/probe/* build/xcodebuild-e2e.log; do
             if [ -f "$f" ]; then
               perl -pi -e 's/\Q$ENV{E2E_TOKEN}\E/***/g; s/ory_st_[A-Za-z0-9]+/ory_st_***/g' "$f"
             fi
           done
-          if grep -rlF -- "$E2E_TOKEN" .e2e/*.log .e2e/maestro-*.xml build/xcodebuild-e2e.log 2>/dev/null; then
+          if grep -rlF -- "$E2E_TOKEN" .e2e/*.log .e2e/maestro-*.xml .e2e/probe build/xcodebuild-e2e.log 2>/dev/null; then
             echo "::error::The session token is still in the results"
             exit 1
           fi
