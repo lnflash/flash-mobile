@@ -575,6 +575,7 @@ jobs:
       # screenshots go up from there. What does go up is scrubbed of the token
       # first, in case a failure message quotes it.
       - name: Scrub the session token from the results
+        id: scrub
         if: always()
         run: |
           [ -n "$E2E_TOKEN" ] || exit 0
@@ -591,7 +592,7 @@ jobs:
           fi
 
       - name: Upload results
-        if: always() && env.PRIVATE_FLASHCARD_RESULTS != '1'
+        if: always() && steps.scrub.outcome == 'success' && env.PRIVATE_FLASHCARD_RESULTS != '1'
         uses: actions/upload-artifact@v4
         with:
           name: flashcard-e2e-${{ matrix.ids }}-${{ matrix.fee }}ppk
@@ -609,7 +610,7 @@ jobs:
 
       # Only on failure: the raw log runs to tens of megabytes.
       - name: Upload the raw xcodebuild log
-        if: failure() && env.PRIVATE_FLASHCARD_RESULTS != '1'
+        if: failure() && steps.scrub.outcome == 'success' && env.PRIVATE_FLASHCARD_RESULTS != '1'
         uses: actions/upload-artifact@v4
         with:
           name: xcodebuild-e2e-log-${{ matrix.ids }}-${{ matrix.fee }}ppk

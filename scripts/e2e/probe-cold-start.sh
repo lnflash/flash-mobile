@@ -39,7 +39,7 @@ probe() {
   xcrun simctl launch "$sim" "$app" || echo "launch failed"
   sleep 45
   xcrun simctl io "$sim" screenshot "$out/$name.png" > /dev/null 2>&1 || true
-  with_limit 400 maestro hierarchy > "$out/$name-hierarchy.json" 2> "$out/$name-hierarchy.err" || true
+  with_limit 100 maestro hierarchy > "$out/$name-hierarchy.json" 2> "$out/$name-hierarchy.err" || true
   # The network stack's retries of the absent Metro (port 8081) are noise.
   xcrun simctl spawn "$sim" log show --start "$start" --info --debug --style compact \
     --predicate 'process == "Flash"' 2> /dev/null |
