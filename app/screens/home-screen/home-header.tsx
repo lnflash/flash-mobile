@@ -1,5 +1,6 @@
 import React, { useEffect } from "react"
-import { StyleSheet, View } from "react-native"
+import { Pressable, StyleSheet, Text, View } from "react-native"
+import Clipboard from "@react-native-clipboard/clipboard"
 import { useApolloClient } from "@apollo/client"
 import { AuthorizationStatus } from "@react-native-firebase/messaging"
 import { useIsFocused, useNavigation } from "@react-navigation/native"
@@ -9,16 +10,98 @@ import { FlashLogo, RoundButton } from "@app/components/style-guide"
 import { saveHideBalance } from "@app/graphql/client-only-query"
 import { useHideBalanceQuery } from "@app/graphql/generated"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
+import { useAppConfig } from "@app/hooks/use-app-config"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { addDeviceToken, requestNotificationPermission } from "@app/utils/notifications"
+import { toastShow } from "@app/utils/toast"
+
+type Props = {
+  /** The signed-in user's username, from Home's own query; none draws no caption. */
+  username?: string | null
+}
+
+/**
+ * The logo with the username as a quiet caption under it (design U1). The
+ * caption is placed over the header, so the logo and the row do not move;
+ * a tap copies the full Lightning address.
+ */
+const LogoWithUsername: React.FC<{ username: string }> = ({ username }) => {
+  const sg = useStyleGuide()
+  const { LL } = useI18nContext()
+  const { appConfig } = useAppConfig()
+  const address = `${username}@${appConfig.galoyInstance.lnAddressHostname}`
+  const { logo, handle } = sg.size
+
+  const copy = () => {
+    Clipboard.setString(address)
+    toastShow({
+      type: "success",
+      message: (translations) =>
+        translations.GaloyAddressScreen.copiedLightningAddressToClipboard(),
+      currentTranslation: LL,
+    })
+  }
+
+  return (
+    <View style={{ width: logo.width, height: logo.height }} testID="home-logo-box">
+      <FlashLogo />
+      {/* The touch area is the caption's own box, not a hitSlop: Android finds
+          no target in a hitSlop that reaches past the header's edge. */}
+      <View
+        pointerEvents="box-none"
+        testID="home-username-box"
+        style={[
+          styles.caption,
+          {
+            top: logo.height + handle.gap - handle.touchAbove,
+            left: (logo.width - handle.maxWidth) / 2,
+            width: handle.maxWidth,
+          },
+        ]}
+      >
+        <Pressable
+          onPress={copy}
+          accessibilityRole="button"
+          accessibilityLabel={`${LL.GaloyAddressScreen.yourLightningAddress()}, ${address}`}
+          accessibilityHint={LL.ReceiveScreen.copyAddress()}
+          testID="home-username"
+          style={[
+            styles.target,
+            {
+              minWidth: handle.touchMinWidth,
+              maxWidth: handle.maxWidth,
+              paddingTop: handle.touchAbove,
+              paddingBottom: handle.touchBelow,
+            },
+          ]}
+        >
+          <Text
+            numberOfLines={1}
+            ellipsizeMode="tail"
+            style={{
+              color: sg.color.handle,
+              fontFamily: sg.font.medium,
+              fontSize: sg.type.handle.size,
+              lineHeight: sg.type.handle.lineHeight,
+              letterSpacing: sg.type.handle.tracking,
+            }}
+          >
+            @{username}
+          </Text>
+        </Pressable>
+      </View>
+    </View>
+  )
+}
 
 /**
  * The home screen's top row: profile and settings, the logo, and hide
- * balance. Price and Ask Flash, once in the header, are in More.
+ * balance. Price and Ask Flash, once in the header, are in More. With a
+ * username, a quiet caption under the logo shows it.
  */
-export const HomeHeader: React.FC = () => {
+export const HomeHeader: React.FC<Props> = ({ username }) => {
   const sg = useStyleGuide()
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
   const isAuthed = useIsAuthed()
@@ -26,6 +109,7 @@ export const HomeHeader: React.FC = () => {
   const client = useApolloClient()
   const { LL } = useI18nContext()
   const { data: { hideBalance = false } = {} } = useHideBalanceQuery()
+  const handle = username?.trim()
 
   // Asks for notification permission once the signed-in user has been on
   // Home a moment; a no-op if already asked.
@@ -47,6 +131,7 @@ export const HomeHeader: React.FC = () => {
 
   return (
     <View
+      testID="home-header"
       style={[
         styles.row,
         {
@@ -54,6 +139,9 @@ export const HomeHeader: React.FC = () => {
           paddingHorizontal: sg.space.page,
           paddingTop: sg.space.sm,
         },
+        // The caption's touch area reaches a little below the row; drawn above
+        // the page under it, the row gets those touches first.
+        handle ? styles.above : undefined,
       ]}
     >
       <RoundButton
@@ -63,7 +151,7 @@ export const HomeHeader: React.FC = () => {
         onPress={() => navigation.navigate("settings")}
         testID="home-profile"
       />
-      <FlashLogo />
+      {handle ? <LogoWithUsername username={handle} /> : <FlashLogo />}
       <RoundButton
         size="header"
         icon={hideBalance ? "eyeOff" : "eye"}
@@ -83,4 +171,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
+  above: { zIndex: 1 },
+  caption: { position: "absolute", alignItems: "center" },
+  target: { alignItems: "center" },
 })

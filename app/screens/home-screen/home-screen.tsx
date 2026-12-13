@@ -139,7 +139,7 @@ export const HomeScreen: React.FC = () => {
 
   return (
     <Screen backgroundColor={sg.color.page}>
-      <HomeHeader />
+      <HomeHeader username={dataAuthed?.me?.username} />
       <ActivityFrame
         refreshControl={renderRefreshControl()}
         memory={homeActivityMemory}
