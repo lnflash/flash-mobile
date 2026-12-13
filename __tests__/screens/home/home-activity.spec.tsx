@@ -397,6 +397,39 @@ describe("the recent activity panel", () => {
     expect(mockNavigate).toHaveBeenCalledTimes(1)
   })
 
+  it("renders once more in its settled state when a motion ends finished, and not when it is interrupted (ENG-936)", () => {
+    holdMotion()
+    show()
+    /** The plain height style: null until the motion settles, set once it has. It shows the settled render happened, not the height on screen. */
+    const rest = () => {
+      const style = screen.getByTestId("home-activity-clip", all).props.style
+      return style[1] as { height: number } | null
+    }
+    const toggle = () => screen.getByTestId("home-activity-toggle")
+    const closed = rest()?.height
+    expect(closed).toBeGreaterThan(0)
+
+    fireEvent.press(toggle())
+    expect(rest()).toBeNull()
+    settle()
+    const open = rest()?.height
+    expect(open).toBeGreaterThan(closed as number)
+
+    fireEvent.press(toggle())
+    expect(rest()).toBeNull()
+    settle()
+    expect(rest()?.height).toBe(closed)
+
+    // Fast taps: an open cut by a close never settles it; the close does.
+    fireEvent.press(toggle())
+    fireEvent.press(toggle())
+    act(() => held[0].end(false))
+    expect(rest()).toBeNull()
+    act(() => held[1].end(true))
+    expect(rest()?.height).toBe(closed)
+    expect(expanded()).toBe(false)
+  })
+
   it("calls today's handlers for a row and the link when open", () => {
     show()
     openPanel()

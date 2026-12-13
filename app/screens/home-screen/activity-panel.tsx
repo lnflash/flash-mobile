@@ -141,8 +141,23 @@ export const ActivityPanel: React.FC<Props> = ({
   const rowsHeight = heights.slice(0, shown).reduce((sum, height) => sum + height, 0)
   const openHeight = fixed.bar + rowsHeight + fixed.link + fixed.pad
 
-  const markReady = React.useCallback(() => {
+  // False from the moment a move is asked for until its motion ends.
+  const [settled, setSettled] = React.useState(true)
+
+  // Fault (ENG-936): after a close, the bar sometimes rested too tall (11 of
+  // 160 closes on a Samsung Galaxy A16). Each motion's end callback marks the
+  // motion settled, which forces one more React render and commit after every
+  // motion. On the device that left 0 stuck in 160 closes (plain 0 of 80, after
+  // "See all activity" 0 of 50, fast taps 0 of 30).
+  // The mechanism is empirical. The plain resting height below is likely
+  // shadowed by Reanimated's props filter (3.18.2 PropsFilter.tsx replaces the
+  // animated style with its first-render value, height included), so do not
+  // rely on it reaching the screen. The proof is the device count.
+  // Do not remove the settle render without re-running the count
+  // (height_rate.py, ENG-936).
+  const markSettled = React.useCallback(() => {
     if (openRef.current) readyRef.current = true
+    setSettled(true)
   }, [])
 
   // No room for one row: the bar is a link, and an open panel closes.
@@ -155,12 +170,13 @@ export const ActivityPanel: React.FC<Props> = ({
     readyRef.current = false
     openChangeRef.current?.(next)
     setOpen(next)
+    setSettled(false)
     const ms = reduceMotion === false ? (next ? OPEN_MS : CLOSE_MS) : 1
     progress.value = withTiming(
       next ? 1 : 0,
       { duration: ms, easing: next ? Easing.out(Easing.cubic) : Easing.in(Easing.quad) },
       (done) => {
-        if (done && next) runOnJS(markReady)()
+        if (done) runOnJS(markSettled)()
       },
     )
   }
@@ -194,6 +210,7 @@ export const ActivityPanel: React.FC<Props> = ({
       readyRef.current = remembered
       openChangeRef.current?.(remembered)
       setOpen(remembered)
+      setSettled(true)
       progressRef.current.value = remembered ? 1 : 0
     }
     sync()
@@ -237,7 +254,14 @@ export const ActivityPanel: React.FC<Props> = ({
   return (
     <Surface look={sg.list.surface} testID={testID}>
       {/* The surface takes this view's height; its own layer rounds the corners. */}
-      <Animated.View style={[styles.clip, heightStyle]}>
+      <Animated.View
+        style={[
+          styles.clip,
+          settled ? { height: open ? openHeight : fixed.bar } : null,
+          heightStyle,
+        ]}
+        testID={testID ? `${testID}-clip` : undefined}
+      >
         <Pressable
           onPress={pressBar}
           accessibilityRole="button"
