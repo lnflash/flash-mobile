@@ -2,9 +2,8 @@ import { styleGuideFor } from "@app/rne-theme/style-guide"
 import * as React from "react"
 import { useEffect, useState } from "react"
 import { Alert, Text, View } from "react-native"
-import { Button } from "@rneui/base"
-import Icon from "react-native-vector-icons/Ionicons"
 
+import { PinPad } from "@app/components/card/PinPad"
 import { Screen } from "../../components/screen"
 import KeyStoreWrapper from "../../utils/storage/secureStorage"
 import { PinScreenPurpose } from "../../utils/enum"
@@ -142,19 +141,6 @@ export const PinScreen: React.FC<Props> = ({ route }) => {
     )
   }
 
-  const buttonComponentForDigit = (digit: string) => {
-    return (
-      <View style={styles.pinPadButtonContainer}>
-        <Button
-          buttonStyle={styles.pinPadButton}
-          titleStyle={styles.pinPadButtonTitle}
-          title={digit}
-          onPress={() => addDigit(digit)}
-        />
-      </View>
-    )
-  }
-
   return (
     <Screen style={styles.container}>
       <View style={styles.topSpacer} />
@@ -167,33 +153,14 @@ export const PinScreen: React.FC<Props> = ({ route }) => {
       <View style={styles.helperTextContainer}>
         <Text style={styles.helperText}>{helperText}</Text>
       </View>
+      {/* The style guide's round keys, shared with the card PIN pad. The
+          RNE buttons drawn here before showed a square grey ripple on every
+          press and had no face at all in dark mode (ENG-934). */}
       <View style={styles.pinPad}>
-        <View style={styles.pinPadRow}>
-          {buttonComponentForDigit("1")}
-          {buttonComponentForDigit("2")}
-          {buttonComponentForDigit("3")}
-        </View>
-        <View style={styles.pinPadRow}>
-          {buttonComponentForDigit("4")}
-          {buttonComponentForDigit("5")}
-          {buttonComponentForDigit("6")}
-        </View>
-        <View style={styles.pinPadRow}>
-          {buttonComponentForDigit("7")}
-          {buttonComponentForDigit("8")}
-          {buttonComponentForDigit("9")}
-        </View>
-        <View style={styles.pinPadRow}>
-          <View style={styles.pinPadButtonContainer} />
-          {buttonComponentForDigit("0")}
-          <View style={styles.pinPadButtonContainer}>
-            <Button
-              buttonStyle={styles.pinPadButton}
-              icon={<Icon style={styles.pinPadButtonIcon} name="arrow-back" />}
-              onPress={() => setEnteredPIN(enteredPIN.slice(0, -1))}
-            />
-          </View>
-        </View>
+        <PinPad
+          onDigit={addDigit}
+          onBackspace={() => setEnteredPIN(enteredPIN.slice(0, -1))}
+        />
       </View>
       <View style={styles.bottomSpacer} />
     </Screen>
@@ -252,46 +219,9 @@ const useStyles = makeStyles(({ mode }) => {
     },
 
     pinPad: {
-      alignItems: "center",
-      flexDirection: "column",
+      alignSelf: "stretch",
       flex: 6,
-    },
-
-    pinPadButton: {
-      borderRadius: g.headerButton.radius,
-      minHeight: g.size.headerButton,
-      backgroundColor: g.list.surface.fill,
-      flex: 1,
-      height: "95%",
-      width: "95%",
-    },
-
-    pinPadButtonContainer: {
-      alignItems: "center",
       justifyContent: "center",
-      width: 100,
-    },
-
-    pinPadButtonIcon: {
-      color: g.color.text,
-      fontSize: 32,
-      marginRight: 0,
-    },
-
-    pinPadButtonTitle: {
-      fontFamily: g.font.semibold,
-      color: g.color.text,
-      fontSize: 26,
-      fontWeight: "bold",
-      marginLeft: 0,
-      marginRight: 0,
-    },
-
-    pinPadRow: {
-      flex: 1,
-      flexDirection: "row",
-      marginLeft: 32,
-      marginRight: 32,
     },
 
     topSpacer: {
