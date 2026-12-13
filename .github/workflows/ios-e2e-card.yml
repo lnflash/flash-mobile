@@ -33,16 +33,25 @@ on:
       - "app/components/amount-input-screen/**"
       - "app/components/currency-keyboard/**"
       - "app/utils/testProps.ts"
-      # The Ask Flash flows (ENG-689): the More sheet on Home
-      # (ENG-733), and the dev link and flag provider that turn the
+      # The Ask Flash flows (ENG-689): More on Home, which opens the Islands
+      # menu (ENG-930), and the dev link and flag provider that turn the
       # assistant on for them.
       - "app/screens/home-screen/home-actions.tsx"
-      - "app/screens/home-screen/more-sheet.tsx"
+      - "app/screens/home-screen/more-islands.tsx"
       - "app/config/assistant-dev-override.ts"
       - "app/config/feature-flags-context.tsx"
       # The dev-link wiring (useDevCardLinks mount, the linking guard) and the
       # sign-in path (logo taps, developer screen token field).
       - "app/navigation/**"
+      # Every flow's cold start: the entry point and the reviewer demo's
+      # boundary that wraps the whole app (ENG-935), the provider tree, and
+      # the iOS scene launch that mounts the root view and carries links.
+      - "index.js"
+      - "app/app.tsx"
+      - "app/review-demo/boundary.tsx"
+      - "app/review-demo/session.ts"
+      - "app/review-demo/repository.ts"
+      - "ios/LNFlash/AppDelegate.mm"
       - "app/screens/developer-screen/**"
       - "app/screens/get-started-screen/**"
       # The send seam (ENG-686) and the assistant that calls it (ENG-684).
@@ -402,6 +411,16 @@ jobs:
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
+      # A plain cold start before any flow and before sign-in (ENG-935): a
+      # screenshot, the view hierarchy and the app's log of two launches, so a
+      # launch that never leaves the splash says where it stopped. Never fails
+      # the job.
+      - name: Probe a cold start
+        if: matrix.flows
+        env:
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
+        run: scripts/e2e/probe-cold-start.sh "$SIM_ID"
+
       # Signed in last, just before the flows: the session token then never
       # sits in the environment of the install steps (bundle, pods, the
       # Maestro installer) that run third-party code.
@@ -578,6 +597,7 @@ jobs:
             .e2e/*.log
             .e2e/maestro-*.xml
             .e2e/samples/*.txt
+            .e2e/probe/*
             ~/.maestro/tests/**/*.png
           # .e2e is a dot directory: without this the logs and the JUnit
           # report are silently left out and only the screenshots go up.

@@ -70,6 +70,14 @@ loadAllLocales()
  * Mints a paid Cashu card top-up without the card, while the mint still
  * issues it (ENG-616): see `useTopUpMinter`.
  */
+// ENG-935 DIAGNOSTIC, temporary: where a cold start stops on CI.
+const BootCrumb = ({ name }: { name: string }) => {
+  useEffect(() => {
+    console.log(`[e2e-boot] ${name}`)
+  }, [name])
+  return null
+}
+
 const CardTopUpMinter = () => {
   useTopUpMinter()
   return null
@@ -86,6 +94,7 @@ const MerchantDirectoryUpdates = () => {
  */
 export const App = () => {
   useEffect(() => {
+    console.log("[e2e-boot] app mounted")
     nostrRuntime.start()
 
     const sub = AppState.addEventListener("change", (state) => {
@@ -107,17 +116,21 @@ export const App = () => {
 
   return (
     <SafeAreaProvider>
+      <BootCrumb name="safe-area children" />
       {/* eslint-disable-next-line react-native/no-inline-styles */}
       <GestureHandlerRootView style={{ flex: 1 }}>
         <PolyfillCrypto />
         <Provider store={store}>
           <PersistGate loading={null} persistor={persistor}>
+            <BootCrumb name="persist gate lifted" />
             <PersistentStateProvider>
+              <BootCrumb name="persistent state loaded" />
               <ChatContextProvider>
                 {/* NIP-29 group chat is mounted per-group by the chat screen, not globally. */}
                 <ActivityIndicatorProvider>
                   <TypesafeI18n locale={detectDefaultLocale()}>
                     <ThemeProvider theme={theme}>
+                      <BootCrumb name="i18n and theme" />
                       {/* Inside ThemeProvider: the icon tint follows the
                           theme. See ENG-609. */}
                       <ThemedStatusBar />

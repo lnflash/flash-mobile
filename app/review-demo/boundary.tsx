@@ -31,6 +31,7 @@ export function ReviewBoundary({ children }: { children: () => React.ReactNode }
     repo
       .load()
       .then(() => {
+        console.log("[e2e-boot] review boundary loaded") // ENG-935 DIAGNOSTIC
         if (live) R(true)
       })
       .catch(() => {
