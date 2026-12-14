@@ -320,7 +320,7 @@ type RootTranslation = {
 	}
 	FlashcardV2: {
 		/**
-		 * F​l​a​s​h​c​a​r​d
+		 * e​C​a​s​h​ ​C​a​r​d
 		 */
 		title: string
 		/**
@@ -367,7 +367,7 @@ type RootTranslation = {
 		 */
 		cardId: string
 		/**
-		 * F​l​a​s​h​c​a​r​d​ ​e​n​d​i​n​g​ ​{​l​a​s​t​4​}
+		 * e​C​a​s​h​ ​C​a​r​d​ ​e​n​d​i​n​g​ ​{​l​a​s​t​4​}
 		 * @param {string} last4
 		 */
 		cardEnding: RequiredParams<'last4'>
@@ -455,7 +455,7 @@ type RootTranslation = {
 		 */
 		wrongCard: string
 		/**
-		 * T​h​a​t​ ​i​s​n​'​t​ ​a​ ​C​a​s​h​u​ ​c​a​r​d​.​ ​T​a​p​ ​t​h​e​ ​c​a​r​d​ ​t​h​i​s​ ​s​c​r​e​e​n​ ​i​s​ ​s​h​o​w​i​n​g​.
+		 * T​h​a​t​ ​i​s​n​'​t​ ​a​n​ ​e​C​a​s​h​ ​C​a​r​d​.​ ​T​a​p​ ​t​h​e​ ​c​a​r​d​ ​t​h​i​s​ ​s​c​r​e​e​n​ ​i​s​ ​s​h​o​w​i​n​g​.
 		 */
 		notCashuCard: string
 		/**
@@ -475,7 +475,7 @@ type RootTranslation = {
 		 */
 		pinSetUncertain: string
 		/**
-		 * N​o​ ​C​a​s​h​u​ ​c​a​r​d​ ​f​o​u​n​d​.​ ​H​o​l​d​ ​t​h​e​ ​c​a​r​d​ ​s​t​e​a​d​y​ ​a​n​d​ ​t​r​y​ ​a​g​a​i​n​.
+		 * N​o​ ​e​C​a​s​h​ ​C​a​r​d​ ​f​o​u​n​d​.​ ​H​o​l​d​ ​t​h​e​ ​c​a​r​d​ ​s​t​e​a​d​y​ ​a​n​d​ ​t​r​y​ ​a​g​a​i​n​.
 		 */
 		cardNotFound: string
 		/**
@@ -855,7 +855,7 @@ type RootTranslation = {
 		 */
 		topUpResume: string
 		/**
-		 * F​l​a​s​h​c​a​r​d​ ​t​o​p​-​u​p
+		 * e​C​a​s​h​ ​C​a​r​d​ ​t​o​p​-​u​p
 		 */
 		topUpMemo: string
 		/**
@@ -981,7 +981,7 @@ type RootTranslation = {
 		 */
 		setUpTitle: string
 		/**
-		 * T​o​p​-​u​p​ ​f​o​r​ ​C​a​s​h​u​ ​C​a​r​d​ ​3​.​1​ ​i​s​n​’​t​ ​a​v​a​i​l​a​b​l​e​ ​i​n​ ​F​l​a​s​h​ ​M​o​b​i​l​e​ ​y​e​t​.
+		 * T​o​p​-​u​p​ ​f​o​r​ ​e​C​a​s​h​ ​C​a​r​d​ ​3​.​1​ ​i​s​n​’​t​ ​a​v​a​i​l​a​b​l​e​ ​i​n​ ​F​l​a​s​h​ ​M​o​b​i​l​e​ ​y​e​t​.
 		 */
 		holderTopUpUnavailable: string
 		/**
@@ -10249,7 +10249,7 @@ export type TranslationFunctions = {
 	}
 	FlashcardV2: {
 		/**
-		 * Flashcard
+		 * eCash Card
 		 */
 		title: () => LocalizedString
 		/**
@@ -10289,7 +10289,7 @@ export type TranslationFunctions = {
 		 */
 		cardId: () => LocalizedString
 		/**
-		 * Flashcard ending {last4}
+		 * eCash Card ending {last4}
 		 */
 		cardEnding: (arg: { last4: string }) => LocalizedString
 		/**
@@ -10375,7 +10375,7 @@ export type TranslationFunctions = {
 		 */
 		wrongCard: () => LocalizedString
 		/**
-		 * That isn't a Cashu card. Tap the card this screen is showing.
+		 * That isn't an eCash Card. Tap the card this screen is showing.
 		 */
 		notCashuCard: () => LocalizedString
 		/**
@@ -10395,7 +10395,7 @@ export type TranslationFunctions = {
 		 */
 		pinSetUncertain: () => LocalizedString
 		/**
-		 * No Cashu card found. Hold the card steady and try again.
+		 * No eCash Card found. Hold the card steady and try again.
 		 */
 		cardNotFound: () => LocalizedString
 		/**
@@ -10748,7 +10748,7 @@ export type TranslationFunctions = {
 		 */
 		topUpResume: () => LocalizedString
 		/**
-		 * Flashcard top-up
+		 * eCash Card top-up
 		 */
 		topUpMemo: () => LocalizedString
 		/**
@@ -10873,7 +10873,7 @@ export type TranslationFunctions = {
 		 */
 		setUpTitle: () => LocalizedString
 		/**
-		 * Top-up for Cashu Card 3.1 isn’t available in Flash Mobile yet.
+		 * Top-up for eCash Card 3.1 isn’t available in Flash Mobile yet.
 		 */
 		holderTopUpUnavailable: () => LocalizedString
 		/**

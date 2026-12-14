@@ -939,7 +939,20 @@ describe("FlashcardV2Screen", () => {
       expect(art.props.accessibilityLabel).toBe(
         LL.FlashcardV2.cardEnding({ last4: "0 C 6 7" }),
       )
-      expect(art.props.accessibilityLabel).toBe("Flashcard ending 0 C 6 7")
+      expect(art.props.accessibilityLabel).toBe("eCash Card ending 0 C 6 7")
+    })
+
+    // The owner's naming (2026-12-14): this card is the eCash Card; "Flashcard"
+    // names only the older Bolt card.
+    it("is titled eCash Card", () => {
+      expect(LL.FlashcardV2.title()).toBe("eCash Card")
+      mockCashuCard = card({ pubkey: "abc" })
+
+      renderScreen()
+
+      expect(screen.getByTestId("flashcard-v2-card-art").props.accessibilityLabel).toBe(
+        "eCash Card",
+      )
     })
 
     it("names the card by the screen's title when its key is too short to mask", () => {

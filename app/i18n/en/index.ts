@@ -93,7 +93,7 @@ const en: BaseTranslation = {
     findFlashpoint: "Find a Flashpoint",
   },
   FlashcardV2: {
-    title: "Flashcard",
+    title: "eCash Card",
     onCardBalance: "Stored on the card",
     amountInUnit: "{amount:string} {unit:string}",
     unitUnknown: "{amount:string} · unit unknown",
@@ -104,7 +104,7 @@ const en: BaseTranslation = {
     slotsSpentNote: "Spent slots are freed on your next top-up, once the mint has settled them.",
     appletVersion: "Card software",
     cardId: "Card ID",
-    cardEnding: "Flashcard ending {last4:string}",
+    cardEnding: "eCash Card ending {last4:string}",
     bearerWarning:
       "The value lives on the card itself. If the card is lost, the funds are not recoverable.",
     noPinTitle: "No PIN on this card",
@@ -129,14 +129,14 @@ const en: BaseTranslation = {
     cardNowBlocked:
       "The PIN has been entered wrong too many times and is now blocked. The phone that owns the card can unblock it by setting a new PIN.",
     wrongCard: "That is a different card. Tap the card this screen is showing.",
-    notCashuCard: "That isn't a Cashu card. Tap the card this screen is showing.",
+    notCashuCard: "That isn't an eCash Card. Tap the card this screen is showing.",
     cardLocked: "This card is locked against changes.",
     cardRefused: "The card refused the change. Try again.",
     pinChangeUncertain:
       "The tap was cut short while the card was saving the new PIN. Tap the card again to finish.",
     pinSetUncertain:
       "The tap was cut short while the card was saving the PIN. Confirm it and tap the card again to finish.",
-    cardNotFound: "No Cashu card found. Hold the card steady and try again.",
+    cardNotFound: "No eCash Card found. Hold the card steady and try again.",
     pinEntered: "Digits entered: {count:number}",
     pinPadClear: "Clear",
     pinPadDelete: "Delete",
@@ -251,7 +251,7 @@ const en: BaseTranslation = {
       "This top-up stays on this phone: its payment reached the mint, or still may.",
     topUpFinish: "Finish",
     topUpResume: "Finish top-up",
-    topUpMemo: "Flashcard top-up",
+    topUpMemo: "eCash Card top-up",
     topUpDone: "Done",
     needsUpdate: "This card needs an update",
     needsUpdateBody:
@@ -291,7 +291,7 @@ const en: BaseTranslation = {
       "As the card's owner you can set a new PIN without the old one. This also unblocks a blocked PIN.",
     setUp: "Set\nup",
     setUpTitle: "Set up card",
-    holderTopUpUnavailable: "Top-up for Cashu Card 3.1 isn’t available in Flash Mobile yet.",
+    holderTopUpUnavailable: "Top-up for eCash Card 3.1 isn’t available in Flash Mobile yet.",
     holderForgeSats: "Flash (FORGE) · sats",
     holderMintSats: "{mint: string} · sats",
     holderOwnership: "This phone will own the card. Your wallet recovery phrase lets you recover ownership on another phone.",
