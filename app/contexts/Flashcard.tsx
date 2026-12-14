@@ -583,6 +583,11 @@ export type CardOperation<T> = (
 export type CardOperationOptions<T = unknown> = {
   /** Only holder setup may operate on protocol 3.1. */
   holder31Setup?: boolean
+  /**
+   * A top-up tap on protocol 3.1 or 3.2: SELECT, the expected card key, then
+   * AUTH before the op. Every tap without this or `holder31Setup` refuses 3.x.
+   */
+  holder3x?: boolean
   initialMessage?: string
   /**
    * What the operation proves about the card once it has succeeded: SET_PIN
@@ -1297,6 +1302,7 @@ export const FlashcardProvider = ({ children }: Props) => {
       rereadSlots,
       changesSlots,
       holder31Setup = false,
+      holder3x = false,
       initialMessage,
     }: CardOperationOptions<T> = {},
   ): Promise<T> => {
@@ -1333,11 +1339,12 @@ export const FlashcardProvider = ({ children }: Props) => {
       // verified PIN as a new NFC session does.
       const version = await selectApplet(transceive)
       const isHolder31 = isHolder3xVersion(version)
-      if (isHolder31 && !holder31Setup) throw new CardNeedsUpdateError("newer")
+      const holderTap = holder31Setup || holder3x
+      if (isHolder31 && !holderTap) throw new CardNeedsUpdateError("newer")
       const key = await getPubkey(transceive)
       const pubkey = toHex(key)
       if (pubkey !== expectedPubkey) throw new WrongCardError(pubkey)
-      if (holder31Setup && !isHolder31) throw new CardNeedsUpdateError("older")
+      if (holderTap && !isHolder31) throw new CardNeedsUpdateError("older")
       if (isHolder31) await authenticateCard(transceive, key)
 
       // A 2.2 card's last payment goes to the mint before anything that
@@ -1358,7 +1365,7 @@ export const FlashcardProvider = ({ children }: Props) => {
         if (isHolder31) {
           // The setup engine verifies its own writes before returning. Update
           // the screen from the public record if this hold still has the card.
-          const read = await readAuthenticatedHolder31(transceive, pubkey).catch(
+          const read = await readAuthenticatedHolder31(transceive, pubkey, version).catch(
             () => undefined,
           )
           if (read) {
