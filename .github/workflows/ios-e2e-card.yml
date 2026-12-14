@@ -533,22 +533,22 @@ jobs:
               "$@" 2>&1 | tee "$log"
           }
           set +e -o pipefail
-          run_flows .e2e/maestro-1.log .e2e/maestro-junit.xml .maestro/flashcard/
-          status=$?
-          if [ $status -ne 0 ]; then
-            # Say why the first pass failed before the retry hides it: each
-            # failed flow's message from the report, then the first errors
-            # in Maestro's own log. Both pass the token scrub first (login.yaml
-            # types the token, and maestro.log records it).
-            scrub() {
-              perl -pe 's/\Q$ENV{E2E_TOKEN}\E/***/g if length $ENV{E2E_TOKEN}; s/ory_st_[A-Za-z0-9]+/ory_st_***/g'
-            }
-            echo "::group::Why the first pass failed"
-            python3 scripts/e2e/failed-flashcard-flows.py --causes \
-              .e2e/maestro-junit.xml | head -60 | scrub | cut -c1-300
-            # The newest run folder: the first pass is the last `maestro
-            # test` so far (the retries run after this), and it is newer than
-            # anything the probe's `maestro hierarchy` may have left.
+          # Say why a first pass failed before the retry hides it: each failed
+          # flow's message from the report, then the first errors in Maestro's
+          # own log. Both pass the token scrub first, and only then are cut
+          # (login.yaml types the token, and maestro.log records it; a token
+          # cut in half would slip past the scrub). $1 is the group title, $2
+          # the JUnit report.
+          scrub() {
+            perl -pe 's/\Q$ENV{E2E_TOKEN}\E/***/g if length $ENV{E2E_TOKEN}; s/ory_st_[A-Za-z0-9]+/ory_st_***/g'
+          }
+          why_failed() {
+            echo "::group::$1"
+            python3 scripts/e2e/failed-flashcard-flows.py --causes "$2" \
+              | head -60 | scrub | cut -c1-300
+            # The newest run folder: the pass that just failed is the last
+            # `maestro test` so far (the retries run after this), and it is
+            # newer than anything the probe's `maestro hierarchy` may have left.
             first_log="$(ls -td "$HOME"/.maestro/tests/*/ 2> /dev/null | head -1)maestro.log"
             if [ -f "$first_log" ]; then
               echo "-- first errors in $first_log"
@@ -557,6 +557,11 @@ jobs:
               echo "-- no maestro.log under ~/.maestro/tests"
             fi
             echo "::endgroup::"
+          }
+          run_flows .e2e/maestro-1.log .e2e/maestro-junit.xml .maestro/flashcard/
+          status=$?
+          if [ $status -ne 0 ]; then
+            why_failed "Why the first pass failed" .e2e/maestro-junit.xml
             python3 scripts/e2e/failed-flashcard-flows.py \
               .e2e/maestro-junit.xml > .e2e/failed-flows.txt
             failed_flows=()
@@ -589,6 +594,29 @@ jobs:
           run_flows .e2e/maestro-assistant.log .e2e/maestro-assistant-junit.xml \
             --exclude-tags funded .maestro/assistant/
           assistant=$?
+          if [ "$assistant" -ne 0 ]; then
+            why_failed "Why the Ask Flash first pass failed" .e2e/maestro-assistant-junit.xml
+            python3 scripts/e2e/failed-flashcard-flows.py --failed \
+              .e2e/maestro-assistant-junit.xml > .e2e/failed-assistant-flows.txt
+            failed_assistant=()
+            while IFS= read -r flow; do
+              [ -n "$flow" ] && failed_assistant+=("$flow")
+            done < .e2e/failed-assistant-flows.txt
+            # No report, or none that names a flow: the driver failed first.
+            if [ ${#failed_assistant[@]} -eq 0 ]; then
+              failed_assistant=(.maestro/assistant/)
+            fi
+            assistant=0
+            aindex=0
+            for flow in "${failed_assistant[@]}"; do
+              aindex=$((aindex + 1))
+              echo "::warning::Retrying Maestro flow $flow with a fresh iOS driver"
+              xcrun simctl terminate booted dev.mobile.maestro-driver-iosUITests.xctrunner > /dev/null 2>&1 || true
+              run_flows ".e2e/maestro-assistant-retry-$aindex.log" \
+                ".e2e/maestro-assistant-retry-$aindex.xml" --exclude-tags funded "$flow"
+              if [ $? -ne 0 ]; then assistant=1; fi
+            done
+          fi
           if [ "$assistant" -ne 0 ]; then
             echo "Failed Ask Flash balance test" >> "$GITHUB_STEP_SUMMARY"
           fi

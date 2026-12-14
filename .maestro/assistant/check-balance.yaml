@@ -8,7 +8,20 @@ tags: [assistant]
 - runFlow: subflows/open-ask-flash.yaml
 - tapOn:
     id: ask-flash-input
-- inputText: "what's my balance"
+# The simulator keyboard has dropped and reordered typed characters (run of
+# 2026-12-13: "what'sance my bal"), so the question is checked before it is
+# sent, and typed again up to two more times. No apostrophe: it is the
+# character most likely to trip the keyboard's smart punctuation. If the
+# field never holds the question, the flow fails here with this label.
+- retry:
+    maxRetries: 2
+    commands:
+      - eraseText: 100
+      - inputText: "what is my balance"
+      - assertVisible:
+          label: "The Ask Flash field holds the typed question"
+          id: ask-flash-input
+          text: "what is my balance"
 - tapOn:
     id: ask-flash-send
 - assertVisible:
