@@ -52,6 +52,23 @@ export type TopUpFailure =
    * untouched, never minted, loaded or re-signed: an operator sweeps it.
    */
   | "needs-update"
+  /**
+   * A 3.x card's load key, read under the PIN, is not the one this top-up's
+   * pieces are locked to: the card was reset or handed over since. Nothing
+   * was written, and the record is kept for Flash Support: never locked again.
+   */
+  | "load-key-changed"
+  /** A piece above the card's day's limit, or more pieces than it loads today (3.x). */
+  | "limit"
+  /** The card's keyset table has no room for the mint's keyset, or holds it as usd (3.x). */
+  | "keyset-room"
+  /** A minted C is not a point of secp256k1: refused before anything is written (D255). */
+  | "curve"
+  /** After a 3.x load the card's balance is not what the pieces written add up to. */
+  | "readback"
+
+/** A top-up for a 3.x card (protocol 3.1 or 3.2): pieces locked to its load key. */
+export const HOLDER3X_GENERATION = 3
 
 /**
  * The format of the pieces a top-up's outputs become: 4, the 2.0 card's
@@ -66,7 +83,21 @@ export type TopUpRecord = {
   /** See `CardFormat`. */
   cardFormat: CardFormat
   id: string
+  /** P, the card's key: which card this is. Never the lock of a generation-3 piece. */
   cardPubkey: string
+  /**
+   * 3 for a 3.x card's top-up, whose pieces lock to `loadKey`; absent for a
+   * 2.x card's, whose pieces lock to `cardPubkey`. Every secret is built with
+   * `pieceKey(record)` (engine.ts), never with either field directly.
+   */
+  generation?: 3
+  /**
+   * Generation 3 only: P + t·G for the date 0, compressed hex, as GROUP_KEYS
+   * answered it under the PIN at the check tap. Not `lockKey` (the quote's
+   * NUT-20 key). Kept for the record's life: a card whose key changed since
+   * is refused (`load-key-changed`), never re-locked.
+   */
+  loadKey?: string
   mintUrl: string
   unit: CardUnit
   /** In the unit's smallest denomination: sats, or cents for usd. */

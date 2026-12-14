@@ -23,6 +23,7 @@ import {
   getPubkey,
   getCardRecord,
   getSlotStatuses,
+  isCurvePoint,
   isProofShaped,
   loadProof,
   toHex,
@@ -222,6 +223,65 @@ const load = async (deps: Pick<TopUpDeps, "store">, id: string): Promise<TopUpRe
 
 /** The format of the pieces this app's top-ups make: the 2.0 card's. */
 export const CARD_FORMAT = 4
+
+const COMPRESSED_KEY = /^0[23][0-9a-f]{64}$/
+
+/**
+ * The key every secret of this record's pieces is built with: the outputs,
+ * the mint's proof check, the card-slot rebuild, the proof's Y (NUT-07) and
+ * the reclaim's checks. A 2.x card's pieces lock to its key P (`cardPubkey`);
+ * a 3.x card's (generation 3) lock to its load key, P + t·G for the date 0
+ * (spec/APDU.md at 3.2, Keys per load and LOAD_PROOF P2 bit 1), and a piece
+ * locked to P on such a card can never be spent. The ONE place that choice is
+ * made: no secret in this engine is built from `cardPubkey` directly.
+ */
+export const pieceKey = (
+  record: Pick<TopUpRecord, "cardPubkey" | "generation" | "loadKey">,
+): string => {
+  if (record.generation !== 3) {
+    if (record.loadKey !== undefined) {
+      throw new TopUpError("state", "a load key on a record that is not generation 3")
+    }
+    return record.cardPubkey
+  }
+  const key = record.loadKey?.toLowerCase()
+  if (!key || !COMPRESSED_KEY.test(key) || key === record.cardPubkey.toLowerCase()) {
+    throw new TopUpError("state", "a generation-3 top-up without its card's load key")
+  }
+  return key
+}
+
+/**
+ * How many empty places a 3.x top-up leaves for the change of the payments to
+ * come (spec/APDU.md at 3.2, Keys per load, "Swap no more than the card will
+ * take": "less up to 8 left free for the change").
+ */
+export const HOLDER3X_CHANGE_ROOM = 8
+
+/**
+ * Pieces of `amount`, powers of two, none above `limit`: as many of the
+ * largest power of two under the limit as fit, then the rest by its bits.
+ * The fewest such pieces (a piece already locked to the card cannot be split
+ * by anyone but the mint, so the wallet splits before it mints: LOAD_PROOF).
+ */
+export const capPieces = (amount: number, limit: number): number[] => {
+  let top = 1
+  while (top * 2 <= limit) top *= 2
+  const whole = Math.floor(amount / top)
+  return [...Array(whole).fill(top), ...splitPow2(amount - whole * top)].sort(
+    (a, b) => b - a,
+  )
+}
+
+/** What a 3.x card's check tap read under the PIN, for `prepareTopUp`. */
+export type Holder3xRoom = {
+  /** GROUP_KEYS for the date 0 (`getLoadKey`): the key every piece locks to. */
+  loadKey: string
+  /** GET_INFO byte 12: no piece may be above it; 0 is none. */
+  dailyLimit: number
+  /** GET_INFO P1=4 bytes 57-58, read with the PIN given in the same tap. */
+  loadsLeft: number
+}
 
 /** A record of this protocol's pieces (`cardFormat` 4), not a 0.x card's. */
 export const isCurrentFormat = (record: Pick<TopUpRecord, "cardFormat">): boolean =>
@@ -455,6 +515,15 @@ export type PrepareArgs = {
      */
     pieces?: readonly number[]
   }
+  /**
+   * A 3.x card (generation 3): what its check tap read under the PIN. The
+   * pieces lock to `loadKey`, are sat only, none above the day's limit, no
+   * more than the card loads today, and leave `HOLDER3X_CHANGE_ROOM` places
+   * free. Such a card takes a load under its PIN with or without an owner
+   * (LOAD_PROOF: "a PIN set and given in this tap, on a card with an owner
+   * or none"), so `hasOwner` is not asked.
+   */
+  holder3x?: Holder3xRoom
 }
 
 /**
@@ -527,14 +596,32 @@ export async function prepareTopUp(
   args: PrepareArgs,
 ): Promise<TopUpRecord> {
   const { amount, unit } = args
-  // Before anything is quoted or paid: an ownerless card refuses every load.
-  if (!args.card.hasOwner) {
+  const h3 = args.holder3x
+  // Before anything is quoted or paid: an ownerless 2.x card refuses every load.
+  if (!h3 && !args.card.hasOwner) {
     throw new TopUpError("owner-unset", "the card has no owner: set it up first")
   }
   if (!Number.isSafeInteger(amount) || amount < 1 || amount > MAX_TOPUP_AMOUNT) {
     throw new TopUpError("amount", `a top-up is 1 to ${MAX_TOPUP_AMOUNT}, got ${amount}`)
   }
   const cardPubkey = args.cardPubkey.toLowerCase()
+  // The record's lock, settled before anything else: P for a 2.x card, the
+  // load key for a 3.x one (`pieceKey` refuses a missing or malformed one).
+  const lock = h3
+    ? { generation: 3 as const, loadKey: h3.loadKey.toLowerCase() }
+    : ({} as { generation?: 3; loadKey?: string })
+  const key = pieceKey({ cardPubkey, ...lock })
+  if (h3) {
+    // The unit byte LOAD_PROOF P2=03 sends is 00, sat (the keyset table's and
+    // GET_CARD byte 2's labels): a 3.x top-up is sat, or nothing.
+    if (unit !== "sat") {
+      throw new TopUpError("unit", "a 3.x eCash Card is topped up in sat only")
+    }
+    const counts = [h3.dailyLimit, h3.loadsLeft]
+    if (counts.some((n) => !Number.isSafeInteger(n) || n < 0)) {
+      throw new TopUpError("state", "the card's day's limit or loads left are unreadable")
+    }
+  }
   const records = await deps.store.list()
   const committed = cardCommitments(records, cardPubkey, await deps.store.tidies.list())
   const units = [...committed.units, ...(args.card.unit ? [args.card.unit] : [])]
@@ -544,13 +631,30 @@ export async function prepareTopUp(
       `the card holds, or is being topped up in, ${units.join(", ")}: not ${unit}`,
     )
   }
-  const room = args.card.empty + (args.card.reclaimable ?? 0) - committed.slots
+  // A 3.x card keeps places free for the change of the payments to come.
+  const changeRoom = h3 ? HOLDER3X_CHANGE_ROOM : 0
+  const room =
+    args.card.empty + (args.card.reclaimable ?? 0) - committed.slots - changeRoom
+  const limit = h3?.dailyLimit ?? 0
   // The fewest slots: anything that fit before the card was shaped still fits.
-  const needed = slotsNeeded(amount)
+  // On a 3.x card with a day's limit, the fewest pieces none above it.
+  const needed = limit > 0 ? capPieces(amount, limit).length : slotsNeeded(amount)
   if (needed > room) {
     throw new TopUpError(
       "slots",
       `the top-up needs ${needed} slots and the card has ${Math.max(room, 0)} free`,
+    )
+  }
+  // The pieces the card still loads today, less those this card's unfinished
+  // top-ups will load: a load past them is 6A8F, with nothing written.
+  const loadable = h3 ? h3.loadsLeft - committed.slots : Infinity
+  if (needed > loadable) {
+    throw new TopUpError(
+      "limit",
+      `the top-up needs ${needed} pieces and the card loads ${Math.max(
+        loadable,
+        0,
+      )} more today`,
     )
   }
   // The card as it will be: its pieces as last read and its unfinished top-ups'.
@@ -563,13 +667,28 @@ export async function prepareTopUp(
   // offline till between now and that tap stops it (`loadTopUp` then refuses
   // on slots). So the reclaim is leaned on only where the fewest pieces need
   // it, as before shaping: the extra pieces never are.
-  const shapeRoom = Math.max(needed, Math.min(room, args.card.empty - committed.slots))
-  // Largest first, the order a record's outputs have always had.
-  const pieces = topUpPieces(amount, existing, shapeRoom).reverse()
-  const keyset = await deps.mint.activeKeyset(unit)
-  const outputs = pieces.map((piece) =>
-    makeCanonicalCardOutput(piece, keyset.id, cardPubkey),
+  const shapeRoom = Math.min(
+    loadable,
+    Math.max(needed, Math.min(room, args.card.empty - committed.slots - changeRoom)),
   )
+  // Largest first, the order a record's outputs have always had.
+  let pieces = topUpPieces(amount, existing, shapeRoom).reverse()
+  // No piece above the day's limit (LOAD_PROOF 6A8F: such a piece is never
+  // taken, and once locked to the card only the mint can split it).
+  if (limit > 0 && pieces.some((piece) => piece > limit)) {
+    pieces = capPieces(amount, limit)
+  }
+  if (
+    h3 &&
+    (pieces.length > room ||
+      pieces.length > loadable ||
+      (limit > 0 && pieces.some((piece) => piece > limit)) ||
+      pieces.reduce((sum, piece) => sum + piece, 0) !== amount)
+  ) {
+    throw new TopUpError("state", "the 3.x top-up's pieces break the card's rules")
+  }
+  const keyset = await deps.mint.activeKeyset(unit)
+  const outputs = pieces.map((piece) => makeCanonicalCardOutput(piece, keyset.id, key))
   const { quote, lockKey } = await lockedQuote(deps, unit, amount)
   const at = deps.now()
   return deps.store.put({
@@ -577,6 +696,7 @@ export async function prepareTopUp(
     cardFormat: CARD_FORMAT,
     id: deps.newId(),
     cardPubkey,
+    ...lock,
     mintUrl: deps.mint.url,
     unit,
     amount,
@@ -821,7 +941,9 @@ const mintAttempt = async (deps: CardFreeDeps, id: string): Promise<MintResult> 
   if (!proofs.every((proof) => hasValidDleq(proof, keyset, { require: true }))) {
     throw new TopUpError("dleq", "a signature came without a valid DLEQ proof")
   }
-  const slots = proofs.map((proof) => cardSlotFromProof(proof, record.cardPubkey))
+  // Each proof must rebuild under the record's lock (`pieceKey`): its load key
+  // on a 3.x card, never P.
+  const slots = proofs.map((proof) => cardSlotFromProof(proof, pieceKey(record)))
   const total = slots.reduce((sum, slot) => sum + slot.amount, 0)
   if (
     total !== record.amount ||
@@ -955,12 +1077,8 @@ export async function advanceTopUps(deps: CardFreeDeps): Promise<{ waiting: numb
 }
 
 /** Y = hash_to_curve(secret): how the mint knows a proof (NUT-00, NUT-07). */
-export const proofY = (nonce: string, cardPubkey: string): string =>
-  toHex(
-    hashToCurve(new TextEncoder().encode(buildCardP2PKSecret(nonce, cardPubkey))).toBytes(
-      true,
-    ),
-  )
+export const proofY = (nonce: string, key: string): string =>
+  toHex(hashToCurve(new TextEncoder().encode(buildCardP2PKSecret(nonce, key))).toBytes(true))
 
 /** Mint verdicts keyed by the complete card, mint and proof snapshot. */
 export type ReclaimVerdicts = ReadonlyMap<string, ProofState>
@@ -1001,12 +1119,17 @@ export async function reclaimVerdicts(
   deps: Pick<TopUpDeps, "mint">,
   cardPubkey: string,
   spentSlots: readonly CardProofSlot[],
+  /**
+   * The key the card's date-0 pieces lock to: P on a 2.x card (the default),
+   * and on a 3.x card its load key, `pieceKey` of a generation-3 record or
+   * GROUP_KEYS for the date 0. The verdicts stay keyed by the card, P.
+   */
+  lock: Pick<TopUpRecord, "generation" | "loadKey"> = {},
 ): Promise<ReclaimVerdicts> {
   const proofs = spentSlots.filter((slot) => isProofShaped(slot) && slot.date === 0)
   if (proofs.length === 0) return new Map()
-  const states = await deps.mint.proofStates(
-    proofs.map((slot) => proofY(slot.nonce, cardPubkey)),
-  )
+  const key = pieceKey({ cardPubkey, ...lock })
+  const states = await deps.mint.proofStates(proofs.map((slot) => proofY(slot.nonce, key)))
   if (states.length !== proofs.length) return new Map()
   return new Map(
     proofs.map((slot, i) => [
@@ -1146,9 +1269,8 @@ export async function proofStatesForLoad(
   const record = await loadForMint(deps, id)
   const { proofs } = record
   if (record.state !== "minted" || !record.loadStarted || !proofs) return undefined
-  const states = await deps.mint.proofStates(
-    proofs.map((proof) => proofY(proof.nonce, record.cardPubkey)),
-  )
+  const key = pieceKey(record)
+  const states = await deps.mint.proofStates(proofs.map((proof) => proofY(proof.nonce, key)))
   return new Map(proofs.map((proof, i) => [proof.nonce, states[i]]))
 }
 
@@ -1199,11 +1321,18 @@ export type LoadArgs = {
    * (`reclaimSpentSlots`'s `inventory`), taken in place of a read of its own.
    */
   inventory?: CardInventory
+  /**
+   * Run once every piece is on the card, before the record is saved
+   * `loaded`, with the sum of the pieces this tap stored anew. A throw keeps
+   * the record minted (and `loadStarted`): the next tap reads the card and
+   * finishes. The 3.x load tap checks the card's balance here.
+   */
+  confirm?: (wrote: number) => Promise<void>
 }
 
 export async function loadTopUp(
   deps: Pick<TopUpDeps, "store">,
-  { id, transceive, card, mintStates, inventory }: LoadArgs,
+  { id, transceive, card, mintStates, inventory, confirm }: LoadArgs,
 ): Promise<TopUpRecord> {
   const record = refuseOldFormat(await load(deps, id))
   if (record.state === "loaded") return record
@@ -1211,7 +1340,9 @@ export async function loadTopUp(
   if (record.state !== "minted" || !proofs) {
     throw new TopUpError("state", "the top-up has no proofs to load yet")
   }
-  const { held } = await loadPieces(transceive, proofs, {
+  // Checked before the card is touched: a generation-3 record's lock is whole.
+  const keysPerLoad = record.generation === 3 && pieceKey(record) !== record.cardPubkey
+  const { held, wrote } = await loadPieces(transceive, proofs, {
     loadStarted: record.loadStarted,
     onStart: async () => {
       await deps.store.update(id, (r) => ({ ...r, loadStarted: true }))
@@ -1219,8 +1350,10 @@ export async function loadTopUp(
     mintStates,
     inventory,
     maxSlots: card.maxSlots,
+    keysPerLoad,
   })
   if (held > 0) return load(deps, id)
+  if (confirm) await confirm(wrote)
   return deps.store.update(id, (r) => ({ ...r, state: "loaded" }))
 }
 
@@ -1240,6 +1373,13 @@ export type LoadPiecesArgs = {
    * first LOAD_PROOF and after each (ENG-706). Synchronous and never awaited.
    */
   onProgress?: (done: number, total: number) => void
+  /**
+   * A 3.x card's load (LOAD_PROOF P2 = 03, the unit byte first): the pieces
+   * lock to its load key. Every piece's C is then held to the curve before
+   * anything is sent at all, since a 3.2 card stores a 33-byte C with no root
+   * and the piece is lost at the mint (D255).
+   */
+  keysPerLoad?: boolean
 }
 
 /**
@@ -1252,10 +1392,24 @@ export type LoadPiecesArgs = {
 export async function loadPieces(
   transceive: Transceiver,
   proofs: readonly CardSlotProof[],
-  { loadStarted, onStart, mintStates, inventory, maxSlots, onProgress }: LoadPiecesArgs,
-): Promise<{ held: number }> {
+  {
+    loadStarted,
+    onStart,
+    mintStates,
+    inventory,
+    maxSlots,
+    onProgress,
+    keysPerLoad = false,
+  }: LoadPiecesArgs,
+): Promise<{ held: number; wrote: number }> {
   if (loadStarted && !mintStates) {
     throw new TopUpError("state", "a resumed load needs the mint's word on each proof")
+  }
+  // Before the first command of the load: the mint's proof (DLEQ) was already
+  // required when these were minted (`mintAttempt`), and this is the rest of
+  // a loader's own check of each piece (spec/APDU.md, LOAD_PROOF, D255).
+  if (keysPerLoad && proofs.some((proof) => !isCurvePoint(proof.C))) {
+    throw new TopUpError("curve", "a minted C is not a point of secp256k1")
   }
   const statuses = inventory?.statuses ?? (await getSlotStatuses(transceive, maxSlots))
   let pending: readonly CardSlotProof[] = proofs
@@ -1304,16 +1458,23 @@ export async function loadPieces(
   // stays unfinished until a reclaim frees that slot and a later load writes
   // it. Never retried: one APDU per piece, once. The slot holds the keyset's
   // card id (8 bytes, `cardPrefix`); the record keeps the mint's full id.
+  // On 3.x, 6A94 is also a nonce on the card's paid list (the last 1,024
+  // pieces it signed for): a piece that was on the card and has been paid
+  // from it. It reached the card either way, so it counts as loaded, and it
+  // adds nothing to the balance (`wrote`).
   if (pending.length > 0) onProgress?.(0, pending.length)
+  let wrote = 0
   for (const [i, proof] of pending.entries()) {
-    const result = await loadProof(transceive, {
-      ...proof,
-      keysetId: cardPrefix(proof.keysetId),
-    })
+    const result = await loadProof(
+      transceive,
+      { ...proof, keysetId: cardPrefix(proof.keysetId) },
+      { keysPerLoad },
+    )
     if (result.alreadyOnCard && inSpentSlot.has(proof.nonce)) held += 1
+    if (!result.alreadyOnCard) wrote += proof.amount
     onProgress?.(i + 1, pending.length)
   }
-  return { held }
+  return { held, wrote }
 }
 
 /**
