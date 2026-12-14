@@ -32,6 +32,7 @@ export {
   reclaimVerdicts,
   slotsNeeded,
   tidyOwed,
+  unfinishedHolder3xTopUps,
   unfinishedTopUps,
 } from "./engine"
 export type {

@@ -1208,6 +1208,10 @@ type RootTranslation = {
 		 */
 		setUpFailed: string
 		/**
+		 * F​i​n​i​s​h​ ​t​h​e​ ​t​o​p​-​u​p​ ​f​o​r​ ​t​h​i​s​ ​e​C​a​s​h​ ​C​a​r​d​ ​f​i​r​s​t​.
+		 */
+		finishTopUpFirst: string
+		/**
 		 * T​h​e​ ​c​a​r​d​ ​d​i​d​n​'​t​ ​k​e​e​p​ ​t​h​e​ ​s​e​t​u​p​ ​F​l​a​s​h​ ​w​r​o​t​e​ ​t​o​ ​i​t​,​ ​s​o​ ​s​e​t​u​p​ ​s​t​o​p​p​e​d​ ​b​e​f​o​r​e​ ​t​h​i​s​ ​p​h​o​n​e​ ​b​e​c​a​m​e​ ​i​t​s​ ​o​w​n​e​r​.​ ​K​e​e​p​ ​t​h​e​ ​c​a​r​d​ ​a​n​d​ ​c​o​n​t​a​c​t​ ​F​l​a​s​h​ ​s​u​p​p​o​r​t​.
 		 */
 		setUpReadBackMismatch: string
@@ -11149,6 +11153,10 @@ export type TranslationFunctions = {
 		 * Couldn't set up the card. Try again.
 		 */
 		setUpFailed: () => LocalizedString
+		/**
+		 * Finish the top-up for this eCash Card first.
+		 */
+		finishTopUpFirst: () => LocalizedString
 		/**
 		 * The card didn't keep the setup Flash wrote to it, so setup stopped before this phone became its owner. Keep the card and contact Flash support.
 		 */

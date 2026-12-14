@@ -142,6 +142,7 @@ describeWithTwoMints(
         walletId: "stubbed",
         card: {
           hasOwner: true,
+          major: 2,
           empty: card.empty,
           reclaimable: 0,
           pieces: card.pieces,
@@ -204,7 +205,7 @@ describeWithTwoMints(
         },
         {
           transceive,
-          card: { pubkey: card.pubkey, maxSlots: card.maxSlots },
+          card: { pubkey: card.pubkey, maxSlots: card.maxSlots, major: 2 },
           keysetId,
           feePpk,
           openForLoading: (t) => allowLoad(t, ownerSigner(FIXTURE_OWNER_KEY)),

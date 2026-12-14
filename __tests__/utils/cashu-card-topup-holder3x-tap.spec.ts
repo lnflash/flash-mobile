@@ -72,7 +72,7 @@ describe("the check tap", () => {
       unit: "sat",
       amount: 300,
       walletId: "w",
-      card: { empty: check.empty, hasOwner: true },
+      card: { empty: check.empty, hasOwner: true, major: 3 },
       holder3x: check,
     })
     expect(Math.max(...record.outputs.map((o) => o.amount))).toBeLessThanOrEqual(50)
@@ -202,5 +202,32 @@ describe("VERIFY_PIN's keep holding (6A98)", () => {
       waitMs: 0,
     }).catch((e) => e)
     expect(late).toMatchObject({ sw: 0x6a98 })
+  })
+})
+
+describe("a mangled C", () => {
+  it("is refused at the top of the load tap: no command is sent, none that writes", async () => {
+    const { isCurvePoint } = jest.requireActual("@app/utils/cashu-card")
+    let x = 1
+    while (isCurvePoint("02" + x.toString(16).padStart(64, "0"))) x += 1
+    const card = holder3xSlotCard()
+    const minted = await mintedGen3(env, card.pubkey, 21, {
+      loadKey: card.loadKey,
+      dailyLimit: 0,
+      loadsLeft: 300,
+    })
+    const record = await env.deps.store.update(minted.id, (r) => ({
+      ...r,
+      proofs: r.proofs!.map((proof, i) =>
+        i === 1 ? { ...proof, C: "02" + x.toString(16).padStart(64, "0") } : proof,
+      ),
+    }))
+    const err = await loadHolder3xTap(env.deps, card.transceive, await loadArgs(card, record)).catch(
+      (e) => e,
+    )
+    expect(err).toMatchObject({ reason: "curve" })
+    expect(insOf(card.sent).filter((ins) => WRITES.includes(ins))).toEqual([])
+    expect(card.sent).toEqual([])
+    expect(await env.deps.store.get(record.id)).toMatchObject({ state: "minted" })
   })
 })

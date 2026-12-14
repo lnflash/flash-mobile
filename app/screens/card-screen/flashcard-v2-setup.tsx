@@ -46,7 +46,9 @@ import {
   checkCardMint,
   isForgeMint,
   mintOfCardOrUndefined,
+  topUpStore,
 } from "@app/utils/cashu-card-topup/connected"
+import { unfinishedHolder3xTopUps } from "@app/utils/cashu-card-topup/engine"
 import { sameMint } from "@app/utils/cashu-card-topup/mint-url"
 import { fetchKeysetUnits } from "@app/utils/cashu-mint"
 import { refreshTipHeader } from "@app/utils/cashu-card-headers"
@@ -629,6 +631,24 @@ export const FlashcardV2SetupScreen = () => {
         // A mint the card cannot hold: nothing was sent.
         setError(LL.FlashcardV2.setUpFailed())
         return
+      }
+      // A claim changes a 3.x card's load key (so do a reset and a hand-over):
+      // pieces this phone already minted for the old key would be stranded.
+      // Refused before the tap, so nothing is sent to the card.
+      if (holder31) {
+        let owed: boolean
+        try {
+          owed =
+            (await unfinishedHolder3xTopUps({ store: topUpStore }, current.intent.cardPubkey))
+              .length > 0
+        } catch {
+          setError(LL.FlashcardV2.setUpFailed())
+          return
+        }
+        if (owed) {
+          setError(LL.FlashcardV2.finishTopUpFirst())
+          return
+        }
       }
       let setupAnchor = anchor
       if (holder31 && !current.progress.ownerSent) {

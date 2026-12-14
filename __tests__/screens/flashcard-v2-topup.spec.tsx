@@ -875,7 +875,7 @@ describe("FlashcardV2TopUpScreen", () => {
       expect.anything(),
       expect.objectContaining({
         unit: "usd",
-        card: { hasOwner: true, empty: 32, reclaimable: 0, unit: undefined },
+        card: { hasOwner: true, major: 2, empty: 32, reclaimable: 0, unit: undefined },
       }),
     )
   })
@@ -1538,7 +1538,7 @@ describe("FlashcardV2TopUpScreen: reclaiming spent slots (ENG-631)", () => {
     expect(mockPrepare).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
-        card: { hasOwner: true, empty: 0, reclaimable: 32, unit: undefined },
+        card: { hasOwner: true, major: 2, empty: 0, reclaimable: 32, unit: undefined },
       }),
     )
   })

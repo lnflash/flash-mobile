@@ -2163,6 +2163,36 @@ describe("3.1 holder setup", () => {
     mockRunResult = (op) => op(jest.fn(), report, { pubkey: original, version: [3, 1] })
   })
 
+  describe("a card with an unfinished 3.x top-up on this phone", () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const topUpEngine = require("@app/utils/cashu-card-topup/engine")
+
+    it("is refused before the tap: no claim is sent", async () => {
+      const owed = jest
+        .spyOn(topUpEngine, "unfinishedHolder3xTopUps")
+        .mockResolvedValue([{ id: "top-up", generation: 3, state: "minted" }])
+      await open()
+      await confirm()
+      expect(owed).toHaveBeenCalledWith(expect.anything(), original)
+      expect(mockRunKeys).not.toHaveBeenCalled()
+      expect(mockSetUpHolder31).not.toHaveBeenCalled()
+      expect(
+        await screen.findByText("Finish the top-up for this eCash Card first."),
+      ).toBeTruthy()
+      owed.mockRestore()
+    })
+
+    it("without one, set-up goes on as before", async () => {
+      const owed = jest.spyOn(topUpEngine, "unfinishedHolder3xTopUps").mockResolvedValue([])
+      await open()
+      await confirm()
+      expect(owed).toHaveBeenCalledWith(expect.anything(), original)
+      expect(mockRunKeys.mock.calls).toEqual([[original]])
+      expect(mockSetUpHolder31).toHaveBeenCalled()
+      owed.mockRestore()
+    })
+  })
+
   it("starts on the shared masked pad with the selected sats mint, keeps optional settings out of the path and starts one bound hold on confirm", async () => {
     await open()
     expect(screen.getByTestId("setup-holder-unit").props.children).toBe(

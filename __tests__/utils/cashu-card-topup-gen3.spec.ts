@@ -43,7 +43,7 @@ const prepare = (amount: number, over: Partial<typeof ROOM> = {}, empty = 128) =
     unit: "sat",
     amount,
     walletId: "w",
-    card: { empty, hasOwner: false },
+    card: { empty, hasOwner: false, major: 3 },
     holder3x: { ...ROOM, ...over },
   })
 
@@ -123,7 +123,7 @@ describe("a generation-3 record's secrets use the load key at every site", () =>
       unit: "sat",
       amount: 5,
       walletId: "w",
-      card: { empty: 32, hasOwner: true },
+      card: { empty: 32, hasOwner: true, major: 2 },
     })
     expect(record.generation).toBeUndefined()
     expect(record.loadKey).toBeUndefined()
@@ -161,7 +161,7 @@ describe("prepareTopUp for generation 3", () => {
           unit: "usd",
           amount: 5,
           walletId: "w",
-          card: { empty: 128, hasOwner: true },
+          card: { empty: 128, hasOwner: true, major: 3 },
           holder3x: ROOM,
         }),
       ),
@@ -186,5 +186,37 @@ describe("loadPieces with keys per load", () => {
     }).catch((e) => e)
     expect(err).toMatchObject({ reason: "curve" })
     expect(transceive).not.toHaveBeenCalled()
+  })
+})
+
+describe("the card's protocol decides the lock", () => {
+  it("a 3.x card without its check tap is refused, nothing quoted or paid", async () => {
+    const quote = jest.spyOn(env.mint, "createQuote")
+    const err = await prepareTopUp(env.deps, {
+      cardPubkey: P,
+      unit: "sat",
+      amount: 5,
+      walletId: "w",
+      card: { empty: 128, hasOwner: true, major: 3 },
+    }).catch((e) => e)
+    expect(err).toMatchObject({ reason: "state" })
+    expect(quote).not.toHaveBeenCalled()
+    expect(env.deps.pay).not.toHaveBeenCalled()
+    expect(await env.deps.store.list()).toEqual([])
+  })
+
+  it("a 2.x card given a 3.x check is refused, nothing quoted", async () => {
+    const quote = jest.spyOn(env.mint, "createQuote")
+    const err = await prepareTopUp(env.deps, {
+      cardPubkey: P,
+      unit: "sat",
+      amount: 5,
+      walletId: "w",
+      card: { empty: 128, hasOwner: true, major: 2 },
+      holder3x: ROOM,
+    }).catch((e) => e)
+    expect(err).toMatchObject({ reason: "state" })
+    expect(quote).not.toHaveBeenCalled()
+    expect(await env.deps.store.list()).toEqual([])
   })
 })

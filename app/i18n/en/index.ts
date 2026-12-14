@@ -362,6 +362,7 @@ const en: BaseTranslation = {
     setUpUncertain:
       "The tap was cut short while the card was being set up. Tap the card again to finish.",
     setUpFailed: "Couldn't set up the card. Try again.",
+    finishTopUpFirst: "Finish the top-up for this eCash Card first.",
     setUpReadBackMismatch:
       "The card didn't keep the setup Flash wrote to it, so setup stopped before this phone became its owner. Keep the card and contact Flash support.",
     setUpMismatchStored:

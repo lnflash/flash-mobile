@@ -56,6 +56,7 @@ export const tidyProgressText = (progress: TidyProgress, LL: LLType): string => 
 type TidyCard = Pick<
   CashuCardState,
   | "pubkey"
+  | "major"
   | "maxSlots"
   | "pinState"
   | "sealed"
@@ -206,7 +207,7 @@ export const useCardTidy = (card: TidyCard | undefined) => {
           (transceive, report) =>
             runTidy(deps, {
               transceive,
-              card: { pubkey: card.pubkey, maxSlots: card.maxSlots },
+              card: { pubkey: card.pubkey, maxSlots: card.maxSlots, major: card.major },
               keysetId,
               feePpk,
               verifyPin: pin

@@ -505,6 +505,12 @@ export type PrepareArgs = {
    * before the card was shaped.
    */
   card: Pick<CardInfo, "empty" | "hasOwner"> & {
+    /**
+     * The protocol major the card answered (`CardInfo.major`): 2 or 3. Required,
+     * so no caller can leave out what decides the pieces' lock: a 3.x card
+     * without `holder3x` is refused, and so is a 2.x card with it.
+     */
+    major: number
     unit?: CardUnit
     reclaimable?: number
     /**
@@ -597,6 +603,17 @@ export async function prepareTopUp(
 ): Promise<TopUpRecord> {
   const { amount, unit } = args
   const h3 = args.holder3x
+  // Before anything is quoted or paid: the lock follows the card's protocol.
+  // A 3.x card's pieces locked to P could never be loaded, and are lost.
+  if (args.card.major !== 2 && args.card.major !== 3) {
+    throw new TopUpError("state", `no top-up for a card of protocol ${args.card.major}`)
+  }
+  if (args.card.major === 3 && !h3) {
+    throw new TopUpError("state", "a 3.x eCash Card's top-up needs its check tap")
+  }
+  if (args.card.major === 2 && h3) {
+    throw new TopUpError("state", "a 2.x card's top-up never takes a 3.x check")
+  }
   // Before anything is quoted or paid: an ownerless 2.x card refuses every load.
   if (!h3 && !args.card.hasOwner) {
     throw new TopUpError("owner-unset", "the card has no owner: set it up first")
@@ -1521,3 +1538,19 @@ export const unfinishedTopUps = async (
         record.cardPubkey === cardPubkey.toLowerCase() && record.state !== "loaded",
     )
     .sort((a, b) => a.createdAt - b.createdAt)
+
+/**
+ * A card's generation-3 top-ups that may still hold money for it: anything
+ * not loaded, except a quote never sent for payment. An owner claim, a reset
+ * or a hand-over changes the card's load key and strands these pieces, so the
+ * app's own set-up refuses the card until they are finished.
+ */
+export const unfinishedHolder3xTopUps = async (
+  deps: Pick<TopUpDeps, "store">,
+  cardPubkey: string,
+): Promise<TopUpRecord[]> =>
+  (await unfinishedTopUps(deps, cardPubkey)).filter(
+    (record) =>
+      record.generation === 3 &&
+      !(record.state === "quoted" && !everSent(record)),
+  )

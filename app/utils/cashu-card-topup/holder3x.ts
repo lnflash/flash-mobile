@@ -26,6 +26,7 @@ import {
   getKeysetTable,
   getLoadKey,
   getLoadRoom,
+  isCurvePoint,
   keysetEntryFor,
   readAuthenticatedHolder31,
   statusWordOf,
@@ -204,6 +205,11 @@ export async function loadHolder3xTap(
     throw new TopUpError("state", "not a 3.x card's top-up")
   }
   const lock = pieceKey(record)
+  // Every C held to the curve before anything is sent: the teaching and the
+  // reclaim below write to the card before `loadPieces` (which checks again).
+  if ((record.proofs ?? []).some((proof) => !isCurvePoint(proof.C))) {
+    throw new TopUpError("curve", "a minted C is not a point of secp256k1")
+  }
   const keysetUnit = args.keys.unit
   if (args.keys.id !== record.keysetId || keysetUnit !== "sat") {
     throw new TopUpError("state", "the keys given are not the top-up's sat keyset")

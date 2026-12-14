@@ -67,7 +67,7 @@ const CARD = createFakeCard(1).pubkey
 const RECLAIM_CONTEXT = { mintUrl: "https://mint.test", cardPubkey: CARD }
 const OTHER_CARD = "03" + "cd".repeat(32)
 const WALLET = "btc-wallet-id"
-const EMPTY_CARD = { empty: 32, hasOwner: true }
+const EMPTY_CARD = { empty: 32, hasOwner: true, major: 2 }
 /** 1000 as a top-up mints it onto an empty card (ENG-700), largest first: 19 outputs. */
 const SHAPE_1000 = [256, 256, 128, 128, 64, 64, 32, 16, 16, 8, 8, 8, 4, 4, 2, 2, 2, 1, 1]
 

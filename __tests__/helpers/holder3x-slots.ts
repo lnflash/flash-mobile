@@ -123,7 +123,7 @@ export async function mintedGen3(
     unit: "sat",
     amount,
     walletId: "btc-wallet-id",
-    card: { empty: 128, hasOwner: true },
+    card: { empty: 128, hasOwner: true, major: 3 },
     holder3x,
   })
   await payTopUp(env.deps, record.id)

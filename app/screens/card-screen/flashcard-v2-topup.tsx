@@ -788,6 +788,7 @@ const CardTopUp = () => {
           : {}),
         card: {
           hasOwner: cashuCard.hasOwner,
+          major: cashuCard.major,
           empty: holderCheck ? holderCheck.empty : cashuCard.empty,
           reclaimable: reclaim.reclaimable,
           // The pieces it holds as last read: the top-up fills their gaps.
