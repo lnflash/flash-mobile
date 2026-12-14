@@ -6,7 +6,10 @@ export type { ProofState, QuoteState, TopUpMint, TopUpQuote } from "./mint"
 export {
   CARD_FORMAT,
   EXPIRY_GRACE_MS,
+  HOLDER3X_CHANGE_ROOM,
   MAX_TOPUP_AMOUNT,
+  capPieces,
+  pieceKey,
   MIN_PAY_WINDOW_MS,
   PAY_WINDOW_MS,
   TopUpError,
@@ -34,6 +37,7 @@ export {
 export type {
   CardFreeDeps,
   CardInventory,
+  Holder3xRoom,
   LoadArgs,
   LoadPiecesArgs,
   PayArgs,
@@ -67,3 +71,18 @@ export {
   unfinishedTidies,
 } from "./tidy"
 export type { RunTidyArgs, TidyDeps, TidyFailure, TidyProgress, TidyResult } from "./tidy"
+export {
+  PIN_WAIT_MS,
+  SW_KEEP_HOLDING,
+  checkHolder3xTap,
+  holder3xLoadRoom,
+  loadHolder3xTap,
+  verifyHolder3xPin,
+} from "./holder3x"
+export type {
+  Holder3xCheck,
+  Holder3xKeys,
+  Holder3xLoadArgs,
+  Holder3xLoadRoom,
+  Holder3xPinArgs,
+} from "./holder3x"

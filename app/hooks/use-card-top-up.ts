@@ -52,7 +52,10 @@ import {
   reclaimVerdicts,
   mintKey,
   unfinishedTopUps,
+  checkHolder3xTap,
+  loadHolder3xTap,
 } from "@app/utils/cashu-card-topup"
+import type { Holder3xCheck, Holder3xKeys } from "@app/utils/cashu-card-topup"
 
 import { topUpMint, topUpStore } from "@app/utils/cashu-card-topup/connected"
 
@@ -304,9 +307,91 @@ export const useCardTopUp = (mintUrl: string) => {
    */
   const verdictsFor = async (
     card: Pick<CashuCardInfo, "pubkey" | "spentSlots">,
+    /** A 3.x card's spent pieces lock to its load key: the record's (`pieceKey`). */
+    lock?: Pick<TopUpRecord, "generation" | "loadKey">,
   ): Promise<ReadonlyMap<string, ProofState> | undefined> => {
     if (!card.spentSlots?.length) return new Map()
-    return reclaimVerdicts(deps, card.pubkey, card.spentSlots).catch(() => undefined)
+    const verdicts = lock
+      ? reclaimVerdicts(deps, card.pubkey, card.spentSlots, lock)
+      : reclaimVerdicts(deps, card.pubkey, card.spentSlots)
+    return verdicts.catch(() => undefined)
+  }
+
+  /** Asked of the mint before a 3.x tap; the card is never touched without it. */
+  const beforeTap = async <T>(what: string, ask: () => Promise<T>): Promise<T> => {
+    try {
+      return await ask()
+    } catch (err) {
+      if (err instanceof TopUpError) throw err
+      throw new TopUpError(
+        "mint-unreachable",
+        `the mint could not be asked ${what}: ${err instanceof Error ? err.message : err}`,
+      )
+    }
+  }
+
+  /**
+   * A 3.1 or 3.2 card's check tap (generation 3), before anything is quoted
+   * or paid: the sealed PIN, the load key, and the room for the mint's active
+   * sat keyset (asked of the mint first). Hand the answer to `prepareTopUp`
+   * as `holder3x: { loadKey, dailyLimit, loadsLeft }` and `card.empty`.
+   * Nothing is written to the card.
+   */
+  const checkCard3 = async (
+    card: Pick<CashuCardInfo, "pubkey" | "hasOwner">,
+    pin: string,
+  ): Promise<Holder3xCheck> => {
+    const keyset = await beforeTap("for its sat keyset", () =>
+      deps.mint.activeKeyset("sat"),
+    )
+    return runCardOperation(
+      (transceive, _report, tap) =>
+        checkHolder3xTap(transceive, {
+          pin,
+          pubkey: tap.pubkey,
+          hasOwner: card.hasOwner,
+          keysetId: keyset.id,
+        }),
+      card.pubkey,
+      { holder3x: true },
+    )
+  }
+
+  /**
+   * A generation-3 record's load tap (`loadHolder3xTap`): the PIN is always
+   * needed (on 3.x the owner's grant opens no load). Opened only on the
+   * record's own card (`runCardOperation`'s key check, before any PIN).
+   */
+  const load3 = async (
+    record: TopUpRecord,
+    card: Pick<CashuCardInfo, "pubkey" | "maxSlots" | "spentSlots" | "hasOwner">,
+    pin?: string,
+  ): Promise<{ record: TopUpRecord; reclaim: ReclaimResult }> => {
+    if (!pin) {
+      throw new TopUpError("not-owner", "a 3.x eCash Card takes a top-up under its PIN")
+    }
+    const mintStates = await beforeTap("about the top-up's proofs", () =>
+      proofStatesForLoad(deps, record.id),
+    )
+    const keys: Holder3xKeys = await beforeTap("for the top-up's keyset", () =>
+      deps.mint.keyset(record.keysetId),
+    )
+    const verdicts = await verdictsFor(card, record)
+    return runCardOperation(
+      (transceive, _report, tap) =>
+        loadHolder3xTap(deps, transceive, {
+          record,
+          tap,
+          pin,
+          hasOwner: card.hasOwner,
+          maxSlots: card.maxSlots,
+          keys,
+          mintStates,
+          verdicts,
+        }),
+      record.cardPubkey,
+      { holder3x: true },
+    )
   }
 
   /**
@@ -385,6 +470,8 @@ export const useCardTopUp = (mintUrl: string) => {
     >,
     pin?: string,
   ): Promise<{ record: TopUpRecord; reclaim: ReclaimResult }> => {
+    // A 3.x card's top-up has its own tap (`load3`); a 2.x record is as before.
+    if (record.generation === 3) return load3(record, card, pin)
     let mintStates: Awaited<ReturnType<typeof proofStatesForLoad>>
     try {
       mintStates = await proofStatesForLoad(deps, record.id)
@@ -434,7 +521,7 @@ export const useCardTopUp = (mintUrl: string) => {
     )
   }
 
-  return { deps, feeFor, checkPin, load, reclaimPlanFor }
+  return { deps, feeFor, checkPin, checkCard3, load, reclaimPlanFor }
 }
 
 /**
