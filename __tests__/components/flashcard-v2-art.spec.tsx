@@ -369,7 +369,7 @@ describe("FlashcardV2Art", () => {
       >
         <FlashcardV2Art
           width={width}
-          accessibilityLabel="Flashcard ending A B A B"
+          accessibilityLabel="eCash Card ending A B A B"
           testID="art"
         />
       </ThemeProvider>,
@@ -394,7 +394,7 @@ describe("FlashcardV2Art", () => {
       const card = view.getByTestId("art")
       expect(card.props.accessible).toBe(true)
       expect(card.props.accessibilityRole).toBe("image")
-      expect(card.props.accessibilityLabel).toBe("Flashcard ending A B A B")
+      expect(card.props.accessibilityLabel).toBe("eCash Card ending A B A B")
       const style = StyleSheet.flatten(card.props.style)
       expect(style.width).toBe(width)
       expect(style.height).toBeCloseTo(202 * k, 9)

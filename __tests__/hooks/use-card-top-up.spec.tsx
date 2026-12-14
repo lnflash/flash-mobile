@@ -163,7 +163,7 @@ describe("useCardTopUp pay", () => {
         input: {
           walletId: "cash-wallet",
           paymentRequest: "lnbc1000n1mint",
-          memo: "Flashcard top-up",
+          memo: "eCash Card top-up",
           idempotencyKey: "key-1",
         },
       },
