@@ -519,6 +519,18 @@ describe("a 3.x eCash Card top-up", () => {
         expect(screen.getByTestId("topup-done")).toBeTruthy()
       })
 
+      it("a check read from card A is never used for card B", async () => {
+        mockCard = holder()
+        await renderSettled()
+        await submitPin()
+        // Another card is on screen now: its pubkey is not the check's.
+        mockCard = holder({ pubkey: "02" + "ef".repeat(32) })
+        fireEvent.press(screen.getByTestId("amount-input"))
+        await act(async () => fireEvent.press(screen.getByTestId("topup-next")))
+        expect(mockPrepare).not.toHaveBeenCalled()
+        expect(screen.getByTestId("topup-pin-entry")).toBeTruthy()
+      })
+
       it("a check tap that fails quotes nothing", async () => {
         mockCard = holder()
         mockCheckCard3.mockRejectedValueOnce(new TopUpError("mint-unreachable", "down"))
@@ -592,7 +604,7 @@ describe("a 3.x eCash Card top-up", () => {
           await waitFor(() => expect(screen.getByTestId("topup-pin-entry")).toBeTruthy())
           await submitPin()
           expect(screen.getByTestId("topup-refused").props.children).toBe(
-            LL.FlashcardV2.holder3xKeyChanged(),
+            "This eCash Card's key changed after the top-up was paid, so it can't go on this card. Keep this phone and contact Flash Support.",
           )
           expect(mockCancel).not.toHaveBeenCalled()
         })

@@ -51,6 +51,7 @@ import {
   reclaimSpentSlots,
   reclaimVerdicts,
   mintKey,
+  markKeyChanged,
   unfinishedTopUps,
   checkHolder3xTap,
   loadHolder3xTap,
@@ -194,6 +195,26 @@ const readPaymentAnswer = (answer: PaymentAnswer | null | undefined): PayOutcome
       return { kind: "unknown", message }
     default:
       return { kind: "unknown", message }
+  }
+}
+
+/**
+ * A 3.x load tap that ends with `load-key-changed` flags its record
+ * (`markKeyChanged`): kept for Flash Support, no longer a top-up to finish.
+ * The refusal is still the answer.
+ */
+const flaggingKeyChange = async <T>(
+  deps: Pick<TopUpDeps, "store" | "now">,
+  id: string,
+  tap: () => Promise<T>,
+): Promise<T> => {
+  try {
+    return await tap()
+  } catch (err) {
+    if (err instanceof TopUpError && err.reason === "load-key-changed") {
+      await markKeyChanged(deps, id).catch(() => undefined)
+    }
+    throw err
   }
 }
 
@@ -388,21 +409,23 @@ export const useCardTopUp = (
       deps.mint.keyset(record.keysetId),
     )
     const verdicts = await verdictsFor(card, record)
-    return runCardOperation(
-      (transceive, _report, tap) =>
-        loadHolder3xTap(deps, transceive, {
-          record,
-          tap,
-          pin,
-          hasOwner: card.hasOwner,
-          maxSlots: card.maxSlots,
-          keys,
-          mintStates,
-          verdicts,
-          onWait,
-        }),
-      record.cardPubkey,
-      { holder3x: true },
+    return flaggingKeyChange(deps, record.id, () =>
+      runCardOperation(
+        (transceive, _report, tap) =>
+          loadHolder3xTap(deps, transceive, {
+            record,
+            tap,
+            pin,
+            hasOwner: card.hasOwner,
+            maxSlots: card.maxSlots,
+            keys,
+            mintStates,
+            verdicts,
+            onWait,
+          }),
+        record.cardPubkey,
+        { holder3x: true },
+      ),
     )
   }
 

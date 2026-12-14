@@ -44,7 +44,12 @@ import {
   setupLimitsDiffer,
   setupUnverified,
 } from "@app/utils/cashu-card-owner-store"
-import { TopUpRecord, isCurrentFormat, quoteIsDead } from "@app/utils/cashu-card-topup"
+import {
+  TopUpRecord,
+  isCurrentFormat,
+  isKeyChanged,
+  quoteIsDead,
+} from "@app/utils/cashu-card-topup"
 import { mintOfCardOrUndefined } from "@app/utils/cashu-card-topup/connected"
 import { soleUnit } from "@app/utils/cashu-mint"
 
@@ -137,8 +142,11 @@ export const FlashcardV2Screen = () => {
         card={cashuCard}
         // A 3.x top-up minted and not on the card yet: finished with the PIN.
         pendingTopUps={unfinishedTopUps.filter(
-          (record) => record.state === "minted" && isCurrentFormat(record),
+          (record) =>
+            record.state === "minted" && isCurrentFormat(record) && !isKeyChanged(record),
         )}
+        // Kept for Flash Support: the card's key changed after it was paid.
+        keyChanged={unfinishedTopUps.some(isKeyChanged)}
         openTopUp={(topUpId) =>
           topUpId
             ? navigation.navigate("FlashcardV2TopUp", { topUpId })
@@ -551,6 +559,7 @@ export const FlashcardV2Screen = () => {
 const Holder31Card = ({
   card,
   pendingTopUps,
+  keyChanged,
   openTopUp,
   setup,
   isAuthed,
@@ -561,6 +570,8 @@ const Holder31Card = ({
 }: {
   card: CashuCardState
   pendingTopUps: readonly TopUpRecord[]
+  /** A top-up of this card could not be finished: its key changed after it was paid. */
+  keyChanged: boolean
   openTopUp: (topUpId?: string) => void
   setup?: CardSetup
   isAuthed: boolean
@@ -663,6 +674,11 @@ const Holder31Card = ({
             />
           )}
         </View>
+        {isAuthed && keyChanged && pendingTopUps.length === 0 && (
+          <Text style={styles.detailNote} testID="flashcard-v2-topup-key-changed">
+            {LL.FlashcardV2.holder3xKeyChangedNote()}
+          </Text>
+        )}
         {isAuthed &&
           pendingTopUps.map((record) => (
             <View

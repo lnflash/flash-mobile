@@ -495,7 +495,8 @@ const CardTopUp = () => {
   )
   const holder3x = cashuCard?.major === 3
   // What the 3.x check tap read under the PIN: the load key and the room.
-  const [holderCheck, setHolderCheck] = useState<Holder3xCheck>()
+  // Bound to the card it was read from (`cardPubkey`).
+  const [holderCheck, setHolderCheck] = useState<Holder3xCheck & { cardPubkey: string }>()
   // The record a resume read, once the screen's deps are at its mint.
   const [resumed, setResumed] = useState<TopUpRecord>()
   const resumeRan = useRef(false)
@@ -764,7 +765,14 @@ const CardTopUp = () => {
     if (!cashuCard || !cashWallet) return
     // A 3.x card's top-up is quoted only with what its check tap read in this
     // visit (`holderCheck`): without it the pieces would lock to P, and be lost.
-    if (holder3x && !holderCheck) {
+    if (
+      holder3x &&
+      (!holderCheck ||
+        holderCheck.cardPubkey.toLowerCase() !== cashuCard.pubkey.toLowerCase())
+    ) {
+      // None, or read from another card: the PIN and the check are asked again.
+      setHolderCheck(undefined)
+      setPin(undefined)
       setStep({ name: "pin", purpose: "check" })
       return
     }
@@ -980,7 +988,7 @@ const CardTopUp = () => {
     if (holder3x) {
       try {
         const check = await checkCard3(cashuCard, entered)
-        setHolderCheck(check)
+        setHolderCheck({ ...check, cardPubkey: cashuCard.pubkey })
         setPin(entered)
         setStep({ name: "amount" })
       } catch (err) {

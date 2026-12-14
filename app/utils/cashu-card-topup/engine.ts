@@ -1095,7 +1095,9 @@ export async function advanceTopUps(deps: CardFreeDeps): Promise<{ waiting: numb
 
 /** Y = hash_to_curve(secret): how the mint knows a proof (NUT-00, NUT-07). */
 export const proofY = (nonce: string, key: string): string =>
-  toHex(hashToCurve(new TextEncoder().encode(buildCardP2PKSecret(nonce, key))).toBytes(true))
+  toHex(
+    hashToCurve(new TextEncoder().encode(buildCardP2PKSecret(nonce, key))).toBytes(true),
+  )
 
 /** Mint verdicts keyed by the complete card, mint and proof snapshot. */
 export type ReclaimVerdicts = ReadonlyMap<string, ProofState>
@@ -1146,7 +1148,9 @@ export async function reclaimVerdicts(
   const proofs = spentSlots.filter((slot) => isProofShaped(slot) && slot.date === 0)
   if (proofs.length === 0) return new Map()
   const key = pieceKey({ cardPubkey, ...lock })
-  const states = await deps.mint.proofStates(proofs.map((slot) => proofY(slot.nonce, key)))
+  const states = await deps.mint.proofStates(
+    proofs.map((slot) => proofY(slot.nonce, key)),
+  )
   if (states.length !== proofs.length) return new Map()
   return new Map(
     proofs.map((slot, i) => [
@@ -1287,7 +1291,9 @@ export async function proofStatesForLoad(
   const { proofs } = record
   if (record.state !== "minted" || !record.loadStarted || !proofs) return undefined
   const key = pieceKey(record)
-  const states = await deps.mint.proofStates(proofs.map((proof) => proofY(proof.nonce, key)))
+  const states = await deps.mint.proofStates(
+    proofs.map((proof) => proofY(proof.nonce, key)),
+  )
   return new Map(proofs.map((proof, i) => [proof.nonce, states[i]]))
 }
 
@@ -1545,6 +1551,24 @@ export const unfinishedTopUps = async (
  * or a hand-over changes the card's load key and strands these pieces, so the
  * app's own set-up refuses the card until they are finished.
  */
+/** A top-up whose card's load key changed after it was paid (`keyChangedAt`). */
+export const isKeyChanged = (record: Pick<TopUpRecord, "keyChangedAt">): boolean =>
+  record.keyChangedAt !== undefined
+
+/**
+ * Saves that a 3.x load tap found the card's load key changed: the record is
+ * kept, flagged, and otherwise untouched.
+ */
+export const markKeyChanged = async (
+  deps: Pick<TopUpDeps, "store" | "now">,
+  id: string,
+): Promise<void> => {
+  const record = await deps.store.get(id)
+  if (!record || record.state === "loaded" || isKeyChanged(record)) return
+  const at = deps.now()
+  await deps.store.put({ ...record, keyChangedAt: at, updatedAt: at })
+}
+
 export const unfinishedHolder3xTopUps = async (
   deps: Pick<TopUpDeps, "store">,
   cardPubkey: string,
@@ -1552,5 +1576,7 @@ export const unfinishedHolder3xTopUps = async (
   (await unfinishedTopUps(deps, cardPubkey)).filter(
     (record) =>
       record.generation === 3 &&
+      // Flagged for Flash Support: it can't go on this card as it is now.
+      !isKeyChanged(record) &&
       !(record.state === "quoted" && !everSent(record)),
   )

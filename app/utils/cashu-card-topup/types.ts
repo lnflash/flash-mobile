@@ -161,6 +161,14 @@ export type TopUpRecord = {
    * still ask again (Finish), which asks the mint once more.
    */
   mintRefused?: TopUpFailure
+  /**
+   * A 3.x load tap ended with `load-key-changed`, at this time: the card's
+   * load key is not the one the pieces lock to. The record is kept as it is
+   * (never deleted, never locked again) for Flash Support, and no longer
+   * counts as a top-up to finish. A later load on a card that answers with
+   * the original key may still finish it.
+   */
+  keyChangedAt?: number
   /** Set once minted: what each LOAD_PROOF writes. */
   proofs?: CardSlotProof[]
   /**

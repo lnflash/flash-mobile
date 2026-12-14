@@ -1006,9 +1006,13 @@ type RootTranslation = {
 		 */
 		holder3xWrongCard: string
 		/**
-		 * T​h​i​s​ ​e​C​a​s​h​ ​C​a​r​d​ ​w​a​s​ ​r​e​s​e​t​ ​a​f​t​e​r​ ​t​h​e​ ​t​o​p​-​u​p​ ​b​e​g​a​n​.​ ​Y​o​u​r​ ​m​o​n​e​y​ ​i​s​ ​s​a​v​e​d​ ​o​n​ ​t​h​i​s​ ​p​h​o​n​e​.​ ​C​o​n​t​a​c​t​ ​F​l​a​s​h​ ​S​u​p​p​o​r​t​.
+		 * T​h​i​s​ ​e​C​a​s​h​ ​C​a​r​d​'​s​ ​k​e​y​ ​c​h​a​n​g​e​d​ ​a​f​t​e​r​ ​t​h​e​ ​t​o​p​-​u​p​ ​w​a​s​ ​p​a​i​d​,​ ​s​o​ ​i​t​ ​c​a​n​'​t​ ​g​o​ ​o​n​ ​t​h​i​s​ ​c​a​r​d​.​ ​K​e​e​p​ ​t​h​i​s​ ​p​h​o​n​e​ ​a​n​d​ ​c​o​n​t​a​c​t​ ​F​l​a​s​h​ ​S​u​p​p​o​r​t​.
 		 */
 		holder3xKeyChanged: string
+		/**
+		 * A​ ​t​o​p​-​u​p​ ​f​o​r​ ​t​h​i​s​ ​e​C​a​s​h​ ​C​a​r​d​ ​c​o​u​l​d​ ​n​o​t​ ​b​e​ ​f​i​n​i​s​h​e​d​.​ ​C​o​n​t​a​c​t​ ​F​l​a​s​h​ ​S​u​p​p​o​r​t​.
+		 */
+		holder3xKeyChangedNote: string
 		/**
 		 * C​a​n​'​t​ ​r​e​a​c​h​ ​t​h​e​ ​e​C​a​s​h​ ​C​a​r​d​'​s​ ​m​i​n​t​.​ ​Y​o​u​r​ ​m​o​n​e​y​ ​i​s​ ​s​a​f​e​.​ ​T​r​y​ ​a​g​a​i​n​ ​s​o​o​n​.
 		 */
@@ -10954,9 +10958,13 @@ export type TranslationFunctions = {
 		 */
 		holder3xWrongCard: () => LocalizedString
 		/**
-		 * This eCash Card was reset after the top-up began. Your money is saved on this phone. Contact Flash Support.
+		 * This eCash Card's key changed after the top-up was paid, so it can't go on this card. Keep this phone and contact Flash Support.
 		 */
 		holder3xKeyChanged: () => LocalizedString
+		/**
+		 * A top-up for this eCash Card could not be finished. Contact Flash Support.
+		 */
+		holder3xKeyChangedNote: () => LocalizedString
 		/**
 		 * Can't reach the eCash Card's mint. Your money is safe. Try again soon.
 		 */

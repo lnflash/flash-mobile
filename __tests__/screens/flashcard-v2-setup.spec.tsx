@@ -2182,8 +2182,51 @@ describe("3.1 holder setup", () => {
       owed.mockRestore()
     })
 
+    it("a store that cannot be read shows the set-up failure and sends no claim", async () => {
+      const owed = jest
+        .spyOn(topUpEngine, "unfinishedHolder3xTopUps")
+        .mockRejectedValue(new Error("keychain"))
+      await open()
+      await confirm()
+      expect(await screen.findByText(LL.FlashcardV2.setUpFailed())).toBeTruthy()
+      expect(mockRunKeys).not.toHaveBeenCalled()
+      expect(mockSetUpHolder31).not.toHaveBeenCalled()
+      owed.mockRestore()
+    })
+
+    it("counts a minted record, but not one flagged when the card's key changed", async () => {
+      const minted = {
+        id: "a",
+        cardPubkey: original.toLowerCase(),
+        generation: 3,
+        state: "minted",
+        createdAt: 1,
+      }
+      const flagged = { ...minted, id: "b", keyChangedAt: 2 }
+      const store = { list: async () => [minted, flagged] }
+      const owed = await topUpEngine.unfinishedHolder3xTopUps({ store }, original)
+      expect(owed.map((r: { id: string }) => r.id)).toEqual(["a"])
+      const none = await topUpEngine.unfinishedHolder3xTopUps(
+        { store: { list: async () => [flagged] } },
+        original,
+      )
+      expect(none).toEqual([])
+    })
+
+    it("flags a record whose card key changed, and keeps it otherwise as it was", async () => {
+      const kept = { id: "a", state: "minted", generation: 3, updatedAt: 1 }
+      const put = jest.fn(async (r: unknown) => r)
+      await topUpEngine.markKeyChanged(
+        { store: { get: async () => kept, put }, now: () => 42 },
+        "a",
+      )
+      expect(put).toHaveBeenCalledWith({ ...kept, keyChangedAt: 42, updatedAt: 42 })
+    })
+
     it("without one, set-up goes on as before", async () => {
-      const owed = jest.spyOn(topUpEngine, "unfinishedHolder3xTopUps").mockResolvedValue([])
+      const owed = jest
+        .spyOn(topUpEngine, "unfinishedHolder3xTopUps")
+        .mockResolvedValue([])
       await open()
       await confirm()
       expect(owed).toHaveBeenCalledWith(expect.anything(), original)

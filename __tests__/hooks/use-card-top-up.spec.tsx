@@ -50,6 +50,7 @@ const mockCancel = jest.fn()
 const mockAllowLoad = jest.fn()
 const mockOwnerKeyFor = jest.fn()
 const mockSaveOwnerKey = jest.fn()
+const mockMarkKeyChanged = jest.fn()
 
 jest.mock("@app/graphql/generated", () => ({
   ...jest.requireActual("@app/graphql/generated"),
@@ -92,6 +93,7 @@ jest.mock("@app/utils/cashu-card-topup", () => ({
   advanceTopUps: (...args: unknown[]) => mockAdvance(...args),
   advanceTidies: (...args: unknown[]) => mockAdvanceTidies(...args),
   cancelTopUp: (...args: unknown[]) => mockCancel(...args),
+  markKeyChanged: (...args: unknown[]) => mockMarkKeyChanged(...args),
 }))
 
 const args = (over: Partial<PayArgs> = {}): PayArgs => ({
@@ -452,6 +454,47 @@ describe("useCardTopUp feeFor", () => {
     await expect(hook().feeFor(record)).resolves.toBeUndefined()
     mockProbe.mockRejectedValueOnce(new Error("offline"))
     await expect(hook().feeFor(record)).resolves.toBeUndefined()
+  })
+})
+
+describe("useCardTopUp load, a 3.x card whose key changed", () => {
+  const record3 = {
+    id: "t3",
+    cardPubkey: "02ab",
+    mintUrl: "https://mint.test",
+    generation: 3,
+    loadKey: "03" + "cd".repeat(32),
+    keysetId: "00ad",
+  } as TopUpRecord
+
+  it("flags the record, keeps it, and still refuses", async () => {
+    mockProofStates.mockResolvedValue(new Map())
+    mockMarkKeyChanged.mockResolvedValue(undefined)
+    mockRunCardOperation.mockRejectedValueOnce(
+      new TopUpError("load-key-changed", "changed"),
+    )
+    const h = hook()
+    jest
+      .spyOn(h.deps.mint, "keyset")
+      .mockResolvedValue({ id: "00ad", unit: "sat", keys: {} })
+    await expect(h.load(record3, cardWith(0), "1234")).rejects.toMatchObject({
+      reason: "load-key-changed",
+    })
+    expect(mockMarkKeyChanged).toHaveBeenCalledWith(expect.anything(), "t3")
+    expect(mockCancel).not.toHaveBeenCalled()
+  })
+
+  it("any other refusal flags nothing", async () => {
+    mockProofStates.mockResolvedValue(new Map())
+    mockRunCardOperation.mockRejectedValueOnce(new TopUpError("limit", "over"))
+    const h = hook()
+    jest
+      .spyOn(h.deps.mint, "keyset")
+      .mockResolvedValue({ id: "00ad", unit: "sat", keys: {} })
+    await expect(h.load(record3, cardWith(0), "1234")).rejects.toMatchObject({
+      reason: "limit",
+    })
+    expect(mockMarkKeyChanged).not.toHaveBeenCalled()
   })
 })
 

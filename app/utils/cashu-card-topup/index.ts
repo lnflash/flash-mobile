@@ -33,6 +33,8 @@ export {
   slotsNeeded,
   tidyOwed,
   unfinishedHolder3xTopUps,
+  isKeyChanged,
+  markKeyChanged,
   unfinishedTopUps,
 } from "./engine"
 export type {

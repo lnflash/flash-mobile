@@ -210,6 +210,27 @@ describe("a 3.1 holder card", () => {
       expect(mockNavigate).toHaveBeenCalledWith("FlashcardV2TopUp")
     })
 
+    it(`a 3.${minor} top-up whose card key changed shows one quiet line, and Top up again`, () => {
+      mockCashuCard = owned()
+      mockUnfinishedTopUps = [
+        {
+          id: "t3",
+          state: "minted",
+          amount: 21,
+          unit: "sat",
+          generation: 3,
+          keyChangedAt: 5,
+          payment: {},
+        },
+      ]
+      renderScreen()
+      expect(screen.getByTestId("flashcard-v2-topup-key-changed").props.children).toBe(
+        "A top-up for this eCash Card could not be finished. Contact Flash Support.",
+      )
+      expect(screen.queryByText(LL.FlashcardV2.topUpResume())).toBeNull()
+      expect(screen.getByTestId("flashcard-v2-action-topup")).toBeTruthy()
+    })
+
     it(`shows Finish top-up for a minted top-up on a 3.${minor} card, and opens it`, () => {
       mockCashuCard = owned()
       mockUnfinishedTopUps = [
