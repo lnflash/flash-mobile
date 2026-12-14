@@ -164,6 +164,7 @@ describeWithCardsim("the 2.2 card against cardsim and a FakeWallet mint", () => 
       walletId: "stubbed",
       card: {
         hasOwner: true,
+        major: 2,
         empty: card.empty,
         unit: "sat",
         reclaimable: plan.reclaimable,
@@ -269,7 +270,7 @@ describeWithCardsim("the 2.2 card against cardsim and a FakeWallet mint", () => 
       unit: "sat",
       amount: 1_000_000,
       walletId: "stubbed",
-      card: { hasOwner: true, empty: card.empty, pieces: card.pieces },
+      card: { hasOwner: true, major: 2, empty: card.empty, pieces: card.pieces },
     })
     expect(record.outputs.map((o) => o.amount).sort((a, b) => a - b)).toEqual(
       targetPieces(1_000_000),
@@ -347,7 +348,7 @@ describeWithCardsim("the 2.2 card against cardsim and a FakeWallet mint", () => 
         unit: "sat",
         amount: 8,
         walletId: "stubbed",
-        card: { hasOwner: card.hasOwner, empty: card.empty },
+        card: { hasOwner: card.hasOwner, major: 2, empty: card.empty },
       }),
     ).rejects.toMatchObject({ reason: "owner-unset" })
     expect(quote).not.toHaveBeenCalled()
@@ -503,7 +504,7 @@ describeWithCardsim("the 2.2 card against cardsim and a FakeWallet mint", () => 
       },
       {
         transceive: tap.transceive,
-        card: { pubkey: card.pubkey, maxSlots: card.maxSlots },
+        card: { pubkey: card.pubkey, maxSlots: card.maxSlots, major: 2 },
         keysetId,
         feePpk,
         openForLoading: (t) => allowLoad(t, ownerSigner(FIXTURE_OWNER_KEY)),
@@ -567,7 +568,7 @@ describeWithCardsim("the 2.2 card against cardsim and a FakeWallet mint", () => 
     }
     const args = {
       transceive,
-      card: { pubkey: card.pubkey, maxSlots: card.maxSlots },
+      card: { pubkey: card.pubkey, maxSlots: card.maxSlots, major: 2 },
       keysetId,
       feePpk,
       openForLoading: (t: Transceiver) => allowLoad(t, ownerSigner(FIXTURE_OWNER_KEY)),

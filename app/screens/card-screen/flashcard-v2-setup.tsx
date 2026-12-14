@@ -32,7 +32,7 @@ import {
   WrongCardError,
   getCardRecord,
   getInfo,
-  isHolder31Version,
+  isHolder3xVersion,
   isValidCardPin,
   triesLeft,
 } from "@app/utils/cashu-card"
@@ -46,7 +46,9 @@ import {
   checkCardMint,
   isForgeMint,
   mintOfCardOrUndefined,
+  topUpStore,
 } from "@app/utils/cashu-card-topup/connected"
+import { unfinishedHolder3xTopUps } from "@app/utils/cashu-card-topup/engine"
 import { sameMint } from "@app/utils/cashu-card-topup/mint-url"
 import { fetchKeysetUnits } from "@app/utils/cashu-mint"
 import { refreshTipHeader } from "@app/utils/cashu-card-headers"
@@ -373,7 +375,7 @@ export const FlashcardV2SetupScreen = () => {
   // A new read can replace the card in context while the pad is open.
   // Keep this setup, its key and every subsequent tap on the original card.
   const [holderCard] = useState(() =>
-    latestCard && isHolder31Version([latestCard.major, latestCard.minor])
+    latestCard && isHolder3xVersion([latestCard.major, latestCard.minor])
       ? latestCard
       : undefined,
   )
@@ -630,6 +632,28 @@ export const FlashcardV2SetupScreen = () => {
         setError(LL.FlashcardV2.setUpFailed())
         return
       }
+      // A claim changes a 3.x card's load key (so do a reset and a hand-over):
+      // pieces this phone already minted for the old key would be stranded.
+      // Refused before the tap, so nothing is sent to the card.
+      if (holder31) {
+        let owed: boolean
+        try {
+          owed =
+            (
+              await unfinishedHolder3xTopUps(
+                { store: topUpStore },
+                current.intent.cardPubkey,
+              )
+            ).length > 0
+        } catch {
+          setError(LL.FlashcardV2.setUpFailed())
+          return
+        }
+        if (owed) {
+          setError(LL.FlashcardV2.finishTopUpFirst())
+          return
+        }
+      }
       let setupAnchor = anchor
       if (holder31 && !current.progress.ownerSent) {
         setHoldStage("preparing")
@@ -651,7 +675,7 @@ export const FlashcardV2SetupScreen = () => {
             report(LL.FlashcardV2.holderWorking())
           }
           checkSetupVersion(cardTap.version)
-          if (holder31 !== isHolder31Version(cardTap.version))
+          if (holder31 !== isHolder3xVersion(cardTap.version))
             throw new CardNotOpenError("unreadable")
           const args = {
             tap: cardTap,

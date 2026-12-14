@@ -138,7 +138,8 @@ export type TidyProgress =
 export type RunTidyArgs = {
   /** An open card session on the record's card, the applet selected. */
   transceive: Transceiver
-  card: { pubkey: string; maxSlots: number }
+  /** `major`: the protocol the card answered. A tidy is 2.x only: its change locks to P. */
+  card: { pubkey: string; maxSlots: number; major: number }
   /**
    * The keyset the owner was offered a tidy in (`tidyKeyset` of the read),
    * the one `feePpk` was asked for and checked active in, before the tap. A
@@ -620,6 +621,17 @@ const recoverPlanned = async (
  * it got to, for `advanceTidies` and the next tap.
  */
 export async function runTidy(deps: TidyDeps, args: RunTidyArgs): Promise<TidyResult> {
+  // A 3.x card's pieces lock to its load key, never to P, which every secret
+  // here is built with: no tidy for such a card, nor beside its 3.x top-ups.
+  if (args.card.major !== 2) {
+    throw new TidyError("state", `no tidy for a card of protocol ${args.card.major}`)
+  }
+  const pubkey = args.card.pubkey.toLowerCase()
+  if (
+    (await deps.store.list()).some((r) => r.cardPubkey === pubkey && r.generation === 3)
+  ) {
+    throw new TidyError("state", "no tidy for a card with a 3.x top-up")
+  }
   const claimed: string[] = []
   const claim = (id: string) => {
     inTap.add(id)

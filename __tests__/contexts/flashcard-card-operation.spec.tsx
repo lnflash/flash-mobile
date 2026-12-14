@@ -20,6 +20,7 @@ import {
   resetFlashcardV2,
 } from "@app/store/redux/slices/flashcardV2Slice"
 import { holder31ReadFixture } from "../helpers/holder31-read"
+import { holder3xCard } from "../helpers/holder3x-card"
 import { createFakeCard } from "../helpers/fake-cashu"
 import {
   FlashcardSnapshot,
@@ -289,6 +290,55 @@ describe("FlashcardProvider runCardOperation", () => {
     })
     expect(op).not.toHaveBeenCalled()
     expect(card.sent.map((apdu) => apdu[1])).toEqual([0xa4, 0x10, 0xa4, 0x10])
+  })
+
+  for (const minor of [1, 2]) {
+    it(`opens a 3.${minor} top-up tap: SELECT, GET_PUBKEY and AUTH before the op`, async () => {
+      const card = holder3xCard({ minor })
+      transceive.mockImplementation(card.transceive)
+      await mount()
+      const op = jest.fn(async () => {
+        expect(card.sent.map((apdu) => apdu[1])).toEqual([0xa4, 0x10, 0x15])
+      })
+      expect(await runAndCatch(op, card.pubkey, { holder3x: true })).toBeUndefined()
+      expect(op).toHaveBeenCalledTimes(1)
+    })
+  }
+
+  it("refuses 3.2 to a tap that is not a top-up, and 3.3 to a top-up tap, before any other APDU", async () => {
+    const op = jest.fn()
+    const card32 = holder3xCard({ minor: 2 })
+    transceive.mockImplementation(card32.transceive)
+    await mount()
+    expect(await runAndCatch(op, card32.pubkey)).toMatchObject({
+      name: "CardNeedsUpdateError",
+      found: "newer",
+    })
+    expect(card32.sent.map((apdu) => apdu[1])).toEqual([0xa4])
+    const card33 = holder3xCard({ minor: 3 })
+    transceive.mockImplementation(card33.transceive)
+    expect(await runAndCatch(op, card33.pubkey, { holder3x: true })).toMatchObject({
+      name: "CardNeedsUpdateError",
+      found: "newer",
+    })
+    expect(card33.sent.map((apdu) => apdu[1])).toEqual([0xa4])
+    expect(op).not.toHaveBeenCalled()
+  })
+
+  it("refuses a wrong card and a failed proof before a 3.x top-up", async () => {
+    const card = holder3xCard({
+      respond: (apdu) => (apdu[1] === 0x15 ? [0x69, 0x85] : undefined),
+    })
+    transceive.mockImplementation(card.transceive)
+    await mount()
+    const op = jest.fn()
+    expect(await runAndCatch(op, "00".repeat(33), { holder3x: true })).toBeInstanceOf(
+      WrongCardError,
+    )
+    expect(await runAndCatch(op, card.pubkey, { holder3x: true })).toMatchObject({
+      name: "CardAuthError",
+    })
+    expect(op).not.toHaveBeenCalled()
   })
 
   it("opens one IsoDep session, sends SELECT first, checks the card, runs the op, re-reads, releases once", async () => {

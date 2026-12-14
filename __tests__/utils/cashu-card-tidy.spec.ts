@@ -119,7 +119,7 @@ const unspentAmounts = () =>
 
 const args = (over: Partial<RunTidyArgs> = {}): RunTidyArgs => ({
   transceive: card.transceive,
-  card: { pubkey: card.pubkey, maxSlots: card.slots.length },
+  card: { pubkey: card.pubkey, maxSlots: card.slots.length, major: 2 },
   keysetId: mint.keysetId,
   feePpk: 0,
   openForLoading: (transceive: Transceiver) =>
@@ -945,7 +945,7 @@ describe("cardCommitments", () => {
           unit: "sat",
           amount: 7,
           walletId: "w",
-          card: { empty: 32, hasOwner: true },
+          card: { empty: 32, hasOwner: true, major: 2 },
         },
       ),
     ).rejects.toEqual(expect.any(TopUpError))
@@ -1189,5 +1189,28 @@ describe("runTidy at a mint that serves v2 keyset ids (ENG-787)", () => {
     expect(inputs.every((p: { id: string }) => p.id === mint.keysetId)).toBe(true)
     expect(outputs.every((o: { id: string }) => o.id === mint.keysetId)).toBe(true)
     expect(sum(unspentAmounts())).toBe(sum(AFTER_A_TILL))
+  })
+})
+
+describe("a 3.x card", () => {
+  it("is refused outright, before anything is sent", async () => {
+    card.transceive.mockClear()
+    const base = args()
+    await expect(
+      runTidy(deps, { ...base, card: { ...base.card, major: 3 } }),
+    ).rejects.toMatchObject({ reason: "state" })
+    expect(card.transceive).not.toHaveBeenCalled()
+  })
+
+  it("a card with a generation-3 top-up is refused, before anything is sent", async () => {
+    card.transceive.mockClear()
+    const list = jest
+      .spyOn(deps.store, "list")
+      .mockResolvedValueOnce([
+        { cardPubkey: card.pubkey.toLowerCase(), generation: 3 } as never,
+      ])
+    await expect(runTidy(deps, args())).rejects.toMatchObject({ reason: "state" })
+    expect(card.transceive).not.toHaveBeenCalled()
+    list.mockRestore()
   })
 })

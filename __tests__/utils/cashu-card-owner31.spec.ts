@@ -77,10 +77,21 @@ describe("the 3.1 owner wire", () => {
     expect(toHex(sent[2].slice(-16))).toBe("6dc67a743528c1e31b74ced659a7cf24")
   })
 
+  it("takes a 3.2 card's fifth asking after four keep-holding answers", async () => {
+    const { transceive, sent } = claimTransport([
+      ...Array(4).fill([0x6a, 0x98]),
+      [0x90, 0],
+    ])
+    await claimHolder31(transceive, claim)
+    const askings = sent.filter((a) => a[1] === INS.SET_OWNER && a[2] === 0)
+    expect(askings).toHaveLength(5)
+    expect(askings.every((a) => toHex(a) === toHex(askings[0]))).toBe(true)
+  })
+
   const refusals: Array<[string, number[][], number]> = [
     ["a refusal", [[0x69, 0x85]], 1],
     ["a malformed keep-holding", [[42, 0x6a, 0x98]], 1],
-    ["a fifth asking", Array(4).fill([0x6a, 0x98]), 4],
+    ["a sixth asking", Array(5).fill([0x6a, 0x98]), 5],
   ]
   for (const [label, replies, expected] of refusals) {
     it(`stops without replay on ${label}`, async () => {

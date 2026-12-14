@@ -44,7 +44,12 @@ import {
   setupLimitsDiffer,
   setupUnverified,
 } from "@app/utils/cashu-card-owner-store"
-import { TopUpRecord, isCurrentFormat, quoteIsDead } from "@app/utils/cashu-card-topup"
+import {
+  TopUpRecord,
+  isCurrentFormat,
+  isKeyChanged,
+  quoteIsDead,
+} from "@app/utils/cashu-card-topup"
 import { mintOfCardOrUndefined } from "@app/utils/cashu-card-topup/connected"
 import { soleUnit } from "@app/utils/cashu-mint"
 
@@ -130,10 +135,23 @@ export const FlashcardV2Screen = () => {
 
   if (!cashuCard) return null
 
-  if (cashuCard.major === 3 && cashuCard.minor === 1) {
+  // A 3.1 or 3.2 eCash Card (the card layer refuses any other 3.x).
+  if (cashuCard.major === 3 && (cashuCard.minor === 1 || cashuCard.minor === 2)) {
     return (
       <Holder31Card
         card={cashuCard}
+        // A 3.x top-up minted and not on the card yet: finished with the PIN.
+        pendingTopUps={unfinishedTopUps.filter(
+          (record) =>
+            record.state === "minted" && isCurrentFormat(record) && !isKeyChanged(record),
+        )}
+        // Kept for Flash Support: the card's key changed after it was paid.
+        keyChanged={unfinishedTopUps.some(isKeyChanged)}
+        openTopUp={(topUpId) =>
+          topUpId
+            ? navigation.navigate("FlashcardV2TopUp", { topUpId })
+            : navigation.navigate("FlashcardV2TopUp")
+        }
         setup={isAuthed ? setUpRecord : undefined}
         isAuthed={isAuthed}
         hideBalance={hideBalance}
@@ -533,9 +551,16 @@ export const FlashcardV2Screen = () => {
   )
 }
 
-/** Holder 3.1 uses a different signing protocol. Offer only its supported actions. */
+/**
+ * A 3.1 or 3.2 eCash Card uses a different signing protocol. Offer only its
+ * supported actions: setup, a top-up under the PIN, and "Finish top-up" for
+ * one minted and not on the card yet.
+ */
 const Holder31Card = ({
   card,
+  pendingTopUps,
+  keyChanged,
+  openTopUp,
   setup,
   isAuthed,
   hideBalance,
@@ -544,6 +569,10 @@ const Holder31Card = ({
   forget,
 }: {
   card: CashuCardState
+  pendingTopUps: readonly TopUpRecord[]
+  /** A top-up of this card could not be finished: its key changed after it was paid. */
+  keyChanged: boolean
+  openTopUp: (topUpId?: string) => void
   setup?: CardSetup
   isAuthed: boolean
   hideBalance: boolean
@@ -571,6 +600,15 @@ const Holder31Card = ({
   else if (mismatch) hint = LL.FlashcardV2.holderReadBackMismatch()
   else if (!card.hasOwner && !isAuthed) hint = LL.FlashcardV2.holderSignIn()
   else if (!card.hasOwner && !canSetUp) hint = LL.FlashcardV2.holderNotReady()
+  // A 3.x top-up needs the PIN on every phone: a card with one set, at a mint
+  // this app can use. One waiting to be finished is finished first.
+  const canTopUp =
+    isAuthed &&
+    card.hasOwner &&
+    card.pinState === "set" &&
+    mint !== undefined &&
+    !canSetUp &&
+    pendingTopUps.length === 0
   const actionLabel = canSetUp
     ? unfinished
       ? LL.FlashcardV2.setUpFinish()
@@ -626,7 +664,45 @@ const Holder31Card = ({
             onPress={canSetUp ? openSetup : readAgain}
             testID={canSetUp ? "flashcard-v2-action-setup" : "flashcard-v2-refresh"}
           />
+          {canTopUp && (
+            <PillButton
+              variant="secondary"
+              icon="receive"
+              label={LL.FlashcardV2.topUp().replace(/\s+/g, " ")}
+              onPress={() => openTopUp()}
+              testID="flashcard-v2-action-topup"
+            />
+          )}
         </View>
+        {isAuthed && keyChanged && pendingTopUps.length === 0 && (
+          <Text style={styles.detailNote} testID="flashcard-v2-topup-key-changed">
+            {LL.FlashcardV2.holder3xKeyChangedNote()}
+          </Text>
+        )}
+        {isAuthed &&
+          pendingTopUps.map((record) => (
+            <View
+              key={record.id}
+              style={styles.unfinished}
+              testID="flashcard-v2-unfinished-topup"
+            >
+              <Text type="p2" style={styles.unfinishedText}>
+                {LL.FlashcardV2.topUpUnfinishedPaid({
+                  amount: formatUnitAmount(record.amount, record.unit, LL),
+                })}
+              </Text>
+              <TouchableOpacity
+                style={styles.unfinishedAction}
+                accessibilityRole="button"
+                testID="flashcard-v2-finish-topup"
+                onPress={() => openTopUp(record.id)}
+              >
+                <Text type="p2" bold style={styles.unfinishedActionText}>
+                  {LL.FlashcardV2.topUpResume()}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          ))}
         {isAuthed && card.hasOwner && (
           <View style={styles.btns}>
             <IconBtn

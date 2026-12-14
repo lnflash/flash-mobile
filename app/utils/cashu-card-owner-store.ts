@@ -34,7 +34,7 @@ import {
   getCardRecord,
   getHolder31Info,
   getHolder31Record,
-  isHolder31Version,
+  isHolder3xVersion,
   isValidCardPin,
   MAX_SLOTS,
   getInfo,
@@ -387,7 +387,7 @@ export const newSetupDesign = (
   card: Pick<CardInfo, "major" | "minor"> & { record: CardRecord },
 ) => {
   const { record } = card
-  if (isHolder31Version([card.major, card.minor]) && holder31FactoryRecord(record)) {
+  if (isHolder3xVersion([card.major, card.minor]) && holder31FactoryRecord(record)) {
     return record.design ?? NEW_FLASHCARD_DESIGN
   }
   if (
@@ -776,7 +776,7 @@ export const checkSetupState = ({
 }): void => {
   if (tap.pubkey !== intent.cardPubkey) throw new WrongCardError(tap.pubkey)
   checkSetupVersion(tap.version)
-  if (isHolder31Version(tap.version)) throw new CardNotOpenError("unreadable")
+  if (isHolder3xVersion(tap.version)) throw new CardNotOpenError("unreadable")
   if (
     info.major !== tap.version[0] ||
     info.minor !== tap.version[1] ||
@@ -871,7 +871,7 @@ export const isAwaitingHolder = (
     card.spentToday === 0 &&
     record !== undefined &&
     card.recordSet === record.recordSet &&
-    (isHolder31Version([card.major, card.minor])
+    (isHolder3xVersion([card.major, card.minor])
       ? holder31FactoryRecord(record)
       : blankDesignRecord(record)) &&
     record.dailyLimit === 0 &&
@@ -1337,7 +1337,7 @@ const readHolder31State = async (transceive: Transceiver) => {
   }
   const { info, record } = state
   if (
-    !isHolder31Version([info.major, info.minor]) ||
+    !isHolder3xVersion([info.major, info.minor]) ||
     !info.sealed ||
     !info.schnorr ||
     !info.secp256k1Native ||
@@ -1374,7 +1374,7 @@ export async function setUpHolder31(
   }: Omit<SetUpArgs, "info" | "entered">,
 ): Promise<SetupVerification> {
   if (tap.pubkey !== intent.cardPubkey) throw new WrongCardError(tap.pubkey)
-  if (!isHolder31Version(tap.version)) throw new CardNeedsUpdateError("refused")
+  if (!isHolder3xVersion(tap.version)) throw new CardNeedsUpdateError("refused")
   const { limits } = intent
   if (
     !limits ||

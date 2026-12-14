@@ -60,6 +60,9 @@ export function sealHolderSecret(
   return Array.from(concatBytes(pub, encrypted, tag))
 }
 
+/** The most askings of one owner claim: five on 3.2, four on 3.1. */
+const CLAIM_ASKINGS = 5
+
 export async function claimHolder31(
   transceive: Transceiver,
   {
@@ -79,12 +82,13 @@ export async function claimHolder31(
   })
   if (staged.length)
     throw new CardProtocolError("unexpected owner recovery staging answer")
-  // A new card takes one request. After a reset it may request three more.
+  // A new card takes one request. After a reset 3.1 asks four times and 3.2
+  // five (spec/APDU.md SET_OWNER, D258): each before the last answers 6A98.
   // Only an explicit, empty keep-holding status permits the same command again.
   let answer = await transceive(claim)
   for (
     let count = 1;
-    count < 4 && answer.length === 2 && statusWordOf(answer) === 0x6a98;
+    count < CLAIM_ASKINGS && answer.length === 2 && statusWordOf(answer) === 0x6a98;
     count += 1
   ) {
     answer = await transceive(claim)

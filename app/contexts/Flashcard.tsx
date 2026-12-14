@@ -51,7 +51,7 @@ import {
   getCardRecord,
   getInfo,
   getPubkey,
-  isHolder31Version,
+  isHolder3xVersion,
   readAuthenticatedHolder31,
   readCashuCard,
   readKeysetSplit,
@@ -583,6 +583,11 @@ export type CardOperation<T> = (
 export type CardOperationOptions<T = unknown> = {
   /** Only holder setup may operate on protocol 3.1. */
   holder31Setup?: boolean
+  /**
+   * A top-up tap on protocol 3.1 or 3.2: SELECT, the expected card key, then
+   * AUTH before the op. Every tap without this or `holder31Setup` refuses 3.x.
+   */
+  holder3x?: boolean
   initialMessage?: string
   /**
    * What the operation proves about the card once it has succeeded: SET_PIN
@@ -1029,7 +1034,7 @@ export const FlashcardProvider = ({ children }: Props) => {
           }
           // 3.1 reports its units on-card. This tap must never request a grant,
           // contact a mint or carry out an assisted payment on the reader's phone.
-          if (isHolder31Version([info.major, info.minor])) return { cashuCard: info }
+          if (isHolder3xVersion([info.major, info.minor])) return { cashuCard: info }
           // The mint names the units: ask it off the NFC session, which the
           // finally below releases without waiting.
           resolveCashuUnits(info, cashuGeneration.current)
@@ -1297,6 +1302,7 @@ export const FlashcardProvider = ({ children }: Props) => {
       rereadSlots,
       changesSlots,
       holder31Setup = false,
+      holder3x = false,
       initialMessage,
     }: CardOperationOptions<T> = {},
   ): Promise<T> => {
@@ -1332,12 +1338,13 @@ export const FlashcardProvider = ({ children }: Props) => {
       // the bridge, SELECT is what ends the previous "tap": it drops a
       // verified PIN as a new NFC session does.
       const version = await selectApplet(transceive)
-      const isHolder31 = isHolder31Version(version)
-      if (isHolder31 && !holder31Setup) throw new CardNeedsUpdateError("newer")
+      const isHolder31 = isHolder3xVersion(version)
+      const holderTap = holder31Setup || holder3x
+      if (isHolder31 && !holderTap) throw new CardNeedsUpdateError("newer")
       const key = await getPubkey(transceive)
       const pubkey = toHex(key)
       if (pubkey !== expectedPubkey) throw new WrongCardError(pubkey)
-      if (holder31Setup && !isHolder31) throw new CardNeedsUpdateError("older")
+      if (holderTap && !isHolder31) throw new CardNeedsUpdateError("older")
       if (isHolder31) await authenticateCard(transceive, key)
 
       // A 2.2 card's last payment goes to the mint before anything that
@@ -1358,7 +1365,7 @@ export const FlashcardProvider = ({ children }: Props) => {
         if (isHolder31) {
           // The setup engine verifies its own writes before returning. Update
           // the screen from the public record if this hold still has the card.
-          const read = await readAuthenticatedHolder31(transceive, pubkey).catch(
+          const read = await readAuthenticatedHolder31(transceive, pubkey, version).catch(
             () => undefined,
           )
           if (read) {
