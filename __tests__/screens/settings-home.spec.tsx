@@ -65,6 +65,8 @@ jest.mock("@app/hooks/use-account-status", () => ({
 jest.mock("@app/hooks", () => ({
   useBreez: () => ({}),
   useOpenFlashcard: () => mockOpenFlashcard,
+  // No card linked or read: the card row is named "eCash Card".
+  useFlashcard: () => ({ lnurl: undefined, fedimintCard: undefined }),
   useAppConfig: () => ({
     appConfig: {
       galoyInstance: {
@@ -170,7 +172,7 @@ for (const mode of ["light", "dark"] as const) {
       press(name)
       expect(mockNavigate).toHaveBeenLastCalledWith(route)
     }
-    press(en.SettingsScreen.flashcard())
+    press(en.FlashcardV2.title())
     expect(mockOpenFlashcard).toHaveBeenCalledTimes(1)
     press(en.common.onDeviceSecurity())
     await waitFor(() =>

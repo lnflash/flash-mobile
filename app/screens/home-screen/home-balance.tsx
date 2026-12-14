@@ -148,7 +148,11 @@ export const HomeBalance: React.FC = () => {
           accessibilityLabel={
             wallets.card.kind === "fedimint"
               ? wallets.card.text
-              : `${LL.HomeScreen.flashcard()}, ${cardText}`
+              : `${
+                  wallets.card.kind === "boltcard"
+                    ? LL.HomeScreen.flashcard()
+                    : LL.FlashcardV2.title()
+                }, ${cardText}`
           }
           onPress={wallets.card.open}
           onLongPress={wallets.card.refresh}

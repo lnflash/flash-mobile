@@ -36,6 +36,10 @@ const mockNavigate = jest.fn()
 let mockAttachedCard: KnownCard | undefined
 /** The Cashu card read this session; a test that needs one sets it. */
 let mockSessionCard: { pubkey: string } | undefined
+/** The linked BoltCard; a test that needs none clears it. */
+let mockLnurl: string | undefined = "lnurl1CARD"
+/** The Fedimint Card read this session; a test that needs one sets it. */
+let mockFedimintCard: object | undefined
 
 jest.mock("@app/hooks", () => ({
   useTapFlashcard: (options?: TapFlashcardOptions) => () => mockTapFlashcard(options),
@@ -44,10 +48,11 @@ jest.mock("@app/hooks", () => ({
   // session unless a test reads one. `readFlashcard` is here only so a call
   // site that still used it would be caught calling it.
   useFlashcard: () => ({
-    lnurl: "lnurl1CARD",
+    lnurl: mockLnurl,
     balanceInSats: 1234,
     transactions: [],
     cashuCard: mockSessionCard,
+    fedimintCard: mockFedimintCard,
     readFlashcard: mockReadFlashcard,
     resetFlashcard: jest.fn(),
   }),
@@ -143,6 +148,8 @@ beforeEach(() => {
   jest.clearAllMocks()
   mockAttachedCard = undefined
   mockSessionCard = undefined
+  mockLnurl = "lnurl1CARD"
+  mockFedimintCard = undefined
 })
 
 /** The Cashu card a test attaches, and reads this session when it needs to. */
@@ -267,6 +274,27 @@ describe("card tap call sites", () => {
     fireEvent.press(screen.getByTestId(LL.SettingsScreen.flashcard()))
 
     expectOpened()
+  })
+
+  it("Settings: the row is named for the card it opens", () => {
+    // A linked BoltCard: "Flashcard".
+    const bolt = renderInTheme(<AccountFlashcard />)
+    expect(screen.getByText("Flashcard")).toBeTruthy()
+    bolt.unmount()
+
+    // No BoltCard, so the row opens the eCash Card, or asks for a tap: "eCash Card".
+    mockLnurl = undefined
+    renderInTheme(<AccountFlashcard />)
+    expect(screen.getByText("eCash Card")).toBeTruthy()
+    expect(screen.queryByText("Flashcard")).toBeNull()
+  })
+
+  it("Settings: with a Fedimint Card read, the row keeps its name, as Home names it", () => {
+    mockFedimintCard = {}
+    renderInTheme(<AccountFlashcard />)
+    expect(screen.getByText("Fedimint Card")).toBeTruthy()
+    expect(screen.queryByText("Flashcard")).toBeNull()
+    expect(screen.queryByText("eCash Card")).toBeNull()
   })
 })
 

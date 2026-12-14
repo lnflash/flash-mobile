@@ -327,6 +327,21 @@ describe("the Flashcard's amount (ENG-512)", () => {
   })
 })
 
+describe("the card's spoken name follows the card", () => {
+  it("names the BoltCard Flashcard", async () => {
+    mockLnurl = "lnurl1abc"
+    await renderBalance()
+    expect(screen.getByLabelText(/^Flashcard, /)).toBeTruthy()
+  })
+
+  it("names the attached Cashu card eCash Card", async () => {
+    mockAttachedCard = card()
+    await renderBalance()
+    expect(screen.getByLabelText(/^eCash Card, /)).toBeTruthy()
+    expect(screen.queryByLabelText(/^Flashcard, /)).toBeNull()
+  })
+})
+
 describe("card taps (ENG-616)", () => {
   it("opens a BoltCard by the shared entry-point rule, and a long press reads it in place", async () => {
     mockLnurl = "lnurl1abc"
