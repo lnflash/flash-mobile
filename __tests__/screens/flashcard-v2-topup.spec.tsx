@@ -17,7 +17,7 @@ import {
   FlashcardV2TopUpScreen,
   topUpEligibility,
 } from "../../app/screens/card-screen/flashcard-v2-topup"
-import { CardError, CardProofSlot } from "../../app/utils/cashu-card"
+import { CardError, CardProofSlot, WrongCardError } from "../../app/utils/cashu-card"
 import { setCardBridge } from "../../app/utils/cashu-card-bridge"
 import { RelayUnsettledError } from "../../app/utils/cashu-card-relay"
 import {
@@ -107,6 +107,9 @@ let mockDepsMintUrl: string | undefined
 const mockNudge = jest.fn()
 const mockFeeFor = jest.fn()
 const mockCheckPin = jest.fn()
+const mockCheckCard3 = jest.fn()
+/** The screen's `onWait`, as it handed it to the hook. */
+let mockOnWait: (() => void) | undefined
 const mockLoad = jest.fn()
 const mockReclaimPlanFor = jest.fn()
 const mockPrepare = jest.fn()
@@ -172,22 +175,27 @@ jest.mock("@app/hooks/use-display-currency", () => ({
   }),
 }))
 jest.mock("@app/hooks/use-card-top-up", () => ({
-  useCardTopUp: (mintUrl: string) => ({
-    ...mockUseCardTopUp(mintUrl),
-    deps: {
-      store: { get: mockStoreGet, list: mockStoreList, tidies: { list: mockTidiesList } },
-      mint: {
-        // The mint the screen asked for, as the real hook's deps are.
-        url: mockDepsMintUrl ?? mintUrl,
-      },
-    },
-    feeFor: mockFeeFor,
-    checkPin: mockCheckPin,
-    load: mockLoad,
-    reclaimPlanFor: mockReclaimPlanFor,
-  }),
+  useCardTopUp: (mintUrl: string, opts?: { onWait?: () => void }) => {
+    mockOnWait = opts?.onWait
+    return mockCardTopUp(mintUrl)
+  },
   nudgeTopUpMinter: () => mockNudge(),
 }))
+const mockCardTopUp = (mintUrl: string) => ({
+  ...mockUseCardTopUp(mintUrl),
+  deps: {
+    store: { get: mockStoreGet, list: mockStoreList, tidies: { list: mockTidiesList } },
+    mint: {
+      // The mint the screen asked for, as the real hook's deps are.
+      url: mockDepsMintUrl ?? mintUrl,
+    },
+  },
+  feeFor: mockFeeFor,
+  checkPin: mockCheckPin,
+  checkCard3: mockCheckCard3,
+  load: mockLoad,
+  reclaimPlanFor: mockReclaimPlanFor,
+})
 jest.mock("@app/utils/cashu-card-topup", () => ({
   ...jest.requireActual("@app/utils/cashu-card-topup"),
   prepareTopUp: (...args: unknown[]) => mockPrepare(...args),
@@ -374,11 +382,223 @@ describe("Ask Flash card top-up handoff", () => {
   })
 })
 
-it("refuses direct 3.1 top-up routes before mounting the legacy funding flow", () => {
-  mockCard = card({ major: 3, minor: 1, version: "3.1" })
-  renderScreen()
-  expect(screen.getByTestId("topup-refused")).toBeTruthy()
-  expect(mockUseCardTopUp).not.toHaveBeenCalled()
+describe("a 3.x eCash Card top-up", () => {
+  const LOAD_KEY = "03" + "cd".repeat(32)
+  /** What the check tap read under the PIN. */
+  const CHECK = {
+    loadKey: LOAD_KEY,
+    dailyLimit: 0,
+    loadsLeft: 30,
+    empty: 32,
+    keysKnown: true,
+  }
+  const record3 = (over: Partial<TopUpRecord> = {}) =>
+    record({ generation: 3, loadKey: LOAD_KEY, ...over })
+  const submitPin = async (digits = "1234") => {
+    typePin(digits)
+    await act(async () => fireEvent.press(screen.getByTestId("topup-pin-submit")))
+  }
+
+  beforeEach(() => {
+    mockCheckCard3.mockResolvedValue(CHECK)
+    mockPrepare.mockResolvedValue(record3())
+    mockPay.mockResolvedValue({
+      record: record3({ state: "paid" }),
+      result: { status: "paid" },
+    })
+    mockMint.mockResolvedValue({ record: record3({ state: "minted" }), status: "minted" })
+    mockLoad.mockResolvedValue({
+      record: record3({ state: "loaded" }),
+      reclaim: NO_RECLAIM,
+    })
+  })
+  // clearAllMocks keeps implementations: none of these may reach another test.
+  afterEach(() => {
+    ;[mockCheckCard3, mockPrepare, mockPay, mockMint, mockLoad, mockStoreGet].forEach(
+      (m) => m.mockReset(),
+    )
+  })
+
+  it("a 2.x card's top-up is quoted without holder3x", async () => {
+    mockCard = card()
+    await renderSettled()
+    fireEvent.press(screen.getByTestId("amount-input"))
+    await act(async () => fireEvent.press(screen.getByTestId("topup-next")))
+    expect(mockPrepare).toHaveBeenCalledTimes(1)
+    expect(mockPrepare.mock.calls[0][1]).not.toHaveProperty("holder3x")
+    expect(mockCheckCard3).not.toHaveBeenCalled()
+  })
+  ;([1, 2] as const).forEach((minor) => {
+    const holder = (over: Partial<CashuCardState> = {}) =>
+      card({
+        major: 3,
+        minor,
+        version: `3.${minor}`,
+        hasOwner: true,
+        pinState: "set",
+        // The owner's own phone: a 3.x top-up asks for the PIN there too.
+        ownerKeySource: "seed",
+        ...over,
+      })
+
+    describe(`on a 3.${minor} card`, () => {
+      it("asks for the PIN first, before any amount, also on the owner's phone", async () => {
+        mockCard = holder()
+        await renderSettled()
+        expect(screen.getByTestId("topup-pin-entry")).toBeTruthy()
+        expect(screen.getByText(LL.FlashcardV2.holder3xPinBody())).toBeTruthy()
+        expect(screen.queryByTestId("amount-input")).toBeNull()
+      })
+
+      it("a wrong PIN says the tries left, and nothing is quoted or loaded", async () => {
+        mockCard = holder()
+        mockCheckCard3.mockRejectedValueOnce(new CardError(0x63c2, "VERIFY_PIN"))
+        await renderSettled()
+        await submitPin()
+        expect(errorText()).toBe(LL.FlashcardV2.holder3xWrongPin({ tries: 2 }))
+        expect(errorText()).toBe("Wrong PIN. 2 tries left.")
+        expect(screen.getByTestId("topup-pin-entry")).toBeTruthy()
+        expect(mockPrepare).not.toHaveBeenCalled()
+        expect(mockLoad).not.toHaveBeenCalled()
+      })
+
+      it("a blocked PIN ends the top-up", async () => {
+        mockCard = holder()
+        mockCheckCard3.mockRejectedValueOnce(new CardError(0x6983, "VERIFY_PIN"))
+        await renderSettled()
+        await submitPin()
+        expect(screen.getByTestId("topup-refused").props.children).toBe(
+          "This eCash Card's PIN is blocked.",
+        )
+        expect(mockLoad).not.toHaveBeenCalled()
+      })
+
+      it("says to keep holding the card while it asks", async () => {
+        mockCard = holder({ hasOwner: true })
+        mockCheckCard3.mockImplementationOnce(() => {
+          mockOnWait?.()
+          return new Promise<never>(jest.fn())
+        })
+        await renderSettled()
+        typePin("1234")
+        // The tap never ends here: the card keeps asking.
+        fireEvent.press(screen.getByTestId("topup-pin-submit"))
+        await waitFor(() =>
+          expect(screen.getByTestId("topup-keep-holding").props.children).toBe(
+            "Keep holding the card to the phone.",
+          ),
+        )
+      })
+
+      it("PIN, amount, pay and the load tap under the same PIN reach loaded", async () => {
+        mockCard = holder()
+        await renderSettled()
+        await submitPin("1234")
+        expect(mockCheckCard3).toHaveBeenCalledWith(mockCard, "1234")
+        fireEvent.press(screen.getByTestId("amount-input"))
+        await act(async () => fireEvent.press(screen.getByTestId("topup-next")))
+        expect(mockPrepare).toHaveBeenCalledWith(
+          expect.anything(),
+          expect.objectContaining({
+            amount: 1000,
+            unit: "sat",
+            holder3x: { loadKey: LOAD_KEY, dailyLimit: 0, loadsLeft: 30 },
+            card: expect.objectContaining({ empty: 32 }),
+          }),
+        )
+        // The PIN was proved before the amount: it is not asked again.
+        expect(mockCheckCard3).toHaveBeenCalledTimes(1)
+        await act(async () => fireEvent.press(screen.getByTestId("topup-pay")))
+        expect(screen.getByTestId("topup-tap")).toBeTruthy()
+        await act(async () => fireEvent.press(screen.getByTestId("topup-load")))
+        expect(mockLoad).toHaveBeenCalledWith(
+          expect.objectContaining({ generation: 3, state: "minted" }),
+          mockCard,
+          "1234",
+        )
+        expect(screen.getByTestId("topup-done")).toBeTruthy()
+      })
+
+      it("a check tap that fails quotes nothing", async () => {
+        mockCard = holder()
+        mockCheckCard3.mockRejectedValueOnce(new TopUpError("mint-unreachable", "down"))
+        await renderSettled()
+        await submitPin()
+        expect(errorText()).toBe(
+          "Can't reach the eCash Card's mint. Your money is safe. Try again soon.",
+        )
+        expect(screen.queryByTestId("amount-input")).toBeNull()
+        expect(mockPrepare).not.toHaveBeenCalled()
+      })
+
+      it("a top-up over the day's limit is refused before anything is paid", async () => {
+        mockCard = holder()
+        mockPrepare.mockRejectedValueOnce(new TopUpError("limit", "over the day's limit"))
+        await renderSettled()
+        await submitPin()
+        fireEvent.press(screen.getByTestId("amount-input"))
+        await act(async () => fireEvent.press(screen.getByTestId("topup-next")))
+        expect(errorText()).toBe(LL.FlashcardV2.holder3xDayLimit())
+        expect(mockPay).not.toHaveBeenCalled()
+      })
+
+      describe("an unfinished top-up", () => {
+        beforeEach(() => {
+          mockParams = { topUpId: "t3" }
+          mockStoreGet.mockResolvedValue(record3({ id: "t3", state: "minted" }))
+        })
+
+        it("asks for the PIN, then finishes on the same card", async () => {
+          mockCard = holder()
+          await renderSettled()
+          await waitFor(() => expect(screen.getByTestId("topup-pin-entry")).toBeTruthy())
+          await submitPin("4321")
+          expect(mockCheckCard3).not.toHaveBeenCalled()
+          expect(mockLoad).toHaveBeenCalledWith(
+            expect.objectContaining({ id: "t3", cardPubkey: PUBKEY }),
+            expect.objectContaining({ pubkey: PUBKEY }),
+            "4321",
+          )
+          expect(screen.getByTestId("topup-done")).toBeTruthy()
+        })
+
+        it("a different card says so, and the top-up waits for its own card", async () => {
+          mockCard = holder()
+          mockLoad.mockRejectedValueOnce(new WrongCardError("02" + "ef".repeat(32)))
+          await renderSettled()
+          await waitFor(() => expect(screen.getByTestId("topup-pin-entry")).toBeTruthy())
+          await submitPin()
+          expect(errorText()).toBe(
+            "This is a different eCash Card. The money is already made for the card you started with. Hold that card to the phone.",
+          )
+          expect(screen.getByTestId("topup-load")).toBeTruthy()
+          expect(mockCancel).not.toHaveBeenCalled()
+        })
+
+        it("a wrong PIN at the load tap asks for it again with the tries left", async () => {
+          mockCard = holder()
+          mockLoad.mockRejectedValueOnce(new CardError(0x63c1, "VERIFY_PIN"))
+          await renderSettled()
+          await waitFor(() => expect(screen.getByTestId("topup-pin-entry")).toBeTruthy())
+          await submitPin()
+          expect(errorText()).toBe(LL.FlashcardV2.holder3xWrongPin({ tries: 1 }))
+          expect(screen.getByTestId("topup-pin-entry")).toBeTruthy()
+        })
+
+        it("a card reset since the top-up began sends the person to Support", async () => {
+          mockCard = holder()
+          mockLoad.mockRejectedValueOnce(new TopUpError("load-key-changed", "reset"))
+          await renderSettled()
+          await waitFor(() => expect(screen.getByTestId("topup-pin-entry")).toBeTruthy())
+          await submitPin()
+          expect(screen.getByTestId("topup-refused").props.children).toBe(
+            LL.FlashcardV2.holder3xKeyChanged(),
+          )
+          expect(mockCancel).not.toHaveBeenCalled()
+        })
+      })
+    })
+  })
 })
 
 describe("FlashcardV2TopUpScreen", () => {

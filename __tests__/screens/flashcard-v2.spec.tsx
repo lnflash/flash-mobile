@@ -193,6 +193,45 @@ describe("a 3.1 holder card", () => {
       ...overrides,
     })
 
+  ;([1, 2] as const).forEach((minor) => {
+    const owned = () =>
+      holder({
+        version: `3.${minor}`,
+        minor,
+        hasOwner: true,
+        pinState: "set",
+        record: cardRecord(),
+      })
+
+    it(`offers a top-up on a set-up 3.${minor} card with a PIN`, () => {
+      mockCashuCard = owned()
+      renderScreen()
+      fireEvent.press(screen.getByTestId("flashcard-v2-action-topup"))
+      expect(mockNavigate).toHaveBeenCalledWith("FlashcardV2TopUp")
+    })
+
+    it(`shows Finish top-up for a minted top-up on a 3.${minor} card, and opens it`, () => {
+      mockCashuCard = owned()
+      mockUnfinishedTopUps = [
+        {
+          id: "t3",
+          state: "minted",
+          amount: 21,
+          unit: "sat",
+          generation: 3,
+          payment: {},
+        },
+      ]
+      renderScreen()
+      expect(
+        screen.getByText("21 sats is paid for and not on the card yet."),
+      ).toBeTruthy()
+      expect(screen.queryByTestId("flashcard-v2-action-topup")).toBeNull()
+      fireEvent.press(screen.getByText(LL.FlashcardV2.topUpResume()))
+      expect(mockNavigate).toHaveBeenCalledWith("FlashcardV2TopUp", { topUpId: "t3" })
+    })
+  })
+
   it("offers one setup action on a signed-in fresh read", () => {
     mockCashuCard = holder()
     renderScreen()
@@ -216,7 +255,8 @@ describe("a 3.1 holder card", () => {
       expect(screen.getByTestId("flashcard-v2-balance-sat")).toBeTruthy()
       expect(screen.queryByTestId("flashcard-v2-action-setup")).toBeNull()
       expect(screen.queryByTestId("flashcard-v2-setup-verified")).toBeNull()
-      expect(screen.queryByTestId("flashcard-v2-action-topup")).toBeNull()
+      // A set-up 3.x card with a PIN takes a top-up under it.
+      expect(screen.getByTestId("flashcard-v2-action-topup")).toBeTruthy()
       fireEvent.press(screen.getByTestId("flashcard-v2-refresh"))
       expect(mockTapFlashcard).toHaveBeenCalledTimes(1)
     })

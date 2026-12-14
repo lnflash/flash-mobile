@@ -981,9 +981,62 @@ type RootTranslation = {
 		 */
 		setUpTitle: string
 		/**
-		 * T​o​p​-​u​p​ ​f​o​r​ ​e​C​a​s​h​ ​C​a​r​d​ ​3​.​1​ ​i​s​n​’​t​ ​a​v​a​i​l​a​b​l​e​ ​i​n​ ​F​l​a​s​h​ ​M​o​b​i​l​e​ ​y​e​t​.
+		 * A​ ​t​o​p​-​u​p​ ​n​e​e​d​s​ ​t​h​i​s​ ​e​C​a​s​h​ ​C​a​r​d​'​s​ ​P​I​N​.​ ​T​a​p​ ​t​h​e​ ​c​a​r​d​ ​n​o​w​ ​t​o​ ​c​h​e​c​k​ ​i​t​,​ ​b​e​f​o​r​e​ ​a​n​y​t​h​i​n​g​ ​i​s​ ​p​a​i​d​.
 		 */
-		holderTopUpUnavailable: string
+		holder3xPinBody: string
+		/**
+		 * W​r​o​n​g​ ​P​I​N​.​ ​{​t​r​i​e​s​}​ ​t​r​i​e​s​ ​l​e​f​t​.
+		 * @param {number} tries
+		 */
+		holder3xWrongPin: RequiredParams<'tries'>
+		/**
+		 * T​h​i​s​ ​e​C​a​s​h​ ​C​a​r​d​'​s​ ​P​I​N​ ​i​s​ ​b​l​o​c​k​e​d​.
+		 */
+		holder3xPinBlocked: string
+		/**
+		 * T​h​i​s​ ​e​C​a​s​h​ ​C​a​r​d​ ​h​a​s​ ​n​o​ ​r​o​o​m​ ​f​o​r​ ​t​h​i​s​ ​t​o​p​-​u​p​.​ ​S​p​e​n​d​ ​s​o​m​e​,​ ​o​r​ ​t​o​p​ ​u​p​ ​l​e​s​s​.
+		 */
+		holder3xCardFull: string
+		/**
+		 * T​h​a​t​ ​i​s​ ​m​o​r​e​ ​t​h​a​n​ ​t​h​i​s​ ​e​C​a​s​h​ ​C​a​r​d​ ​t​a​k​e​s​ ​i​n​ ​a​ ​d​a​y​.​ ​T​r​y​ ​l​e​s​s​,​ ​o​r​ ​t​r​y​ ​t​o​m​o​r​r​o​w​.
+		 */
+		holder3xDayLimit: string
+		/**
+		 * T​h​i​s​ ​i​s​ ​a​ ​d​i​f​f​e​r​e​n​t​ ​e​C​a​s​h​ ​C​a​r​d​.​ ​T​h​e​ ​m​o​n​e​y​ ​i​s​ ​a​l​r​e​a​d​y​ ​m​a​d​e​ ​f​o​r​ ​t​h​e​ ​c​a​r​d​ ​y​o​u​ ​s​t​a​r​t​e​d​ ​w​i​t​h​.​ ​H​o​l​d​ ​t​h​a​t​ ​c​a​r​d​ ​t​o​ ​t​h​e​ ​p​h​o​n​e​.
+		 */
+		holder3xWrongCard: string
+		/**
+		 * T​h​i​s​ ​e​C​a​s​h​ ​C​a​r​d​ ​w​a​s​ ​r​e​s​e​t​ ​a​f​t​e​r​ ​t​h​e​ ​t​o​p​-​u​p​ ​b​e​g​a​n​.​ ​Y​o​u​r​ ​m​o​n​e​y​ ​i​s​ ​s​a​v​e​d​ ​o​n​ ​t​h​i​s​ ​p​h​o​n​e​.​ ​C​o​n​t​a​c​t​ ​F​l​a​s​h​ ​S​u​p​p​o​r​t​.
+		 */
+		holder3xKeyChanged: string
+		/**
+		 * C​a​n​'​t​ ​r​e​a​c​h​ ​t​h​e​ ​e​C​a​s​h​ ​C​a​r​d​'​s​ ​m​i​n​t​.​ ​Y​o​u​r​ ​m​o​n​e​y​ ​i​s​ ​s​a​f​e​.​ ​T​r​y​ ​a​g​a​i​n​ ​s​o​o​n​.
+		 */
+		holder3xMintUnreachable: string
+		/**
+		 * T​h​e​ ​c​a​r​d​ ​m​o​v​e​d​ ​a​w​a​y​ ​b​e​f​o​r​e​ ​t​h​e​ ​t​o​p​-​u​p​ ​f​i​n​i​s​h​e​d​.​ ​H​o​l​d​ ​t​h​e​ ​s​a​m​e​ ​e​C​a​s​h​ ​C​a​r​d​ ​t​o​ ​t​h​e​ ​p​h​o​n​e​ ​a​g​a​i​n​ ​t​o​ ​f​i​n​i​s​h​.
+		 */
+		holder3xTapLost: string
+		/**
+		 * T​h​e​ ​t​o​p​-​u​p​ ​d​i​d​ ​n​o​t​ ​f​i​n​i​s​h​.​ ​H​o​l​d​ ​t​h​e​ ​s​a​m​e​ ​e​C​a​s​h​ ​C​a​r​d​ ​t​o​ ​t​h​e​ ​p​h​o​n​e​ ​a​g​a​i​n​ ​t​o​ ​f​i​n​i​s​h​.
+		 */
+		holder3xNotFinished: string
+		/**
+		 * T​h​e​ ​m​i​n​t​'​s​ ​a​n​s​w​e​r​ ​d​i​d​ ​n​o​t​ ​c​h​e​c​k​ ​o​u​t​.​ ​N​o​t​h​i​n​g​ ​w​a​s​ ​w​r​i​t​t​e​n​ ​t​o​ ​t​h​e​ ​c​a​r​d​.​ ​T​r​y​ ​a​g​a​i​n​.
+		 */
+		holder3xMintProof: string
+		/**
+		 * T​h​i​s​ ​e​C​a​s​h​ ​C​a​r​d​ ​c​a​n​'​t​ ​t​a​k​e​ ​a​ ​t​o​p​-​u​p​ ​f​r​o​m​ ​t​h​i​s​ ​m​i​n​t​.​ ​C​o​n​t​a​c​t​ ​F​l​a​s​h​ ​S​u​p​p​o​r​t​.
+		 */
+		holder3xCantTake: string
+		/**
+		 * K​e​e​p​ ​h​o​l​d​i​n​g​ ​t​h​e​ ​c​a​r​d​ ​t​o​ ​t​h​e​ ​p​h​o​n​e​.
+		 */
+		holder3xKeepHolding: string
+		/**
+		 * A​ ​t​o​p​-​u​p​ ​n​e​e​d​s​ ​t​h​i​s​ ​e​C​a​s​h​ ​C​a​r​d​'​s​ ​P​I​N​,​ ​a​n​d​ ​i​t​ ​h​a​s​ ​n​o​n​e​.
+		 */
+		holder3xNoPin: string
 		/**
 		 * F​l​a​s​h​ ​(​F​O​R​G​E​)​ ​·​ ​s​a​t​s
 		 */
@@ -1062,7 +1115,7 @@ type RootTranslation = {
 		 */
 		holderReadBackMismatch: string
 		/**
-		 * S​e​t​t​i​n​g​ ​u​p​ ​m​a​k​e​s​ ​t​h​i​s​ ​p​h​o​n​e​ ​t​h​e​ ​c​a​r​d​'​s​ ​o​w​n​e​r​.​ ​O​n​l​y​ ​t​h​e​ ​o​w​n​e​r​ ​c​a​n​ ​l​o​a​d​ ​t​h​e​ ​c​a​r​d​ ​w​i​t​h​o​u​t​ ​a​ ​P​I​N​,​ ​s​e​t​ ​o​r​ ​c​h​a​n​g​e​ ​i​t​s​ ​P​I​N​,​ ​o​r​ ​s​e​t​ ​i​t​s​ ​l​i​m​i​t​s​.
+		 * S​e​t​t​i​n​g​ ​u​p​ ​m​a​k​e​s​ ​t​h​i​s​ ​p​h​o​n​e​ ​t​h​e​ ​c​a​r​d​'​s​ ​o​w​n​e​r​.​ ​O​n​l​y​ ​t​h​e​ ​o​w​n​e​r​ ​c​a​n​ ​s​e​t​ ​o​r​ ​c​h​a​n​g​e​ ​i​t​s​ ​P​I​N​ ​o​r​ ​s​e​t​ ​i​t​s​ ​l​i​m​i​t​s​.​ ​A​n​y​o​n​e​ ​w​h​o​ ​k​n​o​w​s​ ​t​h​e​ ​P​I​N​ ​c​a​n​ ​t​o​p​ ​i​t​ ​u​p​.
 		 */
 		setUpIntro: string
 		/**
@@ -10873,9 +10926,61 @@ export type TranslationFunctions = {
 		 */
 		setUpTitle: () => LocalizedString
 		/**
-		 * Top-up for eCash Card 3.1 isn’t available in Flash Mobile yet.
+		 * A top-up needs this eCash Card's PIN. Tap the card now to check it, before anything is paid.
 		 */
-		holderTopUpUnavailable: () => LocalizedString
+		holder3xPinBody: () => LocalizedString
+		/**
+		 * Wrong PIN. {tries} tries left.
+		 */
+		holder3xWrongPin: (arg: { tries: number }) => LocalizedString
+		/**
+		 * This eCash Card's PIN is blocked.
+		 */
+		holder3xPinBlocked: () => LocalizedString
+		/**
+		 * This eCash Card has no room for this top-up. Spend some, or top up less.
+		 */
+		holder3xCardFull: () => LocalizedString
+		/**
+		 * That is more than this eCash Card takes in a day. Try less, or try tomorrow.
+		 */
+		holder3xDayLimit: () => LocalizedString
+		/**
+		 * This is a different eCash Card. The money is already made for the card you started with. Hold that card to the phone.
+		 */
+		holder3xWrongCard: () => LocalizedString
+		/**
+		 * This eCash Card was reset after the top-up began. Your money is saved on this phone. Contact Flash Support.
+		 */
+		holder3xKeyChanged: () => LocalizedString
+		/**
+		 * Can't reach the eCash Card's mint. Your money is safe. Try again soon.
+		 */
+		holder3xMintUnreachable: () => LocalizedString
+		/**
+		 * The card moved away before the top-up finished. Hold the same eCash Card to the phone again to finish.
+		 */
+		holder3xTapLost: () => LocalizedString
+		/**
+		 * The top-up did not finish. Hold the same eCash Card to the phone again to finish.
+		 */
+		holder3xNotFinished: () => LocalizedString
+		/**
+		 * The mint's answer did not check out. Nothing was written to the card. Try again.
+		 */
+		holder3xMintProof: () => LocalizedString
+		/**
+		 * This eCash Card can't take a top-up from this mint. Contact Flash Support.
+		 */
+		holder3xCantTake: () => LocalizedString
+		/**
+		 * Keep holding the card to the phone.
+		 */
+		holder3xKeepHolding: () => LocalizedString
+		/**
+		 * A top-up needs this eCash Card's PIN, and it has none.
+		 */
+		holder3xNoPin: () => LocalizedString
 		/**
 		 * Flash (FORGE) · sats
 		 */
@@ -10953,7 +11058,7 @@ export type TranslationFunctions = {
 		 */
 		holderReadBackMismatch: () => LocalizedString
 		/**
-		 * Setting up makes this phone the card's owner. Only the owner can load the card without a PIN, set or change its PIN, or set its limits.
+		 * Setting up makes this phone the card's owner. Only the owner can set or change its PIN or set its limits. Anyone who knows the PIN can top it up.
 		 */
 		setUpIntro: () => LocalizedString
 		/**

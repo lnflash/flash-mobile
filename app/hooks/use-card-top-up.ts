@@ -54,8 +54,9 @@ import {
   unfinishedTopUps,
   checkHolder3xTap,
   loadHolder3xTap,
+  Holder3xCheck,
+  Holder3xKeys,
 } from "@app/utils/cashu-card-topup"
-import type { Holder3xCheck, Holder3xKeys } from "@app/utils/cashu-card-topup"
 
 import { topUpMint, topUpStore } from "@app/utils/cashu-card-topup/connected"
 
@@ -202,7 +203,14 @@ const readPaymentAnswer = (answer: PaymentAnswer | null | undefined): PayOutcome
  * paying the mint's invoice under an idempotency key, and the card through
  * `runCardOperation`.
  */
-export const useCardTopUp = (mintUrl: string) => {
+export const useCardTopUp = (
+  mintUrl: string,
+  /**
+   * `onWait`: told each time a 3.x card says to keep holding it during a
+   * tap (a PIN try that waits), for the screen to say so.
+   */
+  { onWait }: { onWait?: () => void } = {},
+) => {
   const { LL } = useI18nContext()
   const { runCardOperation } = useFlashcard()
   const [payInvoice] = useCardTopUpInvoicePaymentSendMutation({
@@ -325,7 +333,9 @@ export const useCardTopUp = (mintUrl: string) => {
       if (err instanceof TopUpError) throw err
       throw new TopUpError(
         "mint-unreachable",
-        `the mint could not be asked ${what}: ${err instanceof Error ? err.message : err}`,
+        `the mint could not be asked ${what}: ${
+          err instanceof Error ? err.message : err
+        }`,
       )
     }
   }
@@ -351,6 +361,7 @@ export const useCardTopUp = (mintUrl: string) => {
           pubkey: tap.pubkey,
           hasOwner: card.hasOwner,
           keysetId: keyset.id,
+          onWait,
         }),
       card.pubkey,
       { holder3x: true },
@@ -388,6 +399,7 @@ export const useCardTopUp = (mintUrl: string) => {
           keys,
           mintStates,
           verdicts,
+          onWait,
         }),
       record.cardPubkey,
       { holder3x: true },
