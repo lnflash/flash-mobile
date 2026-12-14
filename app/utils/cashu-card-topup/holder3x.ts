@@ -78,8 +78,8 @@ export async function verifyHolder3xPin(
   const until = now() + waitMs
   const waiting: Transceiver = async (apdu) => {
     let response = await transceive(apdu)
-    if (apdu[1] !== INS.VERIFY_PIN) return response
-    while (!hasOwner && statusWordOf(response) === SW_KEEP_HOLDING && now() < until) {
+    if (apdu[1] !== INS.VERIFY_PIN || hasOwner) return response
+    while (statusWordOf(response) === SW_KEEP_HOLDING && now() < until) {
       onWait?.()
       response = await transceive(apdu)
     }
@@ -135,7 +135,8 @@ export async function holder3xLoadRoom(
 }
 
 /** The check tap's answer: what `prepareTopUp`'s `holder3x` and `card` take. */
-export type Holder3xCheck = Holder3xRoom & Pick<CardInfo, "empty"> & { keysKnown: boolean }
+export type Holder3xCheck = Holder3xRoom &
+  Pick<CardInfo, "empty"> & { keysKnown: boolean }
 
 /** The check tap: sealed PIN, load key, room. Nothing is written. */
 export async function checkHolder3xTap(
@@ -146,7 +147,13 @@ export async function checkHolder3xTap(
     hasOwner,
     keysetId,
     onWait,
-  }: { pin: string; pubkey: string; hasOwner: boolean; keysetId: string; onWait?: () => void },
+  }: {
+    pin: string
+    pubkey: string
+    hasOwner: boolean
+    keysetId: string
+    onWait?: () => void
+  },
 ): Promise<Holder3xCheck> {
   await verifyHolder3xPin(transceive, pin, { cardPubkey: pubkey, hasOwner, onWait })
   const loadKey = await getLoadKey(transceive, pubkey)
@@ -237,7 +244,11 @@ export async function loadHolder3xTap(
   ) {
     throw new TopUpError("limit", "the card takes fewer or smaller pieces today")
   }
-  const before = await readAuthenticatedHolder31(transceive, record.cardPubkey, tap.version)
+  const before = await readAuthenticatedHolder31(
+    transceive,
+    record.cardPubkey,
+    tap.version,
+  )
 
   // 3. The keyset's keys, so change can be written under it later (6A9F).
   if (room.keysetTable && !room.keysKnown) {

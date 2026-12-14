@@ -1,3 +1,4 @@
+/* eslint-disable no-bitwise -- card bytes */
 /**
  * A 3.x card for top-up taps (`holder3xCard`) that also keeps its places:
  * GET_SLOT_STATUS, GET_PROOF, GET_BALANCE and LOAD_PROOF (P2 = 03, the unit
@@ -34,7 +35,7 @@ export type SlotCardOptions = Omit<Holder3xCardOptions, "info"> & {
 export function holder3xSlotCard(options: SlotCardOptions = {}) {
   const slots = options.slots ?? Array<number[] | undefined>(128).fill(undefined)
   const loads: number[][] = []
-  const unspent = () => slots.filter((s): s is number[] => !!s && s[0] === 1)
+  const unspent = () => slots.filter((s): s is number[] => Array.isArray(s) && s[0] === 1)
   const card = holder3xCard({
     ...options,
     info: (body) => {
@@ -114,9 +115,11 @@ export async function gen3Env(): Promise<Gen3Env> {
 /** A generation-3 top-up through payment and minting, ready to load. */
 export async function mintedGen3(
   env: Gen3Env,
-  cardPubkey: string,
-  amount: number,
-  holder3x: Holder3xRoom,
+  {
+    cardPubkey,
+    amount,
+    holder3x,
+  }: { cardPubkey: string; amount: number; holder3x: Holder3xRoom },
 ): Promise<TopUpRecord> {
   const record = await prepareTopUp(env.deps, {
     cardPubkey,

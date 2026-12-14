@@ -627,7 +627,9 @@ export async function runTidy(deps: TidyDeps, args: RunTidyArgs): Promise<TidyRe
     throw new TidyError("state", `no tidy for a card of protocol ${args.card.major}`)
   }
   const pubkey = args.card.pubkey.toLowerCase()
-  if ((await deps.store.list()).some((r) => r.cardPubkey === pubkey && r.generation === 3)) {
+  if (
+    (await deps.store.list()).some((r) => r.cardPubkey === pubkey && r.generation === 3)
+  ) {
     throw new TidyError("state", "no tidy for a card with a 3.x top-up")
   }
   const claimed: string[] = []

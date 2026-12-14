@@ -13,7 +13,13 @@ import {
   verifyHolder3xPin,
 } from "@app/utils/cashu-card-topup"
 
-import { Gen3Env, gen3Env, holder3xSlotCard, insOf, mintedGen3 } from "../helpers/holder3x-slots"
+import {
+  Gen3Env,
+  gen3Env,
+  holder3xSlotCard,
+  insOf,
+  mintedGen3,
+} from "../helpers/holder3x-slots"
 
 jest.mock("@app/utils/cashu-card", () => {
   const actual = jest.requireActual("@app/utils/cashu-card")
@@ -21,7 +27,11 @@ jest.mock("@app/utils/cashu-card", () => {
     ...actual,
     // The sealed envelope is the seal spec's; here VERIFY_PIN is one APDU.
     verifyCardPin: jest.fn(
-      async (t: (a: number[]) => Promise<number[]>, _pin: string, form: { sealed: boolean }) => {
+      async (
+        t: (a: number[]) => Promise<number[]>,
+        _pin: string,
+        form: { sealed: boolean },
+      ) => {
         if (!form.sealed) throw new Error("a 3.x PIN goes sealed")
         actual.parseResponse(await t([0xb0, 0x40, 0x01, 0x00, 0x01, 0x00]), "VERIFY_PIN")
       },
@@ -109,10 +119,14 @@ describe("the check tap", () => {
 describe("the load tap", () => {
   it("runs PIN, key, teach, reclaim, load, read-back in that order", async () => {
     const card = holder3xSlotCard()
-    const record = await mintedGen3(env, card.pubkey, 21, {
-      loadKey: card.loadKey,
-      dailyLimit: 0,
-      loadsLeft: 300,
+    const record = await mintedGen3(env, {
+      cardPubkey: card.pubkey,
+      amount: 21,
+      holder3x: {
+        loadKey: card.loadKey,
+        dailyLimit: 0,
+        loadsLeft: 300,
+      },
     })
     const { record: loaded } = await loadHolder3xTap(
       env.deps,
@@ -131,20 +145,28 @@ describe("the load tap", () => {
     for (const apdu of card.loads) {
       expect(apdu.slice(2, 4)).toEqual([0x01, 0x03])
       expect(apdu[5]).toBe(0x00)
-      expect(Buffer.from(apdu.slice(6, 14)).toString("hex")).toBe(record.keysetId.slice(0, 16))
+      expect(Buffer.from(apdu.slice(6, 14)).toString("hex")).toBe(
+        record.keysetId.slice(0, 16),
+      )
     }
   })
 
   it("a changed load key: no LOAD_PROOF, nothing written, the record kept", async () => {
     const card = holder3xSlotCard({ tweak: "2e".repeat(32) })
-    const record = await mintedGen3(env, card.pubkey, 21, {
-      loadKey: holder3xSlotCard().loadKey,
-      dailyLimit: 0,
-      loadsLeft: 300,
+    const record = await mintedGen3(env, {
+      cardPubkey: card.pubkey,
+      amount: 21,
+      holder3x: {
+        loadKey: holder3xSlotCard().loadKey,
+        dailyLimit: 0,
+        loadsLeft: 300,
+      },
     })
-    const err = await loadHolder3xTap(env.deps, card.transceive, await loadArgs(card, record)).catch(
-      (e) => e,
-    )
+    const err = await loadHolder3xTap(
+      env.deps,
+      card.transceive,
+      await loadArgs(card, record),
+    ).catch((e) => e)
     expect(err).toBeInstanceOf(TopUpError)
     expect(err.reason).toBe("load-key-changed")
     expect(insOf(card.sent).filter((ins) => WRITES.includes(ins))).toEqual([])
@@ -155,14 +177,20 @@ describe("the load tap", () => {
     const card = holder3xSlotCard({
       respond: (apdu) => (apdu[1] === 0x40 ? [0x63, 0xc2] : undefined),
     })
-    const record = await mintedGen3(env, card.pubkey, 5, {
-      loadKey: card.loadKey,
-      dailyLimit: 0,
-      loadsLeft: 300,
+    const record = await mintedGen3(env, {
+      cardPubkey: card.pubkey,
+      amount: 5,
+      holder3x: {
+        loadKey: card.loadKey,
+        dailyLimit: 0,
+        loadsLeft: 300,
+      },
     })
-    const err = await loadHolder3xTap(env.deps, card.transceive, await loadArgs(card, record)).catch(
-      (e) => e,
-    )
+    const err = await loadHolder3xTap(
+      env.deps,
+      card.transceive,
+      await loadArgs(card, record),
+    ).catch((e) => e)
     expect(err).toBeInstanceOf(CardError)
     expect(err.sw).toBe(0x63c2)
     expect(insOf(card.sent)).toEqual([0x40])
@@ -174,7 +202,8 @@ describe("VERIFY_PIN's keep holding (6A98)", () => {
   const waiting = (times: number) => {
     let left = times
     return holder3xSlotCard({
-      respond: (apdu) => (apdu[1] === 0x40 && left-- > 0 ? [0x6a, 0x98] : undefined),
+      respond: (apdu) =>
+        apdu[1] === 0x40 && (left -= 1) >= 0 ? [0x6a, 0x98] : undefined,
     })
   }
 
@@ -185,7 +214,9 @@ describe("VERIFY_PIN's keep holding (6A98)", () => {
       hasOwner: false,
     })
     expect(card.sent).toHaveLength(3)
-    expect(new Set(card.sent.map((a) => a.join()))).toEqual(new Set([card.sent[0].join()]))
+    expect(new Set(card.sent.map((a) => a.join()))).toEqual(
+      new Set([card.sent[0].join()]),
+    )
   })
 
   it("is the card's refusal on a card with an owner, or past the wait", async () => {
@@ -211,10 +242,14 @@ describe("a mangled C", () => {
     let x = 1
     while (isCurvePoint("02" + x.toString(16).padStart(64, "0"))) x += 1
     const card = holder3xSlotCard()
-    const minted = await mintedGen3(env, card.pubkey, 21, {
-      loadKey: card.loadKey,
-      dailyLimit: 0,
-      loadsLeft: 300,
+    const minted = await mintedGen3(env, {
+      cardPubkey: card.pubkey,
+      amount: 21,
+      holder3x: {
+        loadKey: card.loadKey,
+        dailyLimit: 0,
+        loadsLeft: 300,
+      },
     })
     const record = await env.deps.store.update(minted.id, (r) => ({
       ...r,
@@ -222,9 +257,11 @@ describe("a mangled C", () => {
         i === 1 ? { ...proof, C: "02" + x.toString(16).padStart(64, "0") } : proof,
       ),
     }))
-    const err = await loadHolder3xTap(env.deps, card.transceive, await loadArgs(card, record)).catch(
-      (e) => e,
-    )
+    const err = await loadHolder3xTap(
+      env.deps,
+      card.transceive,
+      await loadArgs(card, record),
+    ).catch((e) => e)
     expect(err).toMatchObject({ reason: "curve" })
     expect(insOf(card.sent).filter((ins) => WRITES.includes(ins))).toEqual([])
     expect(card.sent).toEqual([])

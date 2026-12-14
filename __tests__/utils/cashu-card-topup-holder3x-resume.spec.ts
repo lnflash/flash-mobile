@@ -6,9 +6,19 @@
  * once every piece is on the card and the read-back holds.
  */
 import { WrongCardError } from "@app/utils/cashu-card"
-import { loadHolder3xTap, proofStatesForLoad, unfinishedTopUps } from "@app/utils/cashu-card-topup"
+import {
+  loadHolder3xTap,
+  proofStatesForLoad,
+  unfinishedTopUps,
+} from "@app/utils/cashu-card-topup"
 
-import { Gen3Env, gen3Env, holder3xSlotCard, insOf, mintedGen3 } from "../helpers/holder3x-slots"
+import {
+  Gen3Env,
+  gen3Env,
+  holder3xSlotCard,
+  insOf,
+  mintedGen3,
+} from "../helpers/holder3x-slots"
 
 jest.mock("@app/utils/cashu-card", () => {
   const actual = jest.requireActual("@app/utils/cashu-card")
@@ -28,8 +38,10 @@ beforeEach(async () => {
 const tapOf = async (
   card: ReturnType<typeof holder3xSlotCard>,
   id: string,
-  transceive = card.transceive,
-  pubkey = card.pubkey,
+  {
+    transceive = card.transceive,
+    pubkey = card.pubkey,
+  }: { transceive?: typeof card.transceive; pubkey?: string } = {},
 ) => {
   const record = (await env.deps.store.get(id))!
   return loadHolder3xTap(env.deps, transceive, {
@@ -44,7 +56,11 @@ const tapOf = async (
 }
 
 const minted = (card: ReturnType<typeof holder3xSlotCard>, amount = 21) =>
-  mintedGen3(env, card.pubkey, amount, { loadKey: card.loadKey, dailyLimit: 0, loadsLeft: 300 })
+  mintedGen3(env, {
+    cardPubkey: card.pubkey,
+    amount,
+    holder3x: { loadKey: card.loadKey, dailyLimit: 0, loadsLeft: 300 },
+  })
 
 it("a tear after the first LOAD_PROOF, then a resume on the same card, finishes", async () => {
   const card = holder3xSlotCard()
@@ -57,7 +73,9 @@ it("a tear after the first LOAD_PROOF, then a resume on the same card, finishes"
     if (apdu[1] === 0x30 && (loads += 1) === 2) throw new Error("Tag was lost")
     return answer
   }
-  await expect(tapOf(card, record.id, tearing)).rejects.toThrow("Tag was lost")
+  await expect(tapOf(card, record.id, { transceive: tearing })).rejects.toThrow(
+    "Tag was lost",
+  )
   const torn = (await env.deps.store.get(record.id))!
   expect(torn).toMatchObject({ state: "minted", loadStarted: true })
   expect(await unfinishedTopUps(env.deps, card.pubkey)).toHaveLength(1)
@@ -77,9 +95,10 @@ it("another card is refused before any PIN", async () => {
   const card = holder3xSlotCard()
   const record = await minted(card)
   const other = holder3xSlotCard()
-  const err = await tapOf(other, record.id, other.transceive, "03" + "cd".repeat(32)).catch(
-    (e) => e,
-  )
+  const err = await tapOf(other, record.id, {
+    transceive: other.transceive,
+    pubkey: "03" + "cd".repeat(32),
+  }).catch((e) => e)
   expect(err).toBeInstanceOf(WrongCardError)
   expect(other.sent).toEqual([])
   expect(await env.deps.store.get(record.id)).toMatchObject({ state: "minted" })
@@ -104,12 +123,19 @@ it("a read-back that does not hold keeps the record unfinished; the next tap fin
   const lying = holder3xSlotCard({
     slots: card.slots,
     respond: (apdu) =>
-      apdu[1] === 0x11 && (balanceReads += 1) === 1 ? [1, 0, card.slots.filter(Boolean).length, 0, 0, 0, 1, 0x90, 0] : undefined,
+      apdu[1] === 0x11 && (balanceReads += 1) === 1
+        ? [1, 0, card.slots.filter(Boolean).length, 0, 0, 0, 1, 0x90, 0]
+        : undefined,
   })
   const err = await tapOf(lying, record.id).catch((e) => e)
   expect(err).toMatchObject({ reason: "readback" })
-  expect(await env.deps.store.get(record.id)).toMatchObject({ state: "minted", loadStarted: true })
+  expect(await env.deps.store.get(record.id)).toMatchObject({
+    state: "minted",
+    loadStarted: true,
+  })
   const again = holder3xSlotCard({ slots: card.slots })
-  await expect(tapOf(again, record.id)).resolves.toMatchObject({ record: { state: "loaded" } })
+  await expect(tapOf(again, record.id)).resolves.toMatchObject({
+    record: { state: "loaded" },
+  })
   expect(again.loads).toHaveLength(0)
 })

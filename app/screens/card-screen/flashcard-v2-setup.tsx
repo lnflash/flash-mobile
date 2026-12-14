@@ -639,8 +639,12 @@ export const FlashcardV2SetupScreen = () => {
         let owed: boolean
         try {
           owed =
-            (await unfinishedHolder3xTopUps({ store: topUpStore }, current.intent.cardPubkey))
-              .length > 0
+            (
+              await unfinishedHolder3xTopUps(
+                { store: topUpStore },
+                current.intent.cardPubkey,
+              )
+            ).length > 0
         } catch {
           setError(LL.FlashcardV2.setUpFailed())
           return

@@ -30,7 +30,9 @@ const P = card.pubkey
 const LOAD_KEY = card.loadKey
 const ROOM = { loadKey: LOAD_KEY, dailyLimit: 0, loadsLeft: 300 }
 const yOf = (nonce: string, key: string) =>
-  toHex(hashToCurve(new TextEncoder().encode(buildCardP2PKSecret(nonce, key))).toBytes(true))
+  toHex(
+    hashToCurve(new TextEncoder().encode(buildCardP2PKSecret(nonce, key))).toBytes(true),
+  )
 
 let env: Gen3Env
 beforeEach(async () => {
@@ -61,7 +63,9 @@ describe("pieceKey", () => {
 
   it("refuses a generation-3 record without a whole load key, or with P as it", () => {
     expect(() => pieceKey({ cardPubkey: P, generation: 3 })).toThrow(TopUpError)
-    expect(() => pieceKey({ cardPubkey: P, generation: 3, loadKey: P })).toThrow(TopUpError)
+    expect(() => pieceKey({ cardPubkey: P, generation: 3, loadKey: P })).toThrow(
+      TopUpError,
+    )
     expect(() => pieceKey({ cardPubkey: P, generation: 3, loadKey: "02ab" })).toThrow(
       TopUpError,
     )
@@ -71,7 +75,7 @@ describe("pieceKey", () => {
 
 describe("a generation-3 record's secrets use the load key at every site", () => {
   it("outputs, the mint's proof check, the slot rebuild, Y and the reclaim", async () => {
-    const record = await mintedGen3(env, P, 100, ROOM)
+    const record = await mintedGen3(env, { cardPubkey: P, amount: 100, holder3x: ROOM })
     expect(record).toMatchObject({ generation: 3, loadKey: LOAD_KEY, state: "minted" })
     // The outputs: locked to the load key, never to P.
     for (const output of record.outputs) {
@@ -141,7 +145,9 @@ describe("prepareTopUp for generation 3", () => {
   })
 
   it("takes no more pieces than the card loads today", async () => {
-    expect(await reasonOf(prepare(1000, { dailyLimit: 100, loadsLeft: 16 }))).toBe("limit")
+    expect(await reasonOf(prepare(1000, { dailyLimit: 100, loadsLeft: 16 }))).toBe(
+      "limit",
+    )
     const record = await prepare(1000, { loadsLeft: 6 })
     expect(record.outputs.length).toBeLessThanOrEqual(6)
   })
@@ -172,12 +178,14 @@ describe("prepareTopUp for generation 3", () => {
 
 describe("loadPieces with keys per load", () => {
   it("refuses a mangled C with nothing sent", async () => {
-    const record = await mintedGen3(env, P, 3, ROOM)
+    const record = await mintedGen3(env, { cardPubkey: P, amount: 3, holder3x: ROOM })
     let x = 1
     while (isCurvePoint("02" + x.toString(16).padStart(64, "0"))) x += 1
     const mangled = "02" + x.toString(16).padStart(64, "0")
     const transceive = jest.fn(async () => [0x90, 0x00])
-    const proofs = record.proofs!.map((proof, i) => (i === 0 ? { ...proof, C: mangled } : proof))
+    const proofs = record.proofs!.map((proof, i) =>
+      i === 0 ? { ...proof, C: mangled } : proof,
+    )
     const err = await loadPieces(transceive, proofs, {
       loadStarted: false,
       onStart: async () => undefined,
