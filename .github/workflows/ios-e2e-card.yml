@@ -597,7 +597,7 @@ jobs:
           if [ "$assistant" -ne 0 ]; then
             why_failed "Why the Ask Flash first pass failed" .e2e/maestro-assistant-junit.xml
             python3 scripts/e2e/failed-flashcard-flows.py --failed \
-              .e2e/maestro-assistant-junit.xml > .e2e/failed-assistant-flows.txt
+              .e2e/maestro-assistant-junit.xml .maestro/assistant funded > .e2e/failed-assistant-flows.txt
             failed_assistant=()
             while IFS= read -r flow; do
               [ -n "$flow" ] && failed_assistant+=("$flow")
@@ -614,11 +614,12 @@ jobs:
               xcrun simctl terminate booted dev.mobile.maestro-driver-iosUITests.xctrunner > /dev/null 2>&1 || true
               run_flows ".e2e/maestro-assistant-retry-$aindex.log" \
                 ".e2e/maestro-assistant-retry-$aindex.xml" --exclude-tags funded "$flow"
-              if [ $? -ne 0 ]; then assistant=1; fi
+              if [ $? -ne 0 ]; then
+                assistant=1
+                # The retry list contains only checked-in flow paths.
+                echo "Failed Ask Flash balance test: $flow" >> "$GITHUB_STEP_SUMMARY"
+              fi
             done
-          fi
-          if [ "$assistant" -ne 0 ]; then
-            echo "Failed Ask Flash balance test" >> "$GITHUB_STEP_SUMMARY"
           fi
           if [ $status -eq 0 ]; then status=$assistant; fi
           exit $status
