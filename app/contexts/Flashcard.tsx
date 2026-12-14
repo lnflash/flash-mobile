@@ -51,7 +51,7 @@ import {
   getCardRecord,
   getInfo,
   getPubkey,
-  isHolder31Version,
+  isHolder3xVersion,
   readAuthenticatedHolder31,
   readCashuCard,
   readKeysetSplit,
@@ -1029,7 +1029,7 @@ export const FlashcardProvider = ({ children }: Props) => {
           }
           // 3.1 reports its units on-card. This tap must never request a grant,
           // contact a mint or carry out an assisted payment on the reader's phone.
-          if (isHolder31Version([info.major, info.minor])) return { cashuCard: info }
+          if (isHolder3xVersion([info.major, info.minor])) return { cashuCard: info }
           // The mint names the units: ask it off the NFC session, which the
           // finally below releases without waiting.
           resolveCashuUnits(info, cashuGeneration.current)
@@ -1332,7 +1332,7 @@ export const FlashcardProvider = ({ children }: Props) => {
       // the bridge, SELECT is what ends the previous "tap": it drops a
       // verified PIN as a new NFC session does.
       const version = await selectApplet(transceive)
-      const isHolder31 = isHolder31Version(version)
+      const isHolder31 = isHolder3xVersion(version)
       if (isHolder31 && !holder31Setup) throw new CardNeedsUpdateError("newer")
       const key = await getPubkey(transceive)
       const pubkey = toHex(key)

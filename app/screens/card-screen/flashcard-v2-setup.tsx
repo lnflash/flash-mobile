@@ -32,7 +32,7 @@ import {
   WrongCardError,
   getCardRecord,
   getInfo,
-  isHolder31Version,
+  isHolder3xVersion,
   isValidCardPin,
   triesLeft,
 } from "@app/utils/cashu-card"
@@ -373,7 +373,7 @@ export const FlashcardV2SetupScreen = () => {
   // A new read can replace the card in context while the pad is open.
   // Keep this setup, its key and every subsequent tap on the original card.
   const [holderCard] = useState(() =>
-    latestCard && isHolder31Version([latestCard.major, latestCard.minor])
+    latestCard && isHolder3xVersion([latestCard.major, latestCard.minor])
       ? latestCard
       : undefined,
   )
@@ -651,7 +651,7 @@ export const FlashcardV2SetupScreen = () => {
             report(LL.FlashcardV2.holderWorking())
           }
           checkSetupVersion(cardTap.version)
-          if (holder31 !== isHolder31Version(cardTap.version))
+          if (holder31 !== isHolder3xVersion(cardTap.version))
             throw new CardNotOpenError("unreadable")
           const args = {
             tap: cardTap,

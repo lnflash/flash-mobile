@@ -113,6 +113,10 @@ export const INS = {
   GET_NONCE: 0x44,
   ALLOW_LOAD: 0x45,
   REFRESH: 0x53,
+  /** 3.x: one date's keys, P + t·G and R + u·G (spec/APDU.md GROUP_KEYS). */
+  GROUP_KEYS: 0x1d,
+  /** 3.x: teach the card a mint keyset's keys (spec/APDU.md KEYSET_KEYS). */
+  KEYSET_KEYS: 0x38,
 } as const
 
 /** Sends a raw APDU and resolves to the full response: data bytes + SW1 + SW2. */
@@ -228,6 +232,12 @@ export function describeStatusWord(sw: number): string {
       return "already on the card"
     case 0x6a96:
       return "too many places for one signature"
+    case 0x6a9c:
+      return "no keyset entry free"
+    case 0x6a9d:
+      return "keyset needs the holder's say"
+    case 0x6a9f:
+      return "keyset keys not taught"
     case 0x6b00:
       return "wrong P1/P2"
     case 0x6f00:
@@ -385,22 +395,26 @@ export class AppletNotSelectedError extends CardError {
   }
 }
 
-/** Setup 17 provisions exactly 3.1. Other 3.x versions need their own wire review. */
-export const isHolder31Version = (version: readonly number[]): boolean =>
-  version.length === 2 && version[0] === 3 && version[1] === 1
+/**
+ * Protocol 3.1 or 3.2 (spec/APDU.md at 3.2, SELECT: a minor never changes what
+ * a reader of an earlier minor of its major sends or is answered). 3.0, whose
+ * waits are longer, and any minor after 3.2 need their own wire review.
+ */
+export const isHolder3xVersion = (version: readonly number[]): boolean =>
+  version.length === 2 && version[0] === 3 && (version[1] === 1 || version[1] === 2)
 
 const checkVersion = (body: number[]): number[] => {
   if (body.length < 2) {
     throw new CardProtocolError(`SELECT: expected a 2-byte version, got ${body.length}`)
   }
   if (body[0] < PROTOCOL_MAJOR) throw new CardNeedsUpdateError("older")
-  if (body[0] !== PROTOCOL_MAJOR && !isHolder31Version(body))
+  if (body[0] !== PROTOCOL_MAJOR && !isHolder3xVersion(body))
     throw new CardNeedsUpdateError("newer")
   return body
 }
 
 const isProtocolVersion = (body: number[]): boolean =>
-  body.length === 2 && (body[0] === PROTOCOL_MAJOR || isHolder31Version(body))
+  body.length === 2 && (body[0] === PROTOCOL_MAJOR || isHolder3xVersion(body))
 
 /**
  * SELECT the Cashu applet: the instance AID first, then the package AID after
@@ -565,8 +579,13 @@ export type Holder31Info = CardInfo & {
 }
 
 export async function getHolder31Info(transceive: Transceiver): Promise<Holder31Info> {
+  return holder31Info(await getHolder3xInfoBody(transceive))
+}
+
+/** GET_INFO P1=4 on 3.1 or 3.2: the 59 bytes, checked for shape. */
+async function getHolder3xInfoBody(transceive: Transceiver): Promise<number[]> {
   const body = await send(transceive, INS.GET_INFO, { p1: 4, le: 0, context: "GET_INFO" })
-  if (body.length !== 59 || !isHolder31Version(body.slice(0, 2))) {
+  if (body.length !== 59 || !isHolder3xVersion(body.slice(0, 2))) {
     throw new CardProtocolError("GET_INFO: expected a 59-byte protocol 3.1 response")
   }
   if (
@@ -579,15 +598,275 @@ export async function getHolder31Info(transceive: Transceiver): Promise<Holder31
   ) {
     throw new CardProtocolError("GET_INFO: invalid protocol 3.1 state")
   }
+  return body
+}
+
+const holder31Info = (body: number[]): Holder31Info => ({
+  ...parseInfo(body.slice(0, INFO_SIZE)),
+  changeGrant: false, // Byte 29 is change owed on 3.x; it grants nothing.
+  changeOwed: body[29] === 1,
+  rate: readU32(body, 44),
+  keysetEntries: body[48],
+  profiles: [body[55], body[56]],
+})
+
+// ── top-up on 3.x (spec/APDU.md at 3.2) ──────────────────────────────────────
+
+/** The day's most pieces (spec/APDU.md, The paid list). */
+const LOADS_PER_DAY = 300
+
+/**
+ * What a 3.x card takes in this tap (GET_INFO P1=4). Read it only with the PIN
+ * given in this tap: to anyone else bytes 57 and 58 are zeros, which do not
+ * mean that none are left.
+ */
+export type LoadRoom = Holder31Info & {
+  /** Bytes 57-58: the pieces the card still loads today, of 300. */
+  loadsLeft: number
+  /** Byte 43: the card keeps its keyset table. */
+  keysetTable: boolean
+  /** Byte 49: entries in use without the holder's mark (two count toward the room). */
+  unmarkedEntries: number
+  /** Byte 55 bit 7: the paid list. A card without it refuses every LOAD_PROOF (6A84). */
+  paidList: boolean
+  /** Byte 56 bit 1: keys per load. Pieces lock to P + t·G, never to P. */
+  keysPerLoad: boolean
+}
+
+export async function getLoadRoom(transceive: Transceiver): Promise<LoadRoom> {
+  const body = await getHolder3xInfoBody(transceive)
+  const loadsLeft = (body[57] << 8) | body[58]
+  if (loadsLeft > LOADS_PER_DAY) {
+    throw new CardProtocolError(`GET_INFO: ${loadsLeft} loads left is more than a day's`)
+  }
   return {
-    ...parseInfo(body.slice(0, INFO_SIZE)),
-    changeGrant: false, // Byte 29 is change owed on 3.1; it grants nothing.
-    changeOwed: body[29] === 1,
-    rate: readU32(body, 44),
-    keysetEntries: body[48],
-    profiles: [body[55], body[56]],
+    ...holder31Info(body),
+    loadsLeft,
+    keysetTable: body[43] === 1,
+    unmarkedEntries: body[49],
+    paidList: (body[55] & 0x80) !== 0,
+    keysPerLoad: (body[56] & 0x02) !== 0,
   }
 }
+
+/** GROUP_KEYS did not answer a key this phone can lock a top-up to. Nothing may be locked. */
+export class LoadKeyError extends CardProtocolError {
+  constructor(message: string) {
+    super(message)
+    this.name = "LoadKeyError"
+  }
+}
+
+/** P + t·G, compressed hex. Throws for a t that is not a scalar of the curve. */
+export const tweakedKey = (cardPubkey: string, t: string): string => {
+  const scalar = BigInt("0x" + toHex(hexBytes(t, 32, "tweak")))
+  return secp256k1.ProjectivePoint.fromHex(cardPubkey)
+    .add(secp256k1.ProjectivePoint.BASE.multiply(scalar))
+    .toHex(true)
+}
+
+/**
+ * The key a 3.x card's top-up locks to: GROUP_KEYS for the date 0, `B0 1D 00
+ * 00 04 00000000 62`, under the PIN given in this tap (6982 otherwise). The 98
+ * bytes are t (32), P + t·G (33) and the refund key, 33 zeros for the date 0.
+ * The key is taken only where it is the card key plus t·G.
+ */
+export async function getLoadKey(
+  transceive: Transceiver,
+  cardPubkey: string,
+): Promise<string> {
+  const body = await send(transceive, INS.GROUP_KEYS, {
+    data: [0, 0, 0, 0],
+    le: 0x62,
+    context: "GROUP_KEYS",
+  })
+  if (body.length !== 98) {
+    throw new LoadKeyError(`GROUP_KEYS: expected 98 bytes, got ${body.length}`)
+  }
+  if (body.slice(65).some((b) => b !== 0)) {
+    throw new LoadKeyError("GROUP_KEYS: the date 0 names a refund key")
+  }
+  const key = toHex(body.slice(32, 65))
+  let expected: string
+  try {
+    expected = tweakedKey(cardPubkey, toHex(body.slice(0, 32)))
+  } catch {
+    throw new LoadKeyError("GROUP_KEYS: the tweak is not a scalar")
+  }
+  if (expected !== key) throw new LoadKeyError("GROUP_KEYS: the key is not P + t·G")
+  return key
+}
+
+/** One entry of a 3.x card's keyset table (GET_CARD P1=2; spec/APDU.md, Two units on one card). */
+export type KeysetEntry = {
+  /** The keyset id's first 8 bytes, hex. */
+  keyset: string
+  state: number
+  unit: "sat" | "usd"
+  /** State bit 1: the card was taught the keyset's keys, so change can be written under it. */
+  keysKnown: boolean
+}
+
+/** Six entries at the most: the count (1), then 8 bytes and a state byte each. */
+const KEYSET_TABLE_ENTRIES = 6
+
+export async function getKeysetTable(transceive: Transceiver): Promise<KeysetEntry[]> {
+  const body = await send(transceive, INS.GET_CARD, {
+    p1: 2,
+    le: 0,
+    context: "GET_CARD keysets",
+  })
+  const count = body[0]
+  if (!body.length || count > KEYSET_TABLE_ENTRIES || body.length !== 1 + 9 * count) {
+    throw new CardProtocolError(`GET_CARD: a keyset table of ${body.length} bytes`)
+  }
+  return Array.from({ length: count }, (_, i) => {
+    const at = 1 + 9 * i
+    const state = body[at + 8]
+    if ((state & 0x40) === 0)
+      throw new CardProtocolError("GET_CARD: a keyset entry not in use")
+    return {
+      keyset: toHex(body.slice(at, at + 8)),
+      state,
+      unit: state & 0x01 ? "usd" : "sat",
+      keysKnown: (state & 0x02) !== 0,
+    }
+  })
+}
+
+/** The table entry of a mint keyset id (16 or 66 hex), if the card has one. */
+export const keysetEntryFor = (
+  table: KeysetEntry[],
+  keysetId: string,
+): KeysetEntry | undefined =>
+  table.find((entry) => entry.keyset === keysetId.slice(0, 16).toLowerCase())
+
+/** A mint keyset as KEYSET_KEYS teaches it. */
+export type TeachableKeyset = {
+  /** NUT-02: `00` and 7 bytes, or `01` and 32 bytes, hex. */
+  id: string
+  unit: "sat"
+  /** Amount (decimal) to compressed key, as the mint lists them. */
+  keys: Record<string, string>
+  inputFeePpk?: number
+  finalExpiry?: number
+}
+
+/** What NUT-02 hashes after the keys for a version 01 id; nothing for 00. */
+export const keysetTail = (keyset: TeachableKeyset): string =>
+  keyset.id.startsWith("01")
+    ? `|unit:${keyset.unit}` +
+      (keyset.inputFeePpk ? `|input_fee_ppk:${keyset.inputFeePpk}` : "") +
+      (keyset.finalExpiry === undefined ? "" : `|final_expiry:${keyset.finalExpiry}`)
+    : ""
+
+const MAX_U64 = BigInt("18446744073709551615")
+
+const u64 = (value: bigint): number[] =>
+  Array.from({ length: 8 }, (_, i) =>
+    Number((value >> BigInt(56 - 8 * i)) & BigInt(0xff)),
+  )
+
+/**
+ * KEYSET_KEYS P1 0, 1 and 2 under the PIN given in this tap: begin with the
+ * id's 8 bytes and the tail, the keys six at a time (amount (8) ‖ K (33), by
+ * increasing amount), then finish, where the card answers the id it worked
+ * out. A keyset never taught gets no change written under it later (6A9F).
+ */
+export async function teachKeyset(
+  transceive: Transceiver,
+  keyset: TeachableKeyset,
+): Promise<void> {
+  const id = keyset.id.toLowerCase()
+  if (!/^(00[0-9a-f]{14}|01[0-9a-f]{64})$/.test(id)) {
+    throw new CardProtocolError(`KEYSET_KEYS: not a NUT-02 keyset id: ${keyset.id}`)
+  }
+  const pairs = Object.entries(keyset.keys)
+    .map(([amount, key]) => {
+      if (!/^[1-9][0-9]*$/.test(amount) || BigInt(amount) > MAX_U64) {
+        throw new CardProtocolError(`KEYSET_KEYS: amount ${amount}`)
+      }
+      if (!isCurvePoint(key))
+        throw new CardProtocolError(`KEYSET_KEYS: key for ${amount}`)
+      return { amount: BigInt(amount), key: key.toLowerCase() }
+    })
+    .sort((a, b) => (a.amount < b.amount ? -1 : a.amount > b.amount ? 1 : 0))
+  if (!pairs.length || pairs.length > 64) {
+    throw new CardProtocolError(`KEYSET_KEYS: ${pairs.length} keys`)
+  }
+  const tail = keysetTail(keyset)
+  const tailBytes = Array.from(tail, (char) => char.charCodeAt(0))
+  if (tailBytes.length > 64 || tailBytes.some((b) => b > 0x7f)) {
+    throw new CardProtocolError("KEYSET_KEYS: the tail is not 64 ASCII bytes at most")
+  }
+  await send(transceive, INS.KEYSET_KEYS, {
+    p1: 0,
+    data: [...hexBytes(id.slice(0, 16), 8, "KEYSET_KEYS: keyset"), ...tailBytes],
+    context: "KEYSET_KEYS begin",
+  })
+  for (let i = 0; i < pairs.length; i += 6) {
+    await send(transceive, INS.KEYSET_KEYS, {
+      p1: 1,
+      data: pairs
+        .slice(i, i + 6)
+        .flatMap(({ amount, key }) => [
+          ...u64(amount),
+          ...hexBytes(key, 33, "KEYSET_KEYS: key"),
+        ]),
+      context: "KEYSET_KEYS keys",
+    })
+  }
+  const answer = await send(transceive, INS.KEYSET_KEYS, {
+    p1: 2,
+    le: 0,
+    context: "KEYSET_KEYS finish",
+  })
+  if (toHex(answer) !== id) {
+    throw new CardProtocolError("KEYSET_KEYS: the card worked out another keyset id")
+  }
+}
+
+/**
+ * A 33-byte compressed point of secp256k1: `02` or `03`, x under p, and
+ * x³ + 7 a square. Since D255 a 3.2 card stores a 33-byte C whose x has no
+ * root (3.1 refused it): a piece so stored is lost at the mint when spent.
+ */
+export function isCurvePoint(point: string): boolean {
+  if (!/^0[23][0-9a-fA-F]{64}$/.test(point)) return false
+  try {
+    secp256k1.ProjectivePoint.fromHex(point).assertValidity()
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Why a 3.x card refused a top-up command, by its status word (spec/APDU.md at 3.2). */
+export type Holder3xRefusal =
+  /** 6982: the PIN was not given in this tap. */
+  | "pin-needed"
+  /** 6A84: no slot free, or no paid list. */
+  | "no-room"
+  /** 6A8F: a piece above the day's limit, or the day's 300 pieces used. */
+  | "over-limit"
+  /** 6A86: a P1 or P2 the card does not take (LOAD_PROOF without keys per load). */
+  | "wire"
+  /** 6A9C: no keyset entry free. */
+  | "keyset-room"
+  /** 6A9D: a keyset of the other unit, or other keys, without the holder's say. */
+  | "keyset-unit"
+
+const HOLDER3X_REFUSALS: Record<number, Holder3xRefusal> = {
+  0x6982: "pin-needed",
+  0x6a84: "no-room",
+  0x6a8f: "over-limit",
+  0x6a86: "wire",
+  0x6a9c: "keyset-room",
+  0x6a9d: "keyset-unit",
+}
+
+export const holder3xRefusal = (error: unknown): Holder3xRefusal | undefined =>
+  error instanceof CardError ? HOLDER3X_REFUSALS[error.sw] : undefined
 
 /** The card's compressed secp256k1 public key (33 bytes) — its P2PK identity. */
 export async function getPubkey(transceive: Transceiver): Promise<number[]> {
@@ -959,6 +1238,18 @@ export type LoadablePiece = {
   dleq?: { e: string; s: string; r: string }
 }
 
+/**
+ * 3.x (`keysPerLoad`): P2 `03`, bit 1 the reader's word that each piece locks
+ * to P + t·G (the card answers 6A86 without it) and bit 0 the unit first, one
+ * byte before the pieces: `00` sat (GET_CARD byte 2's labels; a unit over 01
+ * is 6A80). Lc is one more: 82, or 178 with the mint's proof. C is held to the
+ * curve here, since a 3.2 card no longer checks a 33-byte C (D255).
+ */
+export type LoadOptions = { keysPerLoad?: boolean }
+
+const P2_KEYS_PER_LOAD_UNIT = 0x03
+const UNIT_SAT = 0x00
+
 export type LoadResult =
   /** Stored in `slot`; `dleqKept` when the card kept the mint's proof beside it. */
   | { slot: number; dleqKept: boolean; alreadyOnCard?: false }
@@ -985,6 +1276,7 @@ export type LoadResult =
 export async function loadProof(
   transceive: Transceiver,
   piece: LoadablePiece,
+  { keysPerLoad = false }: LoadOptions = {},
 ): Promise<LoadResult> {
   const { amount, date = 0, dleq } = piece
   if (!Number.isInteger(amount) || amount < 1 || amount > MAX_PROOF_AMOUNT) {
@@ -992,7 +1284,11 @@ export async function loadProof(
       `LOAD_PROOF: amount must be a whole number from 1 to ${MAX_PROOF_AMOUNT}, got ${amount}`,
     )
   }
+  if (keysPerLoad && !isCurvePoint(piece.C)) {
+    throw new CardProtocolError("LOAD_PROOF: C is not a point of secp256k1")
+  }
   const data = [
+    ...(keysPerLoad ? [UNIT_SAT] : []),
     ...hexBytes(piece.keysetId, 8, "LOAD_PROOF: keyset id"),
     ...u32(amount, "LOAD_PROOF: amount"),
     ...hexBytes(piece.nonce, 32, "LOAD_PROOF: nonce"),
@@ -1009,6 +1305,7 @@ export async function loadProof(
   const response = await transceive(
     buildApdu(INS.LOAD_PROOF, {
       p1: dleq ? 0x01 : 0x00,
+      p2: keysPerLoad ? P2_KEYS_PER_LOAD_UNIT : 0x00,
       data,
       le: dleq ? 0x02 : 0x01,
     }),
@@ -1656,12 +1953,19 @@ export type AuthenticatedTap = {
   record: CardRecord
 }
 
-/** Public data from an already authenticated 3.1 tap. No PIN, grant or slot reads. */
+/**
+ * Public data from an already authenticated 3.x tap. No PIN, grant or slot
+ * reads. With the tap's SELECT `version`, GET_INFO must say the same one.
+ */
 export async function readAuthenticatedHolder31(
   transceive: Transceiver,
   pubkey: string,
+  version?: readonly number[],
 ): Promise<CashuCardInfo> {
   const info = await getHolder31Info(transceive)
+  if (version && (info.major !== version[0] || info.minor !== version[1])) {
+    throw new CardProtocolError("GET_INFO: the version disagrees with SELECT")
+  }
   const record = await getHolder31Record(transceive)
   if (info.recordSet !== record.recordSet || info.format !== record.format) {
     throw new CardProtocolError("GET_CARD: record disagrees with GET_INFO")
@@ -1717,10 +2021,10 @@ export const readCashuCard = async (
     if (error instanceof AppletNotSelectedError) return null
     throw error
   }
-  if (isHolder31Version(version)) {
+  if (isHolder3xVersion(version)) {
     const key = await getPubkey(transceive)
     await authenticateCard(transceive, key)
-    return readAuthenticatedHolder31(transceive, toHex(key))
+    return readAuthenticatedHolder31(transceive, toHex(key), version)
   }
   const read = await getInfo(transceive)
   if (read.major !== PROTOCOL_MAJOR)
