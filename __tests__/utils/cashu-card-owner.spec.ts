@@ -58,6 +58,7 @@ import {
   SetupReadBackError,
   SetupUnconfirmedError,
   checkSetupState,
+  checkSetupVersion,
   compareReadBack,
   compareVerification,
   finishHolderSetup,
@@ -1004,12 +1005,42 @@ describe("setUpCard: personalisation, owner last", () => {
       onlyReads(card)
     })
 
-    it("setup supports the two tested applet versions", () => {
+    it("setup supports the three tested applet versions", () => {
       expect(SETUP_APPLET_VERSIONS).toEqual([
         [2, 2],
         [3, 1],
+        [3, 2],
       ])
     })
+
+    it("checkSetupVersion takes 2.2, 3.1 and 3.2", () => {
+      for (const version of [
+        [2, 2],
+        [3, 1],
+        [3, 2],
+      ]) {
+        expect(() => checkSetupVersion(version)).not.toThrow()
+      }
+    })
+
+    for (const [name, found, version] of [
+      ["2.1", "older", [2, 1]],
+      ["2.3", "newer", [2, 3]],
+      ["3.0", "newer", [3, 0]],
+      ["3.3", "newer", [3, 3]],
+      ["4.0", "newer", [4, 0]],
+    ] as [string, string, number[]][]) {
+      it(`checkSetupVersion refuses ${name} (${found})`, () => {
+        let thrown: unknown
+        try {
+          checkSetupVersion(version)
+        } catch (err) {
+          thrown = err
+        }
+        expect(thrown).toBeInstanceOf(CardNeedsUpdateError)
+        expect(thrown).toMatchObject({ found })
+      })
+    }
 
     it("refuses an owned card, before any write", async () => {
       const card = createFakeCard(128, { version: V22, record: false })
@@ -2575,4 +2606,40 @@ describe("isAwaitingHolder (ENG-830)", () => {
     const foreign = { ...aSetup("started"), v: 2 } as unknown as CardSetup
     expect(isAwaitingHolder(awaitingCard(), foreign)).toBe(false)
   })
+
+  // A 3.x card as the provisioner leaves it: the factory record (mint "-",
+  // an issuer design or none), no PIN, no owner, nothing on it.
+  const holderCard = (minor: number, design: string | null = null) => ({
+    ...awaitingInfo(),
+    version: `3.${minor}`,
+    major: 3,
+    minor,
+    recordSet: true,
+    record: cardRecord({ recordSet: true, mint: "-", design }),
+  })
+
+  for (const minor of [1, 2]) {
+    it(`is true for a fresh 3.${minor} card, with no design or an issuer's`, () => {
+      expect(isAwaitingHolder(holderCard(minor), undefined)).toBe(true)
+      expect(isAwaitingHolder(holderCard(minor, "FL2"), undefined)).toBe(true)
+    })
+
+    it(`is false for a 3.${minor} card with a PIN, an owner, or a holder's mint`, () => {
+      expect(isAwaitingHolder({ ...holderCard(minor), pinState: "set" }, undefined)).toBe(
+        false,
+      )
+      expect(isAwaitingHolder({ ...holderCard(minor), hasOwner: true }, undefined)).toBe(
+        false,
+      )
+      const withMint = holderCard(minor)
+      withMint.record = { ...withMint.record, mint: MINT }
+      expect(isAwaitingHolder(withMint, undefined)).toBe(false)
+    })
+  }
+
+  for (const minor of [0, 3]) {
+    it(`is false for a fresh 3.${minor} card: setup does not write to it`, () => {
+      expect(isAwaitingHolder(holderCard(minor), undefined)).toBe(false)
+    })
+  }
 })
