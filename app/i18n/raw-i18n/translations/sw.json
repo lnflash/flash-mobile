@@ -1998,11 +1998,6 @@
     "topSenders": "Top Senders Report",
     "total": "Total"
   },
-  "CashWalletCutover": {
-    "title": "Cash Wallet Updated",
-    "body": "Your Cash Wallet has been automatically upgraded and now has additional capabilities. No action is needed on your part.",
-    "dismissButton": "Got it"
-  },
   "TopUpScreen": {
     "title": "Top Up",
     "bankTransfer": "Bank Transfer",

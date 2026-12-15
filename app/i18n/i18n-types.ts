@@ -2039,20 +2039,6 @@ type RootTranslation = {
 		 */
 		alreadyLinkedMessage: string
 	}
-	CashWalletCutover: {
-		/**
-		 * C​a​s​h​ ​W​a​l​l​e​t​ ​U​p​d​a​t​e​d
-		 */
-		title: string
-		/**
-		 * Y​o​u​r​ ​C​a​s​h​ ​W​a​l​l​e​t​ ​h​a​s​ ​b​e​e​n​ ​a​u​t​o​m​a​t​i​c​a​l​l​y​ ​u​p​g​r​a​d​e​d​ ​a​n​d​ ​n​o​w​ ​h​a​s​ ​a​d​d​i​t​i​o​n​a​l​ ​c​a​p​a​b​i​l​i​t​i​e​s​.​ ​N​o​ ​a​c​t​i​o​n​ ​i​s​ ​n​e​e​d​e​d​ ​o​n​ ​y​o​u​r​ ​p​a​r​t​.
-		 */
-		body: string
-		/**
-		 * G​o​t​ ​i​t
-		 */
-		dismissButton: string
-	}
 	ConversionDetailsScreen: {
 		/**
 		 * S​w​a​p
@@ -11967,20 +11953,6 @@ export type TranslationFunctions = {
 		 * This bank account is already linked to your profile.
 		 */
 		alreadyLinkedMessage: () => LocalizedString
-	}
-	CashWalletCutover: {
-		/**
-		 * Cash Wallet Updated
-		 */
-		title: () => LocalizedString
-		/**
-		 * Your Cash Wallet has been automatically upgraded and now has additional capabilities. No action is needed on your part.
-		 */
-		body: () => LocalizedString
-		/**
-		 * Got it
-		 */
-		dismissButton: () => LocalizedString
 	}
 	ConversionDetailsScreen: {
 		/**

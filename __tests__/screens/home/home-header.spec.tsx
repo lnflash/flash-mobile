@@ -1,7 +1,7 @@
 // The home screen's top row: profile and settings, the logo, hide balance,
 // and the username as a quiet caption under the logo (ENG-933, design U1).
 import React from "react"
-import { StyleProp, StyleSheet, ViewStyle } from "react-native"
+import { Dimensions, StyleProp, StyleSheet, ViewStyle } from "react-native"
 import Clipboard from "@react-native-clipboard/clipboard"
 import { createTheme, ThemeProvider } from "@rneui/themed"
 import { fireEvent, render, screen } from "@testing-library/react-native"
@@ -169,14 +169,15 @@ describe("the username under the logo", () => {
       width: logo.width,
       height: logo.height,
     })
-    // The row the geometry below is measured in: its height, top padding, and
-    // the logo centred in what is left.
+    // The row the geometry below is measured in: its 64 points (any more is
+    // foot padding that holds the line), top padding, and the logo centred in
+    // what is left.
     const row = flat(screen.getByTestId("home-header").props.style)
     expect(row).toMatchObject({
-      height: headerHeight,
       paddingTop: sm,
       alignItems: "center",
     })
+    expect((row.height as number) - (row.paddingBottom as number)).toBe(headerHeight)
     const logoTop = sm + (headerHeight - sm - logo.height) / 2
     const caption = screen.getByTestId("home-username")
     const box = flat(screen.getByTestId("home-username-box").props.style)
@@ -197,7 +198,56 @@ describe("the username under the logo", () => {
     expect(style.minWidth).toBeGreaterThanOrEqual(48)
     // The few points of the line below the row take no touches.
     expect(screen.getByTestId("home-username-line").props.pointerEvents).toBe("none")
-    expect(row.zIndex).toBe(1)
+    // The line is drawn inside the row, not over the page below it.
+    expect(row.zIndex).toBeUndefined()
+  })
+
+  describe("the whole line stays inside the header row, above the balance card", () => {
+    // What useWindowDimensions reads; the text size a phone is set to.
+    const atFontScale = (fontScale: number) => {
+      const get = Dimensions.get
+      jest
+        .spyOn(Dimensions, "get")
+        .mockImplementation((dim) => ({ ...get(dim), fontScale }))
+    }
+    afterEach(() => jest.restoreAllMocks())
+    ;[1, 1.35].forEach((fontScale) =>
+      it(`at text size ${fontScale}`, () => {
+        atFontScale(fontScale)
+        show("light", "forgeios")
+        const { logo, handle, headerHeight } = porcelain.size
+        const { sm } = porcelain.space
+        const row = flat(screen.getByTestId("home-header").props.style)
+        const height = row.height as number
+        const foot = row.paddingBottom as number
+        // The logo and the buttons keep their place: the row grows only at its
+        // foot, so the box they are centred in is the same 56 points.
+        expect(row.paddingTop).toBe(sm)
+        expect(height - sm - foot).toBe(headerHeight - sm)
+        const logoTop = sm + (headerHeight - sm - logo.height) / 2
+        expect(logoTop).toBe(20)
+        // The line's foot, descenders included, is inside the row.
+        const lineBottom =
+          logoTop +
+          logo.height +
+          handle.gap +
+          porcelain.type.handle.lineHeight * fontScale
+        expect(lineBottom).toBeLessThanOrEqual(height)
+        if (fontScale === 1) {
+          // On a phone at the standard text size: 20 + 32 + 1 + 14 = 67, three
+          // points past the old 64-point row, so the row is 67 with a 3-point foot.
+          expect([height, foot]).toEqual([67, 3])
+        }
+      }),
+    )
+
+    it("leaves a row with no username exactly as it was", () => {
+      atFontScale(1)
+      show("light")
+      const row = flat(screen.getByTestId("home-header").props.style)
+      expect(row.height).toBe(porcelain.size.headerHeight)
+      expect(row.paddingBottom ?? 0).toBe(0)
+    })
   })
 
   it("uses the guide's quiet caption colour in light and dark", () => {

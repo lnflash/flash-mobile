@@ -1630,22 +1630,6 @@ query BridgeWithdrawalRequest($id: ID!) {
   }
 }
 
-query CashWalletCutover {
-  cashWalletCutover {
-    completedAt
-    cutoverVersion
-    pauseReason
-    pausedAt
-    runId
-    scheduledAt
-    startedAt
-    state
-    updatedAt
-    updatedBy
-    __typename
-  }
-}
-
 query CashoutRate {
   cashoutRate {
     exchangeRate

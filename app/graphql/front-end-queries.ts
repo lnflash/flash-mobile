@@ -442,19 +442,4 @@ gql`
       status
     }
   }
-
-  query CashWalletCutover {
-    cashWalletCutover {
-      completedAt
-      cutoverVersion
-      pauseReason
-      pausedAt
-      runId
-      scheduledAt
-      startedAt
-      state
-      updatedAt
-      updatedBy
-    }
-  }
 `

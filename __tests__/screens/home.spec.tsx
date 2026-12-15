@@ -72,3 +72,29 @@ describe("the username under the logo, from Home's own query (ENG-933)", () => {
     expect(screen.queryAllByText(/^@/)).toHaveLength(0)
   })
 })
+
+// The one-time "Cash Wallet Updated" sheet came back on every sign-in, since
+// signing out resets the stored flag that hid it. It is gone for good: no
+// sheet on Home, no query that decided it, no strings for it.
+describe("signing in to Home shows no Cash Wallet upgraded notice", () => {
+  it("draws Home without the notice, its query or its strings", async () => {
+    render(
+      <ContextForScreen mocks={homeWithUsername("cayman")}>
+        <HomeScreen />
+      </ContextForScreen>,
+    )
+    await settle()
+    expect(screen.getByText("@cayman")).toBeTruthy()
+    expect(screen.queryByText("Cash Wallet Updated")).toBeNull()
+    expect(screen.queryByText(/automatically upgraded/)).toBeNull()
+    expect(screen.queryByText("Got it")).toBeNull()
+
+    const generated = jest.requireActual("../../app/graphql/generated")
+    expect(generated).not.toHaveProperty("useCashWalletCutoverQuery")
+    expect(generated).not.toHaveProperty("CashWalletCutoverDocument")
+    const en = jest.requireActual("../../app/i18n/en").default
+    expect(en).not.toHaveProperty("CashWalletCutover")
+    const topupFlow = jest.requireActual("../../app/components/topup-cashout-flow")
+    expect(topupFlow).not.toHaveProperty("CashWalletCutoverModal")
+  })
+})
