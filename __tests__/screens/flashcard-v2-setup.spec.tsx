@@ -2274,6 +2274,28 @@ describe("3.1 holder setup", () => {
     expect(mockSetUpCard).not.toHaveBeenCalled()
   })
 
+  it("sets up a fresh 3.2 card through the same holder setup as 3.1", async () => {
+    mockCard = { ...(mockCard as CashuCardState), minor: 2, version: "3.2" }
+    mockRunResult = (op) => op(jest.fn(), report, { pubkey: original, version: [3, 2] })
+    await open()
+    await confirm()
+    expect(screen.queryByText(LL.FlashcardV2.holderNotReady())).toBeNull()
+    expect(mockSetUpHolder31).toHaveBeenCalledTimes(1)
+    expect(mockSetUpHolder31).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        pin: "2468",
+        tap: { pubkey: original, version: [3, 2] },
+        intent: expect.objectContaining({ cardPubkey: original, unit: 0 }),
+      }),
+    )
+    expect(capturedOptions).toMatchObject({ holder31Setup: true })
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "success", message: VERIFIED }),
+    )
+    expect(mockSetUpCard).not.toHaveBeenCalled()
+  })
+
   it("requires matching valid PIN entries before any NFC session", async () => {
     await open()
     type("123")

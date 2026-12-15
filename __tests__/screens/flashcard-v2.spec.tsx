@@ -253,6 +253,14 @@ describe("a 3.1 holder card", () => {
     })
   })
 
+  it("offers setup on a signed-in fresh read of a 3.2 card, as on 3.1", () => {
+    mockCashuCard = holder({ version: "3.2", minor: 2 })
+    renderScreen()
+    expect(screen.queryByText(LL.FlashcardV2.holderNotReady())).toBeNull()
+    fireEvent.press(screen.getByRole("button", { name: LL.FlashcardV2.setUpTitle() }))
+    expect(mockNavigate).toHaveBeenCalledWith("FlashcardV2Setup")
+  })
+
   it("offers one setup action on a signed-in fresh read", () => {
     mockCashuCard = holder()
     renderScreen()

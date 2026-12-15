@@ -360,11 +360,15 @@ export const refreshAsOwner = async (
 /**
  * The applet versions setup writes to (ENG-825), as SELECT's `[major, minor]`.
  * Any other is refused before anything is written: older cards (2.0, 2.1)
- * and newer ones alike, until a version is checked and added here.
+ * and newer ones alike, until a version is checked and added here. 3.2 is set
+ * up as 3.1 is (spec/APDU.md at firmware-v3.2.0, "What a 3.1 reader meets on
+ * a 3.2 card"): the claim's fifth asking is in `claimHolder31`, and a claim is
+ * still one transaction.
  */
 export const SETUP_APPLET_VERSIONS: readonly (readonly [number, number])[] = [
   [2, 2],
   [3, 1],
+  [3, 2],
 ]
 
 const blankDesignRecord = (record: CardRecord) =>
