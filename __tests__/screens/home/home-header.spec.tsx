@@ -187,14 +187,14 @@ describe("the username under the logo", () => {
     expect((box.top as number) + (style.paddingTop as number)).toBe(
       logo.height + handle.gap,
     )
-    // The target, in the row's own points: 48 tall, ending at the row's foot,
-    // grown up over the logo, and never over the page below.
+    // The target, in the row's own points: at least 48 tall, grown up over the
+    // logo, and never over the page below the row.
     const touchTop = logoTop + (box.top as number)
     const touchBottom = touchTop + (style.height as number)
     expect(style.height).toBeGreaterThanOrEqual(48)
     expect(touchTop).toBeGreaterThanOrEqual(0)
-    expect(touchBottom).toBeLessThanOrEqual(headerHeight)
-    expect([touchTop, touchBottom]).toEqual([16, 64])
+    expect(touchBottom).toBeLessThanOrEqual(row.height as number)
+    expect(touchTop).toBe(16)
     expect(style.minWidth).toBeGreaterThanOrEqual(48)
     // The few points of the line below the row take no touches.
     expect(screen.getByTestId("home-username-line").props.pointerEvents).toBe("none")
@@ -233,10 +233,32 @@ describe("the username under the logo", () => {
           handle.gap +
           porcelain.type.handle.lineHeight * fontScale
         expect(lineBottom).toBeLessThanOrEqual(height)
+        // The username's box and its button hold the whole line too: from the
+        // box's top (above the logo), past the logo and the gap, to the line's
+        // foot. A box that ends sooner squeezes the text and cuts the "g".
+        const box = flat(screen.getByTestId("home-username-box").props.style)
+        const button = flat(screen.getByTestId("home-username").props.style)
+        const boxTop = box.top as number
+        const needed =
+          -boxTop +
+          logo.height +
+          handle.gap +
+          porcelain.type.handle.lineHeight * fontScale
+        expect(box.height as number).toBeGreaterThanOrEqual(needed)
+        expect(button.height as number).toBeGreaterThanOrEqual(needed)
+        expect(button.height).toBe(box.height)
+        // ...and the row holds the box.
+        expect(logoTop + boxTop + (box.height as number)).toBeLessThanOrEqual(height)
+        // The line itself is never squeezed to fit.
+        expect(
+          flat(screen.getByTestId("home-username-line").props.style).flexShrink,
+        ).toBe(0)
         if (fontScale === 1) {
           // On a phone at the standard text size: 20 + 32 + 1 + 14 = 67, three
-          // points past the old 64-point row, so the row is 67 with a 3-point foot.
+          // points past the old 64-point row, so the row is 67 with a 3-point
+          // foot, and the box runs 4 + 32 + 1 + 14 = 51 from 16 to 67.
           expect([height, foot]).toEqual([67, 3])
+          expect([boxTop, box.height]).toEqual([-4, 51])
         }
       }),
     )

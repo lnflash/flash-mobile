@@ -49,15 +49,22 @@ const LogoWithUsername: React.FC<{ username: string }> = ({ username }) => {
   const { LL } = useI18nContext()
   const { appConfig } = useAppConfig()
   const address = `${username}@${appConfig.galoyInstance.lnAddressHostname}`
+  const { fontScale } = useWindowDimensions()
   const { logo, handle, headerHeight } = sg.size
   // The row centres the logo under its top padding, so this much of the row
-  // lies below the logo. The touch target ends there, at the foot of the row's
-  // 64 points, and grows up over the logo (which has no press of its own):
-  // none of it lies over the page below, so a drag that starts under the row
-  // scrolls.
+  // lies below the logo. The touch target starts 48 points above the foot of
+  // the row's 64 points and grows up over the logo (which has no press of its
+  // own).
   const rowBelowLogo = (headerHeight - sg.space.sm - logo.height) / 2
   const touchTop = logo.height + rowBelowLogo - handle.touch
   const lineTop = logo.height + handle.gap
+  // The box holds the whole line at the phone's text size: a box that ends
+  // above the line's foot squeezes the text and cuts its descenders. It ends
+  // where the row's foot padding (lineBelowRow) ends, never over the page.
+  const boxHeight = Math.max(
+    handle.touch,
+    lineTop - touchTop + Math.ceil(sg.type.handle.lineHeight * fontScale),
+  )
 
   const copy = () => {
     Clipboard.setString(address)
@@ -83,6 +90,7 @@ const LogoWithUsername: React.FC<{ username: string }> = ({ username }) => {
             top: touchTop,
             left: (logo.width - handle.maxWidth) / 2,
             width: handle.maxWidth,
+            height: boxHeight,
           },
         ]}
       >
@@ -97,14 +105,12 @@ const LogoWithUsername: React.FC<{ username: string }> = ({ username }) => {
             {
               minWidth: handle.touchMinWidth,
               maxWidth: handle.maxWidth,
-              height: handle.touch,
+              height: boxHeight,
               paddingTop: lineTop - touchTop,
             },
           ]}
         >
-          {/* The line's box ends a few points past the touch target, in the
-              row's foot padding; that strip takes no touches. */}
-          <View pointerEvents="none" testID="home-username-line">
+          <View pointerEvents="none" testID="home-username-line" style={styles.line}>
             <Text
               numberOfLines={1}
               ellipsizeMode="tail"
@@ -204,4 +210,5 @@ const styles = StyleSheet.create({
   },
   caption: { position: "absolute", alignItems: "center" },
   target: { alignItems: "center" },
+  line: { flexShrink: 0 },
 })
