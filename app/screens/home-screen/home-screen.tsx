@@ -4,7 +4,6 @@ import { RefreshControl } from "react-native"
 // components
 import { AppUpdate } from "@app/components/app-update/app-update"
 import { SetDefaultAccountModal } from "@app/components/set-default-account-modal"
-import { CashWalletCutoverModal } from "@app/components/topup-cashout-flow"
 import { Screen } from "@app/components/screen"
 import { AccountCreateModal, Info } from "@app/components/home-screen"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
@@ -168,7 +167,6 @@ export const HomeScreen: React.FC = () => {
         toggleModal={() => setDefaultAccountModalVisible(!defaultAccountModalVisible)}
       />
       <AccountCreateModal modalVisible={modalVisible} setModalVisible={setModalVisible} />
-      <CashWalletCutoverModal />
     </Screen>
   )
 }

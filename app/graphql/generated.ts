@@ -4210,11 +4210,6 @@ export type BridgeWithdrawalRequestQueryVariables = Exact<{
 
 export type BridgeWithdrawalRequestQuery = { readonly __typename: 'Query', readonly bridgeWithdrawalRequest?: { readonly __typename: 'BridgeWithdrawal', readonly amount: string, readonly createdAt: string, readonly currency: string, readonly estimatedCustomerFee?: string | null, readonly finalAmount?: string | null, readonly externalAccountId?: string | null, readonly failureReason?: string | null, readonly id: string, readonly status: string } | null };
 
-export type CashWalletCutoverQueryVariables = Exact<{ [key: string]: never; }>;
-
-
-export type CashWalletCutoverQuery = { readonly __typename: 'Query', readonly cashWalletCutover: { readonly __typename: 'CashWalletCutover', readonly completedAt?: number | null, readonly cutoverVersion: number, readonly pauseReason?: string | null, readonly pausedAt?: number | null, readonly runId?: string | null, readonly scheduledAt?: number | null, readonly startedAt?: number | null, readonly state: CashWalletCutoverState, readonly updatedAt: number, readonly updatedBy?: string | null } };
-
 export type RealtimePriceWsSubscriptionVariables = Exact<{
   currency: Scalars['DisplayCurrency']['input'];
 }>;
@@ -8047,49 +8042,6 @@ export function useBridgeWithdrawalRequestLazyQuery(baseOptions?: Apollo.LazyQue
 export type BridgeWithdrawalRequestQueryHookResult = ReturnType<typeof useBridgeWithdrawalRequestQuery>;
 export type BridgeWithdrawalRequestLazyQueryHookResult = ReturnType<typeof useBridgeWithdrawalRequestLazyQuery>;
 export type BridgeWithdrawalRequestQueryResult = Apollo.QueryResult<BridgeWithdrawalRequestQuery, BridgeWithdrawalRequestQueryVariables>;
-export const CashWalletCutoverDocument = gql`
-    query CashWalletCutover {
-  cashWalletCutover {
-    completedAt
-    cutoverVersion
-    pauseReason
-    pausedAt
-    runId
-    scheduledAt
-    startedAt
-    state
-    updatedAt
-    updatedBy
-  }
-}
-    `;
-
-/**
- * __useCashWalletCutoverQuery__
- *
- * To run a query within a React component, call `useCashWalletCutoverQuery` and pass it any options that fit your needs.
- * When your component renders, `useCashWalletCutoverQuery` returns an object from Apollo Client that contains loading, error, and data properties
- * you can use to render your UI.
- *
- * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
- *
- * @example
- * const { data, loading, error } = useCashWalletCutoverQuery({
- *   variables: {
- *   },
- * });
- */
-export function useCashWalletCutoverQuery(baseOptions?: Apollo.QueryHookOptions<CashWalletCutoverQuery, CashWalletCutoverQueryVariables>) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useQuery<CashWalletCutoverQuery, CashWalletCutoverQueryVariables>(CashWalletCutoverDocument, options);
-      }
-export function useCashWalletCutoverLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<CashWalletCutoverQuery, CashWalletCutoverQueryVariables>) {
-          const options = {...defaultOptions, ...baseOptions}
-          return Apollo.useLazyQuery<CashWalletCutoverQuery, CashWalletCutoverQueryVariables>(CashWalletCutoverDocument, options);
-        }
-export type CashWalletCutoverQueryHookResult = ReturnType<typeof useCashWalletCutoverQuery>;
-export type CashWalletCutoverLazyQueryHookResult = ReturnType<typeof useCashWalletCutoverLazyQuery>;
-export type CashWalletCutoverQueryResult = Apollo.QueryResult<CashWalletCutoverQuery, CashWalletCutoverQueryVariables>;
 export const RealtimePriceWsDocument = gql`
     subscription realtimePriceWs($currency: DisplayCurrency!) {
   realtimePrice(input: {currency: $currency}) {

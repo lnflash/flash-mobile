@@ -29,7 +29,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
  * order, so the shorthand is folded in too.
  *
  * Do NOT use this on a sheet whose bottom edge is a bottom tab bar (the Home
- * tab's `AccountCreateModal`, `CashWalletCutoverModal`): the sheet's
+ * tab's `AccountCreateModal`): the sheet's
  * absoluteFill is the tab screen, which ends at the tab bar, and
  * `BottomTabView` already pads `insets.bottom` itself. `useSafeAreaInsets` is
  * the raw window inset, not position-aware, so padding there stacks a second

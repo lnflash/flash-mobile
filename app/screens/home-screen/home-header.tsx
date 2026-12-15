@@ -1,5 +1,5 @@
 import React, { useEffect } from "react"
-import { Pressable, StyleSheet, Text, View } from "react-native"
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native"
 import Clipboard from "@react-native-clipboard/clipboard"
 import { useApolloClient } from "@apollo/client"
 import { AuthorizationStatus } from "@react-native-firebase/messaging"
@@ -23,23 +23,48 @@ type Props = {
 }
 
 /**
+ * How far the username's line reaches below the header row's own 64 points:
+ * the row centres the logo under its top padding, and the line sits under the
+ * logo. The row adds this much padding at its foot, so the line is drawn whole
+ * inside the row and the page below starts after it.
+ */
+const lineBelowRow = (
+  sg: ReturnType<typeof useStyleGuide>,
+  fontScale: number,
+): number => {
+  const { logo, handle, headerHeight } = sg.size
+  const logoTop = sg.space.sm + (headerHeight - sg.space.sm - logo.height) / 2
+  const lineBottom =
+    logoTop + logo.height + handle.gap + sg.type.handle.lineHeight * fontScale
+  return Math.max(0, Math.ceil(lineBottom - headerHeight))
+}
+
+/**
  * The logo with the username as a quiet caption under it (design U1). The
- * caption is placed over the header, so the logo and the row do not move;
- * a tap copies the full Lightning address.
+ * caption is placed over the header, so the logo and the row's buttons do not
+ * move; a tap copies the full Lightning address.
  */
 const LogoWithUsername: React.FC<{ username: string }> = ({ username }) => {
   const sg = useStyleGuide()
   const { LL } = useI18nContext()
   const { appConfig } = useAppConfig()
   const address = `${username}@${appConfig.galoyInstance.lnAddressHostname}`
+  const { fontScale } = useWindowDimensions()
   const { logo, handle, headerHeight } = sg.size
   // The row centres the logo under its top padding, so this much of the row
-  // lies below the logo. The touch target ends there, at the row's foot, and
-  // grows up over the logo (which has no press of its own): none of it lies
-  // over the page below, so a drag that starts under the row scrolls.
+  // lies below the logo. The touch target starts 48 points above the foot of
+  // the row's 64 points and grows up over the logo (which has no press of its
+  // own).
   const rowBelowLogo = (headerHeight - sg.space.sm - logo.height) / 2
   const touchTop = logo.height + rowBelowLogo - handle.touch
   const lineTop = logo.height + handle.gap
+  // The box holds the whole line at the phone's text size: a box that ends
+  // above the line's foot squeezes the text and cuts its descenders. It ends
+  // where the row's foot padding (lineBelowRow) ends, never over the page.
+  const boxHeight = Math.max(
+    handle.touch,
+    lineTop - touchTop + Math.ceil(sg.type.handle.lineHeight * fontScale),
+  )
 
   const copy = () => {
     Clipboard.setString(address)
@@ -65,6 +90,7 @@ const LogoWithUsername: React.FC<{ username: string }> = ({ username }) => {
             top: touchTop,
             left: (logo.width - handle.maxWidth) / 2,
             width: handle.maxWidth,
+            height: boxHeight,
           },
         ]}
       >
@@ -79,14 +105,12 @@ const LogoWithUsername: React.FC<{ username: string }> = ({ username }) => {
             {
               minWidth: handle.touchMinWidth,
               maxWidth: handle.maxWidth,
-              height: handle.touch,
+              height: boxHeight,
               paddingTop: lineTop - touchTop,
             },
           ]}
         >
-          {/* The line's box ends a few points past the row's foot; that strip
-              takes no touches, so the page under it keeps them. */}
-          <View pointerEvents="none" testID="home-username-line">
+          <View pointerEvents="none" testID="home-username-line" style={styles.line}>
             <Text
               numberOfLines={1}
               ellipsizeMode="tail"
@@ -121,6 +145,10 @@ export const HomeHeader: React.FC<Props> = ({ username }) => {
   const { LL } = useI18nContext()
   const { data: { hideBalance = false } = {} } = useHideBalanceQuery()
   const handle = username?.trim()
+  const { fontScale } = useWindowDimensions()
+  // Only a row with a caption grows, and only at its foot: the logo and the
+  // buttons stay where they are.
+  const below = handle ? lineBelowRow(sg, fontScale) : 0
 
   // Asks for notification permission once the signed-in user has been on
   // Home a moment; a no-op if already asked.
@@ -146,13 +174,11 @@ export const HomeHeader: React.FC<Props> = ({ username }) => {
       style={[
         styles.row,
         {
-          height: sg.size.headerHeight,
+          height: sg.size.headerHeight + below,
           paddingHorizontal: sg.space.page,
           paddingTop: sg.space.sm,
+          paddingBottom: below,
         },
-        // The caption's line ends a few points below the row; drawn above the
-        // page under it, it is not cut. That strip takes no touches.
-        handle ? styles.above : undefined,
       ]}
     >
       <RoundButton
@@ -182,7 +208,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  above: { zIndex: 1 },
   caption: { position: "absolute", alignItems: "center" },
   target: { alignItems: "center" },
+  line: { flexShrink: 0 },
 })

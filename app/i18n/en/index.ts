@@ -589,11 +589,6 @@ const en: BaseTranslation = {
     alreadyLinkedTitle: "Bank Account Already Linked",
     alreadyLinkedMessage: "This bank account is already linked to your profile.",
   },
-  CashWalletCutover: {
-    title: "Cash Wallet Updated",
-    body: "Your Cash Wallet has been automatically upgraded and now has additional capabilities. No action is needed on your part.",
-    dismissButton: "Got it",
-  },
   ConversionDetailsScreen: {
     title: "Swap",
     percentageToConvert: "% to convert",
