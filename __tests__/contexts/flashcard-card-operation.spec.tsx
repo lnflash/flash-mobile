@@ -334,6 +334,39 @@ describe("FlashcardProvider runCardOperation", () => {
     expect((err as WrongCardError).blank).toBe(false)
   })
 
+  /** A balance-moving top-up on a 3.1 card, read first as a screen does. */
+  const topUpKeepsUnit = async (owned: boolean) => {
+    const card = holder31ReadFixture("owned")
+    if (!owned) card.info[16] = 0
+    transceive.mockImplementation(card.transceive)
+    await mount()
+    requestTechnology.mockResolvedValueOnce(NfcTech.IsoDep)
+    await act(async () => {
+      await latest?.readFlashcard(false)
+    })
+    await waitFor(() => expect(latest?.cashuCard?.pubkey).toBe(card.pubkey))
+    expect(latest?.cashuCard?.hasOwner).toBe(owned)
+    expect(store.getState().flashcardV2.cards[card.pubkey].unit).toBe("sat")
+    // The load: one sat piece of 100 lands on the card.
+    const op = jest.fn(async () => {
+      card.info[3] = 1
+      card.info[5] = 127
+      card.balance.push(1, 0, 1, 0, 0, 0, 100)
+    })
+    expect(await runAndCatch(op, card.pubkey, { holder3x: true })).toBeUndefined()
+    expect(latest?.cashuCard?.balance).toBe(100)
+    const known = store.getState().flashcardV2.cards[card.pubkey]
+    expect(known.lastBalance).toBe(100)
+    // Not "unit unknown" on the home card: the card named its unit itself.
+    expect(known.unit).toBe("sat")
+  }
+
+  it("a top-up that moves a 3.1 card's balance keeps its unit on record (with an owner)", () =>
+    topUpKeepsUnit(true))
+
+  it("a top-up that moves a 3.1 card's balance keeps its unit on record (without an owner)", () =>
+    topUpKeepsUnit(false))
+
   it("a tap that is not a holder tap sends no AUTH and no GET_INFO to a different card", async () => {
     await mount()
     const op = jest.fn()

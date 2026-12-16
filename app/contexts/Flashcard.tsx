@@ -199,6 +199,17 @@ const relayUnit = (known?: CardUnitTotals, recorded?: KnownCard): string | undef
   (known && soleUnit(known)) ?? recorded?.unit
 
 /**
+ * The unit of the balance this phone records for a card (`KnownCard.unit`),
+ * once its units are known. A 3.x card's balance is its record unit's (the
+ * card names its units itself); an older card's is the mint's single unit.
+ */
+const recordedUnit = (
+  card: Pick<CashuCardInfo, "major" | "record">,
+  known: CardUnitTotals,
+): string | undefined =>
+  card.major === 3 ? (card.record.unit === 0 ? "sat" : "usd") : soleUnit(known)
+
+/**
  * The mint a read's record names, for the card's entry on this phone
  * (`KnownCard.recordMint`, ENG-831): none for an unset record or a mint this
  * app cannot use.
@@ -1024,13 +1035,12 @@ export const FlashcardProvider = ({ children }: Props) => {
             // mint named for this same balance stands, even when no keyset
             // units were kept (a record from a build before `keysetUnits`).
             if (known) {
-              const unit =
-                info.major === 3
-                  ? info.record.unit === 0
-                    ? "sat"
-                    : "usd"
-                  : soleUnit(known)
-              dispatch(cardUnitResolved({ pubkey: info.pubkey, unit }))
+              dispatch(
+                cardUnitResolved({
+                  pubkey: info.pubkey,
+                  unit: recordedUnit(info, known),
+                }),
+              )
             }
           }
           // 3.1 reports its units on-card. This tap must never request a grant,
@@ -1189,8 +1199,10 @@ export const FlashcardProvider = ({ children }: Props) => {
     const moved = update.balance !== undefined && update.balance !== previous.balance
     const spentChanged = update.spent !== undefined && update.spent !== previous.spent
     const keysets = slots?.keysets
-    // The new split is labelled at once when the mint named its keysets before.
-    const known = moved ? knownUnitTotals(keysets, record) : undefined
+    // The new split is labelled at once: a 3.x card names its units in the
+    // read itself, an older card's when the mint named its keysets before.
+    const known =
+      update.unitTotals ?? (moved ? knownUnitTotals(keysets, record) : undefined)
     // The pieces themselves changed (a tidy) or the value did: the pieces
     // read in the same session replace the old ones, and an offer made for
     // the old ones goes (ENG-702).
@@ -1206,7 +1218,7 @@ export const FlashcardProvider = ({ children }: Props) => {
         moved || spentChanged || piecesChanged ? slots?.spentSlots : previous.spentSlots,
       pieces: reshaped ? slots?.pieces : previous.pieces,
       unspentSlots: reshaped ? slots?.unspent : previous.unspentSlots,
-      unitTotals: update.unitTotals ?? (moved ? known : previous.unitTotals),
+      unitTotals: known ?? (moved ? undefined : previous.unitTotals),
       tidyOffer: reshaped ? undefined : previous.tidyOffer,
     }
     setCashuCard(card)
@@ -1233,7 +1245,12 @@ export const FlashcardProvider = ({ children }: Props) => {
         }),
       )
       if (moved) {
-        dispatch(cardUnitResolved({ pubkey, unit: known ? soleUnit(known) : undefined }))
+        dispatch(
+          cardUnitResolved({
+            pubkey,
+            unit: known ? recordedUnit(card, known) : undefined,
+          }),
+        )
       }
     }
   }
