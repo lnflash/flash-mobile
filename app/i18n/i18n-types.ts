@@ -1247,7 +1247,6 @@ type RootTranslation = {
 		/**
 		 * C​u​s​t​o​m​ ​a​m​o​u​n​t
 		 */
-		topUpCustomAmount: string
 		/**
 		 * D​e​c​i​m​a​l​ ​p​o​i​n​t
 		 */
@@ -11340,7 +11339,6 @@ export type TranslationFunctions = {
 		/**
 		 * Custom amount
 		 */
-		topUpCustomAmount: () => LocalizedString
 		/**
 		 * Decimal point
 		 */

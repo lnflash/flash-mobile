@@ -2637,12 +2637,119 @@ describe("round three: the keys and Custom", () => {
     keys("3")
     fireEvent.press(screen.getByTestId("topup-chip-custom"))
     expect(shown()).toBe(shows("$0.00"))
-    // Zero, "0." and nothing never reach a quote.
-    keys("0.")
-    fireEvent.press(screen.getByTestId("topup-set-amount"))
-    keys("1234")
-    await go()
+    // Zero, "0." and nothing never reach a quote: Set amount stays off for
+    // each, and with the PIN typed Top up stays off and refuses.
+    const setAmountDisabled = () =>
+      screen.getByTestId("topup-set-amount").props.accessibilityState?.disabled
+    expect(setAmountDisabled()).toBe(true)
+    keys("0")
+    expect(shown()).toBe(shows("$0.00"))
+    expect(setAmountDisabled()).toBe(true)
+    keys(".")
+    expect(shown()).toBe(shows("$0.00"))
+    expect(setAmountDisabled()).toBe(true)
+    for (const typed of ["", "0", "0."]) {
+      fireEvent.press(screen.getByTestId("topup-chip-custom"))
+      keys(typed)
+      fireEvent.press(screen.getByTestId("topup-pin-entry"))
+      expect(ringOnPin()).toBe(true)
+      keys("1234")
+      expect(goDisabled()).toBe(true)
+      await go()
+      expect(screen.queryByTestId("topup-confirm")).toBeNull()
+    }
     expect(mockCheckCard3).not.toHaveBeenCalled()
     expect(mockPrepare).not.toHaveBeenCalled()
+  })
+
+  // Review 5, S1: the ring never comes back by itself to a PIN that is whole
+  // or proven, and a press on the PIN field starts it empty, so a PIN typed
+  // again is never added to the kept one.
+  it("a 2.x card asking a PIN: after a refused quote the keys never add to the kept PIN", async () => {
+    mockCard = card({ pinState: "set" })
+    mockCheckPin.mockReset()
+    mockCheckPin.mockResolvedValue(undefined)
+    mockPrepare.mockRejectedValue(new Error("Network request failed"))
+    await renderSettled()
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    keys("5")
+    fireEvent.press(screen.getByTestId("topup-set-amount"))
+    expect(ringOnPin()).toBe(true)
+    keys("1234")
+    await go()
+    expect(mockCheckPin).toHaveBeenCalledTimes(1)
+    expect(mockCheckPin).toHaveBeenLastCalledWith(expect.anything(), "1234")
+    expect(mockPrepare).toHaveBeenCalledTimes(1)
+    expect(ringOnPin()).toBe(false)
+
+    // Custom, a smaller amount, Set amount: the ring stays off the kept PIN,
+    // and the PIN typed again goes nowhere.
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    keys("3")
+    fireEvent.press(screen.getByTestId("topup-set-amount"))
+    expect(ringOnPin()).toBe(false)
+    expect(ringOnAmount()).toBe(false)
+    keys("1234")
+    await go()
+    expect(mockCheckPin).toHaveBeenCalledTimes(2)
+    expect(mockCheckPin).toHaveBeenLastCalledWith(expect.anything(), "1234")
+
+    // A chip: the same.
+    fireEvent.press(screen.getByTestId("topup-chip-10"))
+    expect(ringOnPin()).toBe(false)
+    keys("1234")
+    await go()
+    expect(mockCheckPin).toHaveBeenCalledTimes(3)
+    expect(mockCheckPin).toHaveBeenLastCalledWith(expect.anything(), "1234")
+
+    // A press on the PIN field starts an empty PIN: typing replaces it.
+    fireEvent.press(screen.getByTestId("topup-pin-entry"))
+    expect(ringOnPin()).toBe(true)
+    expect(goDisabled()).toBe(true)
+    keys("5678")
+    await go()
+    expect(mockCheckPin).toHaveBeenCalledTimes(4)
+    expect(mockCheckPin).toHaveBeenLastCalledWith(expect.anything(), "5678")
+    expect(mockCheckPin.mock.calls.every(([, entered]) => entered.length === 4)).toBe(
+      true,
+    )
+  })
+
+  it("a 3.x card: a PIN typed first, or a held check, is never added to", async () => {
+    use3x()
+    mockPrepare.mockReset()
+    mockPrepare.mockRejectedValue(new Error("Network request failed"))
+    await renderSettled()
+    // The PIN first, then Custom and Set amount: the whole PIN is not typed into.
+    expect(ringOnPin()).toBe(true)
+    keys("1234")
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    keys("5")
+    fireEvent.press(screen.getByTestId("topup-set-amount"))
+    expect(ringOnPin()).toBe(false)
+    keys("1234")
+    await go()
+    expect(mockCheckCard3).toHaveBeenCalledTimes(1)
+    expect(mockCheckCard3.mock.calls[0][1]).toBe("1234")
+    expect(mockPrepare).toHaveBeenCalledTimes(1)
+
+    // The quote was refused with the check held: a unit-free amount change
+    // leaves the keys resting, and Top up quotes again without a hold.
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    keys("3")
+    fireEvent.press(screen.getByTestId("topup-set-amount"))
+    expect(ringOnPin()).toBe(false)
+    keys("9")
+    await go()
+    expect(mockCheckCard3).toHaveBeenCalledTimes(1)
+    expect(mockPrepare).toHaveBeenCalledTimes(2)
+
+    // A press on the PIN field: the PIN starts empty and the check is asked again.
+    fireEvent.press(screen.getByTestId("topup-pin-entry"))
+    expect(ringOnPin()).toBe(true)
+    keys("1234")
+    await go()
+    expect(mockCheckCard3).toHaveBeenCalledTimes(2)
+    expect(mockCheckCard3.mock.calls[1][1]).toBe("1234")
   })
 })

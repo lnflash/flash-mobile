@@ -784,10 +784,15 @@ const CardTopUp = () => {
   const asksForPin =
     cashuCard !== undefined && (holder3x || asksForPinBeforePaying(cashuCard))
   const focus: EntryFocus = chosenFocus ?? (asksForPin ? "pin" : "none")
+  const wholePin = Boolean(pin) || isValidCardPin(pinEntry)
   // After a chip, Set amount or a unit change: the PIN when the card asks one
-  // and no check is held; else nowhere, so a kept PIN is never typed into.
-  const focusAfterAmount = () =>
-    setFocus(asksForPin && !(pin && holderCheck) ? "pin" : "none")
+  // and holds no whole PIN, typed or proven; a press on the PIN field empties
+  // one first, so a PIN typed again is never added to (review 5, S1).
+  const focusAfterAmount = () => setFocus(asksForPin && !wholePin ? "pin" : "none")
+  const giveFocus = (next: EntryFocus) => {
+    if (next === "pin" && focus !== "pin" && wholePin) editPin(() => "")
+    setFocus(next)
+  }
 
   /** A minted top-up whose PIN this screen does not hold: the PIN row, then the load hold. */
   const askPinForLoad = (record: TopUpRecord) => {
@@ -1011,9 +1016,9 @@ const CardTopUp = () => {
       setStep({ name: "refused", message: failure.message })
       return
     }
-    // A wrong PIN is typed again; anything else keeps it for the next hold.
+    // A wrong PIN is typed again; anything else is kept, the keys resting (review 5).
     if (err instanceof CardError) setPinEntry("")
-    setFocus("pin")
+    setFocus(err instanceof CardError ? "pin" : "none")
     setStep({ name: "entry" })
     setError(failure.message)
   }
@@ -1022,6 +1027,7 @@ const CardTopUp = () => {
   // card, `checkPin` on a 2.x one; then the quote by itself.
   const runCheck = async (entered: string) => {
     if (!cashuCard) return
+    setFocus("none") // The keys rest while the card is held.
     setBusy(true)
     setError(undefined)
     setKeepHolding(false)
@@ -1209,7 +1215,7 @@ const CardTopUp = () => {
               record ? recordAmount(record) : money(amount ?? displayAmountOf(0))
             }
             focus={record ? "pin" : focus}
-            onFocus={record ? () => undefined : setFocus}
+            onFocus={record ? () => undefined : giveFocus}
             chips={record ? [] : entryAmount.chips(focusAfterAmount)}
             custom={record ? undefined : entryAmount.custom(() => setFocus("amount"))}
             onSetAmount={focusAfterAmount}

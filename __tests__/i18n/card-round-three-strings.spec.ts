@@ -9,7 +9,6 @@ const en = enSource as Translation
 const ROUND_THREE: Record<string, string> = {
   topUpCustom: "Custom",
   topUpSetAmount: "Set amount",
-  topUpCustomAmount: "Custom amount",
   pinPadDecimal: "Decimal point",
 }
 
