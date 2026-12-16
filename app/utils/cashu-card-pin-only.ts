@@ -268,6 +268,24 @@ export const pinOnlySetUpLoadKey = (
     ? setup.loadKey
     : undefined
 
+/**
+ * Whether this phone holds a finished PIN-only set-up of an eCash Card other
+ * than `cardPubkey`. Today's cards take a new number at every reset, so a
+ * card this phone set up, reset and set up again by someone else, reads as a
+ * card with a PIN and no owner that this phone has no record of.
+ */
+export const pinOnlySetUpOfAnother = (
+  setups: Record<string, Pick<CardSetup, "intent" | "status"> | undefined> | undefined,
+  cardPubkey: string,
+): boolean =>
+  Object.values(setups ?? {}).some(
+    (setup) =>
+      setup !== undefined &&
+      setup.intent.pinOnly === true &&
+      setup.status === "set-up" &&
+      setup.intent.cardPubkey.toLowerCase() !== cardPubkey.toLowerCase(),
+  )
+
 /** Where a card stands against a PIN-only setup's intent. */
 export type PinOnlyStage =
   /** No PIN, no limits, the factory record or none: nothing of anyone's. */

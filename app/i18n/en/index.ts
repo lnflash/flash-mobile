@@ -341,6 +341,8 @@ const en: BaseTranslation = {
       "We could not tell whether the card was reset. Hold the same card to the phone once more to check.",
     pinOnlySetUpElsewhere:
       "This eCash Card was reset and set up again since this phone set it up, so it cannot take a top-up here. Nothing was paid.",
+    topUpOtherCardNotice:
+      "This phone set up a different eCash Card with its PIN. A card that is reset gets a new number, so if you thought this was that card, someone may have reset it and set it up again. Top it up only if you trust it.",
     setUpIntro:
       "Setting up makes this phone the card's owner. Only the owner can set or change its PIN or set its limits. Anyone who knows the PIN can top it up.",
     setUpFirstPhone:
@@ -1235,8 +1237,11 @@ const en: BaseTranslation = {
     localSupport: "Ask Flash support for the bank details to top up your wallet.",
     title: "Bank Transfer",
     achMinimumNotice: "The minimum deposit is US$20 when topping up via ACH bank transfer",
+    // typesafe-i18n placeholders, not JavaScript template strings.
+    // eslint-disable-next-line no-template-curly-in-string
     desc1: "Your order has been created. To complete the order, please transfer ${amount: number} USD to the bank details provided below.",
     desc2: "Use {code: string} as the reference description. This unique code will help us associate the payment with your Flash account and process the Bitcoin transfer.",
+    // eslint-disable-next-line no-template-curly-in-string
     desc3: "After we have received your payment, you will be credited with ${amount: number} USD in your Cash wallet, with a ${fee: number} USD fee deducted. You can then choose when you convert those USD to Bitcoin on your own using the Convert functionality in the mobile app.",
     accountType: "Account Type",
     destinationBank: "Destination Bank",

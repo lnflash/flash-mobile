@@ -44,7 +44,10 @@ import {
 import { cardMintUrl, stubbedPayOutcome } from "@app/utils/cashu-card-bridge"
 import { formatUnitAmount, isolatedMintName } from "@app/utils/cashu-card-format"
 import { currentSetup } from "@app/utils/cashu-card-owner-store"
-import { pinOnlySetUpLoadKey } from "@app/utils/cashu-card-pin-only"
+import {
+  pinOnlySetUpLoadKey,
+  pinOnlySetUpOfAnother,
+} from "@app/utils/cashu-card-pin-only"
 import { RelayUnsettledError } from "@app/utils/cashu-card-relay"
 import {
   CardUnit,
@@ -501,6 +504,7 @@ export const FlashcardV2TopUpScreen = () => <CardTopUp />
  * amount, the payment, and the load tap under the same PIN. The PIN lives in
  * this screen's state only, so it is asked again once the screen is left.
  */
+// eslint-disable-next-line max-lines-per-function
 const CardTopUp = () => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
   const { params } = useRoute<RouteProp<RootStackParamList, "FlashcardV2TopUp">>()
@@ -536,6 +540,18 @@ const CardTopUp = () => {
     setup !== undefined &&
     setup.intent.cardPubkey === cashuCard?.pubkey &&
     !setup.intent.pinOnly
+  // A card with a PIN and no owner this phone has no record of, while this
+  // phone set up another card with its PIN alone: that card, reset and set up
+  // again by someone else, reads just like this one.
+  const otherCardNotice = useAppSelector(
+    (state) =>
+      cashuCard !== undefined &&
+      cashuCard.major === 3 &&
+      !cashuCard.hasOwner &&
+      cashuCard.pinState === "set" &&
+      !state.flashcardV2.setups?.[cashuCard.pubkey] &&
+      pinOnlySetUpOfAnother(state.flashcardV2.setups, cashuCard.pubkey),
+  )
   // What the 3.x check tap read under the PIN: the load key and the room.
   // Bound to the card it was read from (`cardPubkey`).
   const [holderCheck, setHolderCheck] = useState<Holder3xCheck & { cardPubkey: string }>()
@@ -1163,6 +1179,11 @@ const CardTopUp = () => {
         return (
           <TopUpPin
             body={holder3x ? LL.FlashcardV2.holder3xPinBody() : undefined}
+            notice={
+              otherCardNotice && step.purpose === "check"
+                ? LL.FlashcardV2.topUpOtherCardNotice()
+                : undefined
+            }
             loadsAmount={
               step.purpose === "check" || !step.record
                 ? undefined
@@ -1486,6 +1507,8 @@ const ReclaimNotes = ({ reclaim }: { reclaim: ReclaimResult }) => {
 const TopUpPin: React.FC<{
   /** The check step's line in place of `topUpPinBody` (a 3.x card's). */
   body?: string
+  /** A plain line above the title, on the check step only. */
+  notice?: string
   loadsAmount?: string
   pinEntry: string
   setPinEntry: React.Dispatch<React.SetStateAction<string>>
@@ -1495,6 +1518,7 @@ const TopUpPin: React.FC<{
   onSubmit: () => void
 }> = ({
   body,
+  notice,
   loadsAmount,
   pinEntry,
   setPinEntry,
@@ -1507,6 +1531,11 @@ const TopUpPin: React.FC<{
   const { LL } = useI18nContext()
   return (
     <>
+      {notice !== undefined && (
+        <Text type="caption" style={styles.center} testID="topup-other-card-notice">
+          {notice}
+        </Text>
+      )}
       <Text type="h02" accessibilityRole="header" style={styles.center}>
         {LL.FlashcardV2.topUpPinTitle()}
       </Text>
