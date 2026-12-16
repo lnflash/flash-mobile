@@ -1,20 +1,28 @@
 import { Key } from "@app/components/amount-input-screen/number-pad-reducer"
 
+/** How much the amount keys take; the defaults are the Visa card load's. */
+export type AmountKeyLimits = { maxWhole?: number; maxFraction?: number }
+
 /**
  * One key from the currency keyboard applied to the amount being typed: digits
- * only, one decimal point, at most two decimals, at most `maxWhole` whole
- * digits (four unless given), and no leading zeros except a lone "0" before the
- * point. Backspace removes one character. An invalid key leaves the text unchanged.
+ * only, one decimal point, at most `maxFraction` decimals (two unless given; at
+ * 0 the decimal key leaves the text unchanged), at most `maxWhole` whole digits
+ * (four unless given), and no leading zeros except a lone "0" before the point.
+ * Backspace removes one character. An invalid key leaves the text unchanged.
  */
-export const appendAmountKey = (text: string, key: Key, maxWhole = 4): string => {
+export const appendAmountKey = (
+  text: string,
+  key: Key,
+  { maxWhole = 4, maxFraction = 2 }: AmountKeyLimits = {},
+): string => {
   if (key === Key.Backspace) return text.slice(0, -1)
   if (key === Key.Decimal) {
-    if (text.includes(".")) return text
+    if (maxFraction <= 0 || text.includes(".")) return text
     return text === "" ? "0." : `${text}.`
   }
   const [whole = "", fraction] = text.split(".")
   if (fraction !== undefined) {
-    if (fraction.length >= 2) return text
+    if (fraction.length >= maxFraction) return text
     return `${whole}.${fraction}${key}`
   }
   if (whole.length >= maxWhole) return text

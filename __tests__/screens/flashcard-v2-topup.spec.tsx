@@ -269,25 +269,30 @@ const typePin = (digits: string) => {
   for (const d of digits) fireEvent.press(screen.getByTestId(`pin-${d}`))
 }
 /**
- * Types `cents` on the keys, as whole units of the display currency (one cent
- * is one sat here), with the keys moved to the amount first. Off the entry
- * step (a check already quoted the top-up) there are no keys: nothing to type.
+ * Types `cents` after Custom, as the Visa card load writes them
+ * (`amountTextOf`: "15", "0.50"), with the digit and decimal keys; then
+ * Set amount, where it shows. With no Custom chip (a resumed top-up, or off the
+ * entry step: a check already quoted the top-up) or with the tap line showing,
+ * there is nothing to type. More than nine whole digits cannot be typed.
  */
 const enterAmount = (cents = mockEntered) => {
-  const stage = screen.queryByTestId("topup-stage-amount")
-  // A resumed top-up's entry (`topup-tap`) has the PIN row only.
-  if (!stage || !screen.queryByTestId("pin-1") || screen.queryByTestId("topup-tap"))
+  if (!screen.queryByTestId("topup-chip-custom") || screen.queryByTestId("topup-tap"))
     return
-  if (cents % 100 !== 0 || cents > 999_900) {
+  if (cents >= 100_000_000_000) {
     throw new Error(
-      `${cents} is not typed in whole units: open with it as suggestedAmount`,
+      `${cents} has more than 9 whole digits: open with it as suggestedAmount`,
     )
   }
-  fireEvent.press(stage)
-  fireEvent.press(screen.getByTestId("pin-clear"))
-  for (const d of String(Math.round(cents / 100))) {
-    fireEvent.press(screen.getByTestId(`pin-${d}`))
+  const text =
+    cents % 100 === 0
+      ? String(cents / 100)
+      : `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`
+  fireEvent.press(screen.getByTestId("topup-chip-custom"))
+  for (const c of text) {
+    fireEvent.press(screen.getByTestId(c === "." ? "pin-decimal" : `pin-${c}`))
   }
+  const setAmount = screen.queryByTestId("topup-set-amount")
+  if (setAmount) fireEvent.press(setAmount)
 }
 /** The amount on the confirm's card face (`CardStage`'s chip). */
 const confirmAmount = () =>
@@ -2092,15 +2097,20 @@ describe("the top-up in four presses (order 08)", () => {
     expect(mockPay).not.toHaveBeenCalled()
   })
 
-  it("after a refused quote the keys type the amount, and Top up keeps the PIN and its check", async () => {
+  it("after a refused quote the keys type nothing until Custom, and Top up keeps the PIN and its check", async () => {
     use3x()
     mockPrepare.mockRejectedValueOnce(new TopUpError("limit", "over the day's limit"))
     await renderSettled()
     await amountAndPin("topup-chip-20")
     expect(errorText()).toBe(LL.FlashcardV2.holder3xDayLimit())
-    fireEvent.press(screen.getByTestId("pin-clear"))
+    fireEvent.press(screen.getByTestId("pin-1"))
+    expect(screen.getByTestId("topup-pin-entry").props.accessibilityLabel).toBe(
+      LL.FlashcardV2.pinEntered({ count: 4 }),
+    )
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
     fireEvent.press(screen.getByTestId("pin-1"))
     fireEvent.press(screen.getByTestId("pin-5"))
+    fireEvent.press(screen.getByTestId("topup-set-amount"))
     await go()
     expect(mockCheckCard3).toHaveBeenCalledTimes(1)
     expect(mockPrepare).toHaveBeenCalledTimes(2)
@@ -2138,8 +2148,7 @@ describe("the top-up in four presses (order 08)", () => {
     const shown = () => screen.getByTestId("topup-stage-amount").props.accessibilityLabel
     fireEvent.press(screen.getByTestId("topup-chip-5"))
     expect(shown()).toBe(`${LL.FlashcardV2.amountOnCard()}, $800.00`)
-    fireEvent.press(screen.getByTestId("topup-stage-amount"))
-    fireEvent.press(screen.getByTestId("pin-clear"))
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
     for (const d of "123456") fireEvent.press(screen.getByTestId(`pin-${d}`))
     expect(shown()).toBe(`${LL.FlashcardV2.amountOnCard()}, $123456.00`)
     // The amount's own refusal stops it, not the keys.
@@ -2342,5 +2351,298 @@ describe("the entry step waits for what the amount keypad waited for", () => {
     expect(mockPrepare.mock.calls[0][1]).toMatchObject({
       card: expect.objectContaining({ empty: 10, reclaimable: 0 }),
     })
+  })
+})
+
+describe("round three: the keys and Custom", () => {
+  const LOAD_KEY_R3 = "03" + "ef".repeat(32)
+  const CHECK_R3 = {
+    loadKey: LOAD_KEY_R3,
+    dailyLimit: 0,
+    loadsLeft: 30,
+    empty: 32,
+    keysKnown: true,
+  }
+  /** The record the mint quotes: the amount and unit it was asked for. */
+  const quoted = (over: Partial<TopUpRecord> = {}) =>
+    record({ generation: 3, loadKey: LOAD_KEY_R3, ...over })
+  /** A 3.2 card this phone owns: its top-up asks the PIN all the same. */
+  const use3x = () => {
+    mockCard = card({
+      major: 3,
+      minor: 2,
+      version: "3.2",
+      hasOwner: true,
+      pinState: "set",
+      ownerKeySource: "seed",
+    })
+    mockCheckCard3.mockResolvedValue(CHECK_R3)
+    mockPrepare.mockImplementation(
+      async (_deps: unknown, asked: { amount: number; unit: "sat" | "usd" }) =>
+        quoted({ amount: asked.amount, unit: asked.unit }),
+    )
+    mockPay.mockResolvedValue({
+      record: quoted({ state: "paid" }),
+      result: { status: "paid" },
+    })
+    mockMint.mockResolvedValue({ record: quoted({ state: "minted" }), status: "minted" })
+    mockLoad.mockResolvedValue({
+      record: quoted({ state: "loaded" }),
+      reclaim: NO_RECLAIM,
+    })
+  }
+  /** Every press that is not a key on the pad, in order. */
+  let presses: string[] = []
+  const tap = async (testID: string) => {
+    presses.push(testID)
+    await act(async () => fireEvent.press(screen.getByTestId(testID)))
+    await settle()
+  }
+  /** Keys on the pad: digits, and "." for the decimal key. */
+  const keys = (text: string) => {
+    for (const c of text) {
+      fireEvent.press(screen.getByTestId(c === "." ? "pin-decimal" : `pin-${c}`))
+    }
+  }
+  const shown = () => screen.getByTestId("topup-stage-amount").props.accessibilityLabel
+  const shows = (text: string) => `${LL.FlashcardV2.amountOnCard()}, ${text}`
+  const pinCount = () => screen.getByTestId("topup-pin-entry").props.accessibilityLabel
+  const ringOnPin = () => screen.queryByTestId("topup-pin-entry-focus") !== null
+  const ringOnAmount = () => screen.queryByTestId("topup-stage-ring") !== null
+  const goDisabled = () =>
+    screen.getByTestId("topup-go").props.accessibilityState?.disabled
+
+  beforeEach(() => {
+    presses = []
+  })
+  afterEach(() => {
+    ;[mockCheckCard3, mockPrepare, mockPay, mockMint, mockLoad, mockStoreGet].forEach(
+      (m) => m.mockReset(),
+    )
+  })
+
+  it("the keys type the PIN from the start; the amount needs Custom", async () => {
+    use3x()
+    await renderSettled()
+    expect(ringOnPin()).toBe(true)
+    expect(ringOnAmount()).toBe(false)
+    expect(screen.getByTestId("pin-clear")).toBeTruthy()
+    expect(screen.queryByTestId("pin-decimal")).toBeNull()
+    keys("12")
+    expect(pinCount()).toBe(LL.FlashcardV2.pinEntered({ count: 2 }))
+    expect(shown()).toBe(shows("$0.00"))
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    expect(ringOnAmount()).toBe(true)
+    expect(ringOnPin()).toBe(false)
+    keys("7")
+    expect(shown()).toBe(shows("$7.00"))
+    expect(pinCount()).toBe(LL.FlashcardV2.pinEntered({ count: 2 }))
+  })
+
+  it("a preset top-up is still four presses and two holds", async () => {
+    use3x()
+    await renderSettled()
+    await tap("topup-chip-10")
+    keys("1234")
+    await tap("topup-go")
+    await tap("topup-pay")
+    await waitFor(() => expect(mockLoad).toHaveBeenCalled())
+    await settle()
+    // With "Top up" on the card's own screen: four presses.
+    expect(presses).toEqual(["topup-chip-10", "topup-go", "topup-pay"])
+    expect(mockCheckCard3).toHaveBeenCalledTimes(1)
+    expect(mockPrepare).toHaveBeenCalledTimes(1)
+    expect(mockPay).toHaveBeenCalledTimes(1)
+    expect(mockLoad).toHaveBeenCalledTimes(1)
+    expect(mockPrepare.mock.calls[0][1]).toMatchObject({ amount: 1000 })
+    expect(screen.getByTestId("topup-done")).toBeTruthy()
+  })
+
+  it("Custom types cents: 0.50 is quoted as 50", async () => {
+    use3x()
+    await renderSettled()
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    keys("0.50")
+    expect(shown()).toBe(shows("$0.50"))
+    fireEvent.press(screen.getByTestId("topup-set-amount"))
+    keys("1234")
+    await go()
+    expect(mockPrepare).toHaveBeenCalledTimes(1)
+    expect(mockPrepare.mock.calls[0][1]).toMatchObject({ amount: 50 })
+    // The confirm shows what was quoted: one sat is one cent here.
+    expect(confirmAmount()).toBe("50 sats")
+  })
+
+  it("Custom types cents: 12.34 is quoted as 1234", async () => {
+    use3x()
+    await renderSettled()
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    keys("12.34")
+    expect(shown()).toBe(shows("$12.34"))
+    fireEvent.press(screen.getByTestId("topup-set-amount"))
+    keys("1234")
+    await go()
+    expect(mockPrepare.mock.calls[0][1]).toMatchObject({ amount: 1234 })
+    expect(confirmAmount()).toBe("1,234 sats")
+  })
+
+  it("the custom path is five presses and two holds", async () => {
+    use3x()
+    await renderSettled()
+    await tap("topup-chip-custom")
+    keys("0.50")
+    await tap("topup-set-amount")
+    keys("1234")
+    await tap("topup-go")
+    await tap("topup-pay")
+    await waitFor(() => expect(mockLoad).toHaveBeenCalled())
+    await settle()
+    // With "Top up" on the card's own screen: five presses.
+    expect(presses).toEqual([
+      "topup-chip-custom",
+      "topup-set-amount",
+      "topup-go",
+      "topup-pay",
+    ])
+    expect(mockCheckCard3).toHaveBeenCalledTimes(1)
+    expect(mockPrepare).toHaveBeenCalledTimes(1)
+    expect(mockPay).toHaveBeenCalledTimes(1)
+    expect(mockLoad).toHaveBeenCalledTimes(1)
+    expect(mockPrepare.mock.calls[0][1]).toMatchObject({ amount: 50 })
+    expect(screen.getByTestId("topup-done")).toBeTruthy()
+  })
+
+  it("the decimal key shows only while the amount is typed", async () => {
+    use3x()
+    await renderSettled()
+    expect(screen.queryByTestId("pin-decimal")).toBeNull()
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    expect(screen.getByTestId("pin-decimal")).toBeTruthy()
+    expect(screen.queryByTestId("pin-clear")).toBeNull()
+    keys("5")
+    fireEvent.press(screen.getByTestId("topup-set-amount"))
+    expect(screen.queryByTestId("pin-decimal")).toBeNull()
+    expect(screen.getByTestId("pin-clear")).toBeTruthy()
+    fireEvent.press(screen.getByTestId("topup-chip-5"))
+    expect(screen.queryByTestId("pin-decimal")).toBeNull()
+  })
+
+  it("Set amount moves the ring to the PIN, and so does a press on the faded PIN field", async () => {
+    use3x()
+    await renderSettled()
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    // Nothing typed: Set amount waits for an amount over zero.
+    expect(
+      screen.getByTestId("topup-set-amount").props.accessibilityState?.disabled,
+    ).toBe(true)
+    keys("0.")
+    expect(
+      screen.getByTestId("topup-set-amount").props.accessibilityState?.disabled,
+    ).toBe(true)
+    keys("5")
+    fireEvent.press(screen.getByTestId("topup-set-amount"))
+    expect(ringOnPin()).toBe(true)
+    expect(ringOnAmount()).toBe(false)
+    expect(screen.queryByTestId("topup-set-amount")).toBeNull()
+    keys("1")
+    expect(pinCount()).toBe(LL.FlashcardV2.pinEntered({ count: 1 }))
+
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    expect(ringOnAmount()).toBe(true)
+    keys("2")
+    // The faded PIN field has no ring, so no ring's testID: it is found by its label.
+    fireEvent.press(screen.getByLabelText(LL.FlashcardV2.pinRow()))
+    expect(ringOnPin()).toBe(true)
+    expect(ringOnAmount()).toBe(false)
+    expect(shown()).toBe(shows("$2.00"))
+    keys("2")
+    expect(pinCount()).toBe(LL.FlashcardV2.pinEntered({ count: 2 }))
+  })
+
+  it("a second point and a third decimal are ignored", async () => {
+    use3x()
+    await renderSettled()
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    keys("1.2.3")
+    expect(shown()).toBe(shows("$1.23"))
+    keys("4")
+    expect(shown()).toBe(shows("$1.23"))
+    fireEvent.press(screen.getByTestId("pin-backspace"))
+    keys("9")
+    expect(shown()).toBe(shows("$1.29"))
+  })
+
+  it("an owned 2.x card asks no PIN: the keys rest until Custom, and Custom then Top up quotes", async () => {
+    mockCard = card({ ownerKeySource: "seed", pinState: "set" })
+    await renderSettled()
+    expect(screen.queryByTestId("topup-pin-entry")).toBeNull()
+    expect(screen.getByTestId("pin-1").props.accessibilityState?.disabled).toBe(true)
+    fireEvent.press(screen.getByTestId("pin-1"))
+    expect(shown()).toBe(shows("$0.00"))
+    await tap("topup-chip-custom")
+    keys("0.75")
+    expect(shown()).toBe(shows("$0.75"))
+    expect(screen.queryByTestId("topup-set-amount")).toBeNull()
+    await tap("topup-go")
+    expect(presses).toEqual(["topup-chip-custom", "topup-go"])
+    expect(mockCheckPin).not.toHaveBeenCalled()
+    expect(mockPrepare).toHaveBeenCalledTimes(1)
+    expect(mockPrepare.mock.calls[0][1]).toMatchObject({ amount: 75 })
+  })
+
+  it("a custom amount still meets every refusal: too much, over the balance, no room", async () => {
+    // Over the Cash wallet's balance ($500.00).
+    await renderSettled()
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    keys("600.01")
+    expect(screen.getByTestId("topup-amount-problem-over-balance")).toBeTruthy()
+    expect(goDisabled()).toBe(true)
+    await go()
+    expect(mockPrepare).not.toHaveBeenCalled()
+    // Past the mint's limit for one top-up.
+    for (let i = 0; i < 6; i += 1) fireEvent.press(screen.getByTestId("pin-backspace"))
+    keys("10000.01")
+    expect(screen.getByTestId("topup-amount-problem-too-much")).toBeTruthy()
+    await go()
+    expect(mockPrepare).not.toHaveBeenCalled()
+    screen.unmount()
+
+    // No room: a card with one empty slot takes 0.50 in no fewer pieces.
+    mockCard = card({ empty: 1 })
+    await renderSettled()
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    keys("0.50")
+    expect(screen.getByTestId("topup-amount-problem-no-room")).toBeTruthy()
+    expect(goDisabled()).toBe(true)
+    await go()
+    expect(mockPrepare).not.toHaveBeenCalled()
+  })
+
+  it("Custom always starts from nothing, even after a chip", async () => {
+    use3x()
+    await renderSettled()
+    fireEvent.press(screen.getByTestId("topup-chip-20"))
+    expect(shown()).toBe(shows("$20.00"))
+    expect(screen.getByTestId("topup-chip-20").props.accessibilityState?.selected).toBe(
+      true,
+    )
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    expect(shown()).toBe(shows("$0.00"))
+    expect(screen.getByTestId("topup-chip-20").props.accessibilityState?.selected).toBe(
+      false,
+    )
+    expect(
+      screen.getByTestId("topup-chip-custom").props.accessibilityState?.selected,
+    ).toBe(true)
+    keys("3")
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    expect(shown()).toBe(shows("$0.00"))
+    // Zero, "0." and nothing never reach a quote.
+    keys("0.")
+    fireEvent.press(screen.getByTestId("topup-set-amount"))
+    keys("1234")
+    await go()
+    expect(mockCheckCard3).not.toHaveBeenCalled()
+    expect(mockPrepare).not.toHaveBeenCalled()
   })
 })

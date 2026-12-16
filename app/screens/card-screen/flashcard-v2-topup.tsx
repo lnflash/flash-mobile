@@ -12,7 +12,6 @@ import { NfcError } from "react-native-nfc-manager"
 import { RouteProp, useNavigation, useRoute } from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
 
-import { Key } from "@app/components/amount-input-screen/number-pad-reducer"
 import { CardHoldAction } from "@app/components/card"
 import { Screen } from "@app/components/screen"
 import {
@@ -28,7 +27,6 @@ import { WalletCurrency, useHomeAuthedQuery } from "@app/graphql/generated"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { getCashWallet } from "@app/graphql/wallets-utils"
 import { nudgeTopUpMinter, useCardTopUp } from "@app/hooks/use-card-top-up"
-import { useDisplayCurrency } from "@app/hooks/use-display-currency"
 import { usePriceConversion } from "@app/hooks/use-price-conversion"
 import { useFlashcard } from "@app/hooks/useFlashcard"
 import { useI18nContext } from "@app/i18n/i18n-react"
@@ -36,17 +34,10 @@ import { useAppSelector } from "@app/store/redux"
 import { TranslationFunctions } from "@app/i18n/i18n-types"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
-import {
-  DisplayCurrency,
-  MoneyAmount,
-  WalletOrDisplayCurrency,
-  toWalletAmount,
-} from "@app/types/amounts"
-import { appendAmountKey, digitKey } from "@app/utils/amount-keys"
+import { MoneyAmount, WalletOrDisplayCurrency, toWalletAmount } from "@app/types/amounts"
 import {
   CardError,
   CardNeedsUpdateError,
-  PIN_MAX_LENGTH,
   WrongCardError,
   isValidCardPin,
   SW_PIN_BLOCKED,
@@ -90,6 +81,7 @@ import {
   TopUpProgress,
 } from "./flashcard-v2-topup-panels"
 import { useTopUpHolds } from "./use-top-up-holds"
+import { useEntryAmount } from "./use-top-up-entry"
 
 type LLType = TranslationFunctions
 
@@ -490,20 +482,6 @@ const NO_RECLAIM: ReclaimPlan = { reclaimable: 0, settling: 0 }
 
 /** How long the done step stays before it returns to the card screen by itself. */
 const DONE_RETURN_MS = 2500
-/** The amount chips, in US dollars: each shows about as much in the display currency. */
-const AMOUNT_CHIPS_USD = [5, 10, 20] as const
-/**
- * Whole digits the amount keys take: room for any amount in any display
- * currency, so the top-up's own limits are what refuse a large one.
- */
-const TYPED_WHOLE_DIGITS = 9
-
-/** A chip's amount made round: to half its leading power of ten, in whole units. */
-const roundChip = (value: number): number => {
-  const step = Math.max(1, 10 ** Math.floor(Math.log10(value)) / 2)
-  return Math.round(value / step) * step
-}
-
 type Step =
   | { name: "loading" }
   | { name: "refused"; message: string }
@@ -665,11 +643,11 @@ const CardTopUp = () => {
       ? "usd"
       : "sat",
   )
-  const { amount, typeAmount, keysFor, chips, displayAmountOf, money } = useEntryAmount(
-    resumeId ? undefined : params?.suggestedAmount,
-  )
-  // Where the keys type: the amount, or the PIN.
-  const [focus, setFocus] = useState<EntryFocus>("amount")
+  const entryAmount = useEntryAmount(resumeId ? undefined : params?.suggestedAmount)
+  const { amount, displayAmountOf, money } = entryAmount
+  // Where the keys type, once a press or a step chose it: the amount, the
+  // PIN, or nowhere. Until then it follows whether the card asks a PIN.
+  const [chosenFocus, setFocus] = useState<EntryFocus>()
   // An empty card with USD on offers a choice of unit above the chips.
   const offersUnitChoice = Boolean(
     eligibility?.ok && eligibility.unit === "choose" && cashuCardUsdEnabled,
@@ -805,6 +783,11 @@ const CardTopUp = () => {
 
   const asksForPin =
     cashuCard !== undefined && (holder3x || asksForPinBeforePaying(cashuCard))
+  const focus: EntryFocus = chosenFocus ?? (asksForPin ? "pin" : "none")
+  // After a chip, Set amount or a unit change: the PIN when the card asks one
+  // and no check is held; else nowhere, so a kept PIN is never typed into.
+  const focusAfterAmount = () =>
+    setFocus(asksForPin && !(pin && holderCheck) ? "pin" : "none")
 
   /** A minted top-up whose PIN this screen does not hold: the PIN row, then the load hold. */
   const askPinForLoad = (record: TopUpRecord) => {
@@ -911,9 +894,10 @@ const CardTopUp = () => {
       const fee = await feeFor(record)
       setStep({ name: "confirm", record, fee })
     } catch (err) {
-      // Nothing saved or paid: the PIN and check stay; the keys go back to the amount.
+      // Nothing saved or paid: the PIN and check stay; the keys rest until a
+      // chip, Custom or a press on the PIN field (review 4, S1).
       setError(prepareFailure(err, LL, { holder3x, needed, free: freeSlots }))
-      setFocus("amount")
+      setFocus("none")
       setStep({ name: "entry" })
     } finally {
       setBusy(false)
@@ -1218,66 +1202,54 @@ const CardTopUp = () => {
       case "entry": {
         const { record } = step
         return (
-          <TopUpEntry
+          <EntryStep
+            record={record}
             design={cashuCard.design}
             amountText={
               record ? recordAmount(record) : money(amount ?? displayAmountOf(0))
             }
-            focus={typesPin ? "pin" : "amount"}
+            focus={record ? "pin" : focus}
             onFocus={record ? () => undefined : setFocus}
-            chips={record ? [] : chips(() => asksForPin && setFocus("pin"))}
-            unitSwitch={
-              !record && offersUnitChoice ? (
-                <UnitSwitch
-                  unit={unit}
-                  onChange={(next) => {
-                    setUnit(next)
-                    typeAmount("")
-                  }}
-                />
-              ) : undefined
+            chips={record ? [] : entryAmount.chips(focusAfterAmount)}
+            custom={record ? undefined : entryAmount.custom(() => setFocus("amount"))}
+            onSetAmount={focusAfterAmount}
+            canSetAmount={cardAmount > 0}
+            unitChoice={
+              !record && offersUnitChoice
+                ? {
+                    unit,
+                    onChange: (next) => {
+                      setUnit(next)
+                      entryAmount.clearAmount()
+                      focusAfterAmount()
+                    },
+                  }
+                : undefined
             }
-            pinCount={record || asksForPin ? pinEntry.length : undefined}
-            {...keysFor(typesPin, editPin)}
+            pinEntry={pinEntry}
+            asksForPin={asksForPin}
+            keys={entryAmount.keysFor(typesPin ? "pin" : focus, editPin)}
             walletLine={walletLine}
-            message={
-              record ? (
-                <>
-                  <Text style={styles.caption} testID="topup-tap">
-                    {LL.FlashcardV2.topUpTapToLoad({ amount: recordAmount(record) })}
-                  </Text>
-                  {statusLine(false)}
-                </>
-              ) : (
-                <EntryNotes
-                  {...{ eligibility, offersUnitChoice, needed, reclaim, freeSlots }}
-                  {...{ reservedSlots, amountProblem, amountProblemKind }}
-                  notice={
-                    otherCardNotice ? LL.FlashcardV2.topUpOtherCardNotice() : undefined
-                  }
-                  unitName={
-                    unit === "sat"
-                      ? LL.FlashcardV2.topUpUnitSat()
-                      : LL.FlashcardV2.topUpUnitUsd()
-                  }
-                  reading={!(commitmentsRead && reclaimRead)}
-                  noPin={cashuCard.pinState === "unset"}
-                  status={statusLine(false)}
-                />
-              )
+            notes={{
+              ...{ eligibility, offersUnitChoice, needed, reclaim, freeSlots },
+              ...{ reservedSlots, amountProblem, amountProblemKind },
+              notice: otherCardNotice ? LL.FlashcardV2.topUpOtherCardNotice() : undefined,
+              unitName:
+                unit === "sat"
+                  ? LL.FlashcardV2.topUpUnitSat()
+                  : LL.FlashcardV2.topUpUnitUsd(),
+              reading: !(commitmentsRead && reclaimRead),
+              noPin: cashuCard.pinState === "unset",
+              status: statusLine(false),
+            }}
+            ready={
+              commitmentsRead &&
+              reclaimRead &&
+              cardAmount > 0 &&
+              !amountProblem &&
+              Boolean(cashWallet)
             }
-            canGo={
-              record
-                ? isValidCardPin(pinEntry)
-                : commitmentsRead &&
-                  reclaimRead &&
-                  cardAmount > 0 &&
-                  !amountProblem &&
-                  Boolean(cashWallet) &&
-                  (!asksForPin ||
-                    Boolean(holder3x && pin && holderCheck) ||
-                    isValidCardPin(pinEntry))
-            }
+            checkHeld={Boolean(holder3x && pin && holderCheck)}
             busy={busy}
             onGo={go}
             onClose={() => navigation.goBack()}
@@ -1306,9 +1278,103 @@ const CardTopUp = () => {
   })()
 
   return (
-    <Screen preset="scroll" backgroundColor={sg.color.page}>
+    <Screen preset="fixed" backgroundColor={sg.color.page}>
       <View style={styles.content}>{body}</View>
     </Screen>
+  )
+}
+
+/**
+ * The entry step: the amount (a chip, or Custom and the keys), the PIN when
+ * the card asks one, and Top up once both are ready. A resumed minted top-up
+ * shows its amount and asks the PIN alone.
+ */
+const EntryStep: React.FC<{
+  record?: TopUpRecord
+  design?: string | null
+  amountText: string
+  focus: EntryFocus
+  onFocus: (focus: EntryFocus) => void
+  chips: React.ComponentProps<typeof TopUpEntry>["chips"]
+  custom?: React.ComponentProps<typeof TopUpEntry>["custom"]
+  onSetAmount: () => void
+  /** An amount over zero is typed: Set amount moves on. */
+  canSetAmount: boolean
+  unitChoice?: React.ComponentProps<typeof UnitSwitch>
+  pinEntry: string
+  asksForPin: boolean
+  keys: Pick<
+    React.ComponentProps<typeof TopUpEntry>,
+    "onDigit" | "onBackspace" | "onClear" | "onDecimal"
+  >
+  walletLine: string
+  notes: React.ComponentProps<typeof EntryNotes>
+  /** The amount is set, allowed, and the card's commitments and room are read. */
+  ready: boolean
+  /** A 3.x card's PIN and check this visit already proved. */
+  checkHeld: boolean
+  busy: boolean
+  onGo: () => void
+  onClose: () => void
+}> = ({
+  record,
+  design,
+  amountText,
+  focus,
+  onFocus,
+  chips,
+  custom,
+  onSetAmount,
+  canSetAmount,
+  unitChoice,
+  pinEntry,
+  asksForPin,
+  keys,
+  walletLine,
+  notes,
+  ready,
+  checkHeld,
+  busy,
+  onGo,
+  onClose,
+}) => {
+  const styles = useTopUpStyles()
+  const { LL } = useI18nContext()
+  return (
+    <TopUpEntry
+      design={design}
+      amountText={amountText}
+      focus={focus}
+      onFocus={onFocus}
+      chips={chips}
+      custom={custom}
+      onSetAmount={onSetAmount}
+      canSetAmount={canSetAmount}
+      unitSwitch={unitChoice ? <UnitSwitch {...unitChoice} /> : undefined}
+      pinCount={record || asksForPin ? pinEntry.length : undefined}
+      {...keys}
+      walletLine={walletLine}
+      message={
+        record ? (
+          <>
+            <Text style={styles.caption} testID="topup-tap">
+              {LL.FlashcardV2.topUpTapToLoad({ amount: amountText })}
+            </Text>
+            {notes.status}
+          </>
+        ) : (
+          <EntryNotes {...notes} />
+        )
+      }
+      canGo={
+        record
+          ? isValidCardPin(pinEntry)
+          : ready && (!asksForPin || checkHeld || isValidCardPin(pinEntry))
+      }
+      busy={busy}
+      onGo={onGo}
+      onClose={onClose}
+    />
   )
 }
 
@@ -1792,76 +1858,6 @@ const ProgressStep: React.FC<{
         </>
       )
   }
-}
-
-/**
- * The amount in the display currency: whole units typed on the keys
- * (`appendAmountKey`, the Visa card's rule), or a chip; and the keys, which
- * type into the PIN instead once the screen says so.
- */
-const useEntryAmount = (initial?: MoneyAmount<WalletOrDisplayCurrency>) => {
-  const { formatMoneyAmount, fractionDigits, displayCurrency } = useDisplayCurrency()
-  const { convertMoneyAmount } = usePriceConversion()
-  const [amount, setAmount] = useState(initial)
-  // The digits typed, in whole units of the display currency.
-  const [typed, setTyped] = useState("")
-  const displayAmountOf = (major: number): MoneyAmount<WalletOrDisplayCurrency> => ({
-    amount: Math.round(major * 10 ** fractionDigits),
-    currency: DisplayCurrency,
-    currencyCode: displayCurrency,
-  })
-  const typeAmount = (next: string) => {
-    setTyped(next)
-    setAmount(next === "" ? undefined : displayAmountOf(Number(next)))
-  }
-  const money = (moneyAmount: MoneyAmount<WalletOrDisplayCurrency>) =>
-    formatMoneyAmount({ moneyAmount })
-  const keysFor = (
-    typesPin: boolean,
-    editPin: (next: (entry: string) => string) => void,
-  ) => ({
-    onDigit: (digit: string) => {
-      if (typesPin) {
-        editPin((e) => (e.length < PIN_MAX_LENGTH ? e + digit : e))
-        return
-      }
-      const key = digitKey(digit)
-      if (key) typeAmount(appendAmountKey(typed, key, TYPED_WHOLE_DIGITS))
-    },
-    onBackspace: () =>
-      typesPin
-        ? editPin((e) => e.slice(0, -1))
-        : typeAmount(appendAmountKey(typed, Key.Backspace)),
-    onClear: () => (typesPin ? editPin(() => "") : typeAmount("")),
-  })
-  // A chip's amount in the display currency: none without a price for it.
-  const chipAmount = (usd: number): number | undefined => {
-    if (displayCurrency === WalletCurrency.Usd) return usd
-    if (!convertMoneyAmount) return undefined
-    const display = convertMoneyAmount(
-      toWalletAmount({ amount: usd * 100, currency: WalletCurrency.Usd }),
-      DisplayCurrency,
-    )
-    const major = roundChip(display.amount / 10 ** fractionDigits)
-    return Number.isFinite(major) && major > 0 ? major : undefined
-  }
-  // A chip sets the amount; `then` moves the keys on (to the PIN, where there is one).
-  const chips = (then: () => void) =>
-    AMOUNT_CHIPS_USD.flatMap((usd) => {
-      const major = chipAmount(usd)
-      if (major === undefined) return []
-      return [
-        {
-          label: money(displayAmountOf(major)),
-          testID: `topup-chip-${usd}`,
-          onPress: () => {
-            typeAmount(String(major))
-            then()
-          },
-        },
-      ]
-    })
-  return { amount, typeAmount, keysFor, chips, displayAmountOf, money }
 }
 
 /** The status line: the card's "keep holding" outside a hold, and the error. */

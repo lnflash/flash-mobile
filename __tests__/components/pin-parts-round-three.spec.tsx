@@ -18,8 +18,9 @@ import { porcelain } from "../../app/rne-theme/style-guide"
 loadLocale("en")
 
 jest.mock("@app/i18n/i18n-react", () => ({
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  useI18nContext: () => ({ LL: require("../../app/i18n/i18n-util").i18nObject("en") }),
+  useI18nContext: () => ({
+    LL: jest.requireActual("../../app/i18n/i18n-util").i18nObject("en"),
+  }),
 }))
 
 const LL = i18nObject("en")
