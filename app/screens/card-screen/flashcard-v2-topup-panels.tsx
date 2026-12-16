@@ -1,8 +1,18 @@
 import React, { useState } from "react"
-import { Pressable, ScrollView, StyleSheet, Text, TextStyle, View } from "react-native"
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextStyle,
+  useWindowDimensions,
+  View,
+} from "react-native"
 
 import { CardHold, CardHoldAction, CardStage, PinDots } from "@app/components/card"
 import { PinPad } from "@app/components/card/PinPad"
+import { cardStageAmountHeight } from "@app/components/card/card-stage"
+import { CARD_ART, flashcardV2ArtWidth } from "@app/components/flashcard-v2-art"
 import { SuccessIconAnimation } from "@app/components/success-animation"
 import { CashCoin, PillButton, RoundButton, Surface } from "@app/components/style-guide"
 import { useI18nContext } from "@app/i18n/i18n-react"
@@ -76,10 +86,18 @@ export const TopUpEntry: React.FC<{
 }) => {
   const sg = useStyleGuide()
   const { LL } = useI18nContext()
+  const { width: windowWidth } = useWindowDimensions()
   const [panelHeight, setPanelHeight] = useState(0)
   const [controlsHeight, setControlsHeight] = useState(0)
-  const [stageHeight, setStageHeight] = useState(0)
+  const [contentHeight, setContentHeight] = useState(0)
   const fit = topUpEntryFit({ panelHeight, controlsHeight, sg })
+  const stageHeight = topUpEntryStageHeight({
+    panelHeight,
+    controlsHeight,
+    fit,
+    stageNatural: topUpStageNatural({ windowWidth, sg }),
+    sg,
+  })
   const chipItems: EntryChip[] = custom
     ? [
         ...chips,
@@ -103,21 +121,19 @@ export const TopUpEntry: React.FC<{
           styles.scrollPanel,
           { paddingHorizontal: sg.space.page, gap: fit.gap },
         ]}
-        scrollEnabled={fit.scroll === true}
+        scrollEnabled={topUpEntryScrolls({ fit, panelHeight, contentHeight })}
+        onContentSizeChange={(_width, height) => setContentHeight(height)}
         alwaysBounceVertical={false}
         testID="topup-entry-scroll"
       >
-        <View
-          style={[styles.stage, { minHeight: 2 * sg.size.actionHeight }]}
-          onLayout={(event) => setStageHeight(event.nativeEvent.layout.height)}
-        >
+        <View style={[styles.stage, { minHeight: stageHeight ?? 0 }]}>
           <CardStage
             design={design}
             scale={0.75}
             amount={amountText}
             state={focus === "amount" ? "focus" : "idle"}
             onPressAmount={custom === undefined ? () => onFocus("amount") : undefined}
-            maxHeight={stageHeight > 0 ? stageHeight : undefined}
+            maxHeight={stageHeight}
             accessibilityLabel={LL.FlashcardV2.topUpTitle()}
             testID="topup-stage"
           />
@@ -422,12 +438,35 @@ export const TopUpProgress: React.FC<{
   )
 }
 
+/** The entry's card stage at full size: the card at 0.75 and its amount line. */
+const ENTRY_CARD_SCALE = 0.75
+
+/**
+ * The height the entry's card stage takes at full size, as `CardStage` draws
+ * it: the art at 0.75 of its width for this window, the gap and the amount line.
+ */
+export const topUpStageNatural = ({
+  windowWidth,
+  sg,
+}: {
+  windowWidth: number
+  sg: StyleGuide
+}): number =>
+  Math.ceil(
+    (flashcardV2ArtWidth(windowWidth) * ENTRY_CARD_SCALE * CARD_ART.height) /
+      CARD_ART.width +
+      sg.space.lg +
+      cardStageAmountHeight(sg),
+  )
+
 /**
  * The room the entry has: the gap between its four rows and the height of a
  * key. The card stage takes what the controls, footer and keys leave, never
- * less than two action heights. When even 48-point keys and the small gap do
- * not fit (a short phone, large text, tall notes), `scroll` says so and the
- * entry scrolls, so Top up is never cut off (review 5, S3).
+ * less than two action heights (`topUpEntryStageHeight` gives the stage that
+ * height, so the card shrinks before the keys do). When even 48-point keys
+ * and the small gap do not fit (a short phone, large text, tall notes),
+ * `scroll` says so and the entry scrolls, so Top up is never cut off
+ * (review 5, S3).
  */
 export const topUpEntryFit = ({
   panelHeight,
@@ -454,6 +493,51 @@ export const topUpEntryFit = ({
   return { gap: sg.space.lg, keyHeight: sg.size.headerButton, scroll: true }
 }
 
+/**
+ * The card stage's height: what the panel leaves after the measured controls,
+ * the four key rows the fit chose, the action row and the three gaps, clamped
+ * between two action heights and the stage at full size. The card draws inside
+ * it, so on a short panel the card shrinks first; the keys shrink only once it
+ * is at two action heights. None until the panel is measured.
+ */
+export const topUpEntryStageHeight = ({
+  panelHeight,
+  controlsHeight,
+  fit,
+  stageNatural,
+  sg,
+}: {
+  panelHeight: number
+  controlsHeight: number
+  fit: { gap: number; keyHeight?: number }
+  /** The stage at full size; none, the stage takes all the room left. */
+  stageNatural?: number
+  sg: StyleGuide
+}): number | undefined => {
+  if (panelHeight === 0 || fit.keyHeight === undefined) return undefined
+  const stageMin = 2 * sg.size.actionHeight
+  const stageMax = Math.max(stageMin, stageNatural ?? Number.POSITIVE_INFINITY)
+  const room =
+    panelHeight - controlsHeight - 4 * fit.keyHeight - sg.size.actionHeight - 3 * fit.gap
+  return Math.floor(Math.min(stageMax, Math.max(stageMin, room)))
+}
+
+/**
+ * Whether the entry scrolls: when the fit says it cannot fit, or when its
+ * content, measured, is taller than the panel. The second does not trust the
+ * arithmetic, so Top up can be reached on any phone, text size or note length.
+ */
+export const topUpEntryScrolls = ({
+  fit,
+  panelHeight,
+  contentHeight,
+}: {
+  fit: { gap: number; scroll?: boolean }
+  panelHeight: number
+  contentHeight: number
+}): boolean =>
+  fit.scroll === true || (panelHeight > 0 && contentHeight > panelHeight + 0.5)
+
 const styles = StyleSheet.create({
   fill: {
     flex: 1,
@@ -467,8 +551,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   stage: {
-    flex: 1,
-    minHeight: 0,
+    flexGrow: 1,
+    flexShrink: 0,
     justifyContent: "center",
   },
   chips: {
