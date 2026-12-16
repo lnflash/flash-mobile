@@ -268,6 +268,8 @@ const mintFailure = (err: unknown, LL: LLType): string => {
     return LL.FlashcardV2.topUpMintRefused()
   // Not "your top-up is saved": it is not.
   if (err.reason === "not-found") return LL.FlashcardV2.topUpGone()
+  // Minted to this phone (`held`): the card's key changed first.
+  if (err.reason === "load-key-changed") return LL.FlashcardV2.holder3xKeyChanged()
   return LL.FlashcardV2.topUpFailed()
 }
 
@@ -1120,6 +1122,10 @@ const CardTopUp = () => {
           break
         case "loaded":
           setStep({ name: "done", record })
+          break
+        case "held":
+          // Minted to this phone: the card's key changed before the mint.
+          setStep({ name: "refused", message: LL.FlashcardV2.holder3xKeyChanged() })
           break
       }
     })().catch(() => setStep({ name: "refused", message: LL.FlashcardV2.topUpFailed() }))

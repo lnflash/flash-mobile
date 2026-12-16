@@ -161,6 +161,7 @@ export async function checkHolder3xTap(
     keysetId,
     setUpLoadKey,
     onWait,
+    onLoadKey,
   }: {
     pin: string
     pubkey: string
@@ -172,11 +173,14 @@ export async function checkHolder3xTap(
      */
     setUpLoadKey?: string
     onWait?: () => void
+    /** Told the load key as soon as it is read, before any refusal below. */
+    onLoadKey?: (loadKey: string) => void
   },
 ): Promise<Holder3xCheck> {
   if (setUpLoadKey && hasOwner) throw setUpElsewhere("the card has an owner now")
   await verifyHolder3xPin(transceive, pin, { cardPubkey: pubkey, hasOwner, onWait })
   const loadKey = await getLoadKey(transceive, pubkey)
+  onLoadKey?.(loadKey)
   if (setUpLoadKey && loadKey !== setUpLoadKey.toLowerCase()) {
     throw setUpElsewhere("the card answers another load key")
   }

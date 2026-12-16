@@ -345,6 +345,8 @@ const en: BaseTranslation = {
       "This eCash Card was reset and set up again since this phone set it up, so it cannot take a top-up here. Nothing was paid.",
     topUpOtherCardNotice:
       "This phone set up a different eCash Card with its PIN. A card that is reset gets a new number, so if you thought this was that card, someone may have reset it and set it up again. Top it up only if you trust it.",
+    pinOnlyResetOtherPhone:
+      "A top-up started on another phone and not yet loaded onto this card is lost if you reset it. Load it first.",
     setUpIntro:
       "Setting up makes this phone the card's owner. Only the owner can set or change its PIN or set its limits. Anyone who knows the PIN can top it up.",
     setUpFirstPhone:

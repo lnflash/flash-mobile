@@ -44,6 +44,7 @@ import type { ProofState, TopUpMint } from "./mint"
 import type { TopUpStore } from "./store"
 import type {
   CardUnit,
+  HeldProof,
   TidyRecord,
   TopUpFailure,
   TopUpOutput,
@@ -149,6 +150,8 @@ export class TopUpError extends Error {
  * card-free pass stops asking about them; the screen still offers a retry.
  */
 const FINAL_FAILURES: readonly TopUpFailure[] = [
+  // Minted to this phone (`held`): nothing more for a pass to ask.
+  "load-key-changed",
   "needs-update",
   "state",
   "not-found",
@@ -885,63 +888,19 @@ const restoreSignatures = async (
 
 type MintResult = { record: TopUpRecord; status: "minted" | "waiting" }
 
-const mintAttempt = async (deps: CardFreeDeps, id: string): Promise<MintResult> => {
-  const read = await load(deps, id)
-  if (read.state === "minted" || read.state === "loaded") {
-    return { record: read, status: "minted" }
-  }
-  const quoteState = await deps.mint.quoteState(read.quote.id)
-  // UNPAID: the payment has not reached the mint.
-  if (quoteState === "UNPAID") return { record: read, status: "waiting" }
-  // Any other state means the invoice was paid: saved before anything else.
-  const record = read.state === "quoted" ? await markPaid(deps, read) : read
-  // Still quoted: quoted again since it was read, and the next ask is about
-  // its new quote.
-  if (record.state === "quoted") return { record, status: "waiting" }
-  // PENDING: a mint call for this quote is running right now, and ends
-  // ISSUED or PAID again.
-  if (quoteState === "PENDING") return { record, status: "waiting" }
+/** Said of a record minted to this phone (`held`): it never goes to the card. */
+const heldError = (): TopUpError =>
+  new TopUpError(
+    "load-key-changed",
+    "this eCash Card's load key changed before the top-up was minted: it was minted to this phone instead",
+  )
 
-  const outputs = record.outputs.map((saved) => fromSaved(saved, record.keysetId))
-  const messages = outputs.map((output) => output.blindedMessage)
-  let signatures: SerializedBlindedSignature[]
-  if (quoteState === "PAID") {
-    if (!record.lockKey) {
-      throw new TopUpError("state", "the quote's lock key is missing")
-    }
-    try {
-      signatures = await deps.mint.mint({
-        quote: record.quote.id,
-        outputs: messages,
-        signature: signMintQuote(record.lockKey, record.quote.id, messages),
-      })
-    } catch (err) {
-      // A mint call whose answer was lost leaves the quote ISSUED: the
-      // signatures come back through NUT-09, not through a second mint.
-      const after = await deps.mint.quoteState(record.quote.id)
-      if (after === "PENDING") return { record, status: "waiting" }
-      if (after !== "ISSUED") {
-        // Nutshell refuses to mint a paid quote once its expiry has passed,
-        // and will keep refusing: the value is at the mint, out of reach.
-        // Only a call that got no answer from the mint is judged by the clocks.
-        const expired = isMintOperationError(err)
-          ? refusedAsExpired(err)
-          : quoteExpired(record, deps.now())
-        if (after === "PAID" && expired) {
-          throw new TopUpError(
-            "expired",
-            "the mint no longer issues this paid quote: its expiry has passed",
-          )
-        }
-        throw err
-      }
-      signatures = await restoreSignatures(deps, messages)
-    }
-  } else {
-    signatures = await restoreSignatures(deps, messages)
-  }
-
-  const keyset = await deps.mint.keyset(record.keysetId)
+/** Signatures checked and unblinded into proofs, or nothing kept. */
+const unblindChecked = (
+  outputs: OutputData[],
+  signatures: SerializedBlindedSignature[],
+  keyset: Parameters<OutputData["toProof"]>[1],
+): Proof[] => {
   let proofs: Proof[]
   try {
     // toProof itself refuses a DLEQ proof that is present and wrong.
@@ -958,6 +917,141 @@ const mintAttempt = async (deps: CardFreeDeps, id: string): Promise<MintResult> 
   if (!proofs.every((proof) => hasValidDleq(proof, keyset, { require: true }))) {
     throw new TopUpError("dleq", "a signature came without a valid DLEQ proof")
   }
+  return proofs
+}
+
+/**
+ * The signatures on `messages` for a quote the mint said is `quoteState`:
+ * minted under the record's NUT-20 key while PAID, else (ISSUED, or a mint
+ * call whose answer was lost) restored through NUT-09. `undefined` while a
+ * mint call for the quote is running (PENDING).
+ */
+const signaturesFor = async (
+  deps: CardFreeDeps,
+  record: TopUpRecord,
+  { quoteState, messages }: { quoteState: string; messages: SerializedBlindedMessage[] },
+): Promise<SerializedBlindedSignature[] | undefined> => {
+  if (quoteState !== "PAID") return restoreSignatures(deps, messages)
+  if (!record.lockKey) {
+    throw new TopUpError("state", "the quote's lock key is missing")
+  }
+  try {
+    return await deps.mint.mint({
+      quote: record.quote.id,
+      outputs: messages,
+      signature: signMintQuote(record.lockKey, record.quote.id, messages),
+    })
+  } catch (err) {
+    // A mint call whose answer was lost leaves the quote ISSUED: the
+    // signatures come back through NUT-09, not through a second mint.
+    const after = await deps.mint.quoteState(record.quote.id)
+    if (after === "PENDING") return undefined
+    if (after !== "ISSUED") {
+      // Nutshell refuses to mint a paid quote once its expiry has passed,
+      // and will keep refusing: the value is at the mint, out of reach.
+      // Only a call that got no answer from the mint is judged by the clocks.
+      const expired = isMintOperationError(err)
+        ? refusedAsExpired(err)
+        : quoteExpired(record, deps.now())
+      if (after === "PAID" && expired) {
+        throw new TopUpError(
+          "expired",
+          "the mint no longer issues this paid quote: its expiry has passed",
+        )
+      }
+      throw err
+    }
+    return restoreSignatures(deps, messages)
+  }
+}
+
+/**
+ * A key-changed record (`keyChangedAt`) whose quote was still paid, not
+ * issued: the card's outputs lock to a load key the card no longer holds, so
+ * the mint is asked to sign fresh outputs this phone makes (no lock) under
+ * the record's NUT-20 key. They are saved before the mint is asked, so a cut
+ * after the mint signs and before the proofs are kept asks for these same
+ * outputs again (NUT-09), never new ones. Ends `held`, with the proofs kept
+ * in this phone's store; the card gets nothing.
+ */
+const mintToPhone = async (
+  deps: CardFreeDeps,
+  read: TopUpRecord,
+  quoteState: string,
+): Promise<MintResult> => {
+  const keyset = await deps.mint.keyset(read.keysetId)
+  const record = read.phoneOutputs
+    ? read
+    : await deps.store.update(read.id, (r) =>
+        r.phoneOutputs
+          ? r
+          : {
+              ...r,
+              phoneOutputs: OutputData.createRandomData(r.amount, keyset).map(toSaved),
+            },
+      )
+  const outputs = (record.phoneOutputs ?? []).map((saved) =>
+    fromSaved(saved, record.keysetId),
+  )
+  const messages = outputs.map((output) => output.blindedMessage)
+  const signatures = await signaturesFor(deps, record, { quoteState, messages })
+  if (!signatures) return { record, status: "waiting" }
+  const proofs = unblindChecked(outputs, signatures, keyset)
+  const held: HeldProof[] = proofs.map((proof) => ({
+    id: proof.id,
+    amount: Amount.from(proof.amount).toNumber(),
+    secret: proof.secret,
+    C: proof.C,
+  }))
+  const total = held.reduce((sum, proof) => sum + proof.amount, 0)
+  if (total !== record.amount || held.some((proof) => proof.id !== record.keysetId)) {
+    throw new TopUpError(
+      "mint-mismatch",
+      "the mint signed something other than what was paid",
+    )
+  }
+  await deps.store.update(record.id, (r) => ({
+    ...r,
+    heldProofs: held,
+    // Nothing else can be minted from the quote now.
+    lockKey: undefined,
+    mintRefused: undefined,
+    state: "held",
+  }))
+  throw heldError()
+}
+
+const mintAttempt = async (deps: CardFreeDeps, id: string): Promise<MintResult> => {
+  const read = await load(deps, id)
+  if (read.state === "held") throw heldError()
+  if (read.state === "minted" || read.state === "loaded") {
+    return { record: read, status: "minted" }
+  }
+  const quoteState = await deps.mint.quoteState(read.quote.id)
+  // UNPAID: the payment has not reached the mint.
+  if (quoteState === "UNPAID") return { record: read, status: "waiting" }
+  // Any other state means the invoice was paid: saved before anything else.
+  const record = read.state === "quoted" ? await markPaid(deps, read) : read
+  // Still quoted: quoted again since it was read, and the next ask is about
+  // its new quote.
+  if (record.state === "quoted") return { record, status: "waiting" }
+  // PENDING: a mint call for this quote is running right now, and ends
+  // ISSUED or PAID again.
+  if (quoteState === "PENDING") return { record, status: "waiting" }
+  // The card's load key changed before the quote was issued: never minted to
+  // the card's outputs now. One already issued to them (no `phoneOutputs`) is
+  // only restored below, still locked to the old key, and stays flagged.
+  if (isKeyChanged(record) && (quoteState === "PAID" || record.phoneOutputs)) {
+    return mintToPhone(deps, record, quoteState)
+  }
+
+  const outputs = record.outputs.map((saved) => fromSaved(saved, record.keysetId))
+  const messages = outputs.map((output) => output.blindedMessage)
+  const signatures = await signaturesFor(deps, record, { quoteState, messages })
+  if (!signatures) return { record, status: "waiting" }
+
+  const keyset = await deps.mint.keyset(record.keysetId)
+  const proofs = unblindChecked(outputs, signatures, keyset)
   // Each proof must rebuild under the record's lock (`pieceKey`): its load key
   // on a 3.x card, never P.
   const slots = proofs.map((proof) => cardSlotFromProof(proof, pieceKey(record)))
@@ -1566,7 +1660,36 @@ export const markKeyChanged = async (
   const record = await deps.store.get(id)
   if (!record || record.state === "loaded" || isKeyChanged(record)) return
   const at = deps.now()
-  await deps.store.put({ ...record, keyChangedAt: at, updatedAt: at })
+  // `update`, not `put`: `put` only adds a record, and refuses a saved one.
+  await deps.store.update(id, (r) =>
+    r.state === "loaded" || isKeyChanged(r)
+      ? r
+      : { ...r, keyChangedAt: at, updatedAt: at },
+  )
+}
+
+/**
+ * A tap read this card's load key as `loadKey`: each of the card's
+ * generation-3 top-ups sent for payment and not yet minted whose pieces lock
+ * to another key is flagged (`markKeyChanged`), so it is minted to this phone
+ * (`held`) rather than to a key the card no longer holds. Resolves how many.
+ * Pieces already minted are left: they are found at their load tap.
+ */
+export const flagChangedLoadKey = async (
+  deps: Pick<TopUpDeps, "store" | "now">,
+  cardPubkey: string,
+  loadKey: string,
+): Promise<number> => {
+  const key = loadKey.toLowerCase()
+  const stranded = (await unfinishedTopUps(deps, cardPubkey)).filter(
+    (record) =>
+      record.generation === 3 &&
+      !isKeyChanged(record) &&
+      (record.state === "paid" || (record.state === "quoted" && everSent(record))) &&
+      pieceKey(record) !== key,
+  )
+  for (const record of stranded) await markKeyChanged(deps, record.id)
+  return stranded.length
 }
 
 export const unfinishedHolder3xTopUps = async (

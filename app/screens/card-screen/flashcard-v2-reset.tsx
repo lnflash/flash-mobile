@@ -205,6 +205,11 @@ export const FlashcardV2ResetScreen = () => {
             <Text type="caption" style={styles.hint} testID="reset-body">
               {LL.FlashcardV2.pinOnlyResetBody()}
             </Text>
+            {/* Only this phone's own top-ups are checked before the tap: one
+                paid on another phone is locked to the key a reset replaces. */}
+            <Text type="caption" style={styles.hint} testID="reset-other-phone-warning">
+              {LL.FlashcardV2.pinOnlyResetOtherPhone()}
+            </Text>
             <Text
               type="h01"
               style={styles.dots}

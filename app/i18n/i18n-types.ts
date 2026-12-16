@@ -1179,6 +1179,10 @@ type RootTranslation = {
 		 */
 		topUpOtherCardNotice: string
 		/**
+		 * A​ ​t​o​p​-​u​p​ ​s​t​a​r​t​e​d​ ​o​n​ ​a​n​o​t​h​e​r​ ​p​h​o​n​e​ ​a​n​d​ ​n​o​t​ ​y​e​t​ ​l​o​a​d​e​d​ ​o​n​t​o​ ​t​h​i​s​ ​c​a​r​d​ ​i​s​ ​l​o​s​t​ ​i​f​ ​y​o​u​ ​r​e​s​e​t​ ​i​t​.​ ​L​o​a​d​ ​i​t​ ​f​i​r​s​t​.
+		 */
+		pinOnlyResetOtherPhone: string
+		/**
 		 * S​e​t​t​i​n​g​ ​u​p​ ​m​a​k​e​s​ ​t​h​i​s​ ​p​h​o​n​e​ ​t​h​e​ ​c​a​r​d​'​s​ ​o​w​n​e​r​.​ ​O​n​l​y​ ​t​h​e​ ​o​w​n​e​r​ ​c​a​n​ ​s​e​t​ ​o​r​ ​c​h​a​n​g​e​ ​i​t​s​ ​P​I​N​ ​o​r​ ​s​e​t​ ​i​t​s​ ​l​i​m​i​t​s​.​ ​A​n​y​o​n​e​ ​w​h​o​ ​k​n​o​w​s​ ​t​h​e​ ​P​I​N​ ​c​a​n​ ​t​o​p​ ​i​t​ ​u​p​.
 		 */
 		setUpIntro: string
@@ -11175,6 +11179,10 @@ export type TranslationFunctions = {
 		 * This phone set up a different eCash Card with its PIN. A card that is reset gets a new number, so if you thought this was that card, someone may have reset it and set it up again. Top it up only if you trust it.
 		 */
 		topUpOtherCardNotice: () => LocalizedString
+		/**
+		 * A top-up started on another phone and not yet loaded onto this card is lost if you reset it. Load it first.
+		 */
+		pinOnlyResetOtherPhone: () => LocalizedString
 		/**
 		 * Setting up makes this phone the card's owner. Only the owner can set or change its PIN or set its limits. Anyone who knows the PIN can top it up.
 		 */

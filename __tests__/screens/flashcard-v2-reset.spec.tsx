@@ -309,6 +309,17 @@ describe("FlashcardV2ResetScreen", () => {
     expect(mockForget).not.toHaveBeenCalled()
   })
 
+  it("warns before the tap that a top-up from another phone, not yet loaded, is lost", () => {
+    renderScreen()
+    // On the PIN step, before anything is typed or held.
+    expect(screen.getByTestId("pin-entry")).toBeTruthy()
+    expect(screen.getByTestId("reset-other-phone-warning").props.children).toBe(
+      LL.FlashcardV2.pinOnlyResetOtherPhone(),
+    )
+    expect(mockRun).not.toHaveBeenCalled()
+    expect(mockReset).not.toHaveBeenCalled()
+  })
+
   it("refuses a card that holds money with a plain reason, before any tap", () => {
     mockCard = pinOnly({ balance: 1500, unspent: 2 })
     renderScreen()

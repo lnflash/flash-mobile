@@ -2233,12 +2233,19 @@ describe("3.1 holder setup", () => {
 
     it("flags a record whose card key changed, and keeps it otherwise as it was", async () => {
       const kept = { id: "a", state: "minted", generation: 3, updatedAt: 1 }
-      const put = jest.fn(async (r: unknown) => r)
+      // Saved through `update`: the store's `put` only adds, and refuses a
+      // record already saved, so a flag written with it was never kept.
+      let saved: unknown
+      const update = jest.fn(async (_id: string, change: (r: typeof kept) => unknown) => {
+        saved = change(kept)
+        return saved
+      })
       await topUpEngine.markKeyChanged(
-        { store: { get: async () => kept, put }, now: () => 42 },
+        { store: { get: async () => kept, update }, now: () => 42 },
         "a",
       )
-      expect(put).toHaveBeenCalledWith({ ...kept, keyChangedAt: 42, updatedAt: 42 })
+      expect(update).toHaveBeenCalledWith("a", expect.any(Function))
+      expect(saved).toEqual({ ...kept, keyChangedAt: 42, updatedAt: 42 })
     })
 
     it("without one, set-up goes on as before", async () => {

@@ -52,6 +52,7 @@ import {
   reclaimSpentSlots,
   reclaimVerdicts,
   mintKey,
+  flagChangedLoadKey,
   markKeyChanged,
   unfinishedTopUps,
   checkHolder3xTap,
@@ -378,19 +379,38 @@ export const useCardTopUp = (
     const keyset = await beforeTap("for its sat keyset", () =>
       deps.mint.activeKeyset("sat"),
     )
-    return runCardOperation(
-      (transceive, _report, tap) =>
-        checkHolder3xTap(transceive, {
-          pin,
-          pubkey: tap.pubkey,
-          hasOwner: card.hasOwner,
-          keysetId: keyset.id,
-          setUpLoadKey,
-          onWait,
-        }),
-      card.pubkey,
-      { holder3x: true },
-    )
+    let loadKey: string | undefined
+    try {
+      return await runCardOperation(
+        (transceive, _report, tap) =>
+          checkHolder3xTap(transceive, {
+            pin,
+            pubkey: tap.pubkey,
+            hasOwner: card.hasOwner,
+            keysetId: keyset.id,
+            setUpLoadKey,
+            onWait,
+            onLoadKey: (key) => {
+              loadKey = key
+            },
+          }),
+        card.pubkey,
+        { holder3x: true },
+      )
+    } finally {
+      // A top-up paid here (or on its way) for this card's old load key, not
+      // yet minted: flagged, so the mint signs it to this phone, never to a
+      // key the card no longer holds. Read whether the check went on or not.
+      if (loadKey) {
+        try {
+          if ((await flagChangedLoadKey(deps, card.pubkey, loadKey)) > 0) {
+            nudgeTopUpMinter()
+          }
+        } catch {
+          // Unsaved, the check's own answer stands; the next tap flags again.
+        }
+      }
+    }
   }
 
   /**
