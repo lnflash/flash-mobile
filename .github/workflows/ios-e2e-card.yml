@@ -81,11 +81,12 @@ env:
   # are installed beside it with 0.21.1, which publishes Python 3.12 macOS
   # universal wheels (including the ARM64 GitHub runner). FakeWallet only
   # needs the module to import (sparkl2.py subclasses EventListener at load).
-  # 0.18.0 is no longer on PyPI; 0.21.1 is the oldest release that is.
+  # Upstream prunes old releases from PyPI (0.18.0, then 0.21.1 on 2026-12-16);
+  # 0.25.0 is the oldest release that is still there.
   # marshmallow and limits are capped because their current majors break its
   # startup.
   NUTSHELL_VERSION: "0.20.3"
-  NUTSHELL_BREEZ_SPARK: "0.21.1"
+  NUTSHELL_BREEZ_SPARK: "0.25.0"
   MAESTRO_VERSION: "2.10.0"
   BRIDGE_URL: http://localhost:9876
   MINT_URL: http://localhost:3338
