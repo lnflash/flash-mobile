@@ -506,7 +506,6 @@ export const FlashcardV2TopUpScreen = () => <CardTopUp />
  * amount, the payment, and the load tap under the same PIN. The PIN lives in
  * this screen's state only, so it is asked again once the screen is left.
  */
-// eslint-disable-next-line max-lines-per-function
 const CardTopUp = () => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
   const { params } = useRoute<RouteProp<RootStackParamList, "FlashcardV2TopUp">>()

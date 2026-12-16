@@ -297,7 +297,7 @@ const en: BaseTranslation = {
     holder3xCardFull: "This eCash Card has no room for this top-up. Spend some, or top up less.",
     holder3xDayLimit: "That is more than this eCash Card takes in a day. Try less, or try tomorrow.",
     holder3xWrongCard: "This is a different eCash Card. The money is already made for the card you started with. Hold that card to the phone.",
-    holder3xKeyChanged: "This eCash Card's key changed after the top-up was paid, so it can't go on this card. Keep this phone and contact Flash Support.",
+    holder3xKeyChanged: "This eCash Card's key changed after the top-up was paid, so it can't go on this card. Keep this phone and contact Flash Support. Keep this app on your phone until Flash can return it.",
     holder3xKeyChangedNote: "A top-up for this eCash Card could not be finished. Contact Flash Support.",
     holder3xMintUnreachable: "Can't reach the eCash Card's mint. Your money is safe. Try again soon.",
     holder3xTapLost: "The card moved away before the top-up finished. Hold the same eCash Card to the phone again to finish.",
@@ -1241,11 +1241,8 @@ const en: BaseTranslation = {
     localSupport: "Ask Flash support for the bank details to top up your wallet.",
     title: "Bank Transfer",
     achMinimumNotice: "The minimum deposit is US$20 when topping up via ACH bank transfer",
-    // typesafe-i18n placeholders, not JavaScript template strings.
-    // eslint-disable-next-line no-template-curly-in-string
     desc1: "Your order has been created. To complete the order, please transfer ${amount: number} USD to the bank details provided below.",
     desc2: "Use {code: string} as the reference description. This unique code will help us associate the payment with your Flash account and process the Bitcoin transfer.",
-    // eslint-disable-next-line no-template-curly-in-string
     desc3: "After we have received your payment, you will be credited with ${amount: number} USD in your Cash wallet, with a ${fee: number} USD fee deducted. You can then choose when you convert those USD to Bitcoin on your own using the Convert functionality in the mobile app.",
     accountType: "Account Type",
     destinationBank: "Destination Bank",

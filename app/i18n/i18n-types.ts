@@ -11008,7 +11008,7 @@ export type TranslationFunctions = {
 		 */
 		holder3xWrongCard: () => LocalizedString
 		/**
-		 * This eCash Card's key changed after the top-up was paid, so it can't go on this card. Keep this phone and contact Flash Support.
+		 * This eCash Card's key changed after the top-up was paid, so it can't go on this card. Keep this phone and contact Flash Support. Keep this app on your phone until Flash can return it.
 		 */
 		holder3xKeyChanged: () => LocalizedString
 		/**

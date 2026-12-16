@@ -789,7 +789,7 @@ describe("a 3.x eCash Card top-up", () => {
           await waitFor(() => expect(screen.getByTestId("topup-pin-entry")).toBeTruthy())
           await submitPin()
           expect(screen.getByTestId("topup-refused").props.children).toBe(
-            "This eCash Card's key changed after the top-up was paid, so it can't go on this card. Keep this phone and contact Flash Support.",
+            "This eCash Card's key changed after the top-up was paid, so it can't go on this card. Keep this phone and contact Flash Support. Keep this app on your phone until Flash can return it.",
           )
           expect(mockCancel).not.toHaveBeenCalled()
         })

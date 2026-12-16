@@ -242,7 +242,7 @@
         "holder3xCardFull": "This eCash Card has no room for this top-up. Spend some, or top up less.",
         "holder3xDayLimit": "That is more than this eCash Card takes in a day. Try less, or try tomorrow.",
         "holder3xWrongCard": "This is a different eCash Card. The money is already made for the card you started with. Hold that card to the phone.",
-        "holder3xKeyChanged": "This eCash Card's key changed after the top-up was paid, so it can't go on this card. Keep this phone and contact Flash Support.",
+        "holder3xKeyChanged": "This eCash Card's key changed after the top-up was paid, so it can't go on this card. Keep this phone and contact Flash Support. Keep this app on your phone until Flash can return it.",
         "holder3xKeyChangedNote": "A top-up for this eCash Card could not be finished. Contact Flash Support.",
         "holder3xMintUnreachable": "Can't reach the eCash Card's mint. Your money is safe. Try again soon.",
         "holder3xTapLost": "The card moved away before the top-up finished. Hold the same eCash Card to the phone again to finish.",
