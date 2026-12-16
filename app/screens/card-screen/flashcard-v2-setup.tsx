@@ -4,6 +4,7 @@ import {
   AccessibilityInfo,
   ActivityIndicator,
   Platform,
+  ScrollView,
   TextInput,
   TouchableOpacity,
   View,
@@ -117,6 +118,7 @@ import {
 import { toastShow } from "@app/utils/toast"
 
 import { LimitField, limitsFromFields } from "./flashcard-v2-limits"
+import { setupPinFit } from "./setup-pin-fit"
 
 type LLType = ReturnType<typeof useI18nContext>["LL"]
 
@@ -1253,7 +1255,11 @@ export const FlashcardV2SetupScreen = () => {
       backgroundColor={colors.background}
     >
       <View
-        style={[styles.container, holder31 && step.name === "pin" && styles.compactPin]}
+        style={[
+          styles.container,
+          holder31 && step.name === "pin" && styles.compactPin,
+          step.name === "pin" && styles.fill,
+        ]}
       >
         {body}
       </View>
@@ -1758,69 +1764,109 @@ const SetupPinStep = ({
   errorLine: React.ReactNode
 }) => {
   const styles = useStyles()
+  const sg = useStyleGuide()
   const { LL } = useI18nContext()
+  // Measured: the column, and the blocks above and below the pad. The keys
+  // and a PIN-only step's card take what is left (setupPinFit), so Next is on
+  // screen down to a 667-pt phone; a column that still overflows scrolls.
+  const [available, setAvailable] = useState(0)
+  const [texts, setTexts] = useState(0)
+  const [buttons, setButtons] = useState(0)
+  const gap = holder31 ? sg.space.xs : sg.space.xl
+  const fit = setupPinFit({
+    available,
+    texts,
+    buttons,
+    gap,
+    withStage: Boolean(pinOnly),
+    sg,
+  })
   return (
-    <>
-      {pinOnly && (
-        <CardStage
-          scale={0.6}
-          accessibilityLabel={LL.FlashcardV2.setUpTitle()}
-          testID="setup-stage"
-        />
-      )}
-      <Text
-        type="h02"
-        style={holder31 && styles.center}
-        testID="pin-step-title"
-        accessibilityRole="header"
+    <View
+      style={styles.fill}
+      onLayout={(event) => setAvailable(event.nativeEvent.layout.height)}
+    >
+      <ScrollView
+        style={styles.fill}
+        contentContainerStyle={[styles.pinColumn, { gap }]}
+        alwaysBounceVertical={false}
+        testID="setup-pin-column"
       >
-        {step.resume
-          ? LL.FlashcardV2.setUpResumePin()
-          : pinOnly
-          ? step.confirm
-            ? LL.FlashcardV2.setupPinAgain()
-            : LL.FlashcardV2.setupPinTitle()
-          : step.confirm
-          ? LL.FlashcardV2.confirmPin()
-          : LL.FlashcardV2.newPin()}
-      </Text>
-      {step.resume && tries !== undefined && (
-        <Text type="p2" testID="setup-pin-tries">
-          {LL.FlashcardV2.setUpResumePinTries({ tries })}
-        </Text>
-      )}
-      <Text type="caption" style={holder31 && styles.center}>
-        {LL.FlashcardV2.pinLength()}
-      </Text>
-      {intro}
-      <PinDots count={entry.length} focused testID="pin-entry" />
-      {errorLine}
-      <PinPad
-        onDigit={onDigit}
-        onBackspace={() => setEntry((e) => e.slice(0, -1))}
-        onClear={() => setEntry("")}
-      />
-      <PillButton
-        variant="primary"
-        icon="arrowRight"
-        label={
-          holder31 && step.confirm
-            ? LL.FlashcardV2.holderConfirmHold()
-            : LL.FlashcardV2.next()
-        }
-        disabled={!isValidCardPin(entry)}
-        onPress={onNext}
-        testID="pin-next"
-      />
-      {onUnknown && (
-        <PrimaryBtn
-          type="outline"
-          label={LL.FlashcardV2.setUpPinUnknownLink()}
-          onPress={onUnknown}
-          testID="setup-pin-unknown"
+        {pinOnly && (
+          <View style={styles.pinStage}>
+            <CardStage
+              scale={0.6}
+              maxHeight={fit.stageHeight}
+              accessibilityLabel={LL.FlashcardV2.setUpTitle()}
+              testID="setup-stage"
+            />
+          </View>
+        )}
+        <View
+          style={{ gap }}
+          onLayout={(event) => setTexts(event.nativeEvent.layout.height)}
+        >
+          <Text
+            type="h02"
+            style={holder31 && styles.center}
+            testID="pin-step-title"
+            accessibilityRole="header"
+          >
+            {step.resume
+              ? LL.FlashcardV2.setUpResumePin()
+              : pinOnly
+              ? step.confirm
+                ? LL.FlashcardV2.setupPinAgain()
+                : LL.FlashcardV2.setupPinTitle()
+              : step.confirm
+              ? LL.FlashcardV2.confirmPin()
+              : LL.FlashcardV2.newPin()}
+          </Text>
+          {step.resume && tries !== undefined && (
+            <Text type="p2" testID="setup-pin-tries">
+              {LL.FlashcardV2.setUpResumePinTries({ tries })}
+            </Text>
+          )}
+          <Text type="caption" style={holder31 && styles.center}>
+            {LL.FlashcardV2.pinLength()}
+          </Text>
+          {intro}
+          <PinDots count={entry.length} focused testID="pin-entry" />
+          {errorLine}
+        </View>
+        <PinPad
+          onDigit={onDigit}
+          onBackspace={() => setEntry((e) => e.slice(0, -1))}
+          onClear={() => setEntry("")}
+          keyHeight={fit.keyHeight}
         />
-      )}
-    </>
+        <View
+          style={{ gap }}
+          onLayout={(event) => setButtons(event.nativeEvent.layout.height)}
+        >
+          <PillButton
+            variant="primary"
+            icon="arrowRight"
+            label={
+              holder31 && step.confirm
+                ? LL.FlashcardV2.holderConfirmHold()
+                : LL.FlashcardV2.next()
+            }
+            disabled={!isValidCardPin(entry)}
+            onPress={onNext}
+            testID="pin-next"
+          />
+          {onUnknown && (
+            <PrimaryBtn
+              type="outline"
+              label={LL.FlashcardV2.setUpPinUnknownLink()}
+              onPress={onUnknown}
+              testID="setup-pin-unknown"
+            />
+          )}
+        </View>
+      </ScrollView>
+    </View>
   )
 }
 
@@ -1992,6 +2038,10 @@ const useStyles = makeStyles(({ colors, mode }) => {
       textAlign: "center",
     },
     compactPin: { gap: g.space.xs },
+    fill: { flex: 1 },
+    // At least the column's height, so a PIN-only card can take the rest.
+    pinColumn: { flexGrow: 1 },
+    pinStage: { flex: 1, minHeight: 0, justifyContent: "center" },
     noticeContent: {
       flexDirection: "row",
       alignItems: "center",

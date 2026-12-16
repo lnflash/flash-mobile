@@ -16,12 +16,13 @@ tags: [flashcard]
     id: flashcard-v2-action-topup
 - extendedWaitUntil:
     visible:
-      id: "Key 1"
+      id: topup-chip-custom
     timeout: 20000
+# Custom puts the keys on the amount: 1, as before (no chip gives it).
 - tapOn:
-    id: "Key 1"
+    id: topup-chip-custom
 - tapOn:
-    id: amount-input-set
+    id: pin-1
 # The no-room reason, not just any refusal: the Test account's Cash balance
 # would refuse it too without the pay stub, and that must not pass for this.
 - assertVisible:
@@ -29,7 +30,7 @@ tags: [flashcard]
 - assertNotVisible:
     id: topup-amount-problem-over-balance
 - assertVisible:
-    id: topup-next
+    id: topup-go
     enabled: false
 - runScript: scripts/card-state.js
 - assertTrue: ${output.card.counts.unspent === 128}
