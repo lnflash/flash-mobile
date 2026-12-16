@@ -2803,3 +2803,62 @@ describe("PIN-only set-up on a phone with no recovery phrase", () => {
     })
   })
 })
+
+it("a PIN-only set-up never shows the mint and unit line; the owner set-up still does at its PIN step", async () => {
+  const pubkey = "02" + "ab".repeat(32)
+  const blank32 = () =>
+    cashuCardState({
+      profiles: [0xff, 3],
+      rate: 0,
+      keysetEntries: 0,
+      changeOwed: false,
+      pubkey,
+      major: 3,
+      minor: 2,
+      version: "3.2",
+      format: 4,
+      record: {
+        ...cardRecord({ format: 4, mint: "-", design: null }),
+        hardestBits: 0,
+        noPinWindow: 0,
+      },
+      hasOwner: false,
+      pinState: "unset",
+      unspent: 0,
+      spent: 0,
+      empty: 128,
+      balance: 0,
+      keysets: [],
+      ownerKeySource: undefined,
+    } as Partial<CashuCardState>)
+  mockRefreshTipHeader.mockResolvedValue({ bytes: headerBytes(HEADER_VECTORS[2]) })
+  mockRunResult = (op) => op(jest.fn(), jest.fn(), { pubkey, version: [3, 2] })
+
+  // PIN-only (no recovery phrase): not at the notice, the choose-PIN step, or its confirmation.
+  mockHasPhrase.mockResolvedValue(false)
+  mockCard = blank32()
+  const pinOnly = renderPlain()
+  await screen.findByTestId("setup-pin-only-notice")
+  expect(screen.queryByTestId("setup-holder-unit")).toBeNull()
+  expect(screen.queryByText("Flash (FORGE) · sats")).toBeNull()
+  fireEvent.press(screen.getByTestId("setup-pin-only-continue"))
+  expect(screen.getByTestId("pin-step-title").props.children).toBe(
+    LL.FlashcardV2.setupPinTitle(),
+  )
+  expect(screen.queryByTestId("setup-holder-unit")).toBeNull()
+  expect(screen.queryByText("Flash (FORGE) · sats")).toBeNull()
+  type("2468")
+  fireEvent.press(screen.getByTestId("pin-next"))
+  expect(screen.queryByTestId("setup-holder-unit")).toBeNull()
+  expect(screen.queryByText("Flash (FORGE) · sats")).toBeNull()
+  pinOnly.unmount()
+
+  // Owner set-up (a recovery phrase): the line stays where it was, at the choose-PIN step.
+  mockHasPhrase.mockResolvedValue(true)
+  mockCard = blank32()
+  renderPlain()
+  expect((await screen.findByTestId("setup-holder-unit")).props.children).toBe(
+    "Flash (FORGE) · sats",
+  )
+  expect(screen.queryByTestId("setup-pin-only-notice")).toBeNull()
+})

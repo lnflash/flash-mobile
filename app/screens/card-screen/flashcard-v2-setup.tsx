@@ -1325,7 +1325,7 @@ const HolderPinIntro = ({
   step: Extract<Step, { name: "pin" }>
   mint: string
   holdPrompt: string
-  /** No owner: the ownership line is not said. */
+  /** No owner: neither the ownership line nor the mint and unit line is said. */
   pinOnly?: boolean
   onSettings?: () => void
 }) => {
@@ -1344,25 +1344,27 @@ const HolderPinIntro = ({
           {LL.FlashcardV2.holderOwnership()}
         </Text>
       )}
-      <View style={styles.mintRow}>
-        <Text type="p2" bold testID="setup-holder-unit">
-          {isForgeMint(mint)
-            ? LL.FlashcardV2.holderForgeSats()
-            : LL.FlashcardV2.holderMintSats({ mint: isolatedMintName(mint) })}
-        </Text>
-        {onSettings && (
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={styles.link}
-            onPress={onSettings}
-            testID="setup-holder-settings"
-          >
-            <Text type="p2" style={styles.settingsLink}>
-              {LL.FlashcardV2.holderSettings()}
-            </Text>
-          </TouchableOpacity>
-        )}
-      </View>
+      {!pinOnly && (
+        <View style={styles.mintRow}>
+          <Text type="p2" bold testID="setup-holder-unit">
+            {isForgeMint(mint)
+              ? LL.FlashcardV2.holderForgeSats()
+              : LL.FlashcardV2.holderMintSats({ mint: isolatedMintName(mint) })}
+          </Text>
+          {onSettings && (
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.link}
+              onPress={onSettings}
+              testID="setup-holder-settings"
+            >
+              <Text type="p2" style={styles.settingsLink}>
+                {LL.FlashcardV2.holderSettings()}
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
     </>
   )
 }
