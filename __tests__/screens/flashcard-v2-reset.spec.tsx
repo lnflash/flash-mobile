@@ -222,6 +222,23 @@ describe("FlashcardV2ResetScreen", () => {
     expect(mockForget).toHaveBeenCalledTimes(1)
   })
 
+  it("a reset that kept the card's key shows the card cleared when the read after it is lost", async () => {
+    renderScreen()
+    type("2614")
+    await submit()
+    expect(capturedOptions?.assume).toEqual(expect.any(Function))
+    const assume = capturedOptions?.assume as unknown as (result: {
+      keyKept: boolean
+    }) => Record<string, unknown>
+    expect(assume({ keyKept: true })).toEqual({
+      pinState: "unset",
+      hasOwner: false,
+      recordSet: false,
+    })
+    expect(assume({ keyKept: false })).toEqual({})
+    expect(mockForget).not.toHaveBeenCalled()
+  })
+
   it("refuses a card that holds money with a plain reason, before any tap", () => {
     mockCard = pinOnly({ balance: 1500, unspent: 2 })
     renderScreen()

@@ -81,7 +81,9 @@ export const resetFailure = (err: unknown, LL: LLType): ResetFailure => {
  * (`resetPinOnlyCard`; spec/APDU.md RESET_CARD, "the reset by the PIN"). The
  * card comes back as new, and can be set up again. A card holding money, or
  * with a top-up of it not finished, is refused before any tap: the reset
- * would strand that money. The PIN lives in this screen's state only.
+ * would strand that money. Change the card owes is not in the read here, so
+ * a card owing change is refused by `resetPinOnlyCard` in the tap, before
+ * VERIFY_PIN: no try is spent. The PIN lives in this screen's state only.
  */
 export const FlashcardV2ResetScreen = () => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
@@ -138,7 +140,15 @@ export const FlashcardV2ResetScreen = () => {
             onWait: () => report(LL.FlashcardV2.holder3xKeepHolding()),
           }),
         card.pubkey,
-        { holder3x: true, initialMessage: LL.FlashcardV2.pinOnlyResetHold() },
+        {
+          holder3x: true,
+          initialMessage: LL.FlashcardV2.pinOnlyResetHold(),
+          // A reset that kept the card's key leaves the same card, cleared: when
+          // the read after it is lost, the screen shows the card as the reset
+          // left it, not the read from before.
+          assume: ({ keyKept }) =>
+            keyKept ? { pinState: "unset", hasOwner: false, recordSet: false } : {},
+        },
       )
       setEntry("")
       setUnsure(false)
