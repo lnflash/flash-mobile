@@ -97,6 +97,8 @@ let mockParams:
     }
   | undefined
 let mockUsdEnabled = false
+/** This phone's setup records, by card key (the redux slice's `setups`). */
+let mockSetups: Record<string, unknown> = {}
 /** The mint the screen handed `useCardTopUp`: the card's own. */
 const mockUseCardTopUp = jest.fn()
 const mockTidiesList = jest.fn()
@@ -176,6 +178,11 @@ jest.mock("@app/hooks/use-display-currency", () => ({
     formatMoneyAmount: ({ moneyAmount }: { moneyAmount: { amount: number } }) =>
       `$${(moneyAmount.amount / 100).toFixed(2)}`,
   }),
+}))
+jest.mock("@app/store/redux", () => ({
+  ...jest.requireActual("@app/store/redux"),
+  useAppSelector: (pick: (state: unknown) => unknown) =>
+    pick({ flashcardV2: { setups: mockSetups } }),
 }))
 jest.mock("@app/hooks/use-card-top-up", () => ({
   useCardTopUp: (mintUrl: string, opts?: { onWait?: () => void }) => {
@@ -321,6 +328,24 @@ describe("a 3.x card with a PIN and no owner", () => {
   it("can top up: today only the screen's owner check stood in the way", () => {
     expect(topUpEligibility(holder(), opts)).toEqual({ ok: false, reason: "not-set-up" })
     expect(holder3xEligibility(holder(), opts)).toEqual({ ok: true, unit: "sat" })
+  })
+
+  it("a card with no owner that this phone was setting up with an owner takes no top-up", () => {
+    expect(holder3xEligibility(holder(), { ...opts, ownerSetupHere: true })).toEqual({
+      ok: false,
+      reason: "not-set-up",
+    })
+    // An owned card is not held back by it.
+    expect(
+      holder3xEligibility(holder({ hasOwner: true }), { ...opts, ownerSetupHere: true })
+        .ok,
+    ).toBe(true)
+  })
+
+  it("a card set up here with its PIN alone and reset since: refused, said plainly", () => {
+    expect(
+      holder3xCheckFailure(new TopUpError("set-up-elsewhere", "reset since"), LL, true),
+    ).toEqual({ message: LL.FlashcardV2.pinOnlySetUpElsewhere(), final: true })
   })
 
   it("an owned 3.x card is as before", () => {
@@ -548,11 +573,56 @@ describe("a 3.x eCash Card top-up", () => {
         )
       })
 
+      it("a card this phone set up with its PIN alone is checked against the load key kept then", async () => {
+        mockCard = holder({ hasOwner: false, ownerKeySource: undefined })
+        mockSetups = {
+          [mockCard.pubkey]: {
+            v: 1,
+            intent: { cardPubkey: mockCard.pubkey, pinOnly: true },
+            progress: {},
+            status: "set-up",
+            updatedAt: 1,
+            loadKey: LOAD_KEY,
+          },
+        }
+        try {
+          await renderSettled()
+          await submitPin("1234")
+          expect(mockCheckCard3).toHaveBeenCalledWith(mockCard, "1234", LOAD_KEY)
+        } finally {
+          mockSetups = {}
+        }
+      })
+
+      it("an owner's set-up cut short on this phone: refused before any PIN or quote", async () => {
+        mockCard = holder({ hasOwner: false, ownerKeySource: undefined })
+        mockSetups = {
+          [mockCard.pubkey]: {
+            v: 1,
+            intent: { cardPubkey: mockCard.pubkey },
+            progress: {},
+            status: "started",
+            updatedAt: 1,
+          },
+        }
+        try {
+          await renderSettled()
+          expect(screen.getByTestId("topup-refused").props.children).toBe(
+            LL.FlashcardV2.topUpCantNotSetUp(),
+          )
+          expect(screen.queryByTestId("topup-pin-submit")).toBeNull()
+          expect(mockCheckCard3).not.toHaveBeenCalled()
+          expect(mockPrepare).not.toHaveBeenCalled()
+        } finally {
+          mockSetups = {}
+        }
+      })
+
       it("PIN, amount, pay and the load tap under the same PIN reach loaded", async () => {
         mockCard = holder()
         await renderSettled()
         await submitPin("1234")
-        expect(mockCheckCard3).toHaveBeenCalledWith(mockCard, "1234")
+        expect(mockCheckCard3).toHaveBeenCalledWith(mockCard, "1234", undefined)
         fireEvent.press(screen.getByTestId("amount-input"))
         await act(async () => fireEvent.press(screen.getByTestId("topup-next")))
         expect(mockPrepare).toHaveBeenCalledWith(

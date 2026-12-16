@@ -337,6 +337,10 @@ const en: BaseTranslation = {
     pinOnlyResetFunded: "This eCash Card still holds money. Spend it before you reset the card.",
     pinOnlyResetDone: "eCash Card reset. Scan it to set it up again.",
     pinOnlyResetFailed: "The card was not reset. Hold the same card to the phone and try again.",
+    pinOnlyResetUnknown:
+      "We could not tell whether the card was reset. Hold the same card to the phone once more to check.",
+    pinOnlySetUpElsewhere:
+      "This eCash Card was reset and set up again since this phone set it up, so it cannot take a top-up here. Nothing was paid.",
     setUpIntro:
       "Setting up makes this phone the card's owner. Only the owner can set or change its PIN or set its limits. Anyone who knows the PIN can top it up.",
     setUpFirstPhone:

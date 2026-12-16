@@ -607,8 +607,12 @@ const Holder31Card = ({
     !mismatch &&
     (fresh || unfinished) &&
     (!pinOnly || ours?.intent.pinOnly === true)
+  // This phone was setting the card up with an owner: with none on it, the
+  // set-up was cut between SET_CARD and SET_OWNER (a mint, no limits). It is
+  // offered the reset only, never a top-up.
+  const ownerSetupCut = pinOnly && ours !== undefined && !ours.intent.pinOnly
   // Set up all the way: its record names a mint this app can use.
-  const pinOnlyReady = pinOnly && mint !== undefined && !canSetUp
+  const pinOnlyReady = pinOnly && mint !== undefined && !canSetUp && !ownerSetupCut
   let hint: string | undefined
   if (pinOnly) {
     if (!pinOnlyReady && !canSetUp) hint = LL.FlashcardV2.pinOnlyHalfSetUp()

@@ -28,6 +28,7 @@ import { useDisplayCurrency } from "@app/hooks/use-display-currency"
 import { usePriceConversion } from "@app/hooks/use-price-conversion"
 import { useFlashcard } from "@app/hooks/useFlashcard"
 import { useI18nContext } from "@app/i18n/i18n-react"
+import { useAppSelector } from "@app/store/redux"
 import { TranslationFunctions } from "@app/i18n/i18n-types"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { MoneyAmount, WalletOrDisplayCurrency, toWalletAmount } from "@app/types/amounts"
@@ -42,6 +43,8 @@ import {
 } from "@app/utils/cashu-card"
 import { cardMintUrl, stubbedPayOutcome } from "@app/utils/cashu-card-bridge"
 import { formatUnitAmount, isolatedMintName } from "@app/utils/cashu-card-format"
+import { currentSetup } from "@app/utils/cashu-card-owner-store"
+import { pinOnlySetUpLoadKey } from "@app/utils/cashu-card-pin-only"
 import { RelayUnsettledError } from "@app/utils/cashu-card-relay"
 import {
   CardUnit,
@@ -374,6 +377,8 @@ export const holder3xCheckFailure = (
         return { message: LL.FlashcardV2.holder3xCardFull(), final: true }
       case "limit":
         return { message: LL.FlashcardV2.holder3xDayLimit(), final: true }
+      case "set-up-elsewhere":
+        return { message: LL.FlashcardV2.pinOnlySetUpElsewhere(), final: true }
       default:
         return { message: LL.FlashcardV2.holder3xCantTake(), final: true }
     }
@@ -433,8 +438,19 @@ export const holder3xLoadFailure = (
  */
 export const holder3xEligibility = (
   card: CashuCardState,
-  opts: Parameters<typeof topUpEligibility>[1],
+  {
+    ownerSetupHere = false,
+    ...opts
+  }: Parameters<typeof topUpEligibility>[1] & {
+    /**
+     * This phone's setup record says the card was being set up with an
+     * owner. With no owner on it, that set-up was cut between SET_CARD and
+     * SET_OWNER: a mint and no limits. It is reset, never topped up.
+     */
+    ownerSetupHere?: boolean
+  },
 ): TopUpEligibility => {
+  if (!card.hasOwner && ownerSetupHere) return { ok: false, reason: "not-set-up" }
   if (card.hasOwner && card.pinState === "blocked")
     return { ok: false, reason: "blocked" }
   if (card.hasOwner && card.pinState === "unset") return { ok: false, reason: "no-pin" }
@@ -511,6 +527,15 @@ const CardTopUp = () => {
     { onWait: () => setKeepHolding(true) },
   )
   const holder3x = cashuCard?.major === 3
+  // This phone's own setup record for the card: a card it set up with its PIN
+  // alone is checked against the load key it read back then.
+  const setup = useAppSelector((state) =>
+    cashuCard ? currentSetup(state.flashcardV2.setups?.[cashuCard.pubkey]) : undefined,
+  )
+  const ownerSetupHere =
+    setup !== undefined &&
+    setup.intent.cardPubkey === cashuCard?.pubkey &&
+    !setup.intent.pinOnly
   // What the 3.x check tap read under the PIN: the load key and the room.
   // Bound to the card it was read from (`cardPubkey`).
   const [holderCheck, setHolderCheck] = useState<Holder3xCheck & { cardPubkey: string }>()
@@ -543,6 +568,7 @@ const CardTopUp = () => {
     ? (holder3x ? holder3xEligibility : topUpEligibility)(cashuCard, {
         unfinishedUnits: commitments.units,
         usdEnabled: cashuCardUsdEnabled,
+        ownerSetupHere,
         otherMint,
       })
     : undefined
@@ -636,6 +662,7 @@ const CardTopUp = () => {
         const after = (holder3x ? holder3xEligibility : topUpEligibility)(cashuCard, {
           unfinishedUnits: committed.units,
           usdEnabled: cashuCardUsdEnabled,
+          ownerSetupHere,
           otherMint: elsewhere,
         })
         if (!after.ok) {
@@ -1004,7 +1031,11 @@ const CardTopUp = () => {
     setKeepHolding(false)
     if (holder3x) {
       try {
-        const check = await checkCard3(cashuCard, entered)
+        const check = await checkCard3(
+          cashuCard,
+          entered,
+          pinOnlySetUpLoadKey(setup, cashuCard.pubkey),
+        )
         setHolderCheck({ ...check, cardPubkey: cashuCard.pubkey })
         setPin(entered)
         setStep({ name: "amount" })

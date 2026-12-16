@@ -1163,6 +1163,14 @@ type RootTranslation = {
 		 */
 		pinOnlyResetFailed: string
 		/**
+		 * W​e​ ​c​o​u​l​d​ ​n​o​t​ ​t​e​l​l​ ​w​h​e​t​h​e​r​ ​t​h​e​ ​c​a​r​d​ ​w​a​s​ ​r​e​s​e​t​.​ ​H​o​l​d​ ​t​h​e​ ​s​a​m​e​ ​c​a​r​d​ ​t​o​ ​t​h​e​ ​p​h​o​n​e​ ​o​n​c​e​ ​m​o​r​e​ ​t​o​ ​c​h​e​c​k​.
+		 */
+		pinOnlyResetUnknown: string
+		/**
+		 * T​h​i​s​ ​e​C​a​s​h​ ​C​a​r​d​ ​w​a​s​ ​r​e​s​e​t​ ​a​n​d​ ​s​e​t​ ​u​p​ ​a​g​a​i​n​ ​s​i​n​c​e​ ​t​h​i​s​ ​p​h​o​n​e​ ​s​e​t​ ​i​t​ ​u​p​,​ ​s​o​ ​i​t​ ​c​a​n​n​o​t​ ​t​a​k​e​ ​a​ ​t​o​p​-​u​p​ ​h​e​r​e​.​ ​N​o​t​h​i​n​g​ ​w​a​s​ ​p​a​i​d​.
+		 */
+		pinOnlySetUpElsewhere: string
+		/**
 		 * S​e​t​t​i​n​g​ ​u​p​ ​m​a​k​e​s​ ​t​h​i​s​ ​p​h​o​n​e​ ​t​h​e​ ​c​a​r​d​'​s​ ​o​w​n​e​r​.​ ​O​n​l​y​ ​t​h​e​ ​o​w​n​e​r​ ​c​a​n​ ​s​e​t​ ​o​r​ ​c​h​a​n​g​e​ ​i​t​s​ ​P​I​N​ ​o​r​ ​s​e​t​ ​i​t​s​ ​l​i​m​i​t​s​.​ ​A​n​y​o​n​e​ ​w​h​o​ ​k​n​o​w​s​ ​t​h​e​ ​P​I​N​ ​c​a​n​ ​t​o​p​ ​i​t​ ​u​p​.
 		 */
 		setUpIntro: string
@@ -11143,6 +11151,14 @@ export type TranslationFunctions = {
 		 * The card was not reset. Hold the same card to the phone and try again.
 		 */
 		pinOnlyResetFailed: () => LocalizedString
+		/**
+		 * We could not tell whether the card was reset. Hold the same card to the phone once more to check.
+		 */
+		pinOnlyResetUnknown: () => LocalizedString
+		/**
+		 * This eCash Card was reset and set up again since this phone set it up, so it cannot take a top-up here. Nothing was paid.
+		 */
+		pinOnlySetUpElsewhere: () => LocalizedString
 		/**
 		 * Setting up makes this phone the card's owner. Only the owner can set or change its PIN or set its limits. Anyone who knows the PIN can top it up.
 		 */

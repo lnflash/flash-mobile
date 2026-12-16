@@ -116,6 +116,126 @@ describe("the check tap", () => {
   })
 })
 
+describe("a card this phone set up with its PIN alone (reset since?)", () => {
+  const check = (card: ReturnType<typeof holder3xSlotCard>, over: object) =>
+    checkHolder3xTap(card.transceive, {
+      pin: "1234",
+      pubkey: card.pubkey,
+      hasOwner: false,
+      keysetId: env.mint.keysetId,
+      ...over,
+    })
+
+  it("the same load key as at set-up: the check goes on to a quote", async () => {
+    const card = holder3xSlotCard()
+    const read = await check(card, { setUpLoadKey: card.loadKey })
+    expect(read.loadKey).toBe(card.loadKey)
+  })
+
+  it("another load key: refused, nothing written, no quote", async () => {
+    const card = holder3xSlotCard({ tweak: "2e".repeat(32) })
+    const err = await check(card, {
+      setUpLoadKey: holder3xSlotCard().loadKey,
+    }).catch((e) => e)
+    expect(err).toBeInstanceOf(TopUpError)
+    expect(err.reason).toBe("set-up-elsewhere")
+    expect(insOf(card.sent).filter((ins) => WRITES.includes(ins))).toEqual([])
+    expect(insOf(card.sent)).toEqual([0x40, 0x1d])
+  })
+
+  it("an owner now: refused before the PIN is sent", async () => {
+    const card = holder3xSlotCard()
+    const err = await check(card, {
+      hasOwner: true,
+      setUpLoadKey: card.loadKey,
+    }).catch((e) => e)
+    expect(err).toBeInstanceOf(TopUpError)
+    expect(err.reason).toBe("set-up-elsewhere")
+    expect(card.sent).toEqual([])
+  })
+})
+
+describe("REFRESH after the load, on a card with no owner", () => {
+  const HEADER = Array.from({ length: 80 }, (_, i) => i)
+  /** GET_LOG holds three askings, then answers; REFRESH answers `refresh`. */
+  const holdingCard = (refresh: number[] = [0, 0, 0, 7, 0x90, 0x00]) => {
+    let askings = 0
+    return holder3xSlotCard({
+      respond: (apdu) => {
+        if (apdu[1] === 0x18) {
+          askings += 1
+          return askings < 4 ? [0x6a, 0x98] : [0, 0x90, 0x00]
+        }
+        if (apdu[1] === 0x53) return refresh
+        return undefined
+      },
+    })
+  }
+  const minted = (card: ReturnType<typeof holder3xSlotCard>) =>
+    mintedGen3(env, {
+      cardPubkey: card.pubkey,
+      amount: 21,
+      holder3x: { loadKey: card.loadKey, dailyLimit: 0, loadsLeft: 300 },
+    })
+
+  it("is sent after the load, in a held tap: GET_LOG held, then REFRESH P1 01 with the header", async () => {
+    const card = holdingCard()
+    const record = await minted(card)
+    const result = await loadHolder3xTap(env.deps, card.transceive, {
+      ...(await loadArgs(card, record, { hasOwner: false })),
+      header: HEADER,
+    })
+    expect(result.record.state).toBe("loaded")
+    expect(result.refresh).toBe("refreshed")
+    const ins = insOf(card.sent)
+    const firstLog = ins.indexOf(0x18)
+    expect(firstLog).toBeGreaterThan(ins.lastIndexOf(0x30))
+    expect(ins.slice(firstLog)).toEqual([0x18, 0x18, 0x18, 0x18, 0x53])
+    const refresh = card.sent[card.sent.length - 1]
+    expect(refresh.slice(0, 5)).toEqual([0xb0, 0x53, 0x01, 0x00, 80])
+    expect(refresh.slice(5, 85)).toEqual(HEADER)
+  })
+
+  it("is never sent for an owned card", async () => {
+    const card = holdingCard()
+    const record = await minted(card)
+    const result = await loadHolder3xTap(env.deps, card.transceive, {
+      ...(await loadArgs(card, record, { hasOwner: true })),
+      header: HEADER,
+    })
+    expect(result.refresh).toBe("owned")
+    expect(insOf(card.sent).filter((ins) => ins === 0x18 || ins === 0x53)).toEqual([])
+  })
+
+  it("a refused REFRESH leaves the load good; the next top-up tries again", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined)
+    const card = holdingCard([0x69, 0x82])
+    const record = await minted(card)
+    const result = await loadHolder3xTap(env.deps, card.transceive, {
+      ...(await loadArgs(card, record, { hasOwner: false })),
+      header: HEADER,
+    })
+    expect(result.record.state).toBe("loaded")
+    expect(result.refresh).toBe("failed")
+    expect(card.loads).toHaveLength(record.outputs.length)
+    expect(await env.deps.store.get(record.id)).toMatchObject({ state: "loaded" })
+    expect(warn).toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
+  it("a phone that holds no header yet sends none, and the load stands", async () => {
+    const card = holdingCard()
+    const record = await minted(card)
+    const result = await loadHolder3xTap(
+      env.deps,
+      card.transceive,
+      await loadArgs(card, record, { hasOwner: false }),
+    )
+    expect(result.refresh).toBe("no-header")
+    expect(insOf(card.sent)).not.toContain(0x53)
+  })
+})
+
 describe("the load tap", () => {
   it("runs PIN, key, teach, reclaim, load, read-back in that order", async () => {
     const card = holder3xSlotCard()

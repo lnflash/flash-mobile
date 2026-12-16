@@ -24,8 +24,10 @@ import {
 } from "@app/utils/cashu-card"
 import {
   PinOnlyResetRefused,
+  PinOnlyResetUnknown,
   isPinOnlyCard,
   resetPinOnlyCard,
+  settleLostReset,
 } from "@app/utils/cashu-card-pin-only"
 import { topUpStore } from "@app/utils/cashu-card-topup/connected"
 import { unfinishedHolder3xTopUps } from "@app/utils/cashu-card-topup/engine"
@@ -43,10 +45,17 @@ type ResetFailure = {
   final?: boolean
   /** The PIN typed is wrong: typed again. */
   retype?: boolean
+  /**
+   * RESET_CARD went out and its answer was lost: whether the card was reset
+   * is not known. The next hold reads the card first (`settleLostReset`).
+   */
+  unknown?: boolean
 }
 
 /** What a reset tap that failed tells the holder. A card with no owner never blocks its PIN. */
 export const resetFailure = (err: unknown, LL: LLType): ResetFailure => {
+  if (err instanceof PinOnlyResetUnknown)
+    return { message: LL.FlashcardV2.pinOnlyResetUnknown(), unknown: true }
   if (err instanceof PinOnlyResetRefused) {
     return err.reason === "funded"
       ? { message: LL.FlashcardV2.pinOnlyResetFunded(), final: true }
@@ -87,6 +96,8 @@ export const FlashcardV2ResetScreen = () => {
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
   const [finished, setFinished] = useState(false)
+  // The last reset's answer was lost: the next hold reads the card first.
+  const [unsure, setUnsure] = useState(false)
 
   useEffect(() => {
     if (error && Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(error)
@@ -121,7 +132,7 @@ export const FlashcardV2ResetScreen = () => {
       const pin = entry
       const { keyKept } = await runCardOperation(
         (transceive, report, tap) =>
-          resetPinOnlyCard(transceive, {
+          (unsure ? settleLostReset : resetPinOnlyCard)(transceive, {
             tap,
             pin,
             onWait: () => report(LL.FlashcardV2.holder3xKeepHolding()),
@@ -130,6 +141,7 @@ export const FlashcardV2ResetScreen = () => {
         { holder3x: true, initialMessage: LL.FlashcardV2.pinOnlyResetHold() },
       )
       setEntry("")
+      setUnsure(false)
       dispatch(cardSetupCleared({ pubkey: card.pubkey }))
       // A card that came back under a new key is a new card to this phone.
       if (!keyKept) forgetCashuCard()
@@ -143,6 +155,9 @@ export const FlashcardV2ResetScreen = () => {
       setError(failure.message)
       if (failure.retype) setEntry("")
       if (failure.final) setFinished(true)
+      // Once unsure, it stays so until a hold settles it: a later failure
+      // (the PIN typed again, say) does not make the reset known.
+      if (failure.unknown) setUnsure(true)
     } finally {
       setBusy(false)
     }

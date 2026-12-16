@@ -80,6 +80,7 @@ export {
   checkHolder3xTap,
   holder3xLoadRoom,
   loadHolder3xTap,
+  refreshAfterLoad,
   verifyHolder3xPin,
 } from "./holder3x"
 export type {
@@ -88,4 +89,5 @@ export type {
   Holder3xLoadArgs,
   Holder3xLoadRoom,
   Holder3xPinArgs,
+  Holder3xRefresh,
 } from "./holder3x"

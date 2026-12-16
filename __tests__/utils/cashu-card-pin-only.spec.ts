@@ -20,10 +20,13 @@ import {
   PIN_ONLY_LIMITS,
   PinOnlyCardClearedError,
   PinOnlyResetRefused,
+  PinOnlyResetUnknown,
   chooseSetupKind,
   isPinOnlyCard,
+  pinOnlySetUpLoadKey,
   pinOnlyStage,
   resetPinOnlyCard,
+  settleLostReset,
   setUpPinOnly,
 } from "@app/utils/cashu-card-pin-only"
 import { checkHeader } from "@app/utils/cashu-card-headers"
@@ -321,7 +324,31 @@ describe("setUpPinOnly", () => {
     expect(s.records.at(-1)).toMatchObject({
       progress: { verified: true, ownerSent: false },
       verification: { held: { owner: false } },
+      // The load key read back is kept: a top-up checks the card against it.
+      loadKey: "02" + "ee".repeat(32),
     })
+    expect(pinOnlySetUpLoadKey(s.records.at(-1), mockModel.pubkey)).toBe(
+      "02" + "ee".repeat(32),
+    )
+  })
+
+  it("names the kept load key only for this phone's finished PIN-only set-up of that card", async () => {
+    const s = sequence()
+    await setUpPinOnly(transceive, { ...s, tap: newTap() })
+    const done = s.records.at(-1) as CardSetup
+    expect(pinOnlySetUpLoadKey(done, "03" + "11".repeat(32))).toBeUndefined()
+    expect(
+      pinOnlySetUpLoadKey({ ...done, status: "started" }, mockModel.pubkey),
+    ).toBeUndefined()
+    const { pinOnly: _, ...ownerIntent } = done.intent
+    expect(
+      pinOnlySetUpLoadKey({ ...done, intent: ownerIntent }, mockModel.pubkey),
+    ).toBeUndefined()
+    // A record saved before the key was kept: nothing to compare.
+    expect(
+      pinOnlySetUpLoadKey({ ...done, loadKey: undefined }, mockModel.pubkey),
+    ).toBeUndefined()
+    expect(pinOnlySetUpLoadKey(undefined, mockModel.pubkey)).toBeUndefined()
   })
 
   it("a tap cut after the PIN: the next tap resets the card by its PIN and sets it up again when it kept its key", async () => {
@@ -509,5 +536,76 @@ describe("resetPinOnlyCard", () => {
     ).rejects.toBeInstanceOf(CardError)
     expect(mockModel.sent).toEqual(["VERIFY_PIN"])
     expect(mockModel.pin).toBe(PIN)
+  })
+
+  /** The answer to the `nth` RESET_CARD never comes back (the card may have taken it). */
+  const losingReset =
+    (nth: number): Transceiver =>
+    async (apdu) => {
+      if (apdu[1] === 0x51) {
+        const count = mockModel.sent.filter((name) => name === "RESET_CARD").length + 1
+        if (count === nth) {
+          await transceive(apdu)
+          throw new Error("tag was lost")
+        }
+      }
+      return transceive(apdu)
+    }
+
+  it("a lost answer after RESET_CARD went out is not known, never 'not reset'", async () => {
+    mockModel.keepsKey = true
+    const err = await resetPinOnlyCard(losingReset(6), { tap: newTap(), pin: PIN }).catch(
+      (e) => e,
+    )
+    expect(err).toBeInstanceOf(PinOnlyResetUnknown)
+    // A lost answer before RESET_CARD is the tap's failure, as before.
+    mockModel = newModel({
+      pin: PIN,
+      limits: { ...PIN_ONLY_LIMITS },
+      record: { recordSet: true, mint: MINT, design: "FL2" },
+    })
+    const early: Transceiver = async (apdu) => {
+      if (apdu[1] === 0x18) throw new Error("tag was lost")
+      return transceive(apdu)
+    }
+    const before = await resetPinOnlyCard(early, { tap: newTap(), pin: PIN }).catch(
+      (e) => e,
+    )
+    expect(before).not.toBeInstanceOf(PinOnlyResetUnknown)
+  })
+
+  it("settles a lost reset that went through: the card is read, nothing is sent again", async () => {
+    mockModel.keepsKey = true
+    await resetPinOnlyCard(losingReset(6), { tap: newTap(), pin: PIN }).catch(
+      () => undefined,
+    )
+    expect(mockModel.pin).toBeUndefined()
+    mockModel.sent = []
+    const result = await settleLostReset(transceive, { tap: newTap(), pin: PIN })
+    expect(result).toEqual({ keyKept: true, resetNow: false })
+    expect(mockModel.sent).toEqual([])
+  })
+
+  it("settles a lost reset that did not go through: the card is reset in that hold", async () => {
+    mockModel.keepsKey = true
+    // The first RESET_CARD's answer is lost before the card counted it.
+    const nothingTaken: Transceiver = async (apdu) => {
+      if (apdu[1] === 0x51) throw new Error("tag was lost")
+      return transceive(apdu)
+    }
+    const err = await resetPinOnlyCard(nothingTaken, { tap: newTap(), pin: PIN }).catch(
+      (e) => e,
+    )
+    expect(err).toBeInstanceOf(PinOnlyResetUnknown)
+    expect(mockModel.pin).toBe(PIN)
+    mockModel.sent = []
+    const result = await settleLostReset(transceive, { tap: newTap(), pin: PIN })
+    expect(result).toEqual({ keyKept: true, resetNow: true })
+    expect(mockModel.sent).toEqual([
+      "VERIFY_PIN",
+      ...Array(4).fill("GET_LOG"),
+      ...Array(6).fill("RESET_CARD"),
+    ])
+    expect(mockModel.pin).toBeUndefined()
   })
 })

@@ -542,6 +542,13 @@ export type CardSetup = {
    * stays unverified: the card holds the holder's limits, not the intent's.
    */
   limitsSavedSince?: boolean
+  /**
+   * A PIN-only card's load key (GROUP_KEYS) as it read back at set-up, hex.
+   * Before a top-up the card's key is compared with it: a card reset and set
+   * up again by someone else answers another (spec/APDU.md RESET_CARD, "The
+   * risk accepted"). Absent on records saved before it was kept.
+   */
+  loadKey?: string
 }
 
 /** What the card said when its setup was verified (ENG-827). */
@@ -995,6 +1002,7 @@ export const setupRecord = (
         | "verification"
         | "unconfirmed"
         | "limitsChangedElsewhere"
+        | "loadKey"
       >
     > & {
       at?: number

@@ -58,6 +58,12 @@ export type TopUpFailure =
    * was written, and the record is kept for Flash Support: never locked again.
    */
   | "load-key-changed"
+  /**
+   * This phone set the card up with its PIN alone, and the card now has an
+   * owner or another load key: it was reset and set up again since, perhaps
+   * by someone else. Refused at the check tap, before any quote.
+   */
+  | "set-up-elsewhere"
   /** A piece above the card's day's limit, or more pieces than it loads today (3.x). */
   | "limit"
   /** The card's keyset table has no room for the mint's keyset, or holds it as usd (3.x). */

@@ -43,6 +43,7 @@ import {
   pieceKey,
   reclaimSpentSlots,
 } from "./engine"
+import { refreshByPin } from "../cashu-card-pin-only"
 import type { ProofState } from "./mint"
 import type { TopUpRecord } from "./types"
 
@@ -139,6 +140,18 @@ export type Holder3xCheck = Holder3xRoom &
   Pick<CardInfo, "empty"> & { keysKnown: boolean }
 
 /** The check tap: sealed PIN, load key, room. Nothing is written. */
+/**
+ * A card this phone set up with its PIN alone that now has an owner or other
+ * load key was reset and set up again since (spec/APDU.md RESET_CARD, "The
+ * risk accepted"; "A holder with no phone" item 8): its next top-up would be
+ * under someone else's numbers, so none is quoted.
+ */
+const setUpElsewhere = (why: string) =>
+  new TopUpError(
+    "set-up-elsewhere",
+    `this phone set the eCash Card up with its PIN alone, and ${why}: it was reset since`,
+  )
+
 export async function checkHolder3xTap(
   transceive: Transceiver,
   {
@@ -146,17 +159,27 @@ export async function checkHolder3xTap(
     pubkey,
     hasOwner,
     keysetId,
+    setUpLoadKey,
     onWait,
   }: {
     pin: string
     pubkey: string
     hasOwner: boolean
     keysetId: string
+    /**
+     * The load key this phone read back when it set the card up with its PIN
+     * alone (`CardSetup.loadKey`); undefined for any other card.
+     */
+    setUpLoadKey?: string
     onWait?: () => void
   },
 ): Promise<Holder3xCheck> {
+  if (setUpLoadKey && hasOwner) throw setUpElsewhere("the card has an owner now")
   await verifyHolder3xPin(transceive, pin, { cardPubkey: pubkey, hasOwner, onWait })
   const loadKey = await getLoadKey(transceive, pubkey)
+  if (setUpLoadKey && loadKey !== setUpLoadKey.toLowerCase()) {
+    throw setUpElsewhere("the card answers another load key")
+  }
   // Loads left read as zeros unless the PIN was given in this tap: after it.
   const room = await holder3xLoadRoom(transceive, keysetId)
   return {
@@ -190,7 +213,51 @@ export type Holder3xLoadArgs = {
   mintStates?: ReadonlyMap<string, ProofState>
   /** The spent places' verdicts (`reclaimVerdicts` with the record's lock). */
   verdicts?: ReclaimVerdicts
+  /**
+   * The newest block header the phone holds (80 bytes): on a card with no
+   * owner it is sent with REFRESH P1 01 after the load, in a held tap.
+   */
+  header?: readonly number[]
   onWait?: () => void
+}
+
+/**
+ * What became of a no-owner card's REFRESH after its load: `refreshed`;
+ * `failed` (the load stands; the next top-up tries again); `no-header` (the
+ * phone holds none yet); `owned` (an owner's card is refreshed by its owner's
+ * phone, never here).
+ */
+export type Holder3xRefresh = "refreshed" | "failed" | "no-header" | "owned"
+
+/**
+ * After a load on a card with no owner: the held tap and REFRESH P1 01 under
+ * the PIN given in this tap (spec/APDU.md REFRESH, "What bounds a walked
+ * clock"), which gives the card its rolls back. The rollover budget is spent
+ * by payments that begin a new day; past it no new day opens until this is
+ * sent, and nothing else sends it for a holder with no phone. Never throws:
+ * the load is done and stays done whatever the card answers.
+ */
+export async function refreshAfterLoad(
+  transceive: Transceiver,
+  {
+    hasOwner,
+    header,
+    onWait,
+  }: { hasOwner: boolean; header?: readonly number[]; onWait?: () => void },
+): Promise<Holder3xRefresh> {
+  if (hasOwner) return "owned"
+  if (!header) return "no-header"
+  try {
+    await refreshByPin(transceive, header, onWait)
+    return "refreshed"
+  } catch (err) {
+    console.warn(
+      `eCash Card: REFRESH after the load was refused (${
+        err instanceof Error ? err.message : typeof err
+      }); the next top-up tries again`,
+    )
+    return "failed"
+  }
 }
 
 /**
@@ -203,7 +270,7 @@ export async function loadHolder3xTap(
   deps: Pick<TopUpDeps, "store">,
   transceive: Transceiver,
   args: Holder3xLoadArgs,
-): Promise<{ record: TopUpRecord; reclaim: ReclaimResult }> {
+): Promise<{ record: TopUpRecord; reclaim: ReclaimResult; refresh: Holder3xRefresh }> {
   const { record, tap } = args
   // `runCardOperation` refused another card at GET_PUBKEY already; this
   // keeps a PIN from ever going to one, whatever the caller passed.
@@ -272,8 +339,9 @@ export async function loadHolder3xTap(
   })
 
   // 5 and 6. The load, then the read-back before the record is `loaded`.
+  let loaded: TopUpRecord
   try {
-    const loaded = await loadTopUp(deps, {
+    loaded = await loadTopUp(deps, {
       id: record.id,
       transceive,
       card: { maxSlots: args.maxSlots },
@@ -293,9 +361,17 @@ export async function loadHolder3xTap(
         }
       },
     })
-    return { record: loaded, reclaim }
   } catch (err) {
     if (err instanceof TopUpError) err.reclaim = reclaim
     throw err
   }
+
+  // 7. On a card with no owner, its rolls back: after the load, never before
+  // it, so a refusal here leaves a load that is done.
+  const refresh = await refreshAfterLoad(transceive, {
+    hasOwner: args.hasOwner,
+    header: args.header,
+    onWait: args.onWait,
+  })
+  return { record: loaded, reclaim, refresh }
 }

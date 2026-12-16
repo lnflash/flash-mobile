@@ -34,6 +34,7 @@ import {
   CardNeedsUpdateError,
   CardProtocolError,
   CardTap,
+  HEADER_SIZE,
   INS,
   Transceiver,
   WrongCardError,
@@ -45,6 +46,7 @@ import {
   getPubkey,
   isHolder3xVersion,
   isValidCardPin,
+  parseRefreshNow,
   parseResponse,
   sendCommand,
   setCardPin,
@@ -144,6 +146,14 @@ export class PinOnlyCardClearedError extends Error {
 }
 
 /** Why a PIN-only card's reset was refused before its PIN was sent. */
+/** RESET_CARD went out and no answer came back: the card may or may not be reset. */
+export class PinOnlyResetUnknown extends Error {
+  constructor(readonly lost: unknown) {
+    super("the reset's answer was lost: the card may or may not be reset")
+    this.name = "PinOnlyResetUnknown"
+  }
+}
+
 export type PinOnlyResetRefusal = "funded" | "owned" | "no-pin" | "locked"
 
 export class PinOnlyResetRefused extends Error {
@@ -215,6 +225,48 @@ export async function resetByPin(
     onWait,
   })
 }
+
+/**
+ * REFRESH P1 01 on a card with no owner (spec/APDU.md REFRESH and "What
+ * bounds a walked clock", D20, D189): after the PIN given in this tap, the
+ * held tap (GET_LOG asked until it answers, nothing between), then REFRESH
+ * with the header alone. The header is taken as SET_HEADER takes one and the
+ * rollover count goes back to 0, so the card opens new days again. Resolves
+ * the card's `now`.
+ */
+export async function refreshByPin(
+  transceive: Transceiver,
+  header: readonly number[],
+  onWait?: () => void,
+): Promise<number> {
+  if (header.length !== HEADER_SIZE) {
+    throw new CardProtocolError(`REFRESH: a header is ${HEADER_SIZE} bytes`)
+  }
+  await holdForHolder(transceive, onWait)
+  return parseRefreshNow(
+    await sendCommand(transceive, INS.REFRESH, {
+      p1: 0x01,
+      data: [...header],
+      le: 0x04,
+      context: "REFRESH",
+    }),
+  )
+}
+
+/**
+ * The load key this phone read back when it set `cardPubkey` up with its
+ * PIN alone, for the top-up's check (`checkHolder3xTap`): undefined when this
+ * phone did not, or set it up before the key was kept.
+ */
+export const pinOnlySetUpLoadKey = (
+  setup: Pick<CardSetup, "intent" | "status" | "loadKey"> | undefined,
+  cardPubkey: string,
+): string | undefined =>
+  setup?.intent.pinOnly &&
+  setup.status === "set-up" &&
+  setup.intent.cardPubkey.toLowerCase() === cardPubkey.toLowerCase()
+    ? setup.loadKey
+    : undefined
 
 /** Where a card stands against a PIN-only setup's intent. */
 export type PinOnlyStage =
@@ -406,7 +458,7 @@ export async function setUpPinOnly(
     throw new SetupReadBackError(mismatch)
   }
   // The load key every top-up locks to: the card loads under this PIN.
-  await getLoadKey(transceive, tap.pubkey)
+  const loadKey = await getLoadKey(transceive, tap.pubkey)
 
   const held = heldByCard(record)
   const at = Date.now()
@@ -421,6 +473,7 @@ export async function setUpPinOnly(
       verification,
       heldByCard: held,
       setUpAt: at,
+      loadKey,
       at,
     }),
   )
@@ -452,7 +505,32 @@ export async function resetPinOnlyCard(
     onWait,
   })
   await holdForHolder(transceive, onWait)
-  await resetByPin(transceive, onWait)
-  const key = toHex(await getPubkey(transceive))
-  return { keyKept: key === tap.pubkey }
+  try {
+    await resetByPin(transceive, onWait)
+    const key = toHex(await getPubkey(transceive))
+    return { keyKept: key === tap.pubkey }
+  } catch (err) {
+    // The card answered: it says what happened. Anything else after
+    // RESET_CARD went out (the tap lost, an answer cut) leaves it unknown.
+    if (err instanceof CardError) throw err
+    throw new PinOnlyResetUnknown(err)
+  }
+}
+
+/**
+ * Settles a reset whose answer was lost (`PinOnlyResetUnknown`), in the next
+ * hold: the card is read first. One with no PIN and no owner took the reset
+ * (it comes back as out of its packet); one that still has its PIN did not,
+ * and is reset now, as `resetPinOnlyCard` does.
+ */
+export async function settleLostReset(
+  transceive: Transceiver,
+  { tap, pin, onWait }: { tap: CardTap; pin: string; onWait?: () => void },
+): Promise<{ keyKept: boolean; resetNow: boolean }> {
+  if (!isHolder3xVersion(tap.version)) throw new CardNeedsUpdateError("refused")
+  const info = await getHolder31Info(transceive)
+  if (!info.hasOwner && info.pinState === "unset")
+    return { keyKept: true, resetNow: false }
+  const { keyKept } = await resetPinOnlyCard(transceive, { tap, pin, onWait })
+  return { keyKept, resetNow: true }
 }

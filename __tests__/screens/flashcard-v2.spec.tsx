@@ -332,6 +332,32 @@ describe("a 3.1 holder card", () => {
       expect(screen.getByTestId("flashcard-v2-action-reset")).toBeTruthy()
     })
 
+    it("an owner's set-up cut between SET_CARD and SET_OWNER: reset only, never a top-up", () => {
+      // This phone was setting the card up with an owner: the card holds the
+      // mint and no limits, and no owner.
+      const intent = freezeSetupIntent({
+        cardPubkey: PUBKEY,
+        mint: MINT,
+        pin: "2614",
+        design: "FL2",
+      })
+      store.dispatch(
+        cardSetupSaved(
+          setupRecord(
+            intent,
+            { ...newSetupProgress(), pinSent: true, recordSent: true },
+            { status: "started" },
+          ),
+        ),
+      )
+      mockCashuCard = pinOnlyCard()
+      renderScreen()
+      expect(screen.queryByTestId("flashcard-v2-action-topup")).toBeNull()
+      expect(screen.getByText(LL.FlashcardV2.pinOnlyHalfSetUp())).toBeTruthy()
+      fireEvent.press(screen.getByTestId("flashcard-v2-action-reset"))
+      expect(mockNavigate).toHaveBeenCalledWith("FlashcardV2Reset")
+    })
+
     it("shows its balance, as an owned card's", () => {
       mockCashuCard = pinOnlyCard({
         balance: 1500,

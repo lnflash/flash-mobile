@@ -23,7 +23,10 @@ import {
   newSetupProgress,
   setupRecord,
 } from "../../app/utils/cashu-card-owner-store"
-import { PinOnlyResetRefused } from "../../app/utils/cashu-card-pin-only"
+import {
+  PinOnlyResetRefused,
+  PinOnlyResetUnknown,
+} from "../../app/utils/cashu-card-pin-only"
 import { cardRecord, cashuCardState } from "../helpers/cashu-card-state"
 
 loadLocale("en")
@@ -34,6 +37,7 @@ const mockGoBack = jest.fn()
 const mockToast = jest.fn()
 const mockForget = jest.fn()
 const mockReset = jest.fn()
+const mockSettle = jest.fn()
 const mockOwed = jest.fn()
 let mockCard: CashuCardState | undefined
 let capturedOptions: CardOperationOptions | undefined
@@ -57,6 +61,7 @@ jest.mock("@app/utils/toast", () => ({
 jest.mock("@app/utils/cashu-card-pin-only", () => ({
   ...jest.requireActual("@app/utils/cashu-card-pin-only"),
   resetPinOnlyCard: (...args: unknown[]) => mockReset(...args),
+  settleLostReset: (...args: unknown[]) => mockSettle(...args),
 }))
 jest.mock("@app/utils/cashu-card-topup/engine", () => ({
   unfinishedHolder3xTopUps: (...args: unknown[]) => mockOwed(...args),
@@ -155,6 +160,57 @@ describe("FlashcardV2ResetScreen", () => {
     expect(mockToast).toHaveBeenCalledWith(
       expect.objectContaining({ message: LL.FlashcardV2.pinOnlyResetDone() }),
     )
+    await waitFor(() => expect(mockGoBack).toHaveBeenCalledTimes(1))
+  })
+
+  it("a lost answer says the result is not known; the next hold reads the card and finishes", async () => {
+    const intent = freezeSetupIntent({
+      cardPubkey: PUBKEY,
+      mint: "https://forge.flashapp.me",
+      pin: "2614",
+      pinOnly: true,
+    })
+    testStore.dispatch(
+      cardSetupSaved(setupRecord(intent, newSetupProgress(), { status: "set-up" })),
+    )
+    mockReset.mockRejectedValueOnce(new PinOnlyResetUnknown(new Error("tag was lost")))
+    renderScreen()
+    type("2614")
+    await submit()
+    expect(screen.getByTestId("reset-error").props.children).toBe(
+      LL.FlashcardV2.pinOnlyResetUnknown(),
+    )
+    expect(screen.queryByText(LL.FlashcardV2.pinOnlyResetFailed())).toBeNull()
+    // Not cleared on a guess.
+    expect(testStore.getState().flashcardV2.setups?.[PUBKEY]).toBeDefined()
+    // One more hold: the card is read first, and the reset finished either way.
+    mockSettle.mockResolvedValueOnce({ keyKept: true, resetNow: false })
+    await submit()
+    expect(mockReset).toHaveBeenCalledTimes(1)
+    expect(mockSettle).toHaveBeenCalledWith(expect.anything(), {
+      tap: { pubkey: PUBKEY, version: [3, 2] },
+      pin: "2614",
+      onWait: expect.any(Function),
+    })
+    expect(testStore.getState().flashcardV2.setups?.[PUBKEY]).toBeUndefined()
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ message: LL.FlashcardV2.pinOnlyResetDone() }),
+    )
+    await waitFor(() => expect(mockGoBack).toHaveBeenCalledTimes(1))
+  })
+
+  it("a lost answer stays unknown through a wrong PIN on the next hold", async () => {
+    mockReset.mockRejectedValueOnce(new PinOnlyResetUnknown(new Error("tag was lost")))
+    renderScreen()
+    type("2614")
+    await submit()
+    mockSettle.mockRejectedValueOnce(new CardError(0x63c1, "VERIFY_PIN"))
+    await submit()
+    type("2614")
+    mockSettle.mockResolvedValueOnce({ keyKept: true, resetNow: true })
+    await submit()
+    expect(mockSettle).toHaveBeenCalledTimes(2)
+    expect(mockReset).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(mockGoBack).toHaveBeenCalledTimes(1))
   })
 
