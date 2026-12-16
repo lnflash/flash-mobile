@@ -159,6 +159,8 @@ export const TopUpConfirmPanel: React.FC<{
   fromText: string
   notes?: React.ReactNode
   message?: React.ReactNode
+  /** The pay button's label; "Pay {amount}" when none is given. */
+  payLabel?: string
   busy: boolean
   onPay: () => void
   onClose: () => void
@@ -169,6 +171,7 @@ export const TopUpConfirmPanel: React.FC<{
   fromText,
   notes,
   message,
+  payLabel,
   busy,
   onPay,
   onClose,
@@ -229,7 +232,7 @@ export const TopUpConfirmPanel: React.FC<{
           variant="primary"
           glint
           icon="send"
-          label={LL.FlashcardV2.topUpPayAmount({ amount: amountText })}
+          label={payLabel ?? LL.FlashcardV2.topUpPayAmount({ amount: amountText })}
           disabled={busy}
           loading={busy}
           onPress={onPay}
