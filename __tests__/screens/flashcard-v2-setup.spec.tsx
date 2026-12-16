@@ -2718,7 +2718,7 @@ describe("PIN-only set-up on a phone with no recovery phrase", () => {
     renderPlain()
     expect(await screen.findByTestId("pin-step-title")).toBeTruthy()
     expect(screen.getByTestId("pin-step-title").props.children).toBe(
-      LL.FlashcardV2.setupPinTitle(),
+      LL.FlashcardV2.setUpResumePin(),
     )
     expect(screen.queryByTestId("setup-pin-tries")).toBeNull()
     expect(screen.queryByTestId("setup-pin-unknown")).toBeNull()
@@ -2733,7 +2733,7 @@ describe("PIN-only set-up on a phone with no recovery phrase", () => {
     // A card with no owner never blocks: a wrong PIN is typed again.
     expect(await screen.findByText(LL.FlashcardV2.pinOnlyWrongPin())).toBeTruthy()
     expect(screen.getByTestId("pin-step-title").props.children).toBe(
-      LL.FlashcardV2.setupPinTitle(),
+      LL.FlashcardV2.setUpResumePin(),
     )
     type("1357")
     fireEvent.press(screen.getByTestId("pin-next"))
@@ -2790,7 +2790,7 @@ describe("PIN-only set-up on a phone with no recovery phrase", () => {
       )
     })
 
-    it("shows the card with a tick when the set-up is done", async () => {
+    it("a refusal shows the card with no tick", async () => {
       mockSetUpPinOnly
         .mockReset()
         .mockRejectedValue(new PinOnlyCardClearedError("03" + "cd".repeat(32)))
@@ -2798,7 +2798,8 @@ describe("PIN-only set-up on a phone with no recovery phrase", () => {
       fireEvent.press(screen.getByTestId("setup-pin-only-continue"))
       await confirm()
       expect(await screen.findByText(LL.FlashcardV2.pinOnlyCleared())).toBeTruthy()
-      expect(screen.getByTestId("setup-stage-done")).toBeTruthy()
+      expect(screen.getByTestId("setup-stage")).toBeTruthy()
+      expect(screen.queryByTestId("setup-stage-done")).toBeNull()
     })
   })
 })

@@ -490,8 +490,19 @@ const NO_RECLAIM: ReclaimPlan = { reclaimable: 0, settling: 0 }
 
 /** How long the done step stays before it returns to the card screen by itself. */
 const DONE_RETURN_MS = 2500
-/** The amount chips, in whole units of the display currency. */
-const AMOUNT_CHIPS = [5, 10, 20] as const
+/** The amount chips, in US dollars: each shows about as much in the display currency. */
+const AMOUNT_CHIPS_USD = [5, 10, 20] as const
+/**
+ * Whole digits the amount keys take: room for any amount in any display
+ * currency, so the top-up's own limits are what refuse a large one.
+ */
+const TYPED_WHOLE_DIGITS = 9
+
+/** A chip's amount made round: to half its leading power of ten, in whole units. */
+const roundChip = (value: number): number => {
+  const step = Math.max(1, 10 ** Math.floor(Math.log10(value)) / 2)
+  return Math.round(value / step) * step
+}
 
 type Step =
   | { name: "loading" }
@@ -900,9 +911,9 @@ const CardTopUp = () => {
       const fee = await feeFor(record)
       setStep({ name: "confirm", record, fee })
     } catch (err) {
-      // No record exists yet, so nothing was saved or paid. The PIN and the
-      // check stay: a smaller amount is quoted with no second check hold.
+      // Nothing saved or paid: the PIN and check stay; the keys go back to the amount.
       setError(prepareFailure(err, LL, { holder3x, needed, free: freeSlots }))
+      setFocus("amount")
       setStep({ name: "entry" })
     } finally {
       setBusy(false)
@@ -1790,6 +1801,7 @@ const ProgressStep: React.FC<{
  */
 const useEntryAmount = (initial?: MoneyAmount<WalletOrDisplayCurrency>) => {
   const { formatMoneyAmount, fractionDigits, displayCurrency } = useDisplayCurrency()
+  const { convertMoneyAmount } = usePriceConversion()
   const [amount, setAmount] = useState(initial)
   // The digits typed, in whole units of the display currency.
   const [typed, setTyped] = useState("")
@@ -1814,7 +1826,7 @@ const useEntryAmount = (initial?: MoneyAmount<WalletOrDisplayCurrency>) => {
         return
       }
       const key = digitKey(digit)
-      if (key) typeAmount(appendAmountKey(typed, key))
+      if (key) typeAmount(appendAmountKey(typed, key, TYPED_WHOLE_DIGITS))
     },
     onBackspace: () =>
       typesPin
@@ -1822,16 +1834,33 @@ const useEntryAmount = (initial?: MoneyAmount<WalletOrDisplayCurrency>) => {
         : typeAmount(appendAmountKey(typed, Key.Backspace)),
     onClear: () => (typesPin ? editPin(() => "") : typeAmount("")),
   })
+  // A chip's amount in the display currency: none without a price for it.
+  const chipAmount = (usd: number): number | undefined => {
+    if (displayCurrency === WalletCurrency.Usd) return usd
+    if (!convertMoneyAmount) return undefined
+    const display = convertMoneyAmount(
+      toWalletAmount({ amount: usd * 100, currency: WalletCurrency.Usd }),
+      DisplayCurrency,
+    )
+    const major = roundChip(display.amount / 10 ** fractionDigits)
+    return Number.isFinite(major) && major > 0 ? major : undefined
+  }
   // A chip sets the amount; `then` moves the keys on (to the PIN, where there is one).
   const chips = (then: () => void) =>
-    AMOUNT_CHIPS.map((major) => ({
-      label: money(displayAmountOf(major)),
-      testID: `topup-chip-${major}`,
-      onPress: () => {
-        typeAmount(String(major))
-        then()
-      },
-    }))
+    AMOUNT_CHIPS_USD.flatMap((usd) => {
+      const major = chipAmount(usd)
+      if (major === undefined) return []
+      return [
+        {
+          label: money(displayAmountOf(major)),
+          testID: `topup-chip-${usd}`,
+          onPress: () => {
+            typeAmount(String(major))
+            then()
+          },
+        },
+      ]
+    })
   return { amount, typeAmount, keysFor, chips, displayAmountOf, money }
 }
 
@@ -1871,7 +1900,7 @@ const walletLineOf = (
       })
     : LL.FlashcardV2.topUpPaidFrom()
 
-/** The confirm's fee, in the wallet that pays it; none while `feeFor` has no answer. */
+/** The confirm's fee, in the wallet that pays it; a dash while `feeFor` has no answer. */
 const feeTextOf = (
   fee: number | undefined,
   {
@@ -1884,7 +1913,7 @@ const feeTextOf = (
     money: (amount: MoneyAmount<WalletOrDisplayCurrency>) => string
   },
 ): string | undefined => {
-  if (fee === undefined) return undefined
+  if (fee === undefined) return "—"
   if (fee === 0) return LL.FlashcardV2.topUpConfirmNoFee()
   return money(toWalletAmount({ amount: fee, currency: currency ?? WalletCurrency.Usd }))
 }

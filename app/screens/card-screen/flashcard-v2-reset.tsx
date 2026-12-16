@@ -226,7 +226,7 @@ export const FlashcardV2ResetScreen = () => {
           <CardStage
             design={cashuCard?.design}
             scale={0.6}
-            state={busy ? "working" : finished ? "done" : "idle"}
+            state={busy ? "working" : finished && !error ? "done" : "idle"}
             accessibilityLabel={LL.FlashcardV2.pinOnlyReset()}
             testID="reset-stage"
           />

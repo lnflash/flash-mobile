@@ -449,6 +449,16 @@ async function prepareSetup(c: PrepareSetupContext): Promise<void> {
 }
 
 /** The steps a fixed screen holds: the card, its PIN, the hold, the end. */
+/** The card at the end of a set-up: a refusal ends here too, and shows no tick. */
+const FinishedStage = ({ failed, label }: { failed: boolean; label: string }) =>
+  failed ? (
+    <CardStage accessibilityLabel={label} testID="setup-stage" />
+  ) : (
+    <SuccessIconAnimation>
+      <CardStage state="done" accessibilityLabel={label} testID="setup-stage" />
+    </SuccessIconAnimation>
+  )
+
 const FIXED_STEPS: Step["name"][] = ["pin-only-intro", "pin", "tap", "finished"]
 
 /** The setup's status line: a message, announced where the platform asks. */
@@ -1223,13 +1233,7 @@ export const FlashcardV2SetupScreen = () => {
       case "finished":
         return (
           <>
-            <SuccessIconAnimation>
-              <CardStage
-                state="done"
-                accessibilityLabel={LL.FlashcardV2.setUpTitle()}
-                testID="setup-stage"
-              />
-            </SuccessIconAnimation>
+            <FinishedStage failed={Boolean(error)} label={LL.FlashcardV2.setUpTitle()} />
             {errorLine}
             <PillButton
               variant="primary"
@@ -1770,12 +1774,12 @@ const SetupPinStep = ({
         testID="pin-step-title"
         accessibilityRole="header"
       >
-        {pinOnly
+        {step.resume
+          ? LL.FlashcardV2.setUpResumePin()
+          : pinOnly
           ? step.confirm
             ? LL.FlashcardV2.setupPinAgain()
             : LL.FlashcardV2.setupPinTitle()
-          : step.resume
-          ? LL.FlashcardV2.setUpResumePin()
           : step.confirm
           ? LL.FlashcardV2.confirmPin()
           : LL.FlashcardV2.newPin()}

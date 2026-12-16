@@ -107,6 +107,9 @@ let mockSetups: Record<string, unknown> = {}
 const mockUseCardTopUp = jest.fn()
 const mockTidiesList = jest.fn()
 let mockEntered = 1000
+/** The display currency, and how many of its cents one US cent buys. */
+let mockDisplayCode = "USD"
+let mockDisplayRate = 1
 let mockFocused = true
 let mockNfcState: "ready" | "off" | "unsupported" = "ready"
 let beforeRemove: (() => void) | undefined
@@ -173,8 +176,14 @@ jest.mock("@app/hooks/useFlashcard", () => ({
 jest.mock("@app/hooks/use-price-conversion", () => ({
   usePriceConversion: () => ({
     // One sat is one cent here: the screen's own arithmetic is what is tested.
-    convertMoneyAmount: (amount: { amount: number }, currency: string) => ({
-      amount: amount.amount,
+    convertMoneyAmount: (
+      amount: { amount: number; currency?: string },
+      currency: string,
+    ) => ({
+      amount:
+        amount.currency === "USD" && currency !== "USD"
+          ? Math.round(amount.amount * mockDisplayRate)
+          : amount.amount,
       currency,
       currencyCode: currency,
     }),
@@ -185,7 +194,7 @@ jest.mock("@app/hooks/use-display-currency", () => ({
     formatMoneyAmount: ({ moneyAmount }: { moneyAmount: { amount: number } }) =>
       `$${(moneyAmount.amount / 100).toFixed(2)}`,
     fractionDigits: 2,
-    displayCurrency: "USD",
+    displayCurrency: mockDisplayCode,
   }),
 }))
 jest.mock("@app/store/redux", () => ({
@@ -344,6 +353,8 @@ beforeEach(() => {
   mockUsdEnabled = false
   mockTidiesList.mockResolvedValue([])
   mockEntered = 1000
+  mockDisplayCode = "USD"
+  mockDisplayRate = 1
   mockDepsMintUrl = undefined
   beforeRemove = undefined
   mockStoreList.mockResolvedValue([])
@@ -2079,6 +2090,62 @@ describe("the top-up in four presses (order 08)", () => {
     expect(mockPrepare).toHaveBeenCalledTimes(2)
     expect(mockPrepare.mock.calls[1][1]).toMatchObject({ amount: 500 })
     expect(mockPay).not.toHaveBeenCalled()
+  })
+
+  it("after a refused quote the keys type the amount, and Top up keeps the PIN and its check", async () => {
+    use3x()
+    mockPrepare.mockRejectedValueOnce(new TopUpError("limit", "over the day's limit"))
+    await renderSettled()
+    await amountAndPin("topup-chip-20")
+    expect(errorText()).toBe(LL.FlashcardV2.holder3xDayLimit())
+    fireEvent.press(screen.getByTestId("pin-clear"))
+    fireEvent.press(screen.getByTestId("pin-1"))
+    fireEvent.press(screen.getByTestId("pin-5"))
+    await go()
+    expect(mockCheckCard3).toHaveBeenCalledTimes(1)
+    expect(mockPrepare).toHaveBeenCalledTimes(2)
+    expect(mockPrepare.mock.calls[1][1]).toMatchObject({ amount: 1500 })
+    expect(mockPay).not.toHaveBeenCalled()
+  })
+
+  it("an unknown fee still shows the fee row, with a dash", async () => {
+    mockFeeFor.mockResolvedValue(undefined)
+    await renderSettled()
+    fireEvent.press(screen.getByTestId("topup-chip-10"))
+    await go()
+    expect(screen.getByTestId("topup-confirm-fee").props.children).toBe("—")
+  })
+
+  it("in US dollars the chips are 5, 10 and 20", async () => {
+    await renderSettled()
+    expect(screen.getByText("$5.00")).toBeTruthy()
+    expect(screen.getByText("$10.00")).toBeTruthy()
+    expect(screen.getByText("$20.00")).toBeTruthy()
+    fireEvent.press(screen.getByTestId("topup-chip-20"))
+    await go()
+    expect(mockPrepare.mock.calls[0][1]).toMatchObject({ amount: 2000 })
+  })
+
+  it("in another currency the chips are about US$5, 10 and 20, made round, and long amounts type", async () => {
+    mockDisplayCode = "JMD"
+    mockDisplayRate = 157.5
+    await renderSettled()
+    // US$5, 10, 20 are J$787.50, J$1,575 and J$3,150.
+    expect(screen.getByText("$800.00")).toBeTruthy()
+    expect(screen.getByText("$1500.00")).toBeTruthy()
+    expect(screen.getByText("$3000.00")).toBeTruthy()
+    expect(screen.queryByText("$5.00")).toBeNull()
+    const shown = () => screen.getByTestId("topup-stage-amount").props.accessibilityLabel
+    fireEvent.press(screen.getByTestId("topup-chip-5"))
+    expect(shown()).toBe(`${LL.FlashcardV2.amountOnCard()}, $800.00`)
+    fireEvent.press(screen.getByTestId("topup-stage-amount"))
+    fireEvent.press(screen.getByTestId("pin-clear"))
+    for (const d of "123456") fireEvent.press(screen.getByTestId(`pin-${d}`))
+    expect(shown()).toBe(`${LL.FlashcardV2.amountOnCard()}, $123456.00`)
+    // The amount's own refusal stops it, not the keys.
+    expect(screen.getByTestId(/^topup-amount-problem/)).toBeTruthy()
+    await go()
+    expect(mockPrepare).not.toHaveBeenCalled()
   })
 
   it("a resumed minted top-up asks the PIN and starts the load hold on Top up", async () => {

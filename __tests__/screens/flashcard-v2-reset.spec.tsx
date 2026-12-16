@@ -374,6 +374,18 @@ describe("FlashcardV2ResetScreen", () => {
     expect(mockGoBack).not.toHaveBeenCalled()
   })
 
+  it("a refusal draws the card with no tick", async () => {
+    mockReset.mockRejectedValue(new PinOnlyResetRefused("funded"))
+    renderScreen()
+    type("2614")
+    await submit()
+    expect(screen.getByTestId("reset-error").props.children).toBe(
+      LL.FlashcardV2.pinOnlyResetFunded(),
+    )
+    expect(screen.getByTestId("reset-stage")).toBeTruthy()
+    expect(screen.queryByTestId("reset-stage-done")).toBeNull()
+  })
+
   it("refuses while a top-up of the card is not finished: the reset would strand it", async () => {
     mockOwed.mockResolvedValue([{ id: "t1" }])
     renderScreen()
