@@ -9,6 +9,8 @@ export type PinDotsProps = {
   /** Digits typed so far. */
   count: number
   focused?: boolean
+  /** Drawn faded: the keys type elsewhere just now. Still pressable when `onPress` is given. */
+  muted?: boolean
   /** Given: the row is a button that takes the keys. */
   onPress?: () => void
   testID: string
@@ -21,6 +23,7 @@ export type PinDotsProps = {
 export const PinDots: React.FC<PinDotsProps> = ({
   count,
   focused = false,
+  muted = false,
   onPress,
   testID,
 }) => {
@@ -63,6 +66,7 @@ export const PinDots: React.FC<PinDotsProps> = ({
     styles.row,
     { borderRadius: sg.cardPill.surface.radius + ring },
     frame,
+    muted ? { opacity: sg.disabledOpacity } : undefined,
   ]
   const focusID = focused ? `${testID}-focus` : undefined
 
@@ -88,6 +92,6 @@ export const PinDots: React.FC<PinDotsProps> = ({
 }
 
 const styles = StyleSheet.create({
-  row: { alignSelf: "stretch" },
-  content: { flexDirection: "row", alignItems: "center" },
+  row: { alignSelf: "center" },
+  content: { flexDirection: "row", alignItems: "center", justifyContent: "center" },
 })
