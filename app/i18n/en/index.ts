@@ -339,6 +339,8 @@ const en: BaseTranslation = {
     pinOnlyResetFailed: "The card was not reset. Hold the same card to the phone and try again.",
     pinOnlyResetUnknown:
       "We could not tell whether the card was reset. Hold the same card to the phone once more to check.",
+    pinOnlyResetNewNumber:
+      "The card answered with a new number, which means the reset went through. Scan it again to set it up.",
     pinOnlySetUpElsewhere:
       "This eCash Card was reset and set up again since this phone set it up, so it cannot take a top-up here. Nothing was paid.",
     topUpOtherCardNotice:

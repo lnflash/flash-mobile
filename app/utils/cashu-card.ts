@@ -1039,11 +1039,18 @@ export const triesLeft = (sw: number): number | undefined =>
  */
 export type CardTap = { version: number[]; pubkey: string }
 
-/** A tap reached a card that is not the one the screen is showing. */
+/**
+ * A tap reached a card that is not the one the screen is showing. `blank` is
+ * set only on a holder tap of a 3.x card that answered AUTH on its own key:
+ * true when it has no owner and no PIN (as a reset leaves it), false when it
+ * has either. Undefined when the card was not read.
+ */
 export class WrongCardError extends Error {
-  constructor(readonly pubkey: string) {
+  readonly blank?: boolean
+  constructor(readonly pubkey: string, { blank }: { blank?: boolean } = {}) {
     super("a different card was tapped")
     this.name = "WrongCardError"
+    this.blank = blank
   }
 }
 

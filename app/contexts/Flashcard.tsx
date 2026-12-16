@@ -49,6 +49,7 @@ import {
   authenticateCard,
   getBalance as getCardBalance,
   getCardRecord,
+  getHolder31Info,
   getInfo,
   getPubkey,
   isHolder3xVersion,
@@ -1343,7 +1344,17 @@ export const FlashcardProvider = ({ children }: Props) => {
       if (isHolder31 && !holderTap) throw new CardNeedsUpdateError("newer")
       const key = await getPubkey(transceive)
       const pubkey = toHex(key)
-      if (pubkey !== expectedPubkey) throw new WrongCardError(pubkey)
+      if (pubkey !== expectedPubkey) {
+        // Only a holder tap on a 3.x card is read: a reset gives these cards
+        // a new key, so the screen needs to know whether this one reads
+        // cleared. Every other mismatch sends nothing more.
+        if (!(holderTap && isHolder31)) throw new WrongCardError(pubkey)
+        const blank = await authenticateCard(transceive, key)
+          .then(() => getHolder31Info(transceive))
+          .then((info) => !info.hasOwner && info.pinState === "unset")
+          .catch(() => undefined)
+        throw new WrongCardError(pubkey, { blank })
+      }
       if (holderTap && !isHolder31) throw new CardNeedsUpdateError("older")
       if (isHolder31) await authenticateCard(transceive, key)
 

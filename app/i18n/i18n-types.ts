@@ -1167,6 +1167,10 @@ type RootTranslation = {
 		 */
 		pinOnlyResetUnknown: string
 		/**
+		 * T​h​e​ ​c​a​r​d​ ​a​n​s​w​e​r​e​d​ ​w​i​t​h​ ​a​ ​n​e​w​ ​n​u​m​b​e​r​,​ ​w​h​i​c​h​ ​m​e​a​n​s​ ​t​h​e​ ​r​e​s​e​t​ ​w​e​n​t​ ​t​h​r​o​u​g​h​.​ ​S​c​a​n​ ​i​t​ ​a​g​a​i​n​ ​t​o​ ​s​e​t​ ​i​t​ ​u​p​.
+		 */
+		pinOnlyResetNewNumber: string
+		/**
 		 * T​h​i​s​ ​e​C​a​s​h​ ​C​a​r​d​ ​w​a​s​ ​r​e​s​e​t​ ​a​n​d​ ​s​e​t​ ​u​p​ ​a​g​a​i​n​ ​s​i​n​c​e​ ​t​h​i​s​ ​p​h​o​n​e​ ​s​e​t​ ​i​t​ ​u​p​,​ ​s​o​ ​i​t​ ​c​a​n​n​o​t​ ​t​a​k​e​ ​a​ ​t​o​p​-​u​p​ ​h​e​r​e​.​ ​N​o​t​h​i​n​g​ ​w​a​s​ ​p​a​i​d​.
 		 */
 		pinOnlySetUpElsewhere: string
@@ -11159,6 +11163,10 @@ export type TranslationFunctions = {
 		 * We could not tell whether the card was reset. Hold the same card to the phone once more to check.
 		 */
 		pinOnlyResetUnknown: () => LocalizedString
+		/**
+		 * The card answered with a new number, which means the reset went through. Scan it again to set it up.
+		 */
+		pinOnlyResetNewNumber: () => LocalizedString
 		/**
 		 * This eCash Card was reset and set up again since this phone set it up, so it cannot take a top-up here. Nothing was paid.
 		 */

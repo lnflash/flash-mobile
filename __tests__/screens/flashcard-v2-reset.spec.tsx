@@ -17,7 +17,12 @@ import { loadLocale } from "../../app/i18n/i18n-util.sync"
 import { FlashcardV2ResetScreen } from "../../app/screens/card-screen/flashcard-v2-reset"
 import rootReducer from "../../app/store/redux/reducers"
 import { cardSetupSaved } from "../../app/store/redux/slices/flashcardV2Slice"
-import { CardError, CardTap, Transceiver } from "../../app/utils/cashu-card"
+import {
+  CardError,
+  CardTap,
+  Transceiver,
+  WrongCardError,
+} from "../../app/utils/cashu-card"
 import {
   freezeSetupIntent,
   newSetupProgress,
@@ -39,6 +44,7 @@ const mockForget = jest.fn()
 const mockReset = jest.fn()
 const mockSettle = jest.fn()
 const mockOwed = jest.fn()
+const mockRun = jest.fn()
 let mockCard: CashuCardState | undefined
 let capturedOptions: CardOperationOptions | undefined
 let mockRunError: unknown
@@ -77,6 +83,7 @@ jest.mock("@app/hooks", () => ({
       options?: CardOperationOptions,
     ) => {
       capturedOptions = options
+      mockRun()
       if (mockRunError) throw mockRunError
       return op(jest.fn(), jest.fn(), { pubkey, version: [3, 2] })
     },
@@ -212,6 +219,69 @@ describe("FlashcardV2ResetScreen", () => {
     expect(mockSettle).toHaveBeenCalledTimes(2)
     expect(mockReset).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(mockGoBack).toHaveBeenCalledTimes(1))
+  })
+
+  const OTHER = "03" + "cd".repeat(32)
+  const saveSetup = () => {
+    const intent = freezeSetupIntent({
+      cardPubkey: PUBKEY,
+      mint: "https://forge.flashapp.me",
+      pin: "2614",
+      pinOnly: true,
+    })
+    testStore.dispatch(
+      cardSetupSaved(setupRecord(intent, newSetupProgress(), { status: "set-up" })),
+    )
+  }
+
+  it("a lost answer, then a card with a new number that reads cleared: the record is cleared and the card forgotten", async () => {
+    saveSetup()
+    mockReset.mockRejectedValueOnce(new PinOnlyResetUnknown(new Error("tag was lost")))
+    renderScreen()
+    type("2614")
+    await submit()
+    expect(mockForget).not.toHaveBeenCalled()
+    mockRunError = new WrongCardError(OTHER, { blank: true })
+    await submit()
+    expect(testStore.getState().flashcardV2.setups?.[PUBKEY]).toBeUndefined()
+    expect(mockForget).toHaveBeenCalledTimes(1)
+    expect(screen.getByTestId("reset-error").props.children).toBe(
+      LL.FlashcardV2.pinOnlyResetNewNumber(),
+    )
+    expect(mockRun).toHaveBeenCalledTimes(2)
+    // Finished: no hold is offered again.
+    expect(screen.queryByTestId("reset-submit")).toBeNull()
+    expect(mockRun).toHaveBeenCalledTimes(2)
+    expect(mockGoBack).not.toHaveBeenCalled()
+  })
+
+  it("a lost answer, then a different card with a PIN: refused as a different card, the record kept", async () => {
+    saveSetup()
+    mockReset.mockRejectedValueOnce(new PinOnlyResetUnknown(new Error("tag was lost")))
+    renderScreen()
+    type("2614")
+    await submit()
+    mockRunError = new WrongCardError(OTHER, { blank: false })
+    await submit()
+    expect(testStore.getState().flashcardV2.setups?.[PUBKEY]).toBeDefined()
+    expect(mockForget).not.toHaveBeenCalled()
+    expect(screen.getByTestId("reset-error").props.children).toBe(
+      LL.FlashcardV2.wrongCard(),
+    )
+    expect(screen.getByTestId("reset-submit")).toBeTruthy()
+  })
+
+  it("not unsure: a different card that reads cleared is still only a different card", async () => {
+    saveSetup()
+    mockRunError = new WrongCardError(OTHER, { blank: true })
+    renderScreen()
+    type("2614")
+    await submit()
+    expect(testStore.getState().flashcardV2.setups?.[PUBKEY]).toBeDefined()
+    expect(mockForget).not.toHaveBeenCalled()
+    expect(screen.getByTestId("reset-error").props.children).toBe(
+      LL.FlashcardV2.wrongCard(),
+    )
   })
 
   it("a card that came back under a new key is forgotten: it is a new card", async () => {

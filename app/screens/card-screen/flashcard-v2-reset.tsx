@@ -161,6 +161,17 @@ export const FlashcardV2ResetScreen = () => {
       navigation.goBack()
     } catch (err) {
       if (err instanceof NfcError.UserCancel) return
+      // The lost reset went through: the card came back under a new key and
+      // reads cleared. A different card with a PIN or an owner is not it.
+      if (unsure && err instanceof WrongCardError && err.blank === true) {
+        dispatch(cardSetupCleared({ pubkey: card.pubkey }))
+        forgetCashuCard()
+        setUnsure(false)
+        setEntry("")
+        setError(LL.FlashcardV2.pinOnlyResetNewNumber())
+        setFinished(true)
+        return
+      }
       const failure = resetFailure(err, LL)
       setError(failure.message)
       if (failure.retype) setEntry("")
