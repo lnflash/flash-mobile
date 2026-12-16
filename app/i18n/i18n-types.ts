@@ -1237,6 +1237,22 @@ type RootTranslation = {
 		 */
 		pinOnlyResetHoldShort: string
 		/**
+		 * C​u​s​t​o​m
+		 */
+		topUpCustom: string
+		/**
+		 * S​e​t​ ​a​m​o​u​n​t
+		 */
+		topUpSetAmount: string
+		/**
+		 * C​u​s​t​o​m​ ​a​m​o​u​n​t
+		 */
+		topUpCustomAmount: string
+		/**
+		 * D​e​c​i​m​a​l​ ​p​o​i​n​t
+		 */
+		pinPadDecimal: string
+		/**
 		 * T​h​e​ ​c​a​r​d​ ​w​a​s​ ​n​o​t​ ​r​e​s​e​t​.​ ​H​o​l​d​ ​t​h​e​ ​s​a​m​e​ ​c​a​r​d​ ​t​o​ ​t​h​e​ ​p​h​o​n​e​ ​a​n​d​ ​t​r​y​ ​a​g​a​i​n​.
 		 */
 		pinOnlyResetFailed: string
@@ -11313,6 +11329,22 @@ export type TranslationFunctions = {
 		 * Hold the card until the reset is done.
 		 */
 		pinOnlyResetHoldShort: () => LocalizedString
+		/**
+		 * Custom
+		 */
+		topUpCustom: () => LocalizedString
+		/**
+		 * Set amount
+		 */
+		topUpSetAmount: () => LocalizedString
+		/**
+		 * Custom amount
+		 */
+		topUpCustomAmount: () => LocalizedString
+		/**
+		 * Decimal point
+		 */
+		pinPadDecimal: () => LocalizedString
 		/**
 		 * The card was not reset. Hold the same card to the phone and try again.
 		 */

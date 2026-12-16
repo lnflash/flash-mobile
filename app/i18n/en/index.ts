@@ -355,6 +355,10 @@ const en: BaseTranslation = {
     topUpGo: "Top up",
     pinOnlyResetShort: "Type the card's PIN. Only an empty card can be reset.",
     pinOnlyResetHoldShort: "Hold the card until the reset is done.",
+    topUpCustom: "Custom",
+    topUpSetAmount: "Set amount",
+    topUpCustomAmount: "Custom amount",
+    pinPadDecimal: "Decimal point",
     pinOnlyResetFailed: "The card was not reset. Hold the same card to the phone and try again.",
     pinOnlyResetUnknown:
       "We could not tell whether the card was reset. Hold the same card to the phone once more to check.",
