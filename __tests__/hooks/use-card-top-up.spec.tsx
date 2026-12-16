@@ -51,6 +51,8 @@ const mockAllowLoad = jest.fn()
 const mockOwnerKeyFor = jest.fn()
 const mockSaveOwnerKey = jest.fn()
 const mockMarkKeyChanged = jest.fn()
+const mockRefreshTipHeader = jest.fn()
+const mockLoadHolder3xTap = jest.fn()
 
 jest.mock("@app/graphql/generated", () => ({
   ...jest.requireActual("@app/graphql/generated"),
@@ -83,9 +85,14 @@ jest.mock("@app/utils/cashu-card-owner-store", () => ({
   ownerKeyFor: (...args: unknown[]) => mockOwnerKeyFor(...args),
   saveOwnerKey: (...args: unknown[]) => mockSaveOwnerKey(...args),
 }))
+jest.mock("@app/utils/cashu-card-headers", () => ({
+  ...jest.requireActual("@app/utils/cashu-card-headers"),
+  refreshTipHeader: (...args: unknown[]) => mockRefreshTipHeader(...args),
+}))
 jest.mock("@app/utils/cashu-card-topup", () => ({
   ...jest.requireActual("@app/utils/cashu-card-topup"),
   loadTopUp: (...args: unknown[]) => mockLoadTopUp(...args),
+  loadHolder3xTap: (...args: unknown[]) => mockLoadHolder3xTap(...args),
   proofStatesForLoad: (...args: unknown[]) => mockProofStates(...args),
   reclaimVerdicts: (...args: unknown[]) => mockReclaimVerdicts(...args),
   reclaimSpentSlots: (...args: unknown[]) => mockReclaimSpentSlots(...args),
@@ -495,6 +502,78 @@ describe("useCardTopUp load, a 3.x card whose key changed", () => {
       reason: "limit",
     })
     expect(mockMarkKeyChanged).not.toHaveBeenCalled()
+  })
+})
+
+describe("useCardTopUp load, a 3.x card: the tip header before the tap", () => {
+  const record3 = {
+    id: "t3",
+    cardPubkey: "02ab",
+    mintUrl: "https://mint.test",
+    generation: 3,
+    loadKey: "03" + "cd".repeat(32),
+    keysetId: "00ad",
+  } as TopUpRecord
+  const HEADER = Array.from({ length: 80 }, (_, i) => i)
+  let order: string[]
+
+  beforeEach(() => {
+    order = []
+    mockRefreshTipHeader.mockReset()
+    mockLoadHolder3xTap.mockReset()
+    mockProofStates.mockResolvedValue(new Map())
+    mockRunCardOperation.mockImplementation(async (op) => {
+      order.push("tap")
+      return op(jest.fn(), jest.fn(), {
+        pubkey: record3.cardPubkey,
+        version: [3, 2],
+      })
+    })
+    mockLoadHolder3xTap.mockResolvedValue({
+      record: record3,
+      reclaim: undefined,
+      refresh: "refreshed",
+    })
+  })
+
+  const load3 = async (card: LoadCard) => {
+    const h = hook()
+    jest
+      .spyOn(h.deps.mint, "keyset")
+      .mockResolvedValue({ id: "00ad", unit: "sat", keys: {} })
+    return h.load(record3, card, "1234")
+  }
+
+  it("a card with no owner: the tip is asked for before the tap, and the load tap gets its header", async () => {
+    mockRefreshTipHeader.mockImplementation(async () => {
+      order.push("tip")
+      return { bytes: HEADER }
+    })
+
+    await load3({ ...cardWith(0), hasOwner: false })
+
+    expect(order).toEqual(["tip", "tap"])
+    expect(mockLoadHolder3xTap).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({ header: HEADER, hasOwner: false }),
+    )
+  })
+
+  it("an owned card asks for no tip and hands no header", async () => {
+    await load3({ ...cardWith(0), hasOwner: true })
+
+    expect(mockRefreshTipHeader).not.toHaveBeenCalled()
+    expect(mockLoadHolder3xTap.mock.calls[0][2].header).toBeUndefined()
+  })
+
+  it("no source answers: the tap still goes on, with no header", async () => {
+    mockRefreshTipHeader.mockResolvedValue(undefined)
+
+    await load3({ ...cardWith(0), hasOwner: false })
+
+    expect(mockRunCardOperation).toHaveBeenCalledTimes(1)
+    expect(mockLoadHolder3xTap.mock.calls[0][2].header).toBeUndefined()
   })
 })
 

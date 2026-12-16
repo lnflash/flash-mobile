@@ -246,7 +246,14 @@ export async function refreshAfterLoad(
   }: { hasOwner: boolean; header?: readonly number[]; onWait?: () => void },
 ): Promise<Holder3xRefresh> {
   if (hasOwner) return "owned"
-  if (!header) return "no-header"
+  if (!header) {
+    // Said, never silent: a top-up with no header leaves the card's rolls as
+    // they were, and past its roll budget the card's day stays open.
+    console.warn(
+      "eCash Card: no block header held, so REFRESH was skipped after the load; the next top-up tries again",
+    )
+    return "no-header"
+  }
   try {
     await refreshByPin(transceive, header, onWait)
     return "refreshed"

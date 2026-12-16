@@ -24,7 +24,7 @@ import {
   Transceiver,
   verifyCardPin,
 } from "@app/utils/cashu-card"
-import { keptHeader } from "@app/utils/cashu-card-headers"
+import { refreshTipHeader } from "@app/utils/cashu-card-headers"
 import { allowLoad, ownerSigner } from "@app/utils/cashu-card-owner"
 import { OwnerKey, ownerKeyFor, saveOwnerKey } from "@app/utils/cashu-card-owner-store"
 import {
@@ -412,6 +412,10 @@ export const useCardTopUp = (
     const keys: Holder3xKeys = await beforeTap("for the top-up's keyset", () =>
       deps.mint.keyset(record.keysetId),
     )
+    // The newest tip, asked for before the tap and never in it: a card with no
+    // owner is refreshed after its load with it. `refreshTipHeader` never
+    // rejects; when no source answers it gives the header kept before, if any.
+    const header = card.hasOwner ? undefined : (await refreshTipHeader())?.bytes
     const verdicts = await verdictsFor(card, record)
     return flaggingKeyChange(deps, record.id, () =>
       runCardOperation(
@@ -426,7 +430,7 @@ export const useCardTopUp = (
             mintStates,
             verdicts,
             // A card with no owner is refreshed after its load (its rolls back).
-            header: keptHeader()?.bytes,
+            header,
             onWait,
           }),
         record.cardPubkey,
