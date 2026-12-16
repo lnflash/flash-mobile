@@ -24,6 +24,7 @@ import {
   chooseSetupKind,
   isPinOnlyCard,
   pinOnlySetUpLoadKey,
+  pinOnlySetUpOfAnother,
   pinOnlyStage,
   resetPinOnlyCard,
   settleLostReset,
@@ -607,5 +608,51 @@ describe("resetPinOnlyCard", () => {
       ...Array(6).fill("RESET_CARD"),
     ])
     expect(mockModel.pin).toBeUndefined()
+  })
+})
+
+describe("pinOnlySetUpOfAnother", () => {
+  const OTHER = "03" + "11".repeat(32)
+  const setUp = (
+    cardPubkey: string,
+    over: Partial<Pick<CardSetup, "intent" | "status">> = {},
+  ): Pick<CardSetup, "intent" | "status"> => ({
+    intent: {
+      cardPubkey,
+      mint: MINT,
+      unit: 0,
+      refundKey: null,
+      design: null,
+      pinChosen: true,
+      pinOnly: true,
+    },
+    status: "set-up",
+    ...over,
+  })
+
+  it("true for a finished PIN-only set-up of another card", () => {
+    expect(pinOnlySetUpOfAnother({ [OTHER]: setUp(OTHER) }, PUBKEY)).toBe(true)
+  })
+
+  it("false for this card's own record, whatever the case of its key", () => {
+    const upper = PUBKEY.toUpperCase()
+    expect(pinOnlySetUpOfAnother({ [upper]: setUp(upper) }, upper.toLowerCase())).toBe(
+      false,
+    )
+  })
+
+  it("false for a set-up not finished, an owner's set-up, or no records", () => {
+    expect(
+      pinOnlySetUpOfAnother({ [OTHER]: setUp(OTHER, { status: "started" }) }, PUBKEY),
+    ).toBe(false)
+    const { pinOnly: _, ...ownerIntent } = setUp(OTHER).intent
+    expect(
+      pinOnlySetUpOfAnother(
+        { [OTHER]: { intent: ownerIntent, status: "set-up" } },
+        PUBKEY,
+      ),
+    ).toBe(false)
+    expect(pinOnlySetUpOfAnother(undefined, PUBKEY)).toBe(false)
+    expect(pinOnlySetUpOfAnother({}, PUBKEY)).toBe(false)
   })
 })

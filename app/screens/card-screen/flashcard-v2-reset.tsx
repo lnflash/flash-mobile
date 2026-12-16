@@ -81,7 +81,9 @@ export const resetFailure = (err: unknown, LL: LLType): ResetFailure => {
  * (`resetPinOnlyCard`; spec/APDU.md RESET_CARD, "the reset by the PIN"). The
  * card comes back as new, and can be set up again. A card holding money, or
  * with a top-up of it not finished, is refused before any tap: the reset
- * would strand that money. The PIN lives in this screen's state only.
+ * would strand that money. Change the card owes is not in the read here, so
+ * a card owing change is refused by `resetPinOnlyCard` in the tap, before
+ * VERIFY_PIN: no try is spent. The PIN lives in this screen's state only.
  */
 export const FlashcardV2ResetScreen = () => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
@@ -138,7 +140,15 @@ export const FlashcardV2ResetScreen = () => {
             onWait: () => report(LL.FlashcardV2.holder3xKeepHolding()),
           }),
         card.pubkey,
-        { holder3x: true, initialMessage: LL.FlashcardV2.pinOnlyResetHold() },
+        {
+          holder3x: true,
+          initialMessage: LL.FlashcardV2.pinOnlyResetHold(),
+          // A reset that kept the card's key leaves the same card, cleared: when
+          // the read after it is lost, the screen shows the card as the reset
+          // left it, not the read from before.
+          assume: ({ keyKept }) =>
+            keyKept ? { pinState: "unset", hasOwner: false, recordSet: false } : {},
+        },
       )
       setEntry("")
       setUnsure(false)
@@ -151,6 +161,17 @@ export const FlashcardV2ResetScreen = () => {
       navigation.goBack()
     } catch (err) {
       if (err instanceof NfcError.UserCancel) return
+      // The lost reset went through: the card came back under a new key and
+      // reads cleared. A different card with a PIN or an owner is not it.
+      if (unsure && err instanceof WrongCardError && err.blank === true) {
+        dispatch(cardSetupCleared({ pubkey: card.pubkey }))
+        forgetCashuCard()
+        setUnsure(false)
+        setEntry("")
+        setError(LL.FlashcardV2.pinOnlyResetNewNumber())
+        setFinished(true)
+        return
+      }
       const failure = resetFailure(err, LL)
       setError(failure.message)
       if (failure.retype) setEntry("")
@@ -183,6 +204,11 @@ export const FlashcardV2ResetScreen = () => {
           <>
             <Text type="caption" style={styles.hint} testID="reset-body">
               {LL.FlashcardV2.pinOnlyResetBody()}
+            </Text>
+            {/* Only this phone's own top-ups are checked before the tap: one
+                paid on another phone is locked to the key a reset replaces. */}
+            <Text type="caption" style={styles.hint} testID="reset-other-phone-warning">
+              {LL.FlashcardV2.pinOnlyResetOtherPhone()}
             </Text>
             <Text
               type="h01"

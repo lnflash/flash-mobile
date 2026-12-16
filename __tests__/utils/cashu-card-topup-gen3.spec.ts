@@ -15,12 +15,19 @@ import {
   HOLDER3X_CHANGE_ROOM,
   TopUpError,
   capPieces,
+  flagChangedLoadKey,
+  isKeyChanged,
   loadPieces,
+  markKeyChanged,
+  mintTopUp,
+  payTopUp,
   pieceKey,
   prepareTopUp,
   proofStatesForLoad,
   reclaimVerdicts,
 } from "@app/utils/cashu-card-topup/engine"
+
+import { verifyMintQuoteSignature } from "@app/utils/cashu-card-topup/nut20"
 
 import { holder3xCard } from "../helpers/holder3x-card"
 import { Gen3Env, gen3Env, mintedGen3 } from "../helpers/holder3x-slots"
@@ -226,5 +233,112 @@ describe("the card's protocol decides the lock", () => {
     expect(err).toMatchObject({ reason: "state" })
     expect(quote).not.toHaveBeenCalled()
     expect(await env.deps.store.list()).toEqual([])
+  })
+})
+
+describe("a top-up whose card was reset before it was minted (another phone's reset)", () => {
+  // The load key a reset elsewhere gave the card: not the one the pieces lock to.
+  const NEW_KEY = `02${"ab".repeat(32)}`
+  const paid = async (amount = 100) => {
+    const record = await prepare(amount)
+    await payTopUp(env.deps, record.id)
+    const after = await env.deps.store.get(record.id)
+    expect(after?.state).toBe("paid")
+    return after!
+  }
+  const bsOf = (outputs: { B_: string }[]) => outputs.map((output) => output.B_)
+
+  it("a key-changed record whose quote is still paid is minted to the phone's own wallet", async () => {
+    const record = await paid(100)
+    expect(await flagChangedLoadKey(env.deps, P, NEW_KEY)).toBe(1)
+    const pubkey = env.mint.quotes.get(record.quote.id)!.pubkey!
+    expect(await reasonOf(mintTopUp(env.deps, record.id))).toBe("load-key-changed")
+
+    expect(env.mint.mint).toHaveBeenCalledTimes(1)
+    const asked = (env.mint.mint as jest.Mock).mock.calls[0][0]
+    // Not the card's outputs: fresh ones, signed with the record's NUT-20 key.
+    const sent = bsOf(asked.outputs)
+    expect(sent.some((b) => bsOf(record.outputs).includes(b))).toBe(false)
+    expect(
+      verifyMintQuoteSignature({
+        pubkey,
+        quoteId: record.quote.id,
+        outputs: asked.outputs,
+        signature: asked.signature,
+      }),
+    ).toBe(true)
+    const after = (await env.deps.store.get(record.id))!
+    expect(after.state).toBe("held")
+    expect(isKeyChanged(after)).toBe(true)
+    expect(after.proofs).toBeUndefined()
+    expect(after.lockKey).toBeUndefined()
+    expect(after.heldProofs!.reduce((sum, proof) => sum + proof.amount, 0)).toBe(100)
+    // No card lock in them: this phone spends them alone.
+    for (const proof of after.heldProofs!) expect(proof.secret).not.toContain(LOAD_KEY)
+    // Asked again: nothing more is minted.
+    expect(await reasonOf(mintTopUp(env.deps, record.id))).toBe("load-key-changed")
+    expect(env.mint.mint).toHaveBeenCalledTimes(1)
+  })
+
+  it("a key-changed record whose quote was issued stays flagged; nothing is minted", async () => {
+    const record = await mintedGen3(env, { cardPubkey: P, amount: 100, holder3x: ROOM })
+    // Already minted to the card's old key: a tap does not flag it, its load tap does.
+    expect(await flagChangedLoadKey(env.deps, P, NEW_KEY)).toBe(0)
+    await markKeyChanged(env.deps, record.id)
+    ;(env.mint.mint as jest.Mock).mockClear()
+    ;(env.mint.restore as jest.Mock).mockClear()
+    const { record: after } = await mintTopUp(env.deps, record.id)
+    expect(env.mint.mint).not.toHaveBeenCalled()
+    expect(env.mint.restore).not.toHaveBeenCalled()
+    expect(isKeyChanged(after)).toBe(true)
+    expect(after.state).toBe("minted")
+    expect(after.heldProofs).toBeUndefined()
+    expect(after.proofs).toEqual(record.proofs)
+  })
+
+  it("a cut after the mint and before the store asks for the same outputs again, never new ones", async () => {
+    const record = await paid(100)
+    await flagChangedLoadKey(env.deps, P, NEW_KEY)
+    const store = env.deps.store
+    const realUpdate = store.update.bind(store)
+    let cut = false
+    jest.spyOn(store, "update").mockImplementation(async (id, change) => {
+      const current = await store.get(id)
+      if (!cut && current && change(current).state === "held") {
+        cut = true
+        throw new Error("the phone was cut off")
+      }
+      return realUpdate(id, change)
+    })
+    await expect(mintTopUp(env.deps, record.id)).rejects.toThrow("the phone was cut off")
+    const between = (await store.get(record.id))!
+    expect(between.state).toBe("paid")
+    expect(await env.mint.quoteState(record.quote.id)).toBe("ISSUED")
+    const firstAsked = bsOf((env.mint.mint as jest.Mock).mock.calls[0][0].outputs)
+    expect(bsOf(between.phoneOutputs!)).toEqual(firstAsked)
+
+    expect(await reasonOf(mintTopUp(env.deps, record.id))).toBe("load-key-changed")
+    // Restored through NUT-09 under the same outputs; never a second mint.
+    expect(env.mint.mint).toHaveBeenCalledTimes(1)
+    expect(bsOf((env.mint.restore as jest.Mock).mock.calls.at(-1)[0])).toEqual(firstAsked)
+    const after = (await store.get(record.id))!
+    expect(after.state).toBe("held")
+    expect(bsOf(after.phoneOutputs!)).toEqual(firstAsked)
+    expect(after.heldProofs!.reduce((sum, proof) => sum + proof.amount, 0)).toBe(100)
+  })
+
+  it("a record whose key did not change still loads to the card as before", async () => {
+    const record = await paid(100)
+    expect(await flagChangedLoadKey(env.deps, P, LOAD_KEY)).toBe(0)
+    const { record: after, status } = await mintTopUp(env.deps, record.id)
+    expect(status).toBe("minted")
+    expect(bsOf((env.mint.mint as jest.Mock).mock.calls[0][0].outputs)).toEqual(
+      bsOf(record.outputs),
+    )
+    expect(after.state).toBe("minted")
+    expect(after.phoneOutputs).toBeUndefined()
+    expect(isKeyChanged(after)).toBe(false)
+    expect(after.proofs).toHaveLength(record.outputs.length)
+    for (const output of after.outputs) expect(output.secret).toContain(LOAD_KEY)
   })
 })

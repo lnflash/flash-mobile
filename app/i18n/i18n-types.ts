@@ -1006,7 +1006,7 @@ type RootTranslation = {
 		 */
 		holder3xWrongCard: string
 		/**
-		 * T​h​i​s​ ​e​C​a​s​h​ ​C​a​r​d​'​s​ ​k​e​y​ ​c​h​a​n​g​e​d​ ​a​f​t​e​r​ ​t​h​e​ ​t​o​p​-​u​p​ ​w​a​s​ ​p​a​i​d​,​ ​s​o​ ​i​t​ ​c​a​n​'​t​ ​g​o​ ​o​n​ ​t​h​i​s​ ​c​a​r​d​.​ ​K​e​e​p​ ​t​h​i​s​ ​p​h​o​n​e​ ​a​n​d​ ​c​o​n​t​a​c​t​ ​F​l​a​s​h​ ​S​u​p​p​o​r​t​.
+		 * T​h​i​s​ ​e​C​a​s​h​ ​C​a​r​d​'​s​ ​k​e​y​ ​c​h​a​n​g​e​d​ ​a​f​t​e​r​ ​t​h​e​ ​t​o​p​-​u​p​ ​w​a​s​ ​p​a​i​d​,​ ​s​o​ ​i​t​ ​c​a​n​'​t​ ​g​o​ ​o​n​ ​t​h​i​s​ ​c​a​r​d​.​ ​K​e​e​p​ ​t​h​i​s​ ​p​h​o​n​e​ ​a​n​d​ ​c​o​n​t​a​c​t​ ​F​l​a​s​h​ ​S​u​p​p​o​r​t​.​ ​K​e​e​p​ ​t​h​i​s​ ​a​p​p​ ​o​n​ ​y​o​u​r​ ​p​h​o​n​e​ ​u​n​t​i​l​ ​F​l​a​s​h​ ​c​a​n​ ​r​e​t​u​r​n​ ​i​t​.
 		 */
 		holder3xKeyChanged: string
 		/**
@@ -1167,9 +1167,21 @@ type RootTranslation = {
 		 */
 		pinOnlyResetUnknown: string
 		/**
+		 * T​h​e​ ​c​a​r​d​ ​a​n​s​w​e​r​e​d​ ​w​i​t​h​ ​a​ ​n​e​w​ ​n​u​m​b​e​r​,​ ​w​h​i​c​h​ ​m​e​a​n​s​ ​t​h​e​ ​r​e​s​e​t​ ​w​e​n​t​ ​t​h​r​o​u​g​h​.​ ​S​c​a​n​ ​i​t​ ​a​g​a​i​n​ ​t​o​ ​s​e​t​ ​i​t​ ​u​p​.
+		 */
+		pinOnlyResetNewNumber: string
+		/**
 		 * T​h​i​s​ ​e​C​a​s​h​ ​C​a​r​d​ ​w​a​s​ ​r​e​s​e​t​ ​a​n​d​ ​s​e​t​ ​u​p​ ​a​g​a​i​n​ ​s​i​n​c​e​ ​t​h​i​s​ ​p​h​o​n​e​ ​s​e​t​ ​i​t​ ​u​p​,​ ​s​o​ ​i​t​ ​c​a​n​n​o​t​ ​t​a​k​e​ ​a​ ​t​o​p​-​u​p​ ​h​e​r​e​.​ ​N​o​t​h​i​n​g​ ​w​a​s​ ​p​a​i​d​.
 		 */
 		pinOnlySetUpElsewhere: string
+		/**
+		 * T​h​i​s​ ​p​h​o​n​e​ ​s​e​t​ ​u​p​ ​a​ ​d​i​f​f​e​r​e​n​t​ ​e​C​a​s​h​ ​C​a​r​d​ ​w​i​t​h​ ​i​t​s​ ​P​I​N​.​ ​A​ ​c​a​r​d​ ​t​h​a​t​ ​i​s​ ​r​e​s​e​t​ ​g​e​t​s​ ​a​ ​n​e​w​ ​n​u​m​b​e​r​,​ ​s​o​ ​i​f​ ​y​o​u​ ​t​h​o​u​g​h​t​ ​t​h​i​s​ ​w​a​s​ ​t​h​a​t​ ​c​a​r​d​,​ ​s​o​m​e​o​n​e​ ​m​a​y​ ​h​a​v​e​ ​r​e​s​e​t​ ​i​t​ ​a​n​d​ ​s​e​t​ ​i​t​ ​u​p​ ​a​g​a​i​n​.​ ​T​o​p​ ​i​t​ ​u​p​ ​o​n​l​y​ ​i​f​ ​y​o​u​ ​t​r​u​s​t​ ​i​t​.
+		 */
+		topUpOtherCardNotice: string
+		/**
+		 * A​ ​t​o​p​-​u​p​ ​s​t​a​r​t​e​d​ ​o​n​ ​a​n​o​t​h​e​r​ ​p​h​o​n​e​ ​a​n​d​ ​n​o​t​ ​y​e​t​ ​l​o​a​d​e​d​ ​o​n​t​o​ ​t​h​i​s​ ​c​a​r​d​ ​i​s​ ​l​o​s​t​ ​i​f​ ​y​o​u​ ​r​e​s​e​t​ ​i​t​.​ ​L​o​a​d​ ​i​t​ ​f​i​r​s​t​.
+		 */
+		pinOnlyResetOtherPhone: string
 		/**
 		 * S​e​t​t​i​n​g​ ​u​p​ ​m​a​k​e​s​ ​t​h​i​s​ ​p​h​o​n​e​ ​t​h​e​ ​c​a​r​d​'​s​ ​o​w​n​e​r​.​ ​O​n​l​y​ ​t​h​e​ ​o​w​n​e​r​ ​c​a​n​ ​s​e​t​ ​o​r​ ​c​h​a​n​g​e​ ​i​t​s​ ​P​I​N​ ​o​r​ ​s​e​t​ ​i​t​s​ ​l​i​m​i​t​s​.​ ​A​n​y​o​n​e​ ​w​h​o​ ​k​n​o​w​s​ ​t​h​e​ ​P​I​N​ ​c​a​n​ ​t​o​p​ ​i​t​ ​u​p​.
 		 */
@@ -10996,7 +11008,7 @@ export type TranslationFunctions = {
 		 */
 		holder3xWrongCard: () => LocalizedString
 		/**
-		 * This eCash Card's key changed after the top-up was paid, so it can't go on this card. Keep this phone and contact Flash Support.
+		 * This eCash Card's key changed after the top-up was paid, so it can't go on this card. Keep this phone and contact Flash Support. Keep this app on your phone until Flash can return it.
 		 */
 		holder3xKeyChanged: () => LocalizedString
 		/**
@@ -11156,9 +11168,21 @@ export type TranslationFunctions = {
 		 */
 		pinOnlyResetUnknown: () => LocalizedString
 		/**
+		 * The card answered with a new number, which means the reset went through. Scan it again to set it up.
+		 */
+		pinOnlyResetNewNumber: () => LocalizedString
+		/**
 		 * This eCash Card was reset and set up again since this phone set it up, so it cannot take a top-up here. Nothing was paid.
 		 */
 		pinOnlySetUpElsewhere: () => LocalizedString
+		/**
+		 * This phone set up a different eCash Card with its PIN. A card that is reset gets a new number, so if you thought this was that card, someone may have reset it and set it up again. Top it up only if you trust it.
+		 */
+		topUpOtherCardNotice: () => LocalizedString
+		/**
+		 * A top-up started on another phone and not yet loaded onto this card is lost if you reset it. Load it first.
+		 */
+		pinOnlyResetOtherPhone: () => LocalizedString
 		/**
 		 * Setting up makes this phone the card's owner. Only the owner can set or change its PIN or set its limits. Anyone who knows the PIN can top it up.
 		 */

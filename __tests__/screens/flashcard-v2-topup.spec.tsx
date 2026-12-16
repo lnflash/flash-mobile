@@ -594,6 +594,63 @@ describe("a 3.x eCash Card top-up", () => {
         }
       })
 
+      it("a card unknown here, while this phone set up another card with its PIN alone: a plain notice before the PIN", async () => {
+        mockCard = holder({ hasOwner: false, ownerKeySource: undefined })
+        const other = "03" + "cd".repeat(32)
+        mockSetups = {
+          [other]: {
+            v: 1,
+            intent: { cardPubkey: other, pinOnly: true },
+            progress: {},
+            status: "set-up",
+            updatedAt: 1,
+            loadKey: LOAD_KEY,
+          },
+        }
+        try {
+          await renderSettled()
+          expect(screen.getByTestId("topup-other-card-notice").props.children).toBe(
+            LL.FlashcardV2.topUpOtherCardNotice(),
+          )
+          expect(screen.getByTestId("topup-pin-submit")).toBeTruthy()
+          await submitPin("1234")
+          expect(mockCheckCard3).toHaveBeenCalled()
+        } finally {
+          mockSetups = {}
+        }
+      })
+
+      it("no notice when this phone set up no other card", async () => {
+        mockCard = holder({ hasOwner: false, ownerKeySource: undefined })
+        mockSetups = {}
+        try {
+          await renderSettled()
+          expect(screen.queryByTestId("topup-other-card-notice")).toBeNull()
+        } finally {
+          mockSetups = {}
+        }
+      })
+
+      it("no notice for the card this phone set up itself", async () => {
+        mockCard = holder({ hasOwner: false, ownerKeySource: undefined })
+        mockSetups = {
+          [mockCard.pubkey]: {
+            v: 1,
+            intent: { cardPubkey: mockCard.pubkey, pinOnly: true },
+            progress: {},
+            status: "set-up",
+            updatedAt: 1,
+            loadKey: LOAD_KEY,
+          },
+        }
+        try {
+          await renderSettled()
+          expect(screen.queryByTestId("topup-other-card-notice")).toBeNull()
+        } finally {
+          mockSetups = {}
+        }
+      })
+
       it("an owner's set-up cut short on this phone: refused before any PIN or quote", async () => {
         mockCard = holder({ hasOwner: false, ownerKeySource: undefined })
         mockSetups = {
@@ -732,7 +789,7 @@ describe("a 3.x eCash Card top-up", () => {
           await waitFor(() => expect(screen.getByTestId("topup-pin-entry")).toBeTruthy())
           await submitPin()
           expect(screen.getByTestId("topup-refused").props.children).toBe(
-            "This eCash Card's key changed after the top-up was paid, so it can't go on this card. Keep this phone and contact Flash Support.",
+            "This eCash Card's key changed after the top-up was paid, so it can't go on this card. Keep this phone and contact Flash Support. Keep this app on your phone until Flash can return it.",
           )
           expect(mockCancel).not.toHaveBeenCalled()
         })

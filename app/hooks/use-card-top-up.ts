@@ -24,7 +24,7 @@ import {
   Transceiver,
   verifyCardPin,
 } from "@app/utils/cashu-card"
-import { keptHeader } from "@app/utils/cashu-card-headers"
+import { refreshTipHeader } from "@app/utils/cashu-card-headers"
 import { allowLoad, ownerSigner } from "@app/utils/cashu-card-owner"
 import { OwnerKey, ownerKeyFor, saveOwnerKey } from "@app/utils/cashu-card-owner-store"
 import {
@@ -52,6 +52,7 @@ import {
   reclaimSpentSlots,
   reclaimVerdicts,
   mintKey,
+  flagChangedLoadKey,
   markKeyChanged,
   unfinishedTopUps,
   checkHolder3xTap,
@@ -378,19 +379,38 @@ export const useCardTopUp = (
     const keyset = await beforeTap("for its sat keyset", () =>
       deps.mint.activeKeyset("sat"),
     )
-    return runCardOperation(
-      (transceive, _report, tap) =>
-        checkHolder3xTap(transceive, {
-          pin,
-          pubkey: tap.pubkey,
-          hasOwner: card.hasOwner,
-          keysetId: keyset.id,
-          setUpLoadKey,
-          onWait,
-        }),
-      card.pubkey,
-      { holder3x: true },
-    )
+    let loadKey: string | undefined
+    try {
+      return await runCardOperation(
+        (transceive, _report, tap) =>
+          checkHolder3xTap(transceive, {
+            pin,
+            pubkey: tap.pubkey,
+            hasOwner: card.hasOwner,
+            keysetId: keyset.id,
+            setUpLoadKey,
+            onWait,
+            onLoadKey: (key) => {
+              loadKey = key
+            },
+          }),
+        card.pubkey,
+        { holder3x: true },
+      )
+    } finally {
+      // A top-up paid here (or on its way) for this card's old load key, not
+      // yet minted: flagged, so the mint signs it to this phone, never to a
+      // key the card no longer holds. Read whether the check went on or not.
+      if (loadKey) {
+        try {
+          if ((await flagChangedLoadKey(deps, card.pubkey, loadKey)) > 0) {
+            nudgeTopUpMinter()
+          }
+        } catch {
+          // Unsaved, the check's own answer stands; the next tap flags again.
+        }
+      }
+    }
   }
 
   /**
@@ -412,6 +432,10 @@ export const useCardTopUp = (
     const keys: Holder3xKeys = await beforeTap("for the top-up's keyset", () =>
       deps.mint.keyset(record.keysetId),
     )
+    // The newest tip, asked for before the tap and never in it: a card with no
+    // owner is refreshed after its load with it. `refreshTipHeader` never
+    // rejects; when no source answers it gives the header kept before, if any.
+    const header = card.hasOwner ? undefined : (await refreshTipHeader())?.bytes
     const verdicts = await verdictsFor(card, record)
     return flaggingKeyChange(deps, record.id, () =>
       runCardOperation(
@@ -426,7 +450,7 @@ export const useCardTopUp = (
             mintStates,
             verdicts,
             // A card with no owner is refreshed after its load (its rolls back).
-            header: keptHeader()?.bytes,
+            header,
             onWait,
           }),
         record.cardPubkey,

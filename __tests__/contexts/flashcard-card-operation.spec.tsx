@@ -282,14 +282,99 @@ describe("FlashcardProvider runCardOperation", () => {
     )
     await mount()
     const op = jest.fn()
-    expect(
-      await runAndCatch(op, "00".repeat(33), { holder31Setup: true }),
-    ).toBeInstanceOf(WrongCardError)
+    const wrong = await runAndCatch(op, "00".repeat(33), { holder31Setup: true })
+    expect(wrong).toBeInstanceOf(WrongCardError)
+    // The other card's AUTH failed: it was not read, so it is not called cleared.
+    expect((wrong as WrongCardError).blank).toBeUndefined()
     expect(await runAndCatch(op, card.pubkey, { holder31Setup: true })).toMatchObject({
       name: "CardAuthError",
     })
     expect(op).not.toHaveBeenCalled()
     expect(card.sent.map((apdu) => apdu[1])).toEqual([0xa4, 0x10, 0xa4, 0x10])
+    // A holder tap on a 3.x card under another key tries AUTH on that key
+    // (refused above, so not in `card.sent`); nothing is read when it fails.
+    expect(transceive.mock.calls.map(([apdu]) => apdu[1])).toEqual([
+      0xa4, 0x10, 0x15, 0xa4, 0x10, 0x15,
+    ])
+  })
+
+  it("a holder tap on a 3.x card under another key that reads cleared is a blank different card", async () => {
+    const card = holder31ReadFixture("blank")
+    transceive.mockImplementation(card.transceive)
+    await mount()
+    const op = jest.fn()
+    const err = await runAndCatch(op, "00".repeat(33), { holder3x: true })
+    expect(err).toBeInstanceOf(WrongCardError)
+    expect(err).toMatchObject({ pubkey: card.pubkey, blank: true })
+    expect(op).not.toHaveBeenCalled()
+    // AUTH on the card's own key, then the public GET_INFO, and nothing else.
+    expect(card.sent.map((apdu) => [apdu[1], apdu[2]])).toEqual([
+      [0xa4, 0x04],
+      [0x10, 0x00],
+      [0x15, 0x00],
+      [0x01, 0x04],
+    ])
+  })
+
+  it("a holder tap on a 3.x card under another key with its PIN set is not blank", async () => {
+    const card = holder31ReadFixture("blank")
+    card.info[7] = 1 // PIN set, no owner
+    transceive.mockImplementation(card.transceive)
+    await mount()
+    const err = await runAndCatch(jest.fn(), "00".repeat(33), { holder3x: true })
+    expect(err).toBeInstanceOf(WrongCardError)
+    expect((err as WrongCardError).blank).toBe(false)
+  })
+
+  it("a holder tap on a 3.x card under another key with an owner is not blank", async () => {
+    const card = holder31ReadFixture("owned")
+    transceive.mockImplementation(card.transceive)
+    await mount()
+    const err = await runAndCatch(jest.fn(), "00".repeat(33), { holder31Setup: true })
+    expect((err as WrongCardError).blank).toBe(false)
+  })
+
+  /** A balance-moving top-up on a 3.1 card, read first as a screen does. */
+  const topUpKeepsUnit = async (owned: boolean) => {
+    const card = holder31ReadFixture("owned")
+    if (!owned) card.info[16] = 0
+    transceive.mockImplementation(card.transceive)
+    await mount()
+    requestTechnology.mockResolvedValueOnce(NfcTech.IsoDep)
+    await act(async () => {
+      await latest?.readFlashcard(false)
+    })
+    await waitFor(() => expect(latest?.cashuCard?.pubkey).toBe(card.pubkey))
+    expect(latest?.cashuCard?.hasOwner).toBe(owned)
+    expect(store.getState().flashcardV2.cards[card.pubkey].unit).toBe("sat")
+    // The load: one sat piece of 100 lands on the card.
+    const op = jest.fn(async () => {
+      card.info[3] = 1
+      card.info[5] = 127
+      card.balance.push(1, 0, 1, 0, 0, 0, 100)
+    })
+    expect(await runAndCatch(op, card.pubkey, { holder3x: true })).toBeUndefined()
+    expect(latest?.cashuCard?.balance).toBe(100)
+    const known = store.getState().flashcardV2.cards[card.pubkey]
+    expect(known.lastBalance).toBe(100)
+    // Not "unit unknown" on the home card: the card named its unit itself.
+    expect(known.unit).toBe("sat")
+  }
+
+  it("a top-up that moves a 3.1 card's balance keeps its unit on record (with an owner)", () =>
+    topUpKeepsUnit(true))
+
+  it("a top-up that moves a 3.1 card's balance keeps its unit on record (without an owner)", () =>
+    topUpKeepsUnit(false))
+
+  it("a tap that is not a holder tap sends no AUTH and no GET_INFO to a different card", async () => {
+    await mount()
+    const op = jest.fn()
+    const err = await runAndCatch(op, "00".repeat(33))
+    expect(err).toBeInstanceOf(WrongCardError)
+    expect((err as WrongCardError).blank).toBeUndefined()
+    expect(transceive.mock.calls.map(([apdu]) => apdu[1])).toEqual([0xa4, 0x10])
+    expect(op).not.toHaveBeenCalled()
   })
 
   for (const minor of [1, 2]) {

@@ -35,6 +35,7 @@ export {
   unfinishedHolder3xTopUps,
   isKeyChanged,
   markKeyChanged,
+  flagChangedLoadKey,
   unfinishedTopUps,
 } from "./engine"
 export type {

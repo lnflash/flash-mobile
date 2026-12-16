@@ -25,8 +25,14 @@ export type TopUpOutput = {
  * - `minted`: the proofs are unblinded, DLEQ-checked and saved. Some or none
  *   are on the card yet.
  * - `loaded`: every proof is on the card.
+ * - `held`: the card's load key changed (`keyChangedAt`) while the quote was
+ *   still paid and not issued, so the mint signed fresh outputs this phone
+ *   made instead of the card's (`heldProofs`). Nothing goes to the card.
  */
-export type TopUpState = "quoted" | "paid" | "minted" | "loaded"
+export type TopUpState = "quoted" | "paid" | "minted" | "loaded" | "held"
+
+/** A proof minted to this phone, not to a card: the secret alone spends it. */
+export type HeldProof = { id: string; amount: number; secret: string; C: string }
 
 /** Why a top-up step stopped: see `TopUpError`. */
 export type TopUpFailure =
@@ -169,12 +175,26 @@ export type TopUpRecord = {
   mintRefused?: TopUpFailure
   /**
    * A 3.x load tap ended with `load-key-changed`, at this time: the card's
-   * load key is not the one the pieces lock to. The record is kept as it is
-   * (never deleted, never locked again) for Flash Support, and no longer
-   * counts as a top-up to finish. A later load on a card that answers with
+   * load key is not the one the pieces lock to; or a tap read a new load key
+   * before the quote was minted (`flagChangedLoadKey`). Nothing is minted to
+   * the card's key after it: a quote still paid is minted to this phone
+   * (`held`); pieces already minted stay locked to the old key, and are kept
+   * as they are (never deleted, never locked again). It no longer counts as
+   * a top-up to finish. A later load on a card that answers with
    * the original key may still finish it.
    */
   keyChangedAt?: number
+  /**
+   * Outputs this phone made for a key-changed record whose quote was still
+   * paid: no lock, not the card's. Saved before the mint is asked, so a cut
+   * after the mint signs them asks for these same outputs again (NUT-09).
+   */
+  phoneOutputs?: TopUpOutput[]
+  /**
+   * Set with `held`: the proofs the mint signed on `phoneOutputs`, kept in
+   * this phone's store. Nothing moves them into the Cash wallet yet.
+   */
+  heldProofs?: HeldProof[]
   /** Set once minted: what each LOAD_PROOF writes. */
   proofs?: CardSlotProof[]
   /**

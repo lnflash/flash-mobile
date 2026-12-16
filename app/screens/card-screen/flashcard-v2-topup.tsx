@@ -44,7 +44,10 @@ import {
 import { cardMintUrl, stubbedPayOutcome } from "@app/utils/cashu-card-bridge"
 import { formatUnitAmount, isolatedMintName } from "@app/utils/cashu-card-format"
 import { currentSetup } from "@app/utils/cashu-card-owner-store"
-import { pinOnlySetUpLoadKey } from "@app/utils/cashu-card-pin-only"
+import {
+  pinOnlySetUpLoadKey,
+  pinOnlySetUpOfAnother,
+} from "@app/utils/cashu-card-pin-only"
 import { RelayUnsettledError } from "@app/utils/cashu-card-relay"
 import {
   CardUnit,
@@ -265,6 +268,8 @@ const mintFailure = (err: unknown, LL: LLType): string => {
     return LL.FlashcardV2.topUpMintRefused()
   // Not "your top-up is saved": it is not.
   if (err.reason === "not-found") return LL.FlashcardV2.topUpGone()
+  // Minted to this phone (`held`): the card's key changed first.
+  if (err.reason === "load-key-changed") return LL.FlashcardV2.holder3xKeyChanged()
   return LL.FlashcardV2.topUpFailed()
 }
 
@@ -536,6 +541,18 @@ const CardTopUp = () => {
     setup !== undefined &&
     setup.intent.cardPubkey === cashuCard?.pubkey &&
     !setup.intent.pinOnly
+  // A card with a PIN and no owner this phone has no record of, while this
+  // phone set up another card with its PIN alone: that card, reset and set up
+  // again by someone else, reads just like this one.
+  const otherCardNotice = useAppSelector(
+    (state) =>
+      cashuCard !== undefined &&
+      cashuCard.major === 3 &&
+      !cashuCard.hasOwner &&
+      cashuCard.pinState === "set" &&
+      !state.flashcardV2.setups?.[cashuCard.pubkey] &&
+      pinOnlySetUpOfAnother(state.flashcardV2.setups, cashuCard.pubkey),
+  )
   // What the 3.x check tap read under the PIN: the load key and the room.
   // Bound to the card it was read from (`cardPubkey`).
   const [holderCheck, setHolderCheck] = useState<Holder3xCheck & { cardPubkey: string }>()
@@ -1105,6 +1122,10 @@ const CardTopUp = () => {
         case "loaded":
           setStep({ name: "done", record })
           break
+        case "held":
+          // Minted to this phone: the card's key changed before the mint.
+          setStep({ name: "refused", message: LL.FlashcardV2.holder3xKeyChanged() })
+          break
       }
     })().catch(() => setStep({ name: "refused", message: LL.FlashcardV2.topUpFailed() }))
     // Runs once, when the deps first reach the record's mint.
@@ -1163,6 +1184,11 @@ const CardTopUp = () => {
         return (
           <TopUpPin
             body={holder3x ? LL.FlashcardV2.holder3xPinBody() : undefined}
+            notice={
+              otherCardNotice && step.purpose === "check"
+                ? LL.FlashcardV2.topUpOtherCardNotice()
+                : undefined
+            }
             loadsAmount={
               step.purpose === "check" || !step.record
                 ? undefined
@@ -1486,6 +1512,8 @@ const ReclaimNotes = ({ reclaim }: { reclaim: ReclaimResult }) => {
 const TopUpPin: React.FC<{
   /** The check step's line in place of `topUpPinBody` (a 3.x card's). */
   body?: string
+  /** A plain line above the title, on the check step only. */
+  notice?: string
   loadsAmount?: string
   pinEntry: string
   setPinEntry: React.Dispatch<React.SetStateAction<string>>
@@ -1495,6 +1523,7 @@ const TopUpPin: React.FC<{
   onSubmit: () => void
 }> = ({
   body,
+  notice,
   loadsAmount,
   pinEntry,
   setPinEntry,
@@ -1507,6 +1536,11 @@ const TopUpPin: React.FC<{
   const { LL } = useI18nContext()
   return (
     <>
+      {notice !== undefined && (
+        <Text type="caption" style={styles.center} testID="topup-other-card-notice">
+          {notice}
+        </Text>
+      )}
       <Text type="h02" accessibilityRole="header" style={styles.center}>
         {LL.FlashcardV2.topUpPinTitle()}
       </Text>

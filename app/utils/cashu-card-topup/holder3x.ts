@@ -161,6 +161,7 @@ export async function checkHolder3xTap(
     keysetId,
     setUpLoadKey,
     onWait,
+    onLoadKey,
   }: {
     pin: string
     pubkey: string
@@ -172,11 +173,14 @@ export async function checkHolder3xTap(
      */
     setUpLoadKey?: string
     onWait?: () => void
+    /** Told the load key as soon as it is read, before any refusal below. */
+    onLoadKey?: (loadKey: string) => void
   },
 ): Promise<Holder3xCheck> {
   if (setUpLoadKey && hasOwner) throw setUpElsewhere("the card has an owner now")
   await verifyHolder3xPin(transceive, pin, { cardPubkey: pubkey, hasOwner, onWait })
   const loadKey = await getLoadKey(transceive, pubkey)
+  onLoadKey?.(loadKey)
   if (setUpLoadKey && loadKey !== setUpLoadKey.toLowerCase()) {
     throw setUpElsewhere("the card answers another load key")
   }
@@ -246,7 +250,14 @@ export async function refreshAfterLoad(
   }: { hasOwner: boolean; header?: readonly number[]; onWait?: () => void },
 ): Promise<Holder3xRefresh> {
   if (hasOwner) return "owned"
-  if (!header) return "no-header"
+  if (!header) {
+    // Said, never silent: a top-up with no header leaves the card's rolls as
+    // they were, and past its roll budget the card's day stays open.
+    console.warn(
+      "eCash Card: no block header held, so REFRESH was skipped after the load; the next top-up tries again",
+    )
+    return "no-header"
+  }
   try {
     await refreshByPin(transceive, header, onWait)
     return "refreshed"

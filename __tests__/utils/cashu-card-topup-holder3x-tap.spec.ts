@@ -234,6 +234,37 @@ describe("REFRESH after the load, on a card with no owner", () => {
     expect(result.refresh).toBe("no-header")
     expect(insOf(card.sent)).not.toContain(0x53)
   })
+
+  it("a refresh skipped for want of a header is said in the log", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined)
+    const card = holdingCard()
+    const record = await minted(card)
+    const result = await loadHolder3xTap(
+      env.deps,
+      card.transceive,
+      await loadArgs(card, record, { hasOwner: false }),
+    )
+    expect(result.refresh).toBe("no-header")
+    expect(insOf(card.sent)).not.toContain(0x53)
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("REFRESH was skipped"))
+    warn.mockRestore()
+  })
+
+  it("an owned card logs no skipped refresh", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined)
+    const card = holdingCard()
+    const record = await minted(card)
+    const result = await loadHolder3xTap(
+      env.deps,
+      card.transceive,
+      await loadArgs(card, record, { hasOwner: true }),
+    )
+    expect(result.refresh).toBe("owned")
+    expect(
+      warn.mock.calls.some(([line]) => String(line).includes("REFRESH was skipped")),
+    ).toBe(false)
+    warn.mockRestore()
+  })
 })
 
 describe("the load tap", () => {
