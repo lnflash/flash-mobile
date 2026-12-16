@@ -1,0 +1,345 @@
+import React from "react"
+import { Pressable, StyleSheet, Text, TextStyle, View } from "react-native"
+
+import { CardHold, CardHoldAction, CardStage, PinDots } from "@app/components/card"
+import { PinPad } from "@app/components/card/PinPad"
+import { SuccessIconAnimation } from "@app/components/success-animation"
+import { CashCoin, PillButton, RoundButton, Surface } from "@app/components/style-guide"
+import { useI18nContext } from "@app/i18n/i18n-react"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
+
+export type EntryFocus = "amount" | "pin"
+
+/** Equal-width digits, so amounts and chip labels do not jump (rule 8). */
+const TABULAR_NUMS: TextStyle["fontVariant"] = ["tabular-nums"]
+
+/**
+ * The amount and PIN panel: the card, its unit switch and amount chips, the
+ * PIN row when this card asks for one, the wallet line, the keys, and the
+ * close and Top up actions. It holds nothing; every press calls back.
+ */
+export const TopUpEntry: React.FC<{
+  design?: string | null
+  amountText: string
+  focus: EntryFocus
+  onFocus: (focus: EntryFocus) => void
+  chips: { label: string; onPress: () => void; testID: string }[]
+  /** The unit switch the screen builds, for a card that may choose; none, none. */
+  unitSwitch?: React.ReactNode
+  /** Undefined: this card asks no PIN, and no PIN row is drawn. */
+  pinCount?: number
+  onDigit: (digit: string) => void
+  onBackspace: () => void
+  onClear: () => void
+  walletLine: string
+  message?: React.ReactNode
+  canGo: boolean
+  busy: boolean
+  onGo: () => void
+  onClose: () => void
+}> = ({
+  design,
+  amountText,
+  focus,
+  onFocus,
+  chips,
+  unitSwitch,
+  pinCount,
+  onDigit,
+  onBackspace,
+  onClear,
+  walletLine,
+  message,
+  canGo,
+  busy,
+  onGo,
+  onClose,
+}) => {
+  const sg = useStyleGuide()
+  const { LL } = useI18nContext()
+  return (
+    <View style={[styles.panel, { paddingHorizontal: sg.space.page }]}>
+      <CardStage
+        design={design}
+        scale={0.75}
+        amount={amountText}
+        state={focus === "amount" ? "focus" : "idle"}
+        onPressAmount={() => onFocus("amount")}
+        accessibilityLabel={LL.FlashcardV2.topUpTitle()}
+        testID="topup-stage"
+      />
+      {unitSwitch}
+      <View style={[styles.chips, { gap: sg.space.sm }]}>
+        {chips.map((chip) => (
+          <Pressable
+            key={chip.testID}
+            onPress={chip.onPress}
+            accessibilityRole="button"
+            accessibilityLabel={chip.label}
+            testID={chip.testID}
+            style={styles.chip}
+          >
+            <Surface
+              look={sg.secondaryButton.surface}
+              style={{ minHeight: sg.size.cardPillHeight }}
+              contentStyle={[
+                styles.chipContent,
+                { gap: sg.space.sm, paddingHorizontal: sg.space.md },
+              ]}
+            >
+              <CashCoin size={sg.size.icon.action} />
+              <Text
+                style={{
+                  color: sg.secondaryButton.text,
+                  fontFamily: sg.font.semibold,
+                  fontSize: sg.type.label.size,
+                  fontVariant: TABULAR_NUMS,
+                }}
+              >
+                {chip.label}
+              </Text>
+            </Surface>
+          </Pressable>
+        ))}
+      </View>
+      {pinCount !== undefined && (
+        <PinDots
+          count={pinCount}
+          focused={focus === "pin"}
+          onPress={() => onFocus("pin")}
+          testID="topup-pin-entry"
+        />
+      )}
+      <View style={[styles.walletRow, { gap: sg.space.sm }]}>
+        <CashCoin size={sg.size.icon.more} />
+        <Text
+          testID="topup-balance"
+          style={{
+            color: sg.color.textMuted,
+            fontFamily: sg.font.medium,
+            fontSize: sg.type.caption.size,
+          }}
+        >
+          {walletLine}
+        </Text>
+      </View>
+      {message}
+      <PinPad onDigit={onDigit} onBackspace={onBackspace} onClear={onClear} />
+      <View style={[styles.footer, { gap: sg.space.lg }]}>
+        <RoundButton
+          size="action"
+          icon="close"
+          accessibilityLabel={LL.common.close()}
+          onPress={onClose}
+          testID="topup-close-x"
+        />
+        <PillButton
+          variant="primary"
+          glint
+          icon="contactlessCard"
+          label={LL.FlashcardV2.topUpGo()}
+          disabled={!canGo || busy}
+          loading={busy}
+          onPress={onGo}
+          testID="topup-go"
+        />
+      </View>
+    </View>
+  )
+}
+
+/**
+ * The confirm panel: what the top-up loads, the fee and where it is paid from,
+ * then Pay. It holds nothing; the screen owns the payment.
+ */
+export const TopUpConfirmPanel: React.FC<{
+  design?: string | null
+  amountText: string
+  feeText?: string
+  fromText: string
+  notes?: React.ReactNode
+  message?: React.ReactNode
+  busy: boolean
+  onPay: () => void
+  onClose: () => void
+}> = ({
+  design,
+  amountText,
+  feeText,
+  fromText,
+  notes,
+  message,
+  busy,
+  onPay,
+  onClose,
+}) => {
+  const sg = useStyleGuide()
+  const { LL } = useI18nContext()
+  const label = {
+    color: sg.color.textMuted,
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.label.size,
+  }
+  const value = {
+    color: sg.color.text,
+    fontFamily: sg.font.semibold,
+    fontSize: sg.type.label.size,
+    fontVariant: TABULAR_NUMS,
+  }
+  return (
+    <View style={[styles.panel, { paddingHorizontal: sg.space.page }]}>
+      <CardStage
+        design={design}
+        scale={0.75}
+        amount={amountText}
+        accessibilityLabel={LL.FlashcardV2.topUpTitle()}
+        testID="topup-confirm"
+      />
+      <Surface
+        look={sg.cardPill.surface}
+        contentStyle={{ padding: sg.space.lg, gap: sg.space.sm }}
+      >
+        {feeText !== undefined && (
+          <View style={styles.row}>
+            <Text style={label}>{LL.FlashcardV2.topUpFeeRow()}</Text>
+            <Text testID="topup-confirm-fee" style={value}>
+              {feeText}
+            </Text>
+          </View>
+        )}
+        <View style={styles.row}>
+          <Text style={label}>{LL.FlashcardV2.topUpFromRow()}</Text>
+          <View style={[styles.from, { gap: sg.space.sm }]}>
+            <CashCoin size={sg.size.icon.more} />
+            <Text style={value}>{fromText}</Text>
+          </View>
+        </View>
+      </Surface>
+      {notes}
+      {message}
+      <View style={[styles.footer, { gap: sg.space.lg }]}>
+        <RoundButton
+          size="action"
+          icon="close"
+          accessibilityLabel={LL.common.close()}
+          onPress={onClose}
+          testID="topup-cancel"
+        />
+        <PillButton
+          variant="primary"
+          glint
+          icon="send"
+          label={LL.FlashcardV2.topUpPayAmount({ amount: amountText })}
+          disabled={busy}
+          loading={busy}
+          onPress={onPay}
+          testID="topup-pay"
+        />
+      </View>
+    </View>
+  )
+}
+
+/**
+ * The progress panel: the card while the payment is made, the hold while the
+ * card is read, and the result with its Done. It holds nothing.
+ */
+export const TopUpProgress: React.FC<{
+  design?: string | null
+  amountText: string
+  stage: "working" | "hold" | "done"
+  line: string
+  busy: boolean
+  action?: CardHoldAction
+  onDone: () => void
+}> = ({ design, amountText, stage, line, busy, action, onDone }) => {
+  const sg = useStyleGuide()
+  const { LL } = useI18nContext()
+  const cardState: "idle" | "working" | "done" =
+    stage === "working"
+      ? "working"
+      : stage === "hold"
+      ? busy
+        ? "working"
+        : "idle"
+      : "done"
+  const card = (
+    <CardStage
+      design={design}
+      scale={0.75}
+      amount={amountText}
+      state={cardState}
+      accessibilityLabel={LL.FlashcardV2.topUpTitle()}
+      testID="topup-progress"
+    />
+  )
+  const lineStyle = {
+    color: sg.color.text,
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.label.size,
+    textAlign: "center" as const,
+  }
+  return (
+    <View style={[styles.panel, { paddingHorizontal: sg.space.page }]}>
+      {stage === "done" ? <SuccessIconAnimation>{card}</SuccessIconAnimation> : card}
+      {stage === "working" && (
+        <Text testID="topup-working" accessibilityLiveRegion="polite" style={lineStyle}>
+          {line}
+        </Text>
+      )}
+      {stage === "hold" && (
+        <CardHold line={line} busy={busy} action={action} testID="topup-hold" />
+      )}
+      {stage === "done" && (
+        <>
+          <Text testID="topup-done" style={lineStyle}>
+            {line}
+          </Text>
+          <PillButton
+            variant="primary"
+            icon="check"
+            label={LL.FlashcardV2.topUpDone()}
+            onPress={onDone}
+            testID="topup-close"
+          />
+        </>
+      )}
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  panel: {
+    flex: 1,
+    justifyContent: "space-between",
+  },
+  chips: {
+    flexDirection: "row",
+  },
+  chip: {
+    flex: 1,
+  },
+  chipContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  walletRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  from: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  footer: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+})
