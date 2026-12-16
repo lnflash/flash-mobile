@@ -1245,9 +1245,6 @@ type RootTranslation = {
 		 */
 		topUpSetAmount: string
 		/**
-		 * C​u​s​t​o​m​ ​a​m​o​u​n​t
-		 */
-		/**
 		 * D​e​c​i​m​a​l​ ​p​o​i​n​t
 		 */
 		pinPadDecimal: string
@@ -11336,9 +11333,6 @@ export type TranslationFunctions = {
 		 * Set amount
 		 */
 		topUpSetAmount: () => LocalizedString
-		/**
-		 * Custom amount
-		 */
 		/**
 		 * Decimal point
 		 */
