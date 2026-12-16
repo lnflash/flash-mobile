@@ -26,8 +26,11 @@ tags: [flashcard]
     visible:
       id: topup-chip-custom
     timeout: 20000
+# The PIN row is up and the keys type the PIN by default. On iOS the row is
+# one accessible button, so the dots' own id (topup-pin-entry) is hidden
+# inside it; the row carries topup-pin-entry-focus while it has the keys.
 - assertVisible:
-    id: topup-pin-entry
+    id: topup-pin-entry-focus
 # Custom puts the keys on the amount; Set amount hands them to the PIN.
 - tapOn:
     id: topup-chip-custom
