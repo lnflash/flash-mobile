@@ -2,9 +2,10 @@ import React, { useEffect, useRef } from "react"
 import { Animated, Pressable, StyleSheet, useWindowDimensions, View } from "react-native"
 
 import { FlashcardV2Art, flashcardV2ArtWidth } from "@app/components/flashcard-v2-art"
-import { BigAmount, Glint, SgIcon, Surface } from "@app/components/style-guide"
+import { CARD_ART } from "@app/components/flashcard-v2-art/cardArtV2"
+import { BigAmount, Glint, SgIcon } from "@app/components/style-guide"
 import { useI18nContext } from "@app/i18n/i18n-react"
-import { useStyleGuide } from "@app/rne-theme/style-guide"
+import { StyleGuide, useStyleGuide } from "@app/rne-theme/style-guide"
 import { timing } from "@app/rne-theme/timing"
 
 export type CardStageState = "idle" | "focus" | "working" | "done"
@@ -13,10 +14,12 @@ export type CardStageProps = {
   design?: string | null
   /** Share of `flashcardV2ArtWidth(windowWidth)` to draw, 0.6 to 1. Default 1. */
   scale?: number
-  /** Written on the card face in a frosted chip; none, no chip. */
+  /** Written under the card, centred; none, no line. */
   amount?: string
-  /** Pressing the chip (the screen moves its keys to the amount). */
+  /** Pressing the amount line (the screen moves its keys to the amount). */
   onPressAmount?: () => void
+  /** The tallest the whole stage may be: art, gap and amount line. */
+  maxHeight?: number
   state?: CardStageState
   accessibilityLabel: string
   testID: string
@@ -24,14 +27,20 @@ export type CardStageProps = {
 
 const MIN_SCALE = 0.6
 const MAX_SCALE = 1
+const AMOUNT_SCALE = 0.5
 
 const clampScale = (scale: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale))
+
+/** The height of the amount line under the card, from the style guide. */
+export const cardStageAmountHeight = (sg: StyleGuide): number =>
+  Math.ceil(sg.type.balance.lineHeight * AMOUNT_SCALE) + 2 * sg.space.sm
 
 export const CardStage: React.FC<CardStageProps> = ({
   design,
   scale = 1,
   amount,
   onPressAmount,
+  maxHeight,
   state = "idle",
   accessibilityLabel,
   testID,
@@ -39,7 +48,14 @@ export const CardStage: React.FC<CardStageProps> = ({
   const sg = useStyleGuide()
   const { LL } = useI18nContext()
   const { width: windowWidth } = useWindowDimensions()
-  const width = flashcardV2ArtWidth(windowWidth) * clampScale(scale)
+  const amountRoom = amount === undefined ? 0 : cardStageAmountHeight(sg) + sg.space.lg
+  const width =
+    maxHeight === undefined
+      ? flashcardV2ArtWidth(windowWidth) * clampScale(scale)
+      : Math.min(
+          flashcardV2ArtWidth(windowWidth) * clampScale(scale),
+          (Math.max(0, maxHeight - amountRoom) * CARD_ART.width) / CARD_ART.height,
+        )
   const breath = useRef(new Animated.Value(1)).current
 
   useEffect(() => {
@@ -68,22 +84,25 @@ export const CardStage: React.FC<CardStageProps> = ({
 
   const ringWidth = sg.space.xs / 2
   const chipLabel = `${LL.FlashcardV2.amountOnCard()}, ${amount ?? ""}`
-  const chip = (
-    <Surface
-      look={sg.cardPill.surface}
-      contentStyle={{
+  const amountLine = (text: string) => (
+    <View
+      style={{
         paddingHorizontal: sg.space.lg,
         paddingVertical: sg.space.sm,
       }}
     >
-      <BigAmount text={amount ?? ""} scale={0.5} />
-    </Surface>
+      <BigAmount text={text} scale={AMOUNT_SCALE} />
+    </View>
   )
 
   return (
-    <View style={styles.stage} accessibilityLabel={accessibilityLabel} testID={testID}>
+    <View
+      style={[styles.stage, { gap: sg.space.lg }]}
+      accessibilityLabel={accessibilityLabel}
+      testID={testID}
+    >
       <Animated.View style={{ opacity: breath }}>
-        <View style={styles.card}>
+        <View style={styles.card} testID={`${testID}-face`}>
           <FlashcardV2Art
             design={design}
             width={width}
@@ -96,42 +115,6 @@ export const CardStage: React.FC<CardStageProps> = ({
             style={[styles.glint, { top: sg.space.sm, right: sg.space.sm }]}
             testID={`${testID}-glint`}
           />
-          {amount !== undefined && (
-            <View style={[styles.chip, { left: sg.space.lg, bottom: sg.space.lg }]}>
-              {onPressAmount ? (
-                <Pressable
-                  onPress={onPressAmount}
-                  accessibilityRole="button"
-                  accessibilityLabel={chipLabel}
-                  testID={`${testID}-amount`}
-                >
-                  {chip}
-                </Pressable>
-              ) : (
-                <View accessibilityLabel={chipLabel} testID={`${testID}-amount`}>
-                  {chip}
-                </View>
-              )}
-              {state === "focus" && (
-                <View
-                  pointerEvents="none"
-                  testID={`${testID}-ring`}
-                  style={[
-                    styles.ring,
-                    {
-                      top: -ringWidth,
-                      left: -ringWidth,
-                      right: -ringWidth,
-                      bottom: -ringWidth,
-                      borderColor: sg.color.accent,
-                      borderWidth: ringWidth,
-                      borderRadius: sg.cardPill.surface.radius + ringWidth,
-                    },
-                  ]}
-                />
-              )}
-            </View>
-          )}
           {state === "done" && (
             <View
               testID={`${testID}-done`}
@@ -156,6 +139,42 @@ export const CardStage: React.FC<CardStageProps> = ({
           )}
         </View>
       </Animated.View>
+      {amount !== undefined && (
+        <View style={styles.amountLine}>
+          {onPressAmount ? (
+            <Pressable
+              onPress={onPressAmount}
+              accessibilityRole="button"
+              accessibilityLabel={chipLabel}
+              testID={`${testID}-amount`}
+            >
+              {amountLine(amount)}
+            </Pressable>
+          ) : (
+            <View accessibilityLabel={chipLabel} testID={`${testID}-amount`}>
+              {amountLine(amount)}
+            </View>
+          )}
+          {state === "focus" && (
+            <View
+              pointerEvents="none"
+              testID={`${testID}-ring`}
+              style={[
+                styles.ring,
+                {
+                  top: -ringWidth,
+                  left: -ringWidth,
+                  right: -ringWidth,
+                  bottom: -ringWidth,
+                  borderColor: sg.color.accent,
+                  borderWidth: ringWidth,
+                  borderRadius: sg.cardPill.surface.radius + ringWidth,
+                },
+              ]}
+            />
+          )}
+        </View>
+      )}
     </View>
   )
 }
@@ -163,8 +182,8 @@ export const CardStage: React.FC<CardStageProps> = ({
 const styles = StyleSheet.create({
   stage: { alignItems: "center" },
   card: { alignSelf: "center" },
+  amountLine: { alignSelf: "center" },
   glint: { position: "absolute" },
-  chip: { position: "absolute" },
   ring: { position: "absolute" },
   badge: { position: "absolute", alignItems: "center", justifyContent: "center" },
 })
