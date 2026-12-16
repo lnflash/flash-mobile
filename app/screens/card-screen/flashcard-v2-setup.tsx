@@ -49,6 +49,7 @@ import {
   topUpStore,
 } from "@app/utils/cashu-card-topup/connected"
 import { unfinishedHolder3xTopUps } from "@app/utils/cashu-card-topup/engine"
+import { SW_KEEP_HOLDING } from "@app/utils/cashu-card-topup/holder3x"
 import { sameMint } from "@app/utils/cashu-card-topup/mint-url"
 import { fetchKeysetUnits } from "@app/utils/cashu-mint"
 import { refreshTipHeader } from "@app/utils/cashu-card-headers"
@@ -90,6 +91,13 @@ import {
   setupUnverified,
   setupWriteSent,
 } from "@app/utils/cashu-card-owner-store"
+import {
+  PIN_ONLY_LIMITS,
+  PinOnlyCardClearedError,
+  chooseSetupKind,
+  hasRecoveryPhrase,
+  setUpPinOnly,
+} from "@app/utils/cashu-card-pin-only"
 import { RelayUnsettledError } from "@app/utils/cashu-card-relay"
 import {
   PersistWriteError,
@@ -97,7 +105,11 @@ import {
   useAppDispatch,
   useAppSelector,
 } from "@app/store/redux"
-import { cardLimitsSet, cardSetupSaved } from "@app/store/redux/slices/flashcardV2Slice"
+import {
+  cardLimitsSet,
+  cardSetupCleared,
+  cardSetupSaved,
+} from "@app/store/redux/slices/flashcardV2Slice"
 import { toastShow } from "@app/utils/toast"
 
 import { LimitField, limitsFromFields } from "./flashcard-v2-limits"
@@ -113,6 +125,8 @@ const SW_OWNER_PROOF = 0x6a91
 type Step =
   | { name: "preparing" }
   | { name: "intro" }
+  /** A phone with no recovery phrase: what a card with a PIN alone means, before the PIN. */
+  | { name: "pin-only-intro" }
   | { name: "settings" }
   /** "Change" on the intro (ENG-787): which mint the card's eCash comes from. */
   | { name: "mint" }
@@ -370,7 +384,7 @@ export const FlashcardV2SetupScreen = () => {
   const styles = useStyles()
   const { colors } = useTheme().theme
   const { LL } = useI18nContext()
-  const { cashuCard: latestCard, runCardOperation } = useFlashcard()
+  const { cashuCard: latestCard, runCardOperation, forgetCashuCard } = useFlashcard()
   const isAuthed = useIsAuthed()
   // A new read can replace the card in context while the pad is open.
   // Keep this setup, its key and every subsequent tap on the original card.
@@ -404,6 +418,9 @@ export const FlashcardV2SetupScreen = () => {
   )
 
   const [step, setStep] = useState<Step>({ name: "preparing" })
+  // A 3.x card set up with its PIN alone (no recovery phrase on this phone,
+  // or a PIN-only setup resumed): no owner key, the PIN-only limits.
+  const [pinOnly, setPinOnly] = useState(false)
   const [key, setKey] = useState<OwnerKey>()
   const [anchor, setAnchor] = useState<number[]>()
   const [entry, setEntry] = useState("")
@@ -474,6 +491,20 @@ export const FlashcardV2SetupScreen = () => {
         }
         if (stored?.status === "mismatched")
           return stop(LL.FlashcardV2.holderReadBackMismatch())
+        // A phone with no recovery phrase sets the card up with its PIN
+        // alone. A Keychain that does not answer leaves the owner's setup,
+        // which reads the phrase itself and says why it stops.
+        const hasPhrase = await hasRecoveryPhrase().catch(() => true)
+        if (!live) return
+        if (chooseSetupKind({ hasPhrase, resumed }) === "pin-only") {
+          if (!awaiting && !resumed) return stop(LL.FlashcardV2.holderNotReady())
+          const refusal = refusalBeforeTap(cashuCard, resumed)
+          if (refusal) return stop(notOpenMessage(refusal, LL))
+          setPinOnly(true)
+          // Fetch off-card while the holder reads and chooses a PIN.
+          tipRequest.current = refreshTipHeader()
+          return setStep(pinOnlyFirstStep(cashuCard, resumed))
+        }
         if (
           !cashuCard.hasOwner &&
           cashuCard.pinState === "set" &&
@@ -604,8 +635,9 @@ export const FlashcardV2SetupScreen = () => {
           cardPubkey: cashuCard.pubkey,
           mint,
           pin,
-          limits,
+          limits: pinOnly ? PIN_ONLY_LIMITS : limits,
           design: newSetupDesign(cashuCard),
+          pinOnly,
         }),
         progress: newSetupProgress(),
       }
@@ -620,7 +652,7 @@ export const FlashcardV2SetupScreen = () => {
     }
   }
 
-  const runTap = async (key: OwnerKey) => {
+  const runTap = async (key: OwnerKey | undefined) => {
     setBusy(true)
     setError(undefined)
     try {
@@ -688,12 +720,26 @@ export const FlashcardV2SetupScreen = () => {
           if (holder31) {
             if (!authenticated.current || !mounted.current)
               throw new NfcError.UserCancel()
-            await setUpHolder31(transceive, args)
+            if (pinOnly) {
+              if (!pin || !setupAnchor) throw new CardNotOpenError("unreadable")
+              await setUpPinOnly(transceive, {
+                tap: cardTap,
+                ...current,
+                pin,
+                anchor: setupAnchor,
+                persist,
+                onWait: () => report(LL.FlashcardV2.holder3xKeepHolding()),
+              })
+              return "verified" as const
+            }
+            if (!key) throw new CardNotOpenError("unreadable")
+            await setUpHolder31(transceive, { ...args, key })
             return "verified" as const
           }
+          if (!key) throw new CardNotOpenError("unreadable")
           return setUpLegacyCard(
             transceive,
-            { ...args, entered: pinEntered ? { triesShown } : undefined },
+            { ...args, key, entered: pinEntered ? { triesShown } : undefined },
             setUpAtOnRecord(),
           )
         },
@@ -706,7 +752,7 @@ export const FlashcardV2SetupScreen = () => {
           // No limits assumed (ENG-827): an already-mine tap wrote none, and
           // a verified one re-reads them; the wallet's own copy is set below.
           assume: (result: SetUpOutcome) => ({
-            hasOwner: true,
+            hasOwner: !pinOnly,
             recordSet: true,
             ...(pin || holder31 ? { pinState: "set" as const } : {}),
             ...(holder31 && intentLimits
@@ -732,7 +778,7 @@ export const FlashcardV2SetupScreen = () => {
           // The payment limit is said only under the grant, and only when
           // this tap verified the card holds it.
           learned: (result: SetUpOutcome) => ({
-            ownerKeySource: key.source,
+            ...(key ? { ownerKeySource: key.source } : {}),
             ...(result === "verified" && intentLimits
               ? { ownerPaymentLimit: intentLimits.payment }
               : {}),
@@ -756,7 +802,9 @@ export const FlashcardV2SetupScreen = () => {
       }
       const message =
         outcome === "verified"
-          ? LL.FlashcardV2.setUpVerified()
+          ? pinOnly
+            ? LL.FlashcardV2.pinOnlySetUpDone()
+            : LL.FlashcardV2.setUpVerified()
           : outcome === "already-mine"
           ? LL.FlashcardV2.setUpAlreadyMine()
           : LL.FlashcardV2.setUpDone()
@@ -769,8 +817,17 @@ export const FlashcardV2SetupScreen = () => {
         (!holder31 || !sequence.current || !setupWriteSent(sequence.current.progress))
       )
         return
-      const failure = setUpFailure(err, LL, holder31)
+      const failure = setUpFailure(err, LL, {
+        holder31,
+        pinOnly,
+        resetSent: sequence.current?.progress.resetSent === true,
+      })
       setError(failure.message)
+      if (failure.cleared) {
+        // The card was reset and has a new key: a new card to this phone.
+        dispatch(cardSetupCleared({ pubkey: cashuCard.pubkey }))
+        forgetCashuCard()
+      }
       // Once set up and not confirmed, the button finishes it from then on.
       if (failure.unconfirmed) setUnconfirmed(true)
       if (failure.final) {
@@ -798,7 +855,7 @@ export const FlashcardV2SetupScreen = () => {
   }
 
   const tap = () => {
-    if (!key || tapInFlight.current) return
+    if ((!key && !pinOnly) || tapInFlight.current) return
     tapInFlight.current = true
     return runTap(key).finally(() => {
       tapInFlight.current = false
@@ -892,6 +949,10 @@ export const FlashcardV2SetupScreen = () => {
     switch (step.name) {
       case "preparing":
         return <ActivityIndicator color={colors.primary} />
+      case "pin-only-intro":
+        return (
+          <PinOnlyIntro onContinue={() => setStep({ name: "pin", confirm: false })} />
+        )
       case "settings":
         return (
           <>
@@ -1043,8 +1104,10 @@ export const FlashcardV2SetupScreen = () => {
                   step={step}
                   mint={mint}
                   holdPrompt={holdPrompt}
+                  pinOnly={pinOnly}
                   onSettings={
-                    resumed
+                    // A PIN-only card's limits are its default ones.
+                    resumed || pinOnly
                       ? undefined
                       : () => {
                           setError(undefined)
@@ -1054,13 +1117,16 @@ export const FlashcardV2SetupScreen = () => {
                 />
               ) : undefined
             }
-            tries={triesShown}
+            // A card with no owner says its wrong tries in a row, not tries left.
+            tries={pinOnly ? undefined : triesShown}
             entry={entry}
             setEntry={setEntry}
             onDigit={onDigit}
             onNext={pinNext}
             // No PIN command: the card's tries are never spent on a guess.
-            onUnknown={step.resume && !cashuCard.hasOwner ? pinUnknown : undefined}
+            onUnknown={
+              step.resume && !cashuCard.hasOwner && !pinOnly ? pinUnknown : undefined
+            }
             errorLine={errorLine}
           />
         )
@@ -1123,15 +1189,48 @@ export const FlashcardV2SetupScreen = () => {
   )
 }
 
+/**
+ * Where a PIN-only setup opens: what a card with a PIN alone means, or, for
+ * one resumed (ENG-826), its PIN typed once when the card holds it, else a
+ * new one chosen.
+ */
+const pinOnlyFirstStep = (card: { pinState: string }, resumed?: CardSetup): Step =>
+  resumed
+    ? card.pinState === "set"
+      ? { name: "pin", confirm: false, resume: true }
+      : { name: "pin", confirm: false }
+    : { name: "pin-only-intro" }
+
+/** The one screen before a PIN-only card's PIN: the owner's approved words. */
+const PinOnlyIntro = ({ onContinue }: { onContinue: () => void }) => {
+  const styles = useStyles()
+  const { LL } = useI18nContext()
+  return (
+    <>
+      <Text type="p1" style={styles.center} testID="setup-pin-only-notice">
+        {LL.FlashcardV2.pinOnlyNotice()}
+      </Text>
+      <PrimaryBtn
+        label={LL.FlashcardV2.next()}
+        onPress={onContinue}
+        testID="setup-pin-only-continue"
+      />
+    </>
+  )
+}
+
 const HolderPinIntro = ({
   step,
   mint,
   holdPrompt,
+  pinOnly,
   onSettings,
 }: {
   step: Extract<Step, { name: "pin" }>
   mint: string
   holdPrompt: string
+  /** No owner: the ownership line is not said. */
+  pinOnly?: boolean
   onSettings?: () => void
 }) => {
   const styles = useStyles()
@@ -1144,9 +1243,11 @@ const HolderPinIntro = ({
     )
   return (
     <>
-      <Text type="p2" style={styles.center} testID="setup-holder-owner">
-        {LL.FlashcardV2.holderOwnership()}
-      </Text>
+      {!pinOnly && (
+        <Text type="p2" style={styles.center} testID="setup-holder-owner">
+          {LL.FlashcardV2.holderOwnership()}
+        </Text>
+      )}
       <View style={styles.mintRow}>
         <Text type="p2" bold testID="setup-holder-unit">
           {isForgeMint(mint)
@@ -1543,7 +1644,8 @@ const SetupPinStep = ({
   step: Extract<Step, { name: "pin" }>
   holder31: boolean
   intro?: React.ReactNode
-  tries: number
+  /** Undefined: no tries line (a card with no owner). */
+  tries?: number
   entry: string
   setEntry: React.Dispatch<React.SetStateAction<string>>
   onDigit: (d: string) => void
@@ -1567,7 +1669,7 @@ const SetupPinStep = ({
           ? LL.FlashcardV2.confirmPin()
           : LL.FlashcardV2.newPin()}
       </Text>
-      {step.resume && (
+      {step.resume && tries !== undefined && (
         <Text type="p2" testID="setup-pin-tries">
           {LL.FlashcardV2.setUpResumePinTries({ tries })}
         </Text>
@@ -1615,12 +1717,8 @@ const SetupPinStep = ({
   )
 }
 
-/** What to tell the holder about a setup tap that failed, and whether to try again here. */
-const setUpFailure = (
-  err: unknown,
-  LL: LLType,
-  holder31: boolean,
-): {
+/** What a failed setup tap tells the holder, and what the screen does next. */
+export type SetUpFailure = {
   message: string
   final?: boolean
   retryPin?: boolean
@@ -1628,7 +1726,48 @@ const setUpFailure = (
   tries?: number
   choosePin?: boolean
   unconfirmed?: boolean
-} => {
+  /** A PIN-only card reset and back under a new key: read it again. */
+  cleared?: boolean
+}
+
+/**
+ * A PIN-only setup's tap that failed (`setUpPinOnly`). A card with no owner
+ * never blocks its PIN: a wrong one makes the next try wait (D195).
+ */
+const pinOnlyFailure = (err: unknown, LL: LLType, resetSent: boolean): SetUpFailure => {
+  if (
+    err instanceof PinOnlyCardClearedError ||
+    (err instanceof WrongCardError && resetSent)
+  )
+    return { message: LL.FlashcardV2.pinOnlyCleared(), final: true, cleared: true }
+  if (err instanceof WrongCardError || err instanceof CardNeedsUpdateError)
+    return { message: LL.FlashcardV2.wrongCard() }
+  if (err instanceof SetupReadBackError)
+    return { message: LL.FlashcardV2.holderReadBackMismatch(), final: true }
+  if (err instanceof PersistWriteError) return { message: LL.FlashcardV2.setUpFailed() }
+  if (err instanceof CardNotOpenError && err.reason !== "unreadable")
+    return { message: notOpenMessage(err.reason, LL, err.mint), final: true }
+  if (err instanceof CardError) {
+    // The PIN's wait outlasted the tap: the same PIN, held again, goes on.
+    if (err.sw === SW_KEEP_HOLDING)
+      return { message: LL.FlashcardV2.holder3xKeepHolding() }
+    if (triesLeft(err.sw) !== undefined)
+      return { message: LL.FlashcardV2.pinOnlyWrongPin(), retryPin: true }
+  }
+  return { message: LL.FlashcardV2.holderInterrupted() }
+}
+
+/** What to tell the holder about a setup tap that failed, and whether to try again here. */
+export const setUpFailure = (
+  err: unknown,
+  LL: LLType,
+  {
+    holder31,
+    pinOnly = false,
+    resetSent = false,
+  }: { holder31: boolean; pinOnly?: boolean; resetSent?: boolean },
+): SetUpFailure => {
+  if (pinOnly) return pinOnlyFailure(err, LL, resetSent)
   if (err instanceof WrongCardError) return { message: LL.FlashcardV2.wrongCard() }
   if (holder31) {
     // This screen already recognized a 3.1 card. An older/different applet

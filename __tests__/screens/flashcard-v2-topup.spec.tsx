@@ -15,6 +15,9 @@ import { loadLocale } from "../../app/i18n/i18n-util.sync"
 import appTheme from "../../app/rne-theme/theme"
 import {
   FlashcardV2TopUpScreen,
+  holder3xCheckFailure,
+  holder3xEligibility,
+  holder3xLoadFailure,
   topUpEligibility,
 } from "../../app/screens/card-screen/flashcard-v2-topup"
 import { CardError, CardProofSlot, WrongCardError } from "../../app/utils/cashu-card"
@@ -295,6 +298,61 @@ beforeEach(() => {
   mockMint.mockResolvedValue({ record: record({ state: "minted" }), status: "minted" })
   mockLoad.mockResolvedValue({ record: record({ state: "loaded" }), reclaim: NO_RECLAIM })
   mockReclaimPlanFor.mockResolvedValue({ reclaimable: 0, settling: 0 })
+})
+
+/**
+ * A 3.x card with a PIN and no owner (set up on a phone with no recovery
+ * phrase, or at a till): it loads under its PIN like an owned one (LOAD_PROOF:
+ * "a PIN set and given in this tap, on a card with an owner or none").
+ */
+describe("a 3.x card with a PIN and no owner", () => {
+  const holder = (over: Partial<CashuCardState> = {}) =>
+    card({
+      major: 3,
+      minor: 2,
+      version: "3.2",
+      hasOwner: false,
+      ownerKeySource: undefined,
+      pinState: "set",
+      ...over,
+    })
+  const opts = { usdEnabled: true }
+
+  it("can top up: today only the screen's owner check stood in the way", () => {
+    expect(topUpEligibility(holder(), opts)).toEqual({ ok: false, reason: "not-set-up" })
+    expect(holder3xEligibility(holder(), opts)).toEqual({ ok: true, unit: "sat" })
+  })
+
+  it("an owned 3.x card is as before", () => {
+    expect(holder3xEligibility(holder({ hasOwner: true }), opts)).toEqual({
+      ok: true,
+      unit: "sat",
+    })
+  })
+
+  it("a card with no owner and no PIN is not set up, and takes nothing", () => {
+    expect(holder3xEligibility(holder({ pinState: "unset" }), opts)).toEqual({
+      ok: false,
+      reason: "not-set-up",
+    })
+  })
+
+  it("a wrong PIN says the next try waits, never tries left: such a card never blocks", () => {
+    const wrong = new CardError(0x63c3, "VERIFY_PIN")
+    expect(holder3xCheckFailure(wrong, LL, true)).toEqual({
+      message: LL.FlashcardV2.pinOnlyWrongPin(),
+      final: false,
+    })
+    expect(holder3xLoadFailure(wrong, LL, true)).toEqual({
+      message: LL.FlashcardV2.pinOnlyWrongPin(),
+      askPin: true,
+    })
+    // An owned card keeps its tries-left wording.
+    expect(holder3xCheckFailure(wrong, LL)).toEqual({
+      message: LL.FlashcardV2.holder3xWrongPin({ tries: 3 }),
+      final: false,
+    })
+  })
 })
 
 describe("topUpEligibility", () => {

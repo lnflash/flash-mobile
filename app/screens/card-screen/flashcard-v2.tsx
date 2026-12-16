@@ -50,6 +50,7 @@ import {
   isKeyChanged,
   quoteIsDead,
 } from "@app/utils/cashu-card-topup"
+import { isPinOnlyCard } from "@app/utils/cashu-card-pin-only"
 import { mintOfCardOrUndefined } from "@app/utils/cashu-card-topup/connected"
 import { soleUnit } from "@app/utils/cashu-mint"
 
@@ -156,6 +157,7 @@ export const FlashcardV2Screen = () => {
         isAuthed={isAuthed}
         hideBalance={hideBalance}
         openSetup={() => navigation.navigate("FlashcardV2Setup")}
+        openReset={() => navigation.navigate("FlashcardV2Reset")}
         readAgain={tapFlashcard}
         forget={forgetCashuCard}
       />
@@ -565,6 +567,7 @@ const Holder31Card = ({
   isAuthed,
   hideBalance,
   openSetup,
+  openReset,
   readAgain,
   forget,
 }: {
@@ -577,6 +580,8 @@ const Holder31Card = ({
   isAuthed: boolean
   hideBalance: boolean
   openSetup: () => void
+  /** A card with a PIN and no owner: reset it by its PIN. */
+  openReset: () => void
   readAgain: () => void
   forget: () => void
 }) => {
@@ -591,20 +596,30 @@ const Holder31Card = ({
   const mint = mintOfCardOrUndefined(card.record)
   const ours = setup?.intent.cardPubkey === card.pubkey ? setup : undefined
   const unfinished = ours && ours.status !== "mismatched" && !ours.verification
-  const pinOnly = !card.hasOwner && card.pinState === "set"
+  // A card with a PIN and no owner: set up for a holder with no phone (here,
+  // on a phone with no recovery phrase, or at a till), or a setup cut short.
+  const pinOnly = isPinOnlyCard(card)
   const mismatch = ours?.status === "mismatched"
   const fresh = isAwaitingHolder(card, setup)
-  const canSetUp = isAuthed && !pinOnly && !mismatch && (fresh || unfinished)
+  // Only this phone's own PIN-only setup, not finished, is finished here.
+  const canSetUp =
+    isAuthed &&
+    !mismatch &&
+    (fresh || unfinished) &&
+    (!pinOnly || ours?.intent.pinOnly === true)
+  // Set up all the way: its record names a mint this app can use.
+  const pinOnlyReady = pinOnly && mint !== undefined && !canSetUp
   let hint: string | undefined
-  if (pinOnly) hint = LL.FlashcardV2.holderPinOnly()
-  else if (mismatch) hint = LL.FlashcardV2.holderReadBackMismatch()
+  if (pinOnly) {
+    if (!pinOnlyReady && !canSetUp) hint = LL.FlashcardV2.pinOnlyHalfSetUp()
+  } else if (mismatch) hint = LL.FlashcardV2.holderReadBackMismatch()
   else if (!card.hasOwner && !isAuthed) hint = LL.FlashcardV2.holderSignIn()
   else if (!card.hasOwner && !canSetUp) hint = LL.FlashcardV2.holderNotReady()
   // A 3.x top-up needs the PIN on every phone: a card with one set, at a mint
   // this app can use. One waiting to be finished is finished first.
   const canTopUp =
     isAuthed &&
-    card.hasOwner &&
+    (card.hasOwner || pinOnlyReady) &&
     card.pinState === "set" &&
     mint !== undefined &&
     !canSetUp &&
@@ -631,7 +646,7 @@ const Holder31Card = ({
         contentStyle={styles.panelContent}
       >
         {card.design === "FL2" && <Text style={styles.balanceCaption}>Doctor Bird</Text>}
-        {card.hasOwner && (
+        {(card.hasOwner || pinOnly) && (
           <View style={styles.balanceWrapper}>
             <HideableArea isContentVisible={hideBalance}>
               <View>
@@ -703,7 +718,18 @@ const Holder31Card = ({
               </TouchableOpacity>
             </View>
           ))}
-        {isAuthed && card.hasOwner && (
+        {isAuthed && pinOnly && !canSetUp && (
+          <View style={styles.primaryAction}>
+            <PillButton
+              variant="secondary"
+              icon="shield"
+              label={LL.FlashcardV2.pinOnlyReset()}
+              onPress={openReset}
+              testID="flashcard-v2-action-reset"
+            />
+          </View>
+        )}
+        {isAuthed && (card.hasOwner || pinOnly) && (
           <View style={styles.btns}>
             <IconBtn
               type="clear"

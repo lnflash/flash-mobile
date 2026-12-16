@@ -162,6 +162,8 @@ export type RootStackParamList = {
   FlashcardV2Pin: { mode: "set" | "change" }
   /** Set up a Cashu card with no owner: this phone becomes its owner (ENG-675). */
   FlashcardV2Setup: undefined
+  /** A card with a PIN and no owner, reset by its PIN (spec/APDU.md RESET_CARD). */
+  FlashcardV2Reset: undefined
   /** The owner's limits on a Cashu card this phone owns (ENG-675). */
   FlashcardV2Limits: undefined
   /** A saved top-up to resume, or none to start one. */

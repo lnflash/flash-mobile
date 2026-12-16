@@ -1756,7 +1756,18 @@
     "holderNeedsConnection": "Flash needs a connection to prepare this card. Connect to the internet and try again.",
     "holderNotReady": "This card isn’t ready for setup. Scan it again to check its current status.",
     "holderSignIn": "Log in to Flash, then scan this card again to set it up.",
-    "holderReadBackMismatch": "The card returned different settings. Setup couldn’t be verified. Contact Flash support about this card."
+    "holderReadBackMismatch": "The card returned different settings. Setup couldn’t be verified. Contact Flash support about this card.",
+    "pinOnlyNotice": "Your money lives on this card. Change phones or lose one, and your money is still here. Keep your card and PIN safe. They are the only way to your money, even for Flash.",
+    "pinOnlySetUpDone": "eCash Card set up. Its PIN is the only way to its money.",
+    "pinOnlyWrongPin": "Wrong PIN. Each wrong try makes the next one wait longer.",
+    "pinOnlyCleared": "This eCash Card is clear again and now has a new number. Scan it again to set it up.",
+    "pinOnlyHalfSetUp": "This eCash Card has a PIN but its setup did not finish. Reset it with its PIN, then set it up again.",
+    "pinOnlyReset": "Reset card",
+    "pinOnlyResetBody": "Enter this eCash Card's PIN. A reset clears its PIN, its limits and its history so it can be set up again. Only an empty card can be reset.",
+    "pinOnlyResetHold": "Hold the card to the phone until the reset is done.",
+    "pinOnlyResetFunded": "This eCash Card still holds money. Spend it before you reset the card.",
+    "pinOnlyResetDone": "eCash Card reset. Scan it to set it up again.",
+    "pinOnlyResetFailed": "The card was not reset. Hold the same card to the phone and try again."
   },
   "Cashout": {
     "disclaimer": "Please Note: Bank transfers are usually confirmed on the same-day, but may take longer if submitted during the following times:\n\n- Weekdays after 2:00pm\n- Fridays & weekends\n\nTransactions completed  after 2:00 pm on weekdays are not confirmed by the bank until the following business day. Please contact us if you do not see your funds within 2-3 business days.\n",

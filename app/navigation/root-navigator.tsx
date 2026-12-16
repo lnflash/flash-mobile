@@ -17,6 +17,7 @@ import {
   FlashcardTopup,
   FlashcardV2LimitsScreen,
   FlashcardV2PinScreen,
+  FlashcardV2ResetScreen,
   FlashcardV2SetupScreen,
   FlashcardV2TopUpScreen,
   FlashcardV2Screen,
@@ -713,6 +714,14 @@ export const RootStack = () => {
         component={FlashcardV2SetupScreen}
         options={{
           title: LL.FlashcardV2.setUpTitle(),
+          headerStyle: { backgroundColor: colors.background },
+        }}
+      />
+      <RootNavigator.Screen
+        name="FlashcardV2Reset"
+        component={FlashcardV2ResetScreen}
+        options={{
+          title: LL.FlashcardV2.pinOnlyReset(),
           headerStyle: { backgroundColor: colors.background },
         }}
       />
