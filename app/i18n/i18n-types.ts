@@ -1119,6 +1119,58 @@ type RootTranslation = {
 		 */
 		holderReadBackMismatch: string
 		/**
+		 * Y​o​u​r​ ​m​o​n​e​y​ ​l​i​v​e​s​ ​o​n​ ​t​h​i​s​ ​c​a​r​d​.​ ​C​h​a​n​g​e​ ​p​h​o​n​e​s​ ​o​r​ ​l​o​s​e​ ​o​n​e​,​ ​a​n​d​ ​y​o​u​r​ ​m​o​n​e​y​ ​i​s​ ​s​t​i​l​l​ ​h​e​r​e​.​ ​K​e​e​p​ ​y​o​u​r​ ​c​a​r​d​ ​a​n​d​ ​P​I​N​ ​s​a​f​e​.​ ​T​h​e​y​ ​a​r​e​ ​t​h​e​ ​o​n​l​y​ ​w​a​y​ ​t​o​ ​y​o​u​r​ ​m​o​n​e​y​,​ ​e​v​e​n​ ​f​o​r​ ​F​l​a​s​h​.
+		 */
+		pinOnlyNotice: string
+		/**
+		 * e​C​a​s​h​ ​C​a​r​d​ ​s​e​t​ ​u​p​.​ ​I​t​s​ ​P​I​N​ ​i​s​ ​t​h​e​ ​o​n​l​y​ ​w​a​y​ ​t​o​ ​i​t​s​ ​m​o​n​e​y​.
+		 */
+		pinOnlySetUpDone: string
+		/**
+		 * W​r​o​n​g​ ​P​I​N​.​ ​E​a​c​h​ ​w​r​o​n​g​ ​t​r​y​ ​m​a​k​e​s​ ​t​h​e​ ​n​e​x​t​ ​o​n​e​ ​w​a​i​t​ ​l​o​n​g​e​r​.
+		 */
+		pinOnlyWrongPin: string
+		/**
+		 * T​h​i​s​ ​e​C​a​s​h​ ​C​a​r​d​ ​i​s​ ​c​l​e​a​r​ ​a​g​a​i​n​ ​a​n​d​ ​n​o​w​ ​h​a​s​ ​a​ ​n​e​w​ ​n​u​m​b​e​r​.​ ​S​c​a​n​ ​i​t​ ​a​g​a​i​n​ ​t​o​ ​s​e​t​ ​i​t​ ​u​p​.
+		 */
+		pinOnlyCleared: string
+		/**
+		 * T​h​i​s​ ​e​C​a​s​h​ ​C​a​r​d​ ​h​a​s​ ​a​ ​P​I​N​ ​b​u​t​ ​i​t​s​ ​s​e​t​u​p​ ​d​i​d​ ​n​o​t​ ​f​i​n​i​s​h​.​ ​R​e​s​e​t​ ​i​t​ ​w​i​t​h​ ​i​t​s​ ​P​I​N​,​ ​t​h​e​n​ ​s​e​t​ ​i​t​ ​u​p​ ​a​g​a​i​n​.
+		 */
+		pinOnlyHalfSetUp: string
+		/**
+		 * R​e​s​e​t​ ​c​a​r​d
+		 */
+		pinOnlyReset: string
+		/**
+		 * E​n​t​e​r​ ​t​h​i​s​ ​e​C​a​s​h​ ​C​a​r​d​'​s​ ​P​I​N​.​ ​A​ ​r​e​s​e​t​ ​c​l​e​a​r​s​ ​i​t​s​ ​P​I​N​,​ ​i​t​s​ ​l​i​m​i​t​s​ ​a​n​d​ ​i​t​s​ ​h​i​s​t​o​r​y​ ​s​o​ ​i​t​ ​c​a​n​ ​b​e​ ​s​e​t​ ​u​p​ ​a​g​a​i​n​.​ ​O​n​l​y​ ​a​n​ ​e​m​p​t​y​ ​c​a​r​d​ ​c​a​n​ ​b​e​ ​r​e​s​e​t​.
+		 */
+		pinOnlyResetBody: string
+		/**
+		 * H​o​l​d​ ​t​h​e​ ​c​a​r​d​ ​t​o​ ​t​h​e​ ​p​h​o​n​e​ ​u​n​t​i​l​ ​t​h​e​ ​r​e​s​e​t​ ​i​s​ ​d​o​n​e​.
+		 */
+		pinOnlyResetHold: string
+		/**
+		 * T​h​i​s​ ​e​C​a​s​h​ ​C​a​r​d​ ​s​t​i​l​l​ ​h​o​l​d​s​ ​m​o​n​e​y​.​ ​S​p​e​n​d​ ​i​t​ ​b​e​f​o​r​e​ ​y​o​u​ ​r​e​s​e​t​ ​t​h​e​ ​c​a​r​d​.
+		 */
+		pinOnlyResetFunded: string
+		/**
+		 * e​C​a​s​h​ ​C​a​r​d​ ​r​e​s​e​t​.​ ​S​c​a​n​ ​i​t​ ​t​o​ ​s​e​t​ ​i​t​ ​u​p​ ​a​g​a​i​n​.
+		 */
+		pinOnlyResetDone: string
+		/**
+		 * T​h​e​ ​c​a​r​d​ ​w​a​s​ ​n​o​t​ ​r​e​s​e​t​.​ ​H​o​l​d​ ​t​h​e​ ​s​a​m​e​ ​c​a​r​d​ ​t​o​ ​t​h​e​ ​p​h​o​n​e​ ​a​n​d​ ​t​r​y​ ​a​g​a​i​n​.
+		 */
+		pinOnlyResetFailed: string
+		/**
+		 * W​e​ ​c​o​u​l​d​ ​n​o​t​ ​t​e​l​l​ ​w​h​e​t​h​e​r​ ​t​h​e​ ​c​a​r​d​ ​w​a​s​ ​r​e​s​e​t​.​ ​H​o​l​d​ ​t​h​e​ ​s​a​m​e​ ​c​a​r​d​ ​t​o​ ​t​h​e​ ​p​h​o​n​e​ ​o​n​c​e​ ​m​o​r​e​ ​t​o​ ​c​h​e​c​k​.
+		 */
+		pinOnlyResetUnknown: string
+		/**
+		 * T​h​i​s​ ​e​C​a​s​h​ ​C​a​r​d​ ​w​a​s​ ​r​e​s​e​t​ ​a​n​d​ ​s​e​t​ ​u​p​ ​a​g​a​i​n​ ​s​i​n​c​e​ ​t​h​i​s​ ​p​h​o​n​e​ ​s​e​t​ ​i​t​ ​u​p​,​ ​s​o​ ​i​t​ ​c​a​n​n​o​t​ ​t​a​k​e​ ​a​ ​t​o​p​-​u​p​ ​h​e​r​e​.​ ​N​o​t​h​i​n​g​ ​w​a​s​ ​p​a​i​d​.
+		 */
+		pinOnlySetUpElsewhere: string
+		/**
 		 * S​e​t​t​i​n​g​ ​u​p​ ​m​a​k​e​s​ ​t​h​i​s​ ​p​h​o​n​e​ ​t​h​e​ ​c​a​r​d​'​s​ ​o​w​n​e​r​.​ ​O​n​l​y​ ​t​h​e​ ​o​w​n​e​r​ ​c​a​n​ ​s​e​t​ ​o​r​ ​c​h​a​n​g​e​ ​i​t​s​ ​P​I​N​ ​o​r​ ​s​e​t​ ​i​t​s​ ​l​i​m​i​t​s​.​ ​A​n​y​o​n​e​ ​w​h​o​ ​k​n​o​w​s​ ​t​h​e​ ​P​I​N​ ​c​a​n​ ​t​o​p​ ​i​t​ ​u​p​.
 		 */
 		setUpIntro: string
@@ -11055,6 +11107,58 @@ export type TranslationFunctions = {
 		 * The card returned different settings. Setup couldn’t be verified. Contact Flash support about this card.
 		 */
 		holderReadBackMismatch: () => LocalizedString
+		/**
+		 * Your money lives on this card. Change phones or lose one, and your money is still here. Keep your card and PIN safe. They are the only way to your money, even for Flash.
+		 */
+		pinOnlyNotice: () => LocalizedString
+		/**
+		 * eCash Card set up. Its PIN is the only way to its money.
+		 */
+		pinOnlySetUpDone: () => LocalizedString
+		/**
+		 * Wrong PIN. Each wrong try makes the next one wait longer.
+		 */
+		pinOnlyWrongPin: () => LocalizedString
+		/**
+		 * This eCash Card is clear again and now has a new number. Scan it again to set it up.
+		 */
+		pinOnlyCleared: () => LocalizedString
+		/**
+		 * This eCash Card has a PIN but its setup did not finish. Reset it with its PIN, then set it up again.
+		 */
+		pinOnlyHalfSetUp: () => LocalizedString
+		/**
+		 * Reset card
+		 */
+		pinOnlyReset: () => LocalizedString
+		/**
+		 * Enter this eCash Card's PIN. A reset clears its PIN, its limits and its history so it can be set up again. Only an empty card can be reset.
+		 */
+		pinOnlyResetBody: () => LocalizedString
+		/**
+		 * Hold the card to the phone until the reset is done.
+		 */
+		pinOnlyResetHold: () => LocalizedString
+		/**
+		 * This eCash Card still holds money. Spend it before you reset the card.
+		 */
+		pinOnlyResetFunded: () => LocalizedString
+		/**
+		 * eCash Card reset. Scan it to set it up again.
+		 */
+		pinOnlyResetDone: () => LocalizedString
+		/**
+		 * The card was not reset. Hold the same card to the phone and try again.
+		 */
+		pinOnlyResetFailed: () => LocalizedString
+		/**
+		 * We could not tell whether the card was reset. Hold the same card to the phone once more to check.
+		 */
+		pinOnlyResetUnknown: () => LocalizedString
+		/**
+		 * This eCash Card was reset and set up again since this phone set it up, so it cannot take a top-up here. Nothing was paid.
+		 */
+		pinOnlySetUpElsewhere: () => LocalizedString
 		/**
 		 * Setting up makes this phone the card's owner. Only the owner can set or change its PIN or set its limits. Anyone who knows the PIN can top it up.
 		 */

@@ -24,6 +24,7 @@ import {
   Transceiver,
   verifyCardPin,
 } from "@app/utils/cashu-card"
+import { keptHeader } from "@app/utils/cashu-card-headers"
 import { allowLoad, ownerSigner } from "@app/utils/cashu-card-owner"
 import { OwnerKey, ownerKeyFor, saveOwnerKey } from "@app/utils/cashu-card-owner-store"
 import {
@@ -371,6 +372,8 @@ export const useCardTopUp = (
   const checkCard3 = async (
     card: Pick<CashuCardInfo, "pubkey" | "hasOwner">,
     pin: string,
+    /** This phone's PIN-only set-up's load key (`pinOnlySetUpLoadKey`). */
+    setUpLoadKey?: string,
   ): Promise<Holder3xCheck> => {
     const keyset = await beforeTap("for its sat keyset", () =>
       deps.mint.activeKeyset("sat"),
@@ -382,6 +385,7 @@ export const useCardTopUp = (
           pubkey: tap.pubkey,
           hasOwner: card.hasOwner,
           keysetId: keyset.id,
+          setUpLoadKey,
           onWait,
         }),
       card.pubkey,
@@ -421,6 +425,8 @@ export const useCardTopUp = (
             keys,
             mintStates,
             verdicts,
+            // A card with no owner is refreshed after its load (its rolls back).
+            header: keptHeader()?.bytes,
             onWait,
           }),
         record.cardPubkey,

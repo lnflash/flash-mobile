@@ -234,6 +234,13 @@ export const flashcardV2Slice = createSlice({
       }
     },
     /**
+     * The card was reset by its PIN: nothing of its last setup is on it, so
+     * its setup record goes, and it reads as a new card again.
+     */
+    cardSetupCleared: (state, action: PayloadAction<{ pubkey: string }>) => {
+      if (state.setups) delete state.setups[action.payload.pubkey]
+    },
+    /**
      * "Remove card": this phone forgets the card. Its setup record stays: a
      * setup cut short with this wallet's PIN on the card can still be finished.
      */
@@ -250,6 +257,7 @@ export const flashcardV2Slice = createSlice({
 export const {
   cardLimitsSet,
   cardSeen,
+  cardSetupCleared,
   cardSetupSaved,
   cardUnitResolved,
   cardForgotten,

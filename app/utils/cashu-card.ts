@@ -94,6 +94,8 @@ export const INS = {
   GET_PIECES: 0x17,
   GET_CHANGE: 0x19,
   GET_DLEQ: 0x1a,
+  /** 3.x: the log; on a card with no owner, asked until it answers, a held tap (spec/APDU.md GET_LOG). */
+  GET_LOG: 0x18,
   /** 2.2 (ENG-819): the last SIG_ALL payment's assisted-settlement packet (cashu-card-relay/outbox.ts). */
   GET_OUTBOX: 0x1b,
   SPEND_ALL_BEGIN: 0x22,
@@ -103,6 +105,8 @@ export const INS = {
   LOAD_PROOF: 0x30,
   CLEAR_SPENT: 0x31,
   SET_CARD: 0x32,
+  /** 3.x: the holder's limits under the PIN, in a card's first set-up with no owner (SET_LIMIT_PIN). */
+  SET_LIMIT_PIN: 0x33,
   SET_LIMIT: 0x34,
   SET_HEADER: 0x36,
   TELL_TIME: 0x37,
@@ -112,6 +116,8 @@ export const INS = {
   SET_OWNER: 0x43,
   GET_NONCE: 0x44,
   ALLOW_LOAD: 0x45,
+  /** 3.x: on a card with no owner, the reset by the PIN in a held tap (RESET_CARD P1 00). */
+  RESET_CARD: 0x51,
   REFRESH: 0x53,
   /** 3.x: one date's keys, P + t·G and R + u·G (spec/APDU.md GROUP_KEYS). */
   GROUP_KEYS: 0x1d,

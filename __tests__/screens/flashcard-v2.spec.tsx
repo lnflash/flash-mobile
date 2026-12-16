@@ -49,7 +49,13 @@ import {
 import { CardError } from "../../app/utils/cashu-card"
 import { CardSpendError } from "../../app/utils/cashu-card-spend"
 import { RelayUnsettledError } from "../../app/utils/cashu-card-relay"
-import { CardSetup, ownerKeyStore } from "../../app/utils/cashu-card-owner-store"
+import {
+  CardSetup,
+  freezeSetupIntent,
+  newSetupProgress,
+  ownerKeyStore,
+  setupRecord,
+} from "../../app/utils/cashu-card-owner-store"
 
 loadLocale("en")
 const LL = i18nObject("en")
@@ -291,11 +297,127 @@ describe("a 3.1 holder card", () => {
     })
   })
 
-  it("explains the PIN-only interruption without offering to write or verify a PIN", () => {
-    mockCashuCard = holder({ pinState: "set" })
-    renderScreen()
-    expect(screen.getByText(LL.FlashcardV2.holderPinOnly())).toBeTruthy()
-    expect(screen.queryByTestId("flashcard-v2-action-setup")).toBeNull()
+  describe("a card with a PIN and no owner", () => {
+    const MINT = "https://forge.flashapp.me"
+    afterEach(() => {
+      store.dispatch(resetFlashcardV2())
+    })
+    /** Set up with its PIN alone (here, or at a till): its record names its mint. */
+    const pinOnlyCard = (overrides: Partial<CashuCardState> = {}) =>
+      holder({
+        pinState: "set",
+        balance: 0,
+        keysets: [],
+        record: cardRecord({ mint: MINT, design: "FL2" }),
+        ...overrides,
+      })
+
+    it("a setup cut after its PIN offers a reset by the PIN instead of a dead end", () => {
+      mockCashuCard = holder({ pinState: "set" })
+      renderScreen()
+      expect(screen.getByText(LL.FlashcardV2.pinOnlyHalfSetUp())).toBeTruthy()
+      expect(screen.queryByText(LL.FlashcardV2.holderPinOnly())).toBeNull()
+      expect(screen.queryByTestId("flashcard-v2-action-setup")).toBeNull()
+      expect(screen.queryByTestId("flashcard-v2-action-topup")).toBeNull()
+      fireEvent.press(screen.getByTestId("flashcard-v2-action-reset"))
+      expect(mockNavigate).toHaveBeenCalledWith("FlashcardV2Reset")
+    })
+
+    it("a card set up with its PIN alone tops up under its PIN, with no owner", () => {
+      mockCashuCard = pinOnlyCard()
+      renderScreen()
+      expect(screen.queryByText(LL.FlashcardV2.pinOnlyHalfSetUp())).toBeNull()
+      fireEvent.press(screen.getByTestId("flashcard-v2-action-topup"))
+      expect(mockNavigate).toHaveBeenCalledWith("FlashcardV2TopUp")
+      expect(screen.getByTestId("flashcard-v2-action-reset")).toBeTruthy()
+    })
+
+    it("an owner's set-up cut between SET_CARD and SET_OWNER: reset only, never a top-up", () => {
+      // This phone was setting the card up with an owner: the card holds the
+      // mint and no limits, and no owner.
+      const intent = freezeSetupIntent({
+        cardPubkey: PUBKEY,
+        mint: MINT,
+        pin: "2614",
+        design: "FL2",
+      })
+      store.dispatch(
+        cardSetupSaved(
+          setupRecord(
+            intent,
+            { ...newSetupProgress(), pinSent: true, recordSent: true },
+            { status: "started" },
+          ),
+        ),
+      )
+      mockCashuCard = pinOnlyCard()
+      renderScreen()
+      expect(screen.queryByTestId("flashcard-v2-action-topup")).toBeNull()
+      expect(screen.getByText(LL.FlashcardV2.pinOnlyHalfSetUp())).toBeTruthy()
+      fireEvent.press(screen.getByTestId("flashcard-v2-action-reset"))
+      expect(mockNavigate).toHaveBeenCalledWith("FlashcardV2Reset")
+    })
+
+    it("shows its balance, as an owned card's", () => {
+      mockCashuCard = pinOnlyCard({
+        balance: 1500,
+        unspent: 2,
+        keysets: [{ keysetId: SAT_KEYSET, amount: 1500 }],
+      })
+      renderScreen()
+      expect(screen.getByTestId("flashcard-v2-balance-sat").props.children).toBe(
+        "1,500 sats",
+      )
+    })
+
+    it("signed out, offers neither a top-up nor a reset", () => {
+      mockIsAuthed = false
+      mockCashuCard = pinOnlyCard()
+      renderScreen()
+      expect(screen.queryByTestId("flashcard-v2-action-topup")).toBeNull()
+      expect(screen.queryByTestId("flashcard-v2-action-reset")).toBeNull()
+    })
+
+    it("this phone's own PIN-only setup, cut short, is finished from Set up", () => {
+      const intent = freezeSetupIntent({
+        cardPubkey: PUBKEY,
+        mint: MINT,
+        pin: "2614",
+        design: "FL2",
+        pinOnly: true,
+      })
+      store.dispatch(
+        cardSetupSaved(
+          setupRecord(
+            intent,
+            { ...newSetupProgress(), pinSent: true },
+            { status: "started" },
+          ),
+        ),
+      )
+      mockCashuCard = holder({ pinState: "set" })
+      renderScreen()
+      fireEvent.press(screen.getByRole("button", { name: LL.FlashcardV2.setUpFinish() }))
+      expect(mockNavigate).toHaveBeenCalledWith("FlashcardV2Setup")
+      expect(screen.queryByTestId("flashcard-v2-action-reset")).toBeNull()
+    })
+
+    it("an owner's setup cut after its PIN is not finished here: reset first", () => {
+      const intent = freezeSetupIntent({ cardPubkey: PUBKEY, mint: MINT, pin: "2614" })
+      store.dispatch(
+        cardSetupSaved(
+          setupRecord(
+            intent,
+            { ...newSetupProgress(), pinSent: true },
+            { status: "started" },
+          ),
+        ),
+      )
+      mockCashuCard = holder({ pinState: "set" })
+      renderScreen()
+      expect(screen.queryByTestId("flashcard-v2-action-setup")).toBeNull()
+      expect(screen.getByTestId("flashcard-v2-action-reset")).toBeTruthy()
+    })
   })
 
   it("offers a signed-out holder a read and explains how to start setup", () => {

@@ -379,7 +379,7 @@ const blankDesignRecord = (record: CardRecord) =>
   record.unit === 0
 
 /** Fresh holder records shipped by the 3.1 provisioner, including its issuer design. */
-const holder31FactoryRecord = (record: CardRecord): boolean =>
+export const holder31FactoryRecord = (record: CardRecord): boolean =>
   record.unit === 0 &&
   record.refundKey === undefined &&
   (record.design === null ||
@@ -426,6 +426,13 @@ export type SetupIntent = Readonly<{
    * never verified.
    */
   limits?: Readonly<CardLimits>
+  /**
+   * A card set up with its PIN alone, for a phone with no recovery phrase
+   * (spec/APDU.md "A holder with no phone", D189, D196): no owner, its
+   * limits written by SET_LIMIT_PIN in the first set-up. Absent on an owner's
+   * setup.
+   */
+  pinOnly?: true
 }>
 
 /**
@@ -455,6 +462,11 @@ export type SetupProgress = {
    * Cleared by the next resume that goes on to VERIFY_PIN.
    */
   pinStop?: PinStop
+  /**
+   * A PIN-only setup cut after its PIN (D196: the set-up ended with that
+   * tap): the RESET_CARD by the PIN that clears the card again was sent.
+   */
+  resetSent?: boolean
 }
 
 /** Why a resumed PIN step stopped with nothing sent (ENG-829). */
@@ -530,6 +542,13 @@ export type CardSetup = {
    * stays unverified: the card holds the holder's limits, not the intent's.
    */
   limitsSavedSince?: boolean
+  /**
+   * A PIN-only card's load key (GROUP_KEYS) as it read back at set-up, hex.
+   * Before a top-up the card's key is compared with it: a card reset and set
+   * up again by someone else answers another (spec/APDU.md RESET_CARD, "The
+   * risk accepted"). Absent on records saved before it was kept.
+   */
+  loadKey?: string
 }
 
 /** What the card said when its setup was verified (ENG-827). */
@@ -538,7 +557,8 @@ export type SetupVerification = {
   at: number
   /** Owner-recovery derivation index verified under the 3.1 owner grant. */
   ownerCCount?: number
-  held: HeldByCard & { owner: true } & CardLimits
+  /** `owner` is false for a PIN-only card (`SetupIntent.pinOnly`). */
+  held: HeldByCard & { owner: boolean } & CardLimits
 }
 
 /**
@@ -596,12 +616,14 @@ export const freezeSetupIntent = ({
   pin,
   limits = NO_LIMITS,
   design = null,
+  pinOnly = false,
 }: {
   cardPubkey: string
   mint: string
   pin?: string
   limits?: CardLimits
   design?: string | null
+  pinOnly?: boolean
 }): SetupIntent => {
   cardRecordValue({ mint, design })
   limitValue(limits)
@@ -622,6 +644,7 @@ export const freezeSetupIntent = ({
       allowance: limits.allowance,
       rollBudget: limits.rollBudget,
     }),
+    ...(pinOnly ? { pinOnly: true as const } : {}),
   })
 }
 
@@ -636,7 +659,7 @@ export const newSetupProgress = (): SetupProgress => ({
 
 /** Whether a sequence has sent any write: then its intent is not rebuilt. */
 export const setupWriteSent = (progress: SetupProgress) =>
-  progress.pinSent || progress.recordSent
+  progress.pinSent || progress.recordSent || progress.resetSent === true
 
 export type SetUpArgs = {
   /** What this tap's SELECT and GET_PUBKEY said. */
@@ -918,7 +941,7 @@ export const compareReadBack = (
  * GET_INFO (the payment limit reads 0 without the owner's grant), and the
  * rollover budget from GET_CARD.
  */
-const limitFields = (
+export const limitFields = (
   limits: CardLimits,
   info: CardInfo,
   record: CardRecord,
@@ -979,6 +1002,7 @@ export const setupRecord = (
         | "verification"
         | "unconfirmed"
         | "limitsChangedElsewhere"
+        | "loadKey"
       >
     > & {
       at?: number
@@ -1334,7 +1358,7 @@ async function holder31Credentials(pubkey: string) {
 export const holder31OwnerKey = async (pubkey: string): Promise<OwnerKey> =>
   (await holder31Credentials(pubkey)).key
 
-const readHolder31State = async (transceive: Transceiver) => {
+export const readHolder31State = async (transceive: Transceiver) => {
   const state = {
     info: await getHolder31Info(transceive),
     record: await getHolder31Record(transceive),

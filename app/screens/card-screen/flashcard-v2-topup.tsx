@@ -28,6 +28,7 @@ import { useDisplayCurrency } from "@app/hooks/use-display-currency"
 import { usePriceConversion } from "@app/hooks/use-price-conversion"
 import { useFlashcard } from "@app/hooks/useFlashcard"
 import { useI18nContext } from "@app/i18n/i18n-react"
+import { useAppSelector } from "@app/store/redux"
 import { TranslationFunctions } from "@app/i18n/i18n-types"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { MoneyAmount, WalletOrDisplayCurrency, toWalletAmount } from "@app/types/amounts"
@@ -42,6 +43,8 @@ import {
 } from "@app/utils/cashu-card"
 import { cardMintUrl, stubbedPayOutcome } from "@app/utils/cashu-card-bridge"
 import { formatUnitAmount, isolatedMintName } from "@app/utils/cashu-card-format"
+import { currentSetup } from "@app/utils/cashu-card-owner-store"
+import { pinOnlySetUpLoadKey } from "@app/utils/cashu-card-pin-only"
 import { RelayUnsettledError } from "@app/utils/cashu-card-relay"
 import {
   CardUnit,
@@ -168,14 +171,20 @@ export const topUpEligibility = (
     unfinishedUnits = [],
     usdEnabled,
     otherMint,
+    pinOnly = false,
   }: {
     unfinishedUnits?: readonly CardUnit[]
     usdEnabled: boolean
     /** A mint other than the card's that holds an unfinished top-up or tidy of it. */
     otherMint?: string
+    /**
+     * A 3.x card with a PIN and no owner (`holder3xEligibility`): set up for
+     * a holder with no phone, it loads under its PIN like an owned one.
+     */
+    pinOnly?: boolean
   },
 ): TopUpEligibility => {
-  if (!card.hasOwner) return { ok: false, reason: "not-set-up" }
+  if (!card.hasOwner && !pinOnly) return { ok: false, reason: "not-set-up" }
   const mint = mintOfCardOrUndefined(card.record)
   if (!mint) return { ok: false, reason: "mint-refused" }
   if (otherMint !== undefined && !sameMint(otherMint, mint)) {
@@ -324,9 +333,15 @@ const pinFailure = (err: unknown, LL: LLType): { message: string; final: boolean
 const holder3xPinFailure = (
   err: unknown,
   LL: LLType,
+  pinOnly = false,
 ): { message: string; final: boolean } | undefined => {
   if (!(err instanceof CardError)) return undefined
   const tries = triesLeft(err.sw)
+  // A card with no owner never blocks: 63CX counts the wrong tries in a row
+  // and makes the next one wait (spec/APDU.md VERIFY_PIN, D195).
+  if (pinOnly && tries !== undefined) {
+    return { message: LL.FlashcardV2.pinOnlyWrongPin(), final: false }
+  }
   if (tries === 0 || err.sw === SW_PIN_BLOCKED) {
     return { message: LL.FlashcardV2.holder3xPinBlocked(), final: true }
   }
@@ -341,9 +356,10 @@ const holder3xPinFailure = (
  * paid) that failed means. No money exists yet, so a different card gets the
  * plain "different card" line, not the load tap's.
  */
-const holder3xCheckFailure = (
+export const holder3xCheckFailure = (
   err: unknown,
   LL: LLType,
+  pinOnly = false,
 ): { message: string; final: boolean } => {
   if (err instanceof RelayUnsettledError) {
     return { message: LL.FlashcardV2.relayPending(), final: false }
@@ -351,7 +367,7 @@ const holder3xCheckFailure = (
   if (err instanceof WrongCardError) {
     return { message: LL.FlashcardV2.wrongCard(), final: false }
   }
-  const pinRefused = holder3xPinFailure(err, LL)
+  const pinRefused = holder3xPinFailure(err, LL, pinOnly)
   if (pinRefused) return pinRefused
   if (err instanceof TopUpError) {
     switch (err.reason) {
@@ -361,6 +377,8 @@ const holder3xCheckFailure = (
         return { message: LL.FlashcardV2.holder3xCardFull(), final: true }
       case "limit":
         return { message: LL.FlashcardV2.holder3xDayLimit(), final: true }
+      case "set-up-elsewhere":
+        return { message: LL.FlashcardV2.pinOnlySetUpElsewhere(), final: true }
       default:
         return { message: LL.FlashcardV2.holder3xCantTake(), final: true }
     }
@@ -373,15 +391,16 @@ const holder3xCheckFailure = (
  * its record stays on this phone whatever happens here. `final` ends the
  * screen; `askPin` asks for the PIN again before the next tap.
  */
-const holder3xLoadFailure = (
+export const holder3xLoadFailure = (
   err: unknown,
   LL: LLType,
+  pinOnly = false,
 ): { message: string; final?: boolean; askPin?: boolean } => {
   if (err instanceof RelayUnsettledError)
     return { message: LL.FlashcardV2.relayPending() }
   if (err instanceof WrongCardError)
     return { message: LL.FlashcardV2.holder3xWrongCard() }
-  const pinRefused = holder3xPinFailure(err, LL)
+  const pinRefused = holder3xPinFailure(err, LL, pinOnly)
   if (pinRefused) {
     return pinRefused.final ? pinRefused : { message: pinRefused.message, askPin: true }
   }
@@ -419,12 +438,26 @@ const holder3xLoadFailure = (
  */
 export const holder3xEligibility = (
   card: CashuCardState,
-  opts: Parameters<typeof topUpEligibility>[1],
+  {
+    ownerSetupHere = false,
+    ...opts
+  }: Parameters<typeof topUpEligibility>[1] & {
+    /**
+     * This phone's setup record says the card was being set up with an
+     * owner. With no owner on it, that set-up was cut between SET_CARD and
+     * SET_OWNER: a mint and no limits. It is reset, never topped up.
+     */
+    ownerSetupHere?: boolean
+  },
 ): TopUpEligibility => {
+  if (!card.hasOwner && ownerSetupHere) return { ok: false, reason: "not-set-up" }
   if (card.hasOwner && card.pinState === "blocked")
     return { ok: false, reason: "blocked" }
   if (card.hasOwner && card.pinState === "unset") return { ok: false, reason: "no-pin" }
-  const legacy = topUpEligibility(card, opts)
+  // No owner: a PIN-only card (spec/APDU.md "A holder with no phone").
+  if (!card.hasOwner && card.pinState !== "set")
+    return { ok: false, reason: "not-set-up" }
+  const legacy = topUpEligibility(card, { ...opts, pinOnly: !card.hasOwner })
   if (!legacy.ok) return legacy
   if (legacy.unit === "usd") return { ok: false, reason: "mixed" }
   return { ...legacy, unit: "sat" }
@@ -494,6 +527,15 @@ const CardTopUp = () => {
     { onWait: () => setKeepHolding(true) },
   )
   const holder3x = cashuCard?.major === 3
+  // This phone's own setup record for the card: a card it set up with its PIN
+  // alone is checked against the load key it read back then.
+  const setup = useAppSelector((state) =>
+    cashuCard ? currentSetup(state.flashcardV2.setups?.[cashuCard.pubkey]) : undefined,
+  )
+  const ownerSetupHere =
+    setup !== undefined &&
+    setup.intent.cardPubkey === cashuCard?.pubkey &&
+    !setup.intent.pinOnly
   // What the 3.x check tap read under the PIN: the load key and the room.
   // Bound to the card it was read from (`cardPubkey`).
   const [holderCheck, setHolderCheck] = useState<Holder3xCheck & { cardPubkey: string }>()
@@ -526,6 +568,7 @@ const CardTopUp = () => {
     ? (holder3x ? holder3xEligibility : topUpEligibility)(cashuCard, {
         unfinishedUnits: commitments.units,
         usdEnabled: cashuCardUsdEnabled,
+        ownerSetupHere,
         otherMint,
       })
     : undefined
@@ -619,6 +662,7 @@ const CardTopUp = () => {
         const after = (holder3x ? holder3xEligibility : topUpEligibility)(cashuCard, {
           unfinishedUnits: committed.units,
           usdEnabled: cashuCardUsdEnabled,
+          ownerSetupHere,
           otherMint: elsewhere,
         })
         if (!after.ok) {
@@ -923,7 +967,7 @@ const CardTopUp = () => {
       if (record.generation === 3) {
         // The record stays saved whatever this says: "Finish top-up" on the
         // card's screen brings it back.
-        const failure = holder3xLoadFailure(err, LL)
+        const failure = holder3xLoadFailure(err, LL, !cashuCard?.hasOwner)
         if (failure.final) {
           setStep({ name: "refused", message: failure.message })
           return
@@ -987,13 +1031,17 @@ const CardTopUp = () => {
     setKeepHolding(false)
     if (holder3x) {
       try {
-        const check = await checkCard3(cashuCard, entered)
+        const check = await checkCard3(
+          cashuCard,
+          entered,
+          pinOnlySetUpLoadKey(setup, cashuCard.pubkey),
+        )
         setHolderCheck({ ...check, cardPubkey: cashuCard.pubkey })
         setPin(entered)
         setStep({ name: "amount" })
       } catch (err) {
         if (err instanceof NfcError.UserCancel) return
-        const failure = holder3xCheckFailure(err, LL)
+        const failure = holder3xCheckFailure(err, LL, !cashuCard?.hasOwner)
         if (failure.final) setStep({ name: "refused", message: failure.message })
         else setError(failure.message)
       } finally {

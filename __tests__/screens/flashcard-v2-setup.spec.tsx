@@ -19,6 +19,7 @@ import { i18nObject } from "../../app/i18n/i18n-util"
 import { loadLocale } from "../../app/i18n/i18n-util.sync"
 import { FlashcardV2SetupScreen } from "../../app/screens/card-screen/flashcard-v2-setup"
 import {
+  CardError,
   CardNeedsUpdateError,
   CardProtocolError,
   CardTap,
@@ -41,6 +42,10 @@ import rootReducer from "../../app/store/redux/reducers"
 import type { FlashcardV2Slice } from "../../app/store/redux/slices/flashcardV2Slice"
 import { CASHU_MINT_URL } from "../../app/config/appinfo"
 import type { CardSetup as CardSetupRecord } from "../../app/utils/cashu-card-owner-store"
+import {
+  PIN_ONLY_LIMITS,
+  PinOnlyCardClearedError,
+} from "../../app/utils/cashu-card-pin-only"
 
 loadLocale("en")
 const LL = i18nObject("en")
@@ -111,6 +116,15 @@ jest.mock("@app/utils/cashu-card-owner-store", () => ({
 const actualOwnerStore = jest.requireActual("@app/utils/cashu-card-owner-store")
 mockFreezeSetupIntent.mockImplementation(actualOwnerStore.freezeSetupIntent)
 mockSetUpCard.mockImplementation(actualOwnerStore.setUpCard)
+/** Whether the phone holds a recovery phrase: yes, unless a PIN-only test says no. */
+const mockHasPhrase = jest.fn(async () => true)
+const mockSetUpPinOnly = jest.fn()
+const mockForget = jest.fn()
+jest.mock("@app/utils/cashu-card-pin-only", () => ({
+  ...jest.requireActual("@app/utils/cashu-card-pin-only"),
+  hasRecoveryPhrase: () => mockHasPhrase(),
+  setUpPinOnly: (...args: unknown[]) => mockSetUpPinOnly(...args),
+}))
 jest.mock("@app/store/redux", () => ({
   ...jest.requireActual("@app/store/redux"),
   flushPersisted: (...args: unknown[]) => mockFlushPersisted(...args),
@@ -118,6 +132,7 @@ jest.mock("@app/store/redux", () => ({
 jest.mock("@app/hooks", () => ({
   useFlashcard: () => ({
     cashuCard: mockCard,
+    forgetCashuCard: () => mockForget(),
     runCardOperation: async (op: Op, pubkey: string, options?: CardOperationOptions) => {
       mockRunKeys(pubkey)
       capturedOptions = options
@@ -2440,5 +2455,235 @@ describe("3.1 holder setup", () => {
     })
     expect(mockRefreshTipHeader).not.toHaveBeenCalled()
     expect(mockGoBack).toHaveBeenCalledTimes(1)
+  })
+})
+
+/**
+ * A phone with no recovery phrase (no Bitcoin wallet): the 3.x card is set up
+ * with its PIN alone (spec/APDU.md "A holder with no phone"), as Flash POS
+ * does. Hold the card, one screen of what that means, a PIN chosen twice,
+ * one hold. A phone with a phrase keeps the owner's set-up.
+ */
+describe("PIN-only set-up on a phone with no recovery phrase", () => {
+  const original = "02" + "ab".repeat(32)
+  const NOTICE =
+    "Your money lives on this card. Change phones or lose one, and your money is still here. Keep your card and PIN safe. They are the only way to your money, even for Flash."
+  const report = jest.fn()
+  const confirm = async (pin = "2468", again = pin) => {
+    type(pin)
+    fireEvent.press(screen.getByTestId("pin-next"))
+    type(again)
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("pin-next"))
+    })
+  }
+  const open = async () => {
+    renderPlain()
+    await screen.findByTestId("setup-pin-only-notice")
+  }
+  const pinOnlyRecord = (progress: Record<string, unknown>): CardSetupRecord =>
+    actualOwnerStore.setupRecord(
+      actualOwnerStore.freezeSetupIntent({
+        cardPubkey: original,
+        mint: CASHU_MINT_URL,
+        design: "FL2",
+        pin: "2468",
+        limits: PIN_ONLY_LIMITS,
+        pinOnly: true,
+      }),
+      { ...actualOwnerStore.newSetupProgress(), ...progress },
+      { status: "started" },
+    )
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    capturedOptions = undefined
+    mockHasPhrase.mockResolvedValue(false)
+    mockSetUpPinOnly.mockReset().mockResolvedValue({ at: 1 })
+    const record = {
+      ...cardRecord({ format: 4, mint: "-", design: null }),
+      hardestBits: 0,
+      noPinWindow: 0,
+    }
+    mockCard = cashuCardState({
+      profiles: [0xff, 3],
+      rate: 0,
+      keysetEntries: 0,
+      changeOwed: false,
+      pubkey: original,
+      major: 3,
+      minor: 2,
+      version: "3.2",
+      format: 4,
+      record,
+      hasOwner: false,
+      pinState: "unset",
+      unspent: 0,
+      spent: 0,
+      empty: 128,
+      balance: 0,
+      keysets: [],
+      ownerKeySource: undefined,
+    } as Partial<CashuCardState>)
+    mockRefreshTipHeader.mockResolvedValue({ bytes: headerBytes(HEADER_VECTORS[2]) })
+    mockRunResult = (op) => op(jest.fn(), report, { pubkey: original, version: [3, 2] })
+  })
+  afterAll(() => {
+    mockHasPhrase.mockResolvedValue(true)
+  })
+
+  it("shows the approved text, then a PIN chosen twice, then one hold: no owner key, no owner's claim", async () => {
+    await open()
+    expect(screen.getByTestId("setup-pin-only-notice").props.children).toBe(NOTICE)
+    expect(LL.FlashcardV2.pinOnlyNotice()).toBe(NOTICE)
+    fireEvent.press(screen.getByTestId("setup-pin-only-continue"))
+    expect(screen.getByTestId("pin-step-title").props.children).toBe(
+      LL.FlashcardV2.newPin(),
+    )
+    // No ownership line and no settings: the card has no owner, its limits are fixed.
+    expect(screen.queryByTestId("setup-holder-owner")).toBeNull()
+    expect(screen.queryByTestId("setup-holder-settings")).toBeNull()
+    await confirm()
+    expect(mockHolder31Key).not.toHaveBeenCalled()
+    expect(mockSetUpHolder31).not.toHaveBeenCalled()
+    expect(mockRunKeys.mock.calls).toEqual([[original]])
+    expect(mockSetUpPinOnly).toHaveBeenCalledTimes(1)
+    const [, args] = mockSetUpPinOnly.mock.calls[0]
+    expect(args).toMatchObject({
+      tap: { pubkey: original, version: [3, 2] },
+      pin: "2468",
+      anchor: headerBytes(HEADER_VECTORS[2]),
+      intent: {
+        cardPubkey: original,
+        mint: CASHU_MINT_URL,
+        pinOnly: true,
+        pinChosen: true,
+        refundKey: null,
+        limits: PIN_ONLY_LIMITS,
+      },
+    })
+    expect(capturedOptions).toMatchObject({ holder31Setup: true })
+    const assumed = (capturedOptions?.assume as (r: string) => { hasOwner: boolean })(
+      "verified",
+    )
+    expect(assumed.hasOwner).toBe(false)
+    await waitFor(() => expect(mockGoBack).toHaveBeenCalledTimes(1))
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ message: LL.FlashcardV2.pinOnlySetUpDone() }),
+    )
+  })
+
+  it("a phone with a recovery phrase keeps the owner's set-up, unchanged", async () => {
+    mockHasPhrase.mockResolvedValue(true)
+    mockHolder31Key.mockResolvedValue(SEED_KEY)
+    mockSetUpHolder31.mockReset().mockResolvedValue(undefined)
+    renderPlain()
+    await screen.findByTestId("setup-holder-unit")
+    expect(screen.queryByTestId("setup-pin-only-notice")).toBeNull()
+    expect(screen.getByTestId("setup-holder-owner")).toBeTruthy()
+    await confirm()
+    expect(mockSetUpHolder31).toHaveBeenCalledTimes(1)
+    expect(mockSetUpPinOnly).not.toHaveBeenCalled()
+  })
+
+  it("a Keychain that does not answer leaves the owner's set-up, as before", async () => {
+    mockHasPhrase.mockRejectedValue(new Error("keychain"))
+    mockHolder31Key.mockResolvedValue(SEED_KEY)
+    renderPlain()
+    await screen.findByTestId("setup-holder-unit")
+    expect(screen.queryByTestId("setup-pin-only-notice")).toBeNull()
+  })
+
+  it("a tap cut short is finished by the next hold, with the same sequence and PIN", async () => {
+    mockSetUpPinOnly
+      .mockReset()
+      .mockImplementationOnce(async (_t, { progress }) => {
+        progress.pinSent = true
+        throw new Error("tag was lost")
+      })
+      .mockResolvedValueOnce({ at: 1 })
+    await open()
+    fireEvent.press(screen.getByTestId("setup-pin-only-continue"))
+    await confirm()
+    expect(await screen.findByText(LL.FlashcardV2.holderInterrupted())).toBeTruthy()
+    expect(mockGoBack).not.toHaveBeenCalled()
+    await act(async () => fireEvent.press(screen.getByTestId("setup-tap")))
+    expect(mockSetUpPinOnly).toHaveBeenCalledTimes(2)
+    const [first, second] = mockSetUpPinOnly.mock.calls.map(([, args]) => args)
+    expect(second.intent).toBe(first.intent)
+    expect(second.progress).toBe(first.progress)
+    expect(second.pin).toBe("2468")
+    await waitFor(() => expect(mockGoBack).toHaveBeenCalledTimes(1))
+  })
+
+  it("a card cleared under a new key is told to be read again, and forgotten here", async () => {
+    mockSetUpPinOnly
+      .mockReset()
+      .mockRejectedValue(new PinOnlyCardClearedError("03" + "cd".repeat(32)))
+    await open()
+    fireEvent.press(screen.getByTestId("setup-pin-only-continue"))
+    await confirm()
+    expect(await screen.findByText(LL.FlashcardV2.pinOnlyCleared())).toBeTruthy()
+    expect(mockForget).toHaveBeenCalledTimes(1)
+    expect(screen.getByTestId("setup-close")).toBeTruthy()
+  })
+
+  it("after a restart, a PIN-only setup with its PIN on the card asks the PIN once, with no tries count", async () => {
+    testStore = newStore({
+      cards: {},
+      setups: { [original]: pinOnlyRecord({ pinSent: true }) },
+    })
+    mockCard = { ...(mockCard as CashuCardState), pinState: "set" }
+    renderPlain()
+    expect(await screen.findByTestId("pin-step-title")).toBeTruthy()
+    expect(screen.getByTestId("pin-step-title").props.children).toBe(
+      LL.FlashcardV2.setUpResumePin(),
+    )
+    expect(screen.queryByTestId("setup-pin-tries")).toBeNull()
+    expect(screen.queryByTestId("setup-pin-unknown")).toBeNull()
+    expect(screen.queryByTestId("setup-pin-only-notice")).toBeNull()
+    type("2468")
+    fireEvent.press(screen.getByTestId("pin-next"))
+    mockSetUpPinOnly
+      .mockReset()
+      .mockRejectedValueOnce(new CardError(0x63c1, "VERIFY_PIN"))
+      .mockResolvedValueOnce({ at: 1 })
+    await act(async () => fireEvent.press(screen.getByTestId("setup-tap")))
+    // A card with no owner never blocks: a wrong PIN is typed again.
+    expect(await screen.findByText(LL.FlashcardV2.pinOnlyWrongPin())).toBeTruthy()
+    expect(screen.getByTestId("pin-step-title").props.children).toBe(
+      LL.FlashcardV2.setUpResumePin(),
+    )
+    type("1357")
+    fireEvent.press(screen.getByTestId("pin-next"))
+    await act(async () => fireEvent.press(screen.getByTestId("setup-tap")))
+    expect(mockSetUpPinOnly.mock.calls.map(([, args]) => args.pin)).toEqual([
+      "2468",
+      "1357",
+    ])
+    await waitFor(() => expect(mockGoBack).toHaveBeenCalledTimes(1))
+  })
+
+  it("an owner's setup under way stays the owner's, phrase or none", async () => {
+    testStore = newStore({
+      cards: {},
+      setups: {
+        [original]: actualOwnerStore.setupRecord(
+          actualOwnerStore.freezeSetupIntent({
+            cardPubkey: original,
+            mint: CASHU_MINT_URL,
+            design: "FL2",
+            pin: "2468",
+          }),
+          { ...actualOwnerStore.newSetupProgress(), pinSent: true },
+          { status: "started" },
+        ),
+      },
+    })
+    mockCard = { ...(mockCard as CashuCardState), pinState: "set" }
+    renderPlain()
+    // As before: the owner's setup cut after its PIN stops here.
+    expect(await screen.findByText(LL.FlashcardV2.holderPinOnly())).toBeTruthy()
+    expect(mockSetUpPinOnly).not.toHaveBeenCalled()
   })
 })
