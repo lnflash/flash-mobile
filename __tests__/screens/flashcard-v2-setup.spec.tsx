@@ -17,7 +17,10 @@ import type { CardOperationOptions, CashuCardState } from "../../app/contexts/Fl
 import appTheme from "../../app/rne-theme/theme"
 import { i18nObject } from "../../app/i18n/i18n-util"
 import { loadLocale } from "../../app/i18n/i18n-util.sync"
-import { FlashcardV2SetupScreen } from "../../app/screens/card-screen/flashcard-v2-setup"
+import {
+  FlashcardV2SetupScreen,
+  setUpFailure,
+} from "../../app/screens/card-screen/flashcard-v2-setup"
 import {
   CardError,
   CardNeedsUpdateError,
@@ -2626,6 +2629,70 @@ describe("PIN-only set-up on a phone with no recovery phrase", () => {
     expect(await screen.findByText(LL.FlashcardV2.pinOnlyCleared())).toBeTruthy()
     expect(mockForget).toHaveBeenCalledTimes(1)
     expect(screen.getByTestId("setup-close")).toBeTruthy()
+  })
+
+  const OTHER = "03" + "cd".repeat(32)
+  /** The first hold sends RESET and is cut short; the next reaches another card. */
+  const resetThenOther = async (other: WrongCardError) => {
+    mockSetUpPinOnly
+      .mockReset()
+      .mockImplementationOnce(async (_t, { intent, progress, persist }) => {
+        // As `setUpPinOnly` does: the record is on disk before RESET goes out.
+        progress.resetSent = true
+        await persist(
+          actualOwnerStore.setupRecord(intent, progress, { status: "started" }),
+        )
+        throw new Error("tag was lost")
+      })
+      .mockRejectedValueOnce(other)
+    await open()
+    fireEvent.press(screen.getByTestId("setup-pin-only-continue"))
+    await confirm()
+    expect(await screen.findByText(LL.FlashcardV2.holderInterrupted())).toBeTruthy()
+    expect(testStore.getState().flashcardV2.setups?.[original]).toBeDefined()
+    await act(async () => fireEvent.press(screen.getByTestId("setup-tap")))
+    expect(mockSetUpPinOnly).toHaveBeenCalledTimes(2)
+  }
+
+  it("after a reset went out, a different card with a PIN is a different card: the record is kept", async () => {
+    await resetThenOther(new WrongCardError(OTHER, { blank: false }))
+    expect(errorText()).toBe(LL.FlashcardV2.wrongCard())
+    expect(testStore.getState().flashcardV2.setups?.[original]).toBeDefined()
+    expect(mockForget).not.toHaveBeenCalled()
+    expect(screen.getByTestId("setup-tap")).toBeTruthy()
+    expect(screen.queryByTestId("setup-close")).toBeNull()
+  })
+
+  it("after a reset went out, a different card that reads cleared is told to be read again", async () => {
+    await resetThenOther(new WrongCardError(OTHER, { blank: true }))
+    expect(await screen.findByText(LL.FlashcardV2.pinOnlyCleared())).toBeTruthy()
+    expect(testStore.getState().flashcardV2.setups?.[original]).toBeUndefined()
+    expect(mockForget).toHaveBeenCalledTimes(1)
+  })
+
+  it("setUpFailure: only a different card that reads cleared, after a reset went out, is cleared", () => {
+    const pinOnly = { holder31: true, pinOnly: true }
+    expect(
+      setUpFailure(new WrongCardError(OTHER), LL, { ...pinOnly, resetSent: true }),
+    ).toEqual({ message: LL.FlashcardV2.wrongCard() })
+    expect(
+      setUpFailure(new WrongCardError(OTHER, { blank: false }), LL, {
+        ...pinOnly,
+        resetSent: true,
+      }),
+    ).toEqual({ message: LL.FlashcardV2.wrongCard() })
+    expect(
+      setUpFailure(new WrongCardError(OTHER, { blank: true }), LL, {
+        ...pinOnly,
+        resetSent: false,
+      }),
+    ).toEqual({ message: LL.FlashcardV2.wrongCard() })
+    expect(
+      setUpFailure(new WrongCardError(OTHER, { blank: true }), LL, {
+        ...pinOnly,
+        resetSent: true,
+      }),
+    ).toEqual({ message: LL.FlashcardV2.pinOnlyCleared(), final: true, cleared: true })
   })
 
   it("after a restart, a PIN-only setup with its PIN on the card asks the PIN once, with no tries count", async () => {

@@ -1737,7 +1737,7 @@ export type SetUpFailure = {
 const pinOnlyFailure = (err: unknown, LL: LLType, resetSent: boolean): SetUpFailure => {
   if (
     err instanceof PinOnlyCardClearedError ||
-    (err instanceof WrongCardError && resetSent)
+    (err instanceof WrongCardError && resetSent && err.blank === true)
   )
     return { message: LL.FlashcardV2.pinOnlyCleared(), final: true, cleared: true }
   if (err instanceof WrongCardError || err instanceof CardNeedsUpdateError)
