@@ -231,6 +231,43 @@ const chooseAndTap = async (pin: string, confirm = pin) => {
   })
 }
 
+/** A fresh fake card and the screen's mocks, as the first set-up opens it. */
+const freshSetup = () => {
+  jest.clearAllMocks()
+  capturedOptions = undefined
+  const order: string[] = []
+  const card = createFakeCard(128, { owner: null, sealed: true, version: V22 })
+  const answer = card.transceive.getMockImplementation()!
+  card.transceive.mockImplementation(async (apdu) => {
+    order.push(apdu[1].toString(16))
+    return answer(apdu)
+  })
+  mockCard = cashuCardState({
+    pubkey: card.pubkey,
+    major: 2,
+    minor: 2,
+    version: "2.2",
+    record: cardRecord({ recordSet: false, mint: "", design: null }),
+    hasOwner: false,
+    recordSet: false,
+    pinState: "unset",
+    unspent: 0,
+    balance: 0,
+    ownerKeySource: undefined,
+  })
+  mockRunResult = runOn(card)
+  mockOwnerKeyFor.mockResolvedValue(undefined)
+  mockNewOwnerKey.mockResolvedValue(SEED_KEY)
+  mockSaveOwnerKey.mockImplementation(async () => {
+    order.push("saved")
+  })
+  mockRefreshTipHeader.mockResolvedValue({
+    bytes: headerBytes(HEADER_VECTORS[2]),
+    time: HEADER_VECTORS[2].time,
+  })
+  return { card, order }
+}
+
 describe("FlashcardV2SetupScreen", () => {
   let card: FakeCard
   let order: string[]
@@ -244,40 +281,10 @@ describe("FlashcardV2SetupScreen", () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    capturedOptions = undefined
-    order = []
-    card = createFakeCard(128, { owner: null, sealed: true, version: V22 })
-    const answer = card.transceive.getMockImplementation()!
-    card.transceive.mockImplementation(async (apdu) => {
-      order.push(apdu[1].toString(16))
-      return answer(apdu)
-    })
-    mockCard = cashuCardState({
-      pubkey: card.pubkey,
-      major: 2,
-      minor: 2,
-      version: "2.2",
-      record: cardRecord({ recordSet: false, mint: "", design: null }),
-      hasOwner: false,
-      recordSet: false,
-      pinState: "unset",
-      unspent: 0,
-      balance: 0,
-      ownerKeySource: undefined,
-    })
-    mockRunResult = runOn(card)
-    mockOwnerKeyFor.mockResolvedValue(undefined)
-    mockNewOwnerKey.mockResolvedValue(SEED_KEY)
-    mockSaveOwnerKey.mockImplementation(async () => {
-      order.push("saved")
-    })
-    mockRefreshTipHeader.mockResolvedValue({
-      bytes: headerBytes(HEADER_VECTORS[2]),
-      time: HEADER_VECTORS[2].time,
-    })
+    const fresh = freshSetup()
+    card = fresh.card
+    order = fresh.order
   })
-
   it("says setup makes this phone the owner, that an empty card belongs to the first phone that sets it up, and that the key comes from the recovery phrase", async () => {
     await renderScreen()
     expect(screen.getByText(LL.FlashcardV2.setUpIntro())).toBeTruthy()
@@ -2548,7 +2555,7 @@ describe("PIN-only set-up on a phone with no recovery phrase", () => {
     expect(LL.FlashcardV2.pinOnlyNotice()).toBe(NOTICE)
     fireEvent.press(screen.getByTestId("setup-pin-only-continue"))
     expect(screen.getByTestId("pin-step-title").props.children).toBe(
-      LL.FlashcardV2.newPin(),
+      LL.FlashcardV2.setupPinTitle(),
     )
     // No ownership line and no settings: the card has no owner, its limits are fixed.
     expect(screen.queryByTestId("setup-holder-owner")).toBeNull()
@@ -2711,7 +2718,7 @@ describe("PIN-only set-up on a phone with no recovery phrase", () => {
     renderPlain()
     expect(await screen.findByTestId("pin-step-title")).toBeTruthy()
     expect(screen.getByTestId("pin-step-title").props.children).toBe(
-      LL.FlashcardV2.setUpResumePin(),
+      LL.FlashcardV2.setupPinTitle(),
     )
     expect(screen.queryByTestId("setup-pin-tries")).toBeNull()
     expect(screen.queryByTestId("setup-pin-unknown")).toBeNull()
@@ -2726,7 +2733,7 @@ describe("PIN-only set-up on a phone with no recovery phrase", () => {
     // A card with no owner never blocks: a wrong PIN is typed again.
     expect(await screen.findByText(LL.FlashcardV2.pinOnlyWrongPin())).toBeTruthy()
     expect(screen.getByTestId("pin-step-title").props.children).toBe(
-      LL.FlashcardV2.setUpResumePin(),
+      LL.FlashcardV2.setupPinTitle(),
     )
     type("1357")
     fireEvent.press(screen.getByTestId("pin-next"))
@@ -2759,5 +2766,39 @@ describe("PIN-only set-up on a phone with no recovery phrase", () => {
     // As before: the owner's setup cut after its PIN stops here.
     expect(await screen.findByText(LL.FlashcardV2.holderPinOnly())).toBeTruthy()
     expect(mockSetUpPinOnly).not.toHaveBeenCalled()
+  })
+
+  describe("PIN-only set-up, the app's look", () => {
+    it("shows the notice under the card picture", async () => {
+      await open()
+      expect(screen.getByTestId("setup-stage")).toBeTruthy()
+      expect(screen.getByTestId("setup-pin-only-notice").props.children).toBe(
+        LL.FlashcardV2.pinOnlyNotice(),
+      )
+    })
+
+    it("titles the PIN steps choose a PIN, then type it again", async () => {
+      await open()
+      fireEvent.press(screen.getByTestId("setup-pin-only-continue"))
+      expect(screen.getByTestId("pin-step-title").props.children).toBe(
+        LL.FlashcardV2.setupPinTitle(),
+      )
+      type("2468")
+      fireEvent.press(screen.getByTestId("pin-next"))
+      expect(screen.getByTestId("pin-step-title").props.children).toBe(
+        LL.FlashcardV2.setupPinAgain(),
+      )
+    })
+
+    it("shows the card with a tick when the set-up is done", async () => {
+      mockSetUpPinOnly
+        .mockReset()
+        .mockRejectedValue(new PinOnlyCardClearedError("03" + "cd".repeat(32)))
+      await open()
+      fireEvent.press(screen.getByTestId("setup-pin-only-continue"))
+      await confirm()
+      expect(await screen.findByText(LL.FlashcardV2.pinOnlyCleared())).toBeTruthy()
+      expect(screen.getByTestId("setup-stage-done")).toBeTruthy()
+    })
   })
 })
