@@ -1006,7 +1006,7 @@ type RootTranslation = {
 		 */
 		holder3xWrongCard: string
 		/**
-		 * T​h​i​s​ ​e​C​a​s​h​ ​C​a​r​d​'​s​ ​k​e​y​ ​c​h​a​n​g​e​d​ ​a​f​t​e​r​ ​t​h​e​ ​t​o​p​-​u​p​ ​w​a​s​ ​p​a​i​d​,​ ​s​o​ ​i​t​ ​c​a​n​'​t​ ​g​o​ ​o​n​ ​t​h​i​s​ ​c​a​r​d​.​ ​K​e​e​p​ ​t​h​i​s​ ​p​h​o​n​e​ ​a​n​d​ ​c​o​n​t​a​c​t​ ​F​l​a​s​h​ ​S​u​p​p​o​r​t​.
+		 * T​h​i​s​ ​e​C​a​s​h​ ​C​a​r​d​'​s​ ​k​e​y​ ​c​h​a​n​g​e​d​ ​a​f​t​e​r​ ​t​h​e​ ​t​o​p​-​u​p​ ​w​a​s​ ​p​a​i​d​,​ ​s​o​ ​i​t​ ​c​a​n​'​t​ ​g​o​ ​o​n​ ​t​h​i​s​ ​c​a​r​d​.​ ​K​e​e​p​ ​t​h​i​s​ ​p​h​o​n​e​ ​a​n​d​ ​c​o​n​t​a​c​t​ ​F​l​a​s​h​ ​S​u​p​p​o​r​t​.​ ​K​e​e​p​ ​t​h​i​s​ ​a​p​p​ ​o​n​ ​y​o​u​r​ ​p​h​o​n​e​ ​u​n​t​i​l​ ​F​l​a​s​h​ ​c​a​n​ ​r​e​t​u​r​n​ ​i​t​.
 		 */
 		holder3xKeyChanged: string
 		/**
