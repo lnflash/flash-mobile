@@ -1,4 +1,4 @@
-import React, { useCallback, useLayoutEffect, useRef, useState } from "react"
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { ActivityIndicator, BackHandler, Linking, Platform, View } from "react-native"
 import { useFocusEffect } from "@react-navigation/native"
 import { StackScreenProps } from "@react-navigation/stack"
@@ -16,14 +16,16 @@ import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
 import {
   INJECT_BACK,
+  INJECT_POLL,
   buildCardOrderUrl,
   parseCardOrderMessage,
   routeNavigation,
 } from "./card-order-bridge"
+import { applyPaidReturn, useCardOrderPay } from "./use-card-order-pay"
 
 type Props = StackScreenProps<RootStackParamList, "CardOrder">
 
-const CardOrderScreen: React.FC<Props> = ({ navigation }) => {
+const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
   const styles = useStyles()
   const sg = useStyleGuide()
   const { theme } = useTheme()
@@ -33,7 +35,8 @@ const CardOrderScreen: React.FC<Props> = ({ navigation }) => {
   const insets = useSafeAreaInsets()
   const webViewRef = useRef<WebView>(null)
   const isNavigating = useRef(false)
-  // Set by a "paid" message; order 06 reads it.
+  // Set by the page's "paid" message. The app's own paid mark comes from the
+  // send flow's return (see applyPaidReturn), not from the page.
   const paidRef = useRef<string | null>(null)
 
   const [isLoading, setIsLoading] = useState(true)
@@ -51,8 +54,20 @@ const CardOrderScreen: React.FC<Props> = ({ navigation }) => {
     navigation.goBack()
   }, [navigation])
 
-  // Placeholder: order 06 fills this in with the payment flow.
-  const onPay = useCallback((_invoice: string) => {}, [])
+  // "Pay" hands the invoice to the app's own send flow; nothing is paid here.
+  const { onPay, markPaid } = useCardOrderPay(navigation)
+
+  // Back from a payment: Done on the success screen navigated here with
+  // { paid: true }. The page stays as it was and is asked to check the order.
+  const paidParam = route.params?.paid
+  useEffect(() => {
+    applyPaidReturn({
+      paid: paidParam,
+      markPaid,
+      clearParam: () => navigation.setParams({ paid: undefined }),
+      poll: () => webViewRef.current?.injectJavaScript(INJECT_POLL),
+    })
+  }, [paidParam, markPaid, navigation])
 
   const handleRoute = useCallback(
     (url: string, isTopFrame: boolean): boolean => {

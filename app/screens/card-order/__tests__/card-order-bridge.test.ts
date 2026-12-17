@@ -52,8 +52,8 @@ describe("isInvoice", () => {
   it("accepts a Lightning invoice in either case", () => {
     expect(isInvoice(INVOICE)).toBe(true)
     expect(isInvoice(INVOICE.toUpperCase())).toBe(true)
-    expect(isInvoice("ln" + "a".repeat(20))).toBe(true)
-    expect(isInvoice("ln" + "a".repeat(2000))).toBe(true)
+    expect(isInvoice("lnbc1" + "q".repeat(17))).toBe(true)
+    expect(isInvoice("lnbc1" + "q".repeat(1997))).toBe(true)
   })
 
   eachRow<[string, string]>([

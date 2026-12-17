@@ -5,6 +5,7 @@ import { makeStyles, Text } from "@rneui/themed"
 import { StackScreenProps } from "@react-navigation/stack"
 import { getCrashlytics } from "@react-native-firebase/crashlytics"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
+import { sendDoneTarget } from "./send-done-target"
 
 // hooks
 import { useApolloClient } from "@apollo/client"
@@ -156,6 +157,11 @@ const SendBitcoinSuccessScreen: React.FC<Props> = ({ navigation, route }) => {
   }
 
   const onPressDone = () => {
+    const routeNames = navigation.getState().routes.map((r) => r.name)
+    if (sendDoneTarget(routeNames) === "CardOrder") {
+      navigation.navigate("CardOrder", { paid: true })
+      return
+    }
     navigation.reset({
       index: 0,
       routes: [{ name: "Primary" }],

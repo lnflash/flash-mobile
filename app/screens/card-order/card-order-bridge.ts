@@ -26,7 +26,14 @@ export const INJECT_POLL = "window.fcEmbed&&window.fcEmbed.poll();true;"
 
 export const MAX_MESSAGE_LENGTH = 4096
 
-const INVOICE_PATTERN = /^ln[a-z0-9]{20,2000}$/i
+// A BOLT11 invoice: "ln", a network (bc, tb, tbs, bcrt), an optional amount,
+// the "1" separator, then the data in the bech32 alphabet (no b, i, o or 1).
+// This is a shape check only; the send flow decodes the invoice in full.
+const INVOICE_PATTERN =
+  /^ln(?:bc|tb|tbs|bcrt)(?:[1-9][0-9]*[munp]?)?1[qpzry9x8gf2tvdw0s3jn54khce6mua7l]+$/i
+// Length after "ln": the same bounds as before.
+const INVOICE_MIN_LENGTH = 2 + 20
+const INVOICE_MAX_LENGTH = 2 + 2000
 const ORDER_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/
 // A pay link: "flash://", "flash:" or "lightning:" (any case), then the rest.
 const PAY_LINK_PATTERN = /^(?:flash:(?:\/\/)?|lightning:)(.*)$/i
@@ -43,8 +50,15 @@ const hasSpaceOrControl = (s: string): boolean => {
 const ORDER_PATH_PREFIX = "/cards/"
 const ADMIN_PATH_PREFIX = "/cards/admin"
 
+// Bech32 forbids mixed case, so an invoice is all lower or all upper case.
+// "lnurl" is refused by name as well as by shape.
 export const isInvoice = (s: string): boolean =>
-  typeof s === "string" && INVOICE_PATTERN.test(s)
+  typeof s === "string" &&
+  s.length >= INVOICE_MIN_LENGTH &&
+  s.length <= INVOICE_MAX_LENGTH &&
+  (s === s.toLowerCase() || s === s.toUpperCase()) &&
+  !s.toLowerCase().startsWith("lnurl") &&
+  INVOICE_PATTERN.test(s)
 
 export const isOrderId = (s: unknown): s is string =>
   typeof s === "string" && ORDER_ID_PATTERN.test(s)
