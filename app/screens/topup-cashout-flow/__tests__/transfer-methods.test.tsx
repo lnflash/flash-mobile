@@ -1,7 +1,10 @@
 import React from "react"
-import { Alert, Linking } from "react-native"
+import { Alert } from "react-native"
 import { fireEvent, render } from "@testing-library/react-native"
-import { openWhatsAppAction } from "@app/components/contact-modal/contact-modal.logic"
+import {
+  openSupportEmailAction,
+  openWhatsAppAction,
+} from "@app/components/contact-modal/contact-modal.logic"
 import { createTheme, ThemeProvider } from "@rneui/themed"
 
 import TopupCashout from "../TopupCashout"
@@ -63,6 +66,7 @@ jest.mock("@app/hooks/use-whatsapp-support-available", () => ({
 }))
 jest.mock("@app/components/contact-modal/contact-modal.logic", () => ({
   openWhatsAppAction: jest.fn(),
+  openSupportEmailAction: jest.fn(),
 }))
 loadLocale("en")
 const en = i18nObject("en")
@@ -82,6 +86,7 @@ let mockFlags: {
   mockAccounts: object[]
 beforeEach(() => {
   jest.clearAllMocks()
+  mockWhatsAppAvailable = true
   mockFlags = {
     topupEnabled: true,
     cashoutEnabled: true,
@@ -195,14 +200,11 @@ it("shows the entered amount and complete virtual account details without claimi
 })
 it("local support: email replaces the WhatsApp button while WhatsApp is hidden", () => {
   mockWhatsAppAvailable = false
-  const linkSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined)
   const s = bank("bankTransfer")
   expect(s.queryByText(en.BankTransfer.chatOnWhatsapp())).toBeNull()
   fireEvent.press(s.getByText(en.support.email()))
-  expect(linkSpy).toHaveBeenCalledWith("mailto:support@getflash.io")
+  expect(openSupportEmailAction).toHaveBeenCalledTimes(1)
   expect(openWhatsAppAction).not.toHaveBeenCalled()
-  linkSpy.mockRestore()
-  mockWhatsAppAvailable = true
 })
 it("hides partial routing instructions and leaves local support independent of virtual account availability", () => {
   mockVirtual.mockReturnValue({

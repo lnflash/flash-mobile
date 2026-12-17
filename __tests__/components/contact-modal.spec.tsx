@@ -28,14 +28,19 @@ beforeAll(() => {
 })
 
 describe("ContactModal", () => {
+  let fetchSpy: jest.SpyInstance
   beforeEach(() => {
     resetWhatsAppSupportCache()
+    fetchSpy = jest.spyOn(global, "fetch").mockResolvedValue({
+      ok: false,
+      json: async () => ({ ok: false }),
+    } as Response)
+  })
+  afterEach(() => {
+    fetchSpy.mockRestore()
   })
 
   it("hides the WhatsApp option when the bridge has no number, keeping email", async () => {
-    const fetchSpy = jest
-      .spyOn(global, "fetch")
-      .mockResolvedValue({ ok: false, json: async () => ({ ok: false }) } as Response)
     render(
       <ContextForScreen>
         <ContactModal
@@ -50,7 +55,6 @@ describe("ContactModal", () => {
 
     expect(screen.queryByText("WhatsApp")).toBeNull()
     expect(screen.getByText("Email")).toBeTruthy()
-    fetchSpy.mockRestore()
   })
 
   it("pads the sheet by the bottom safe-area inset (ENG-605)", async () => {
@@ -88,7 +92,7 @@ describe("ContactModal", () => {
     // recur one level up: a refactor that calls openWhatsAppAction("") or
     // drops messageBody at the call site would pass every logic-only test.
     const openSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined)
-    const fetchSpy = jest.spyOn(global, "fetch").mockResolvedValue({
+    fetchSpy.mockResolvedValue({
       ok: true,
       json: async () => ({ ok: true, phone: "18762536977" }),
     } as Response)
@@ -116,6 +120,5 @@ describe("ContactModal", () => {
     )
     expect(toggleModal).toHaveBeenCalledTimes(1)
     openSpy.mockRestore()
-    fetchSpy.mockRestore()
   })
 })

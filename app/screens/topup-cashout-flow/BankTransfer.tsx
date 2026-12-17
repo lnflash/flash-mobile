@@ -1,5 +1,5 @@
 import React from "react"
-import { ActivityIndicator, Linking, View, TouchableOpacity } from "react-native"
+import { ActivityIndicator, View, TouchableOpacity } from "react-native"
 import { makeStyles, Text } from "@rneui/themed"
 import { StackScreenProps } from "@react-navigation/stack"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
@@ -16,9 +16,11 @@ import { SgIcon, Surface } from "@app/components/style-guide"
 import CashoutCard from "@app/components/topup-cashout-flow/CashoutCard"
 
 // config
-import { CONTACT_EMAIL_ADDRESS } from "@app/config"
 import { useWhatsAppSupportAvailable } from "@app/hooks/use-whatsapp-support-available"
-import { openWhatsAppAction } from "@app/components/contact-modal/contact-modal.logic"
+import {
+  openSupportEmailAction,
+  openWhatsAppAction,
+} from "@app/components/contact-modal/contact-modal.logic"
 
 // gql
 import { useBridgeVirtualAccountQuery } from "@app/graphql/generated"
@@ -124,9 +126,7 @@ const BankTransfer: React.FC<Props> = ({ navigation, route }) => {
           accessibilityLabel={supportLabel}
           style={styles.whatsappButton}
           onPress={() =>
-            whatsAppAvailable
-              ? openWhatsAppAction("", LL)
-              : Linking.openURL(`mailto:${CONTACT_EMAIL_ADDRESS}`)
+            whatsAppAvailable ? openWhatsAppAction("", LL) : openSupportEmailAction(LL)
           }
           activeOpacity={0.86}
         >

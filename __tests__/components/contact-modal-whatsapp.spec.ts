@@ -1,7 +1,10 @@
 import { Linking } from "react-native"
 import Toast from "react-native-toast-message"
 
-import { openWhatsAppAction } from "../../app/components/contact-modal/contact-modal.logic"
+import {
+  openSupportEmailAction,
+  openWhatsAppAction,
+} from "../../app/components/contact-modal/contact-modal.logic"
 import {
   CONTACT_EMAIL_ADDRESS,
   WHATSAPP_BRIDGE_NUMBER_URL,
@@ -272,5 +275,25 @@ describe("openWhatsAppAction", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(2)
     expect(openSpy).toHaveBeenCalledTimes(2)
     openSpy.mockRestore()
+  })
+})
+
+describe("openSupportEmailAction", () => {
+  it("opens the support mailto", async () => {
+    const spy = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined)
+    await openSupportEmailAction()
+    expect(spy).toHaveBeenCalledWith(`mailto:${CONTACT_EMAIL_ADDRESS}`)
+    spy.mockRestore()
+  })
+
+  it("shows the address and resolves when no mail app can open it", async () => {
+    const spy = jest.spyOn(Linking, "openURL").mockRejectedValue(new Error("no app"))
+    const toastSpy = jest.spyOn(Toast, "show").mockImplementation(() => {})
+    await expect(openSupportEmailAction()).resolves.toBeUndefined()
+    expect(toastSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ text2: expect.stringContaining(CONTACT_EMAIL_ADDRESS) }),
+    )
+    spy.mockRestore()
+    toastSpy.mockRestore()
   })
 })

@@ -15,10 +15,13 @@
  */
 
 import * as React from "react"
-import { Alert, Linking } from "react-native"
+import { Alert } from "react-native"
 import { createTheme, ThemeProvider } from "@rneui/themed"
 import { act, fireEvent, render } from "@testing-library/react-native"
-import { openWhatsAppAction } from "@app/components/contact-modal/contact-modal.logic"
+import {
+  openSupportEmailAction,
+  openWhatsAppAction,
+} from "@app/components/contact-modal/contact-modal.logic"
 
 import { i18nObject } from "@app/i18n/i18n-util"
 import { loadLocale } from "@app/i18n/i18n-util.sync"
@@ -64,6 +67,7 @@ jest.mock("@app/store/redux/slices/accountUpgradeSlice", () => ({
 }))
 jest.mock("@app/components/contact-modal/contact-modal.logic", () => ({
   openWhatsAppAction: jest.fn(),
+  openSupportEmailAction: jest.fn(),
 }))
 let mockWhatsAppAvailable = true
 jest.mock("@app/hooks/use-whatsapp-support-available", () => ({
@@ -178,7 +182,7 @@ afterEach(() => {
 })
 
 describe("BankAccountsScreen — support button", () => {
-  afterEach(() => {
+  beforeEach(() => {
     mockWhatsAppAvailable = true
   })
 
@@ -193,14 +197,12 @@ describe("BankAccountsScreen — support button", () => {
 
   it("falls back to the support email when WhatsApp is hidden", () => {
     mockWhatsAppAvailable = false
-    const linkSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined)
     const screen = renderHub()
 
     fireEvent.press(screen.getByText(en.BankAccountsScreen.contactSupport()))
 
     expect(openWhatsAppAction).not.toHaveBeenCalled()
-    expect(linkSpy).toHaveBeenCalledWith("mailto:support@getflash.io")
-    linkSpy.mockRestore()
+    expect(openSupportEmailAction).toHaveBeenCalledTimes(1)
   })
 })
 

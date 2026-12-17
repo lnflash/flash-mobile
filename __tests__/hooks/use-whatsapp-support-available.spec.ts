@@ -93,23 +93,72 @@ describe("useWhatsAppSupportAvailable", () => {
     expect(second.result.current).toBe(true)
   })
 
-  it("does not update state after unmount", async () => {
-    const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {})
+  it("a check that finishes after unmount does not warm the cache", async () => {
     let release: (r: Response) => void = () => {}
-    fetchSpy.mockImplementation(
+    fetchSpy.mockImplementationOnce(
       () =>
         new Promise<Response>((resolve: (r: Response) => void) => {
           release = resolve
         }),
     )
-    const { result, unmount } = renderHook(() => useWhatsAppSupportAvailable())
-    unmount()
+    const first = renderHook(() => useWhatsAppSupportAvailable())
+    first.unmount()
     await act(async () => {
       release(GOOD)
     })
-    expect(result.current).toBe(false)
-    expect(errorSpy).not.toHaveBeenCalled()
-    // an unmounted check must not warm the cache either way: a new mount refetches
-    errorSpy.mockRestore()
+
+    fetchSpy.mockResolvedValue(GOOD)
+    const second = renderHook(() => useWhatsAppSupportAvailable())
+    expect(second.result.current).toBe(false)
+    expect(fetchSpy).toHaveBeenCalledTimes(2)
+    await act(async () => {})
+    expect(second.result.current).toBe(true)
+  })
+
+  it("two hooks mounted together share one fetch", async () => {
+    fetchSpy.mockResolvedValue(GOOD)
+    const a = renderHook(() => useWhatsAppSupportAvailable())
+    const b = renderHook(() => useWhatsAppSupportAvailable())
+    await act(async () => {})
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+    expect(a.result.current).toBe(true)
+    expect(b.result.current).toBe(true)
+  })
+
+  const recheckCases: Array<[string, Response, boolean]> = [
+    ["good", GOOD, true],
+    ["bad", reply(503, { ok: false }), false],
+  ]
+  recheckCases.forEach(([name, second, expected]: [string, Response, boolean]) => {
+    it(`stale re-check reads hidden until it resolves (${name})`, async () => {
+      jest.useFakeTimers()
+      fetchSpy.mockResolvedValueOnce(GOOD)
+      const hook = renderHook(
+        (props: { enabled: boolean }) => useWhatsAppSupportAvailable(props.enabled),
+        { initialProps: { enabled: true } },
+      )
+      await act(async () => {})
+      expect(hook.result.current).toBe(true)
+
+      hook.rerender({ enabled: false })
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(120_000)
+      })
+
+      let release: (r: Response) => void = () => {}
+      fetchSpy.mockImplementationOnce(
+        () =>
+          new Promise<Response>((resolve: (r: Response) => void) => {
+            release = resolve
+          }),
+      )
+      hook.rerender({ enabled: true })
+      expect(hook.result.current).toBe(false)
+
+      await act(async () => {
+        release(second)
+      })
+      expect(hook.result.current).toBe(expected)
+    })
   })
 })
