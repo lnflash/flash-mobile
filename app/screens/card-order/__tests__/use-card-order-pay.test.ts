@@ -3,7 +3,11 @@ import { act, renderHook } from "@testing-library/react-native"
 import { PaymentType } from "@galoymoney/client"
 
 import { parseDestination } from "@app/screens/send-bitcoin-screen/payment-destination"
-import { applyPaidReturn, isPayableInvoice, useCardOrderPay } from "../use-card-order-pay"
+import {
+  applyPaymentReturn,
+  isPayableInvoice,
+  useCardOrderPay,
+} from "../use-card-order-pay"
 
 jest.mock("@app/screens/send-bitcoin-screen/payment-destination", () => ({
   parseDestination: jest.fn(),
@@ -30,7 +34,6 @@ jest.mock("@app/i18n/i18n-react", () => ({
   useI18nContext: () => ({
     LL: {
       CardOrderScreen: {
-        alreadyPaid: () => "This order is paid.",
         cannotPay: () => "This invoice cannot be paid here.",
       },
       ScanningQRCodeScreen: {
@@ -114,6 +117,7 @@ describe("useCardOrderPay", () => {
     expect(navigation.navigate).toHaveBeenCalledTimes(1)
     expect(navigation.navigate).toHaveBeenCalledWith("sendBitcoinDetails", {
       paymentDestination: await parseMock.mock.results[0].value,
+      cardOrderHandOff: true,
     })
     expect(alertSpy).not.toHaveBeenCalled()
   })
@@ -147,44 +151,21 @@ describe("useCardOrderPay", () => {
     expect(alertSpy).not.toHaveBeenCalled()
   })
 
-  it("after a paid return, the same pay message replayed does nothing", async () => {
-    const { navigation, hook } = setup()
-    await act(() => hook.result.current.onPay(INVOICE))
-    act(() => {
-      navigation.focus()
-      hook.result.current.markPaid()
-    })
-    await act(() => hook.result.current.onPay(INVOICE))
-    expect(parseMock).toHaveBeenCalledTimes(1)
-    expect(navigation.navigate).toHaveBeenCalledTimes(1)
-    expect(alertSpy).toHaveBeenCalledWith("This order is paid.")
-  })
-
-  it("refuses an invoice marked paid while it was being read", async () => {
+  it("after a return, the same pay message opens Send again; the app claims nothing", async () => {
+    // The app keeps no paid list. A second payment of a paid invoice is
+    // refused by the wallet back end (ALREADY_PAID on the confirmation screen).
     const { navigation, hook } = setup()
     await act(() => hook.result.current.onPay(INVOICE))
     act(() => navigation.focus())
-    let release: (value: unknown) => void = () => undefined
-    parseMock.mockReturnValueOnce(
-      new Promise((resolve) => {
-        release = resolve
-      }) as never,
-    )
-    await act(async () => {
-      const pending = hook.result.current.onPay(INVOICE)
-      hook.result.current.markPaid()
-      release(payable())
-      await pending
-    })
-    expect(navigation.navigate).toHaveBeenCalledTimes(1)
-    expect(alertSpy).toHaveBeenCalledWith("This order is paid.")
+    await act(() => hook.result.current.onPay(INVOICE))
+    expect(parseMock).toHaveBeenCalledTimes(2)
+    expect(navigation.navigate).toHaveBeenCalledTimes(2)
+    expect(alertSpy).not.toHaveBeenCalled()
   })
 
-  it("a paid mark with no hand-off marks nothing", async () => {
-    const { navigation, hook } = setup()
-    act(() => hook.result.current.markPaid())
-    await act(() => hook.result.current.onPay(INVOICE))
-    expect(navigation.navigate).toHaveBeenCalledTimes(1)
+  it("returns no paid mark of its own", () => {
+    const { hook } = setup()
+    expect(Object.keys(hook.result.current)).toEqual(["onPay"])
   })
 
   eachRow<[string, unknown]>([
@@ -270,26 +251,23 @@ describe("isPayableInvoice", () => {
   })
 })
 
-describe("applyPaidReturn", () => {
-  it("on a paid return: marks paid, clears the param, asks the page to check", () => {
+describe("applyPaymentReturn", () => {
+  it("on a return from this screen's payment: clears the param, asks the page to check", () => {
     const calls: string[] = []
-    const acted = applyPaidReturn({
-      paid: true,
-      markPaid: () => calls.push("markPaid"),
+    const acted = applyPaymentReturn({
+      checkOrder: true,
       clearParam: () => calls.push("clearParam"),
       poll: () => calls.push("poll"),
     })
     expect(acted).toBe(true)
-    expect(calls).toEqual(["markPaid", "clearParam", "poll"])
+    expect(calls).toEqual(["clearParam", "poll"])
   })
 
   eachRow<[boolean | undefined]>([[undefined], [false]])(
-    "does nothing when paid is %s",
-    (paid) => {
+    "does nothing when checkOrder is %s (a cancel or a failure pops back without it)",
+    (checkOrder) => {
       const fn = jest.fn()
-      expect(applyPaidReturn({ paid, markPaid: fn, clearParam: fn, poll: fn })).toBe(
-        false,
-      )
+      expect(applyPaymentReturn({ checkOrder, clearParam: fn, poll: fn })).toBe(false)
       expect(fn).not.toHaveBeenCalled()
     },
   )

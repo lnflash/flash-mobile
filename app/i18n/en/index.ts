@@ -1262,7 +1262,6 @@ const en: BaseTranslation = {
     loading: "Opening",
     error: "We could not open the order page.",
     retry: "Try again",
-    alreadyPaid: "This order is paid.",
     cannotPay: "This invoice cannot be paid here.",
   },
   BankTransfer: {

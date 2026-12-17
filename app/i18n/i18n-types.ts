@@ -4163,10 +4163,6 @@ type RootTranslation = {
 		 */
 		retry: string
 		/**
-		 * T​h​i​s​ ​o​r​d​e​r​ ​i​s​ ​p​a​i​d​.
-		 */
-		alreadyPaid: string
-		/**
 		 * T​h​i​s​ ​i​n​v​o​i​c​e​ ​c​a​n​n​o​t​ ​b​e​ ​p​a​i​d​ ​h​e​r​e​.
 		 */
 		cannotPay: string
@@ -14243,10 +14239,6 @@ export type TranslationFunctions = {
 		 * Try again
 		 */
 		retry: () => LocalizedString
-		/**
-		 * This order is paid.
-		 */
-		alreadyPaid: () => LocalizedString
 		/**
 		 * This invoice cannot be paid here.
 		 */

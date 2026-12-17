@@ -20,6 +20,7 @@ const PAGE = "https://getflash.io/cards/"
 const pay = (invoice: unknown, url = PAGE) =>
   parseCardOrderMessage(
     url,
+    url,
     JSON.stringify({ v: 1, type: "pay", orderId: "ord_1", invoice }),
   )
 

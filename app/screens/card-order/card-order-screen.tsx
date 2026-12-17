@@ -1,4 +1,11 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 import { ActivityIndicator, BackHandler, Linking, Platform, View } from "react-native"
 import { useFocusEffect } from "@react-navigation/native"
 import { StackScreenProps } from "@react-navigation/stack"
@@ -19,11 +26,11 @@ import {
   INJECT_BACK,
   INJECT_POLL,
   buildCardOrderUrl,
+  cardOrderRoutingProps,
   parseCardOrderMessage,
-  routeNavigation,
 } from "./card-order-bridge"
 import { readStagingLogin, StagingLogin } from "./staging-login"
-import { applyPaidReturn, useCardOrderPay } from "./use-card-order-pay"
+import { applyPaymentReturn, useCardOrderPay } from "./use-card-order-pay"
 
 type Props = StackScreenProps<RootStackParamList, "CardOrder">
 
@@ -39,9 +46,10 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
   const stagingInstance = appConfig.galoyInstance.id !== "Main"
   const webViewRef = useRef<WebView>(null)
   const isNavigating = useRef(false)
-  // Set by the page's "paid" message. The app's own paid mark comes from the
-  // send flow's return (see applyPaidReturn), not from the page.
-  const paidRef = useRef<string | null>(null)
+  // The WebView's own address, from its navigation events (load start and
+  // end). A message counts only while this is the order page: on Android the
+  // message itself carries only its sender's origin (parseCardOrderMessage).
+  const currentUrl = useRef<string | null>(null)
 
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -78,45 +86,35 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
   }, [navigation])
 
   // "Pay" hands the invoice to the app's own send flow; nothing is paid here.
-  const { onPay, markPaid } = useCardOrderPay(navigation)
+  const { onPay } = useCardOrderPay(navigation)
 
-  // Back from a payment: Done on the success screen navigated here with
-  // { paid: true }. The page stays as it was and is asked to check the order.
-  const paidParam = route.params?.paid
+  // Back from this screen's own payment: Done on the success screen navigated
+  // here with { checkOrder: true }. The page stays as it was and is asked to
+  // check the order with the order service; only the page shows Paid.
+  const checkOrderParam = route.params?.checkOrder
   useEffect(() => {
-    applyPaidReturn({
-      paid: paidParam,
-      markPaid,
-      clearParam: () => navigation.setParams({ paid: undefined }),
+    applyPaymentReturn({
+      checkOrder: checkOrderParam,
+      clearParam: () => navigation.setParams({ checkOrder: undefined }),
       poll: () => webViewRef.current?.injectJavaScript(INJECT_POLL),
     })
-  }, [paidParam, markPaid, navigation])
+  }, [checkOrderParam, navigation])
 
-  const handleRoute = useCallback(
-    (url: string, isTopFrame: boolean): boolean => {
-      const route = routeNavigation(url, isTopFrame)
-      switch (route.kind) {
-        case "load":
-          return true
-        case "external":
-          Linking.openURL(route.url)
-          return false
-        case "pay":
-          onPay(route.invoice)
-          return false
-        case "block":
-          return false
-        default:
-          return false
-      }
-    },
+  // Every address the WebView may open, whatever its scheme, reaches
+  // routeNavigation (cardOrderRoutingProps).
+  const routingProps = useMemo(
+    () =>
+      cardOrderRoutingProps({
+        onPay,
+        openExternal: (url) => Linking.openURL(url).catch(() => undefined),
+      }),
     [onPay],
   )
 
   const handleMessage = useCallback(
     (event: WebViewMessageEvent) => {
       const { url, data } = event.nativeEvent
-      const message = parseCardOrderMessage(url, data)
+      const message = parseCardOrderMessage(url, currentUrl.current, data)
       if (!message) return
       switch (message.type) {
         case "nav":
@@ -127,9 +125,6 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
           break
         case "pay":
           onPay(message.invoice)
-          break
-        case "paid":
-          paidRef.current = message.orderId
           break
         case "close":
           safeGoBack()
@@ -168,6 +163,7 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
   const handleRetry = useCallback(() => {
     setError(false)
     setIsLoading(true)
+    currentUrl.current = null
     setPageUrl(buildCardOrderUrl({ theme: themeMode, orderId }))
     setReloadKey((key) => key + 1)
   }, [themeMode, orderId])
@@ -212,15 +208,12 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
             ref={webViewRef}
             source={{ uri: pageUrl }}
             basicAuthCredential={stagingLogin}
-            originWhitelist={["https://*"]}
-            onShouldStartLoadWithRequest={({ url, isTopFrame }) =>
-              handleRoute(url, isTopFrame ?? true)
-            }
+            {...routingProps}
+            onNavigationStateChange={({ url }) => {
+              currentUrl.current = url
+            }}
             setSupportMultipleWindows={false}
             javaScriptCanOpenWindowsAutomatically={false}
-            onOpenWindow={({ nativeEvent }) => {
-              handleRoute(nativeEvent.targetUrl, true)
-            }}
             javaScriptEnabled
             domStorageEnabled
             allowFileAccess={false}

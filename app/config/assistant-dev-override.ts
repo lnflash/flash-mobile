@@ -62,6 +62,16 @@ const ASSISTANT_IN_STORE_BUILDS = false
 export const assistantInThisBuild = (): boolean =>
   ASSISTANT_IN_STORE_BUILDS || linkEnabled()
 
+/**
+ * Whether this is a test build: one where __DEV__ holds (Debug, which the e2e
+ * job builds) or one bundled with ASSISTANT_DEV_LINK=true (the test phones).
+ * A store build is neither: it is bundled with __DEV__ false, and
+ * scripts/ci/check-store-env.sh refuses to build it while ASSISTANT_DEV_LINK
+ * is set. Test-only features that are not the assistant (the eCash Card order
+ * entries) read this, never the selected instance.
+ */
+export const isTestBuild = (): boolean => linkEnabled()
+
 let on = false
 let voiceOn = false
 let repliesOn = false

@@ -67,7 +67,13 @@ import { useRequireContactList } from "./require-contact-list-modal"
 type Props = {} & StackScreenProps<RootStackParamList, "sendBitcoinConfirmation">
 
 const SendBitcoinConfirmationScreen: React.FC<Props> = ({ route, navigation }) => {
-  const { paymentDetail, flashUserAddress, selectedFeeType, invoiceAmount } = route.params
+  const {
+    paymentDetail,
+    flashUserAddress,
+    selectedFeeType,
+    invoiceAmount,
+    cardOrderHandOff,
+  } = route.params
   const {
     paymentType,
     sendingWalletDescriptor,
@@ -310,6 +316,8 @@ const SendBitcoinConfirmationScreen: React.FC<Props> = ({ route, navigation }) =
                 : paymentDetail.unitOfAccountAmount,
             cashDebitAmount: cashDebitForFixedSats(paymentDetail),
             onSuccessAddContact: autoAddContact,
+            // Only the eCash Card order screen's hand-off carries this marker.
+            ...(cardOrderHandOff === true ? { cardOrderHandOff: true } : {}),
           })
           ReactNativeHapticFeedback.trigger("notificationSuccess", {
             ignoreAndroidSystemSettings: true,
@@ -361,6 +369,7 @@ const SendBitcoinConfirmationScreen: React.FC<Props> = ({ route, navigation }) =
     sendingWalletDescriptor?.currency,
     heldInvoiceHasExpired,
     LL,
+    cardOrderHandOff,
   ])
 
   return (

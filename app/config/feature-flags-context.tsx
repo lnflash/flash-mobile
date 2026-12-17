@@ -4,6 +4,7 @@ import { useAppConfig } from "@app/hooks"
 import { useLevel } from "@app/graphql/level-context"
 import {
   assistantInThisBuild,
+  isTestBuild,
   useAssistantDevOverride,
   useAssistantRepliesDevOverride,
   useAssistantVoiceDevOverride,
@@ -31,6 +32,17 @@ const AssistantServerFallbackKey = "assistantServerFallback"
 // compares the grammar alone with the grammar and the model. The tier runs
 // only while assistantEnabled is on too (ask-flash-screen.tsx).
 const AssistantOnDeviceModelKey = "assistantOnDeviceModel"
+
+// The eCash Card order entries and route follow the build, not the instance
+// picked on the developer screen: a store build shows them only when Remote
+// Config turns them on; a test build (isTestBuild) always does.
+export const cardOrderEnabledFor = ({
+  remote,
+  testBuild,
+}: {
+  remote: boolean
+  testBuild: boolean
+}): boolean => remote || testBuild
 
 type FeatureFlags = {
   deviceAccountEnabled: boolean
@@ -201,7 +213,10 @@ export const FeatureFlagContextProvider: React.FC<React.PropsWithChildren> = ({
     deviceAccountEnabled:
       remoteConfig.deviceAccountEnabledRestAuth || galoyInstance.id === "Local",
     bridgeTopupEnabled: remoteConfig.bridgeTopupEnabled || galoyInstance.id === "Local",
-    cardOrderEnabled: remoteConfig.cardOrderEnabled || galoyInstance.id !== "Main",
+    cardOrderEnabled: cardOrderEnabledFor({
+      remote: remoteConfig.cardOrderEnabled,
+      testBuild: isTestBuild(),
+    }),
     virtualCardEnabled: remoteConfig.virtualCardEnabled,
     cashuCardUsdEnabled: remoteConfig.cashuCardUsdEnabled || galoyInstance.id === "Local",
     // No Local override for the assistant flags (spec §1, rule 7). A debug

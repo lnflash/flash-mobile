@@ -22,7 +22,7 @@ import {
   FlashcardV2TopUpScreen,
   FlashcardV2Screen,
 } from "../screens/card-screen"
-import { CardOrderScreen } from "@app/screens/card-order"
+import { CardOrderRoute } from "@app/screens/card-order"
 import { ChatList } from "@app/screens/chat"
 import { DeveloperScreen } from "../screens/developer-screen"
 import { EarnQuiz, EarnSection } from "../screens/earns-screen"
@@ -701,7 +701,7 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="CardOrder"
-        component={CardOrderScreen}
+        component={CardOrderRoute}
         options={{
           title: LL.FlashcardV2.title(),
           headerStyle: { backgroundColor: colors.background },

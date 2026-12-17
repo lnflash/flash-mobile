@@ -11,7 +11,6 @@ export type CardOrderMessage =
   | { type: "nav"; canGoBack: boolean }
   | { type: "order"; orderId: string }
   | { type: "pay"; orderId: string; invoice: string }
-  | { type: "paid"; orderId: string }
   | { type: "close" }
 
 export type CardOrderRoute =
@@ -109,8 +108,25 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
 const ownField = (obj: Record<string, unknown>, key: string): unknown =>
   Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : undefined
 
-const readMessage = (sourceUrl: unknown, data: unknown): CardOrderMessage | null => {
-  if (!isOrderPageUrl(sourceUrl)) return null
+// True when an address belongs to the order page's origin: https, exactly
+// CARD_ORDER_ORIGIN, no user name or password. The path is not read: on
+// Android the WebView reports only the sending frame's origin for a message.
+export const isOrderOrigin = (url: unknown): boolean => {
+  if (typeof url !== "string" || hasSpaceOrControl(url)) return false
+  const parsed = parseUrl(url)
+  if (!parsed) return false
+  if (parsed.protocol !== "https:") return false
+  if (parsed.username !== "" || parsed.password !== "") return false
+  return parsed.origin === CARD_ORDER_ORIGIN
+}
+
+const readMessage = (
+  eventUrl: unknown,
+  currentUrl: unknown,
+  data: unknown,
+): CardOrderMessage | null => {
+  if (!isOrderOrigin(eventUrl)) return null
+  if (!isOrderPageUrl(currentUrl)) return null
   if (typeof data !== "string" || data.length > MAX_MESSAGE_LENGTH) return null
 
   let parsed: unknown
@@ -132,10 +148,6 @@ const readMessage = (sourceUrl: unknown, data: unknown): CardOrderMessage | null
       const orderId = ownField(parsed, "orderId")
       return isOrderId(orderId) ? { type: "order", orderId } : null
     }
-    case "paid": {
-      const orderId = ownField(parsed, "orderId")
-      return isOrderId(orderId) ? { type: "paid", orderId } : null
-    }
     case "pay": {
       const orderId = ownField(parsed, "orderId")
       const invoice = ownField(parsed, "invoice")
@@ -151,14 +163,20 @@ const readMessage = (sourceUrl: unknown, data: unknown): CardOrderMessage | null
   }
 }
 
-// A message from the page, checked against the page's address and every rule
-// for its fields. Null for anything else.
+// A message from the page. Accepted only when both hold:
+// - eventUrl, the address the WebView reports for the message, has exactly the
+//   order page's origin. iOS reports the main frame's full address; Android
+//   (WebMessageListener) reports only the sending frame's origin, with no path.
+// - currentUrl, the WebView's own address as last reported by its navigation
+//   events, is the order page itself (under /cards/, not /cards/admin).
+// Then every rule for its fields. Null for anything else.
 export const parseCardOrderMessage = (
-  sourceUrl: string,
+  eventUrl: string,
+  currentUrl: string | null,
   data: unknown,
 ): CardOrderMessage | null => {
   try {
-    return readMessage(sourceUrl, data)
+    return readMessage(eventUrl, currentUrl, data)
   } catch {
     return null
   }
@@ -199,6 +217,54 @@ export const routeNavigation = (url: string, isTopFrame: boolean): CardOrderRout
     return decideRoute(url, isTopFrame)
   } catch {
     return { kind: "block" }
+  }
+}
+
+// Every address the WebView may open goes through the app's own routing. The
+// library opens any address that fails originWhitelist with the phone's system
+// (Linking.openURL) without calling onShouldStartLoadWithRequest, so the list
+// must let everything through to it: flash:, lightning:, http:, tel:, intent:
+// and the rest then reach routeNavigation and its guards.
+export const CARD_ORDER_ORIGIN_WHITELIST: string[] = ["*"]
+
+// The routing props the order screen passes to its WebView, built in one place
+// so a test can feed them to the library's own whitelist logic. A route of
+// "load" lets the WebView load; "external" opens outside the app; "pay" hands
+// the invoice to the pay hand-off; everything else is refused.
+export const cardOrderRoutingProps = ({
+  onPay,
+  openExternal,
+}: {
+  onPay: (invoice: string) => unknown
+  openExternal: (url: string) => unknown
+}) => {
+  const handleRoute = (url: string, isTopFrame: boolean): boolean => {
+    const route = routeNavigation(url, isTopFrame)
+    switch (route.kind) {
+      case "load":
+        return true
+      case "external":
+        openExternal(route.url)
+        return false
+      case "pay":
+        onPay(route.invoice)
+        return false
+      default:
+        return false
+    }
+  }
+  return {
+    originWhitelist: CARD_ORDER_ORIGIN_WHITELIST,
+    onShouldStartLoadWithRequest: ({
+      url,
+      isTopFrame,
+    }: {
+      url: string
+      isTopFrame?: boolean
+    }): boolean => handleRoute(url, isTopFrame ?? true),
+    onOpenWindow: ({ nativeEvent }: { nativeEvent: { targetUrl: string } }): void => {
+      handleRoute(nativeEvent.targetUrl, true)
+    },
   }
 }
 
