@@ -1118,6 +1118,15 @@
         "paymentFailedTitle": "Payment failed",
         "paymentFailedMessage": "Your payment was not completed. Please try again."
     },
+    "CardOrderScreen": {
+        "getCard": "Get a card",
+        "getEcashCard": "Get an eCash Card",
+        "loading": "Opening",
+        "error": "We could not open the order page.",
+        "retry": "Try again",
+        "alreadyPaid": "This order is paid.",
+        "cannotPay": "This invoice cannot be paid here."
+    },
     "BankTransfer": {
         "detailsUnavailable": "Bank details are unavailable. Try again before sending any money.",
         "transferToAccount": "Send the total to the account below.",

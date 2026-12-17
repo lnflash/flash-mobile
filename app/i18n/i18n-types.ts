@@ -4141,6 +4141,36 @@ type RootTranslation = {
 		 */
 		paymentFailedMessage: string
 	}
+	CardOrderScreen: {
+		/**
+		 * G​e​t​ ​a​ ​c​a​r​d
+		 */
+		getCard: string
+		/**
+		 * G​e​t​ ​a​n​ ​e​C​a​s​h​ ​C​a​r​d
+		 */
+		getEcashCard: string
+		/**
+		 * O​p​e​n​i​n​g
+		 */
+		loading: string
+		/**
+		 * W​e​ ​c​o​u​l​d​ ​n​o​t​ ​o​p​e​n​ ​t​h​e​ ​o​r​d​e​r​ ​p​a​g​e​.
+		 */
+		error: string
+		/**
+		 * T​r​y​ ​a​g​a​i​n
+		 */
+		retry: string
+		/**
+		 * T​h​i​s​ ​o​r​d​e​r​ ​i​s​ ​p​a​i​d​.
+		 */
+		alreadyPaid: string
+		/**
+		 * T​h​i​s​ ​i​n​v​o​i​c​e​ ​c​a​n​n​o​t​ ​b​e​ ​p​a​i​d​ ​h​e​r​e​.
+		 */
+		cannotPay: string
+	}
 	BankTransfer: {
 		/**
 		 * B​a​n​k​ ​d​e​t​a​i​l​s​ ​a​r​e​ ​u​n​a​v​a​i​l​a​b​l​e​.​ ​T​r​y​ ​a​g​a​i​n​ ​b​e​f​o​r​e​ ​s​e​n​d​i​n​g​ ​a​n​y​ ​m​o​n​e​y​.
@@ -14191,6 +14221,36 @@ export type TranslationFunctions = {
 		 * Your payment was not completed. Please try again.
 		 */
 		paymentFailedMessage: () => LocalizedString
+	}
+	CardOrderScreen: {
+		/**
+		 * Get a card
+		 */
+		getCard: () => LocalizedString
+		/**
+		 * Get an eCash Card
+		 */
+		getEcashCard: () => LocalizedString
+		/**
+		 * Opening
+		 */
+		loading: () => LocalizedString
+		/**
+		 * We could not open the order page.
+		 */
+		error: () => LocalizedString
+		/**
+		 * Try again
+		 */
+		retry: () => LocalizedString
+		/**
+		 * This order is paid.
+		 */
+		alreadyPaid: () => LocalizedString
+		/**
+		 * This invoice cannot be paid here.
+		 */
+		cannotPay: () => LocalizedString
 	}
 	BankTransfer: {
 		/**
