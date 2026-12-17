@@ -5,8 +5,8 @@ import { SafeAreaProvider } from "react-native-safe-area-context"
 import { act, fireEvent, render, screen } from "@testing-library/react-native"
 import { ContextForScreen } from "../screens/helper"
 
+import { resetWhatsAppSupportCache } from "../../app/hooks/use-whatsapp-support-available"
 import ContactModal from "../../app/components/contact-modal/contact-modal"
-import { buildWhatsAppSupportUrl } from "../../app/components/contact-modal/contact-modal.logic"
 import { loadAllLocales } from "../../app/i18n/i18n-util.sync"
 
 // The sheet pads by the safe-area inset (ENG-605). The shared provider mock
@@ -28,6 +28,35 @@ beforeAll(() => {
 })
 
 describe("ContactModal", () => {
+  let fetchSpy: jest.SpyInstance
+  beforeEach(() => {
+    resetWhatsAppSupportCache()
+    fetchSpy = jest.spyOn(global, "fetch").mockResolvedValue({
+      ok: false,
+      json: async () => ({ ok: false }),
+    } as Response)
+  })
+  afterEach(() => {
+    fetchSpy.mockRestore()
+  })
+
+  it("hides the WhatsApp option when the bridge has no number, keeping email", async () => {
+    render(
+      <ContextForScreen>
+        <ContactModal
+          isVisible={true}
+          toggleModal={jest.fn()}
+          messageBody="body"
+          messageSubject="subject"
+        />
+      </ContextForScreen>,
+    )
+    await act(async () => {})
+
+    expect(screen.queryByText("WhatsApp")).toBeNull()
+    expect(screen.getByText("Email")).toBeTruthy()
+  })
+
   it("pads the sheet by the bottom safe-area inset (ENG-605)", async () => {
     // Inline (coverScreen={false}) means the list reaches the physical window
     // edge, so the wrapper must clear the nav bar itself. It has no padding of
@@ -63,6 +92,10 @@ describe("ContactModal", () => {
     // recur one level up: a refactor that calls openWhatsAppAction("") or
     // drops messageBody at the call site would pass every logic-only test.
     const openSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined)
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      json: async () => ({ ok: true, phone: "18762536977" }),
+    } as Response)
     const toggleModal = jest.fn()
     const messageBody = "Flash 0.6.8 (91) · Pixel 7 · account rewards_notifier"
 
@@ -82,7 +115,9 @@ describe("ContactModal", () => {
     await act(async () => {})
 
     expect(openSpy).toHaveBeenCalledTimes(1)
-    expect(openSpy).toHaveBeenCalledWith(buildWhatsAppSupportUrl(messageBody))
+    expect(openSpy).toHaveBeenCalledWith(
+      `https://wa.me/18762536977?text=${encodeURIComponent(messageBody)}`,
+    )
     expect(toggleModal).toHaveBeenCalledTimes(1)
     openSpy.mockRestore()
   })

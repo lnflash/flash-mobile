@@ -19,6 +19,11 @@ jest.mock("@react-navigation/native", () => ({
   useNavigation: () => ({ navigate: mockNavigate }),
 }))
 
+let mockWhatsAppAvailable = true
+jest.mock("@app/hooks/use-whatsapp-support-available", () => ({
+  useWhatsAppSupportAvailable: () => mockWhatsAppAvailable,
+}))
+
 let mockUserPublicKey: string | null = null
 jest.mock("@app/screens/chat/chatContext", () => ({
   useChatContext: () => ({ userPublicKey: mockUserPublicKey }),
@@ -74,6 +79,7 @@ describe("NeedHelpSetting", () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockUserPublicKey = null
+    mockWhatsAppAvailable = true
   })
 
   it("renders all support contact options", async () => {
@@ -86,6 +92,18 @@ describe("NeedHelpSetting", () => {
     expect(screen.getByText("App chat")).toBeTruthy()
     expect(screen.getByText("Discord")).toBeTruthy()
     expect(screen.getByText("WhatsApp")).toBeTruthy()
+    expect(screen.getByText("Email")).toBeTruthy()
+  })
+
+  it("hides the WhatsApp row when no support number is connected, keeping chat and email", async () => {
+    mockWhatsAppAvailable = false
+    render(needHelpTree({ chatEnabled: true }))
+    await act(async () => {})
+
+    fireEvent.press(screen.getByRole("button", { name: "Help and community" }))
+
+    expect(screen.queryByText("WhatsApp")).toBeNull()
+    expect(screen.getByText("App chat")).toBeTruthy()
     expect(screen.getByText("Email")).toBeTruthy()
   })
 

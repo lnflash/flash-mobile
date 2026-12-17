@@ -8,6 +8,7 @@ import { useModalInsetStyle } from "@app/hooks/use-modal-insets"
 import { CONTACT_EMAIL_ADDRESS } from "@app/config"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { openWhatsAppAction } from "./contact-modal.logic"
+import { useWhatsAppSupportAvailable } from "@app/hooks/use-whatsapp-support-available"
 import { Icon, ListItem, makeStyles, useTheme } from "@rneui/themed"
 
 export const SupportChannels = {
@@ -45,6 +46,7 @@ const ContactModal: React.FC<Props> = ({
   const styles = useStyles()
   const sg = useStyleGuide()
   const sheetInsetStyle = useModalInsetStyle()
+  const whatsAppAvailable = useWhatsAppSupportAvailable(isVisible)
   const {
     theme: { colors },
   } = useTheme()
@@ -100,7 +102,8 @@ const ContactModal: React.FC<Props> = ({
         openWhatsAppAction(messageBody, LL)
         toggleModal()
       },
-      hidden: supportChannelsToHide?.includes(SupportChannels.WhatsApp),
+      hidden:
+        !whatsAppAvailable || supportChannelsToHide?.includes(SupportChannels.WhatsApp),
     },
     {
       name: LL.support.email(),

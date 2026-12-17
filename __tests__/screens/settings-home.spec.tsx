@@ -25,6 +25,9 @@ let mockBankPayout = false
 let mockBridge = false
 let mockUsername = ""
 
+jest.mock("@app/hooks/use-whatsapp-support-available", () => ({
+  useWhatsAppSupportAvailable: () => true,
+}))
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
   useNavigation: () => ({ navigate: mockNavigate }),
