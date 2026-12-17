@@ -38,6 +38,7 @@ let mockBalanceInSats: number | undefined
 let mockAdvanced = false
 let mockHidden = false
 let mockUsdBalance = 109.9346
+let mockWalletsLoaded = true
 let mockPersisted: Record<string, string> = {}
 const mockTap = jest.fn((_options?: TapFlashcardOptions) => undefined)
 const mockOpen = jest.fn()
@@ -74,13 +75,17 @@ jest.mock("@app/graphql/is-authed-context", () => ({ useIsAuthed: () => true }))
 jest.mock("@app/graphql/generated", () => ({
   ...jest.requireActual("@app/graphql/generated"),
   useWalletOverviewScreenQuery: () => ({
-    data: {
-      me: {
-        defaultAccount: {
-          wallets: [{ id: "usd-wallet", walletCurrency: "USD", balance: mockUsdBalance }],
-        },
-      },
-    },
+    data: mockWalletsLoaded
+      ? {
+          me: {
+            defaultAccount: {
+              wallets: [
+                { id: "usd-wallet", walletCurrency: "USD", balance: mockUsdBalance },
+              ],
+            },
+          },
+        }
+      : undefined,
   }),
   useHideBalanceQuery: () => ({ data: { hideBalance: mockHidden } }),
 }))
@@ -134,6 +139,7 @@ beforeEach(() => {
   mockAdvanced = false
   mockHidden = false
   mockUsdBalance = 109.9346
+  mockWalletsLoaded = true
   mockPersisted = {}
   mockMoneyToDisplay.mockImplementation(dollars)
 })
@@ -193,6 +199,30 @@ describe("the balance card", () => {
     expect(screen.queryByText(/\$1\.09/)).toBeNull()
     expect(screen.queryByText(/\$1\.08/)).toBeNull()
     expect(screen.getAllByText("••••")).toHaveLength(2)
+  })
+})
+
+describe("a balance that has not loaded (ENG-488)", () => {
+  it("shows a blank amount of full height, with no 0, NaN or undefined", async () => {
+    mockWalletsLoaded = false
+    await renderBalance()
+    const amount = screen.getByTestId("home-balance-amount")
+    expect(textOf(amount)).toBe("\u00A0")
+    expect(textOf(amount)).not.toMatch(/0|NaN|undefined|\$/)
+    expect(amount.props.accessibilityLabel).toBe(LL.HomeScreen.cash())
+  })
+
+  it("shows a loaded zero balance as zero", async () => {
+    mockUsdBalance = 0
+    await renderBalance()
+    expect(textOf(screen.getByTestId("home-balance-amount"))).toContain("$0.00")
+  })
+
+  it("shows the remembered balance while the wallets have not loaded", async () => {
+    mockWalletsLoaded = false
+    mockPersisted = { cashDisplayBalance: "$5.00" }
+    await renderBalance()
+    expect(textOf(screen.getByTestId("home-balance-amount"))).toContain("$5.00")
   })
 })
 

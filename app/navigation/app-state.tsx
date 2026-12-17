@@ -1,5 +1,5 @@
 import { useApolloClient } from "@apollo/client"
-import { HomeAuthedDocument } from "@app/graphql/generated"
+import { HomeAuthedDocument, WalletOverviewScreenDocument } from "@app/graphql/generated"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { logEnterBackground, logEnterForeground } from "@app/utils/analytics"
 import React, { useCallback, useEffect } from "react"
@@ -12,8 +12,23 @@ export const AppStateWrapper: React.FC = () => {
 
   const handleAppStateChange = useCallback(
     async (nextAppState: AppStateStatus) => {
+      // Only background -> active is a return to the foreground. On iOS, React
+      // Native reports leaving as active -> inactive -> background and coming
+      // back as background -> active; inactive -> active is Control Center, a
+      // notification or a system prompt closing, so it is left out (ENG-488).
       if (appState.current.match(/background/) && nextAppState === "active") {
-        isAuthed && client.refetchQueries({ include: [HomeAuthedDocument] })
+        // Home's balance comes from the WalletOverviewScreen query, so it is
+        // refetched by name rather than through the HomeAuthed wallets it
+        // shares. A failed refetch leaves the cache, and the screen, as it was.
+        if (isAuthed) {
+          client
+            .refetchQueries({
+              include: [HomeAuthedDocument, WalletOverviewScreenDocument],
+            })
+            .catch((err: unknown) => {
+              console.warn("Foreground refetch failed", err)
+            })
+        }
 
         console.info("App has come to the foreground!")
         logEnterForeground()

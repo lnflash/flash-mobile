@@ -119,7 +119,10 @@ export const HomeBalance: React.FC = () => {
         testID="home-balance-amount"
         style={styles.amount}
       >
-        <BigAmount text={amount} hidden={hideBalance} />
+        {/* Before any balance has loaded the amount is blank, not 0 (ENG-488):
+            a no-break space keeps the line's height so nothing moves when the
+            figure arrives. */}
+        <BigAmount text={amount || "\u00A0"} hidden={hideBalance} />
         {wallets.showBitcoin && (
           // The line keeps its height on Cash too, so switching does not move
           // the card. A no-break space, not "", so the empty line measures the

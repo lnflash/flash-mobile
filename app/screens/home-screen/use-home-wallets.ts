@@ -37,7 +37,11 @@ export type HomeCard = {
 }
 
 export type HomeWallets = {
-  /** The Cash balance in the display currency, floored to what can be spent. */
+  /**
+   * The Cash balance in the display currency, floored to what can be spent.
+   * Undefined until a balance has loaded or been remembered, never a made-up
+   * "0"; a balance that loaded as zero is a formatted zero (ENG-488).
+   */
   cashAmount?: string
   /** The Bitcoin balance, shown in advanced mode only. */
   bitcoinAmount?: string
@@ -95,17 +99,19 @@ export const useHomeWallets = (): HomeWallets => {
     skip: !isAuthed,
   })
 
+  // Each figure starts from the last one remembered, or undefined when there is
+  // none: a balance that has not loaded is blank on Home, never 0 (ENG-488).
   const [btcBalance, setBtcBalance] = useState<string | undefined>(
     persistentState?.btcBalance || undefined,
   )
   const [btcDisplayBalance, setBtcDisplayBalance] = useState<string | undefined>(
-    persistentState?.btcDisplayBalance || "0",
+    persistentState?.btcDisplayBalance || undefined,
   )
   const [cashBalance, setCashBalance] = useState<string | undefined>(
     persistentState?.cashBalance || undefined,
   )
   const [cashDisplayBalance, setCashDisplayBalance] = useState<string | undefined>(
-    persistentState?.cashDisplayBalance || "0",
+    persistentState?.cashDisplayBalance || undefined,
   )
   const [cardDisplayBalance, setCardDisplayBalance] = useState<string | undefined>(
     persistentState?.cardDisplayBalance || undefined,
