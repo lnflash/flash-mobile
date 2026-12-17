@@ -86,12 +86,12 @@ describe("resolveWhatsAppSupportUrl", () => {
     null,
     18762536977,
   ]
-  for (const phone of badPhones) {
+  badPhones.forEach((phone) => {
     it(`bad phone ${JSON.stringify(phone)}: falls back`, async () => {
       fetchSpy.mockResolvedValue(reply(200, { ok: true, phone }))
       expect(await resolveWhatsAppSupportUrl()).toBe(FALLBACK)
     })
-  }
+  })
 
   it("invalid JSON: falls back", async () => {
     fetchSpy.mockResolvedValue({
