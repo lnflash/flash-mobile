@@ -5,6 +5,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context"
 import { act, fireEvent, render, screen } from "@testing-library/react-native"
 import { ContextForScreen } from "../screens/helper"
 
+import { resetWhatsAppSupportCache } from "../../app/hooks/use-whatsapp-support-available"
 import ContactModal from "../../app/components/contact-modal/contact-modal"
 import { loadAllLocales } from "../../app/i18n/i18n-util.sync"
 
@@ -27,6 +28,35 @@ beforeAll(() => {
 })
 
 describe("ContactModal", () => {
+  let fetchSpy: jest.SpyInstance
+  beforeEach(() => {
+    resetWhatsAppSupportCache()
+    fetchSpy = jest.spyOn(global, "fetch").mockResolvedValue({
+      ok: false,
+      json: async () => ({ ok: false }),
+    } as Response)
+  })
+  afterEach(() => {
+    fetchSpy.mockRestore()
+  })
+
+  it("hides the WhatsApp option when the bridge has no number, keeping email", async () => {
+    render(
+      <ContextForScreen>
+        <ContactModal
+          isVisible={true}
+          toggleModal={jest.fn()}
+          messageBody="body"
+          messageSubject="subject"
+        />
+      </ContextForScreen>,
+    )
+    await act(async () => {})
+
+    expect(screen.queryByText("WhatsApp")).toBeNull()
+    expect(screen.getByText("Email")).toBeTruthy()
+  })
+
   it("pads the sheet by the bottom safe-area inset (ENG-605)", async () => {
     // Inline (coverScreen={false}) means the list reaches the physical window
     // edge, so the wrapper must clear the nav bar itself. It has no padding of
@@ -62,7 +92,7 @@ describe("ContactModal", () => {
     // recur one level up: a refactor that calls openWhatsAppAction("") or
     // drops messageBody at the call site would pass every logic-only test.
     const openSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined)
-    const fetchSpy = jest.spyOn(global, "fetch").mockResolvedValue({
+    fetchSpy.mockResolvedValue({
       ok: true,
       json: async () => ({ ok: true, phone: "18762536977" }),
     } as Response)
@@ -90,6 +120,5 @@ describe("ContactModal", () => {
     )
     expect(toggleModal).toHaveBeenCalledTimes(1)
     openSpy.mockRestore()
-    fetchSpy.mockRestore()
   })
 })

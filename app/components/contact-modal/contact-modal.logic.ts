@@ -1,4 +1,5 @@
 import { CONTACT_EMAIL_ADDRESS } from "@app/config"
+import { Linking } from "react-native"
 import { openWhatsAppUrl, resolveWhatsAppSupportUrl } from "@app/utils/external"
 import { toastShow } from "@app/utils/toast"
 import type { TranslationFunctions } from "@app/i18n/i18n-types"
@@ -42,3 +43,13 @@ export const openWhatsAppAction = (
   inFlight = run
   return run
 }
+
+// Plain support email, used where WhatsApp is hidden and email is the only
+// contact. With no mail app the open rejects; show the address so the user can
+// still reach support. Never rejects.
+export const openSupportEmailAction = (
+  currentTranslation?: TranslationFunctions,
+): Promise<void> =>
+  Linking.openURL(`mailto:${CONTACT_EMAIL_ADDRESS}`).catch(() =>
+    toastShow({ message: CONTACT_EMAIL_ADDRESS, currentTranslation }),
+  )

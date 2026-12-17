@@ -1,14 +1,20 @@
 import { Linking } from "react-native"
 import Toast from "react-native-toast-message"
 
-import { openWhatsAppAction } from "../../app/components/contact-modal/contact-modal.logic"
+import {
+  openSupportEmailAction,
+  openWhatsAppAction,
+} from "../../app/components/contact-modal/contact-modal.logic"
 import {
   CONTACT_EMAIL_ADDRESS,
   WHATSAPP_BRIDGE_NUMBER_URL,
   WHATSAPP_BRIDGE_URL,
 } from "../../app/config"
 import { loadAllLocales } from "../../app/i18n/i18n-util.sync"
-import { resolveWhatsAppSupportUrl } from "../../app/utils/external"
+import {
+  fetchWhatsAppSupportPhone,
+  resolveWhatsAppSupportUrl,
+} from "../../app/utils/external"
 
 beforeAll(() => {
   loadAllLocales()
@@ -135,6 +141,65 @@ describe("resolveWhatsAppSupportUrl", () => {
   })
 })
 
+describe("fetchWhatsAppSupportPhone", () => {
+  let fetchSpy: jest.SpyInstance
+  beforeEach(() => {
+    fetchSpy = jest.spyOn(global, "fetch")
+  })
+  afterEach(() => {
+    fetchSpy.mockRestore()
+    jest.useRealTimers()
+  })
+
+  it("returns the digits for a connected number and leaves no timer", async () => {
+    jest.useFakeTimers()
+    fetchSpy.mockResolvedValue(reply(200, { ok: true, phone: "18762536977" }))
+    expect(await fetchWhatsAppSupportPhone()).toBe("18762536977")
+    expect(jest.getTimerCount()).toBe(0)
+  })
+
+  const nullCases: Array<[string, Response]> = [
+    ["503", reply(503, { ok: false })],
+    ["ok:false", reply(200, { ok: false, phone: "18762536977" })],
+    ["bad phone", reply(200, { ok: true, phone: "+1876" })],
+  ]
+  nullCases.forEach(([name, res]: [string, Response]) => {
+    it(`returns null on ${name}`, async () => {
+      fetchSpy.mockResolvedValue(res)
+      expect(await fetchWhatsAppSupportPhone()).toBeNull()
+    })
+  })
+
+  it("returns null on invalid JSON", async () => {
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      json: async () => {
+        throw new SyntaxError("bad")
+      },
+    } as unknown as Response)
+    expect(await fetchWhatsAppSupportPhone()).toBeNull()
+  })
+
+  it("returns null on a network error", async () => {
+    fetchSpy.mockRejectedValue(new TypeError("offline"))
+    expect(await fetchWhatsAppSupportPhone()).toBeNull()
+  })
+
+  it("returns null on timeout and clears the timer", async () => {
+    jest.useFakeTimers()
+    fetchSpy.mockImplementation(
+      (_url: string, init: RequestInit) =>
+        new Promise((_resolve: unknown, reject: (e: Error) => void) => {
+          init.signal?.addEventListener("abort", () => reject(new Error("aborted")))
+        }),
+    )
+    const pending = fetchWhatsAppSupportPhone()
+    await jest.advanceTimersByTimeAsync(3100)
+    expect(await pending).toBeNull()
+    expect(jest.getTimerCount()).toBe(0)
+  })
+})
+
 describe("openWhatsAppAction", () => {
   let fetchSpy: jest.SpyInstance
   beforeEach(() => {
@@ -210,5 +275,25 @@ describe("openWhatsAppAction", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(2)
     expect(openSpy).toHaveBeenCalledTimes(2)
     openSpy.mockRestore()
+  })
+})
+
+describe("openSupportEmailAction", () => {
+  it("opens the support mailto", async () => {
+    const spy = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined)
+    await openSupportEmailAction()
+    expect(spy).toHaveBeenCalledWith(`mailto:${CONTACT_EMAIL_ADDRESS}`)
+    spy.mockRestore()
+  })
+
+  it("shows the address and resolves when no mail app can open it", async () => {
+    const spy = jest.spyOn(Linking, "openURL").mockRejectedValue(new Error("no app"))
+    const toastSpy = jest.spyOn(Toast, "show").mockImplementation(() => {})
+    await expect(openSupportEmailAction()).resolves.toBeUndefined()
+    expect(toastSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ text2: expect.stringContaining(CONTACT_EMAIL_ADDRESS) }),
+    )
+    spy.mockRestore()
+    toastSpy.mockRestore()
   })
 })
