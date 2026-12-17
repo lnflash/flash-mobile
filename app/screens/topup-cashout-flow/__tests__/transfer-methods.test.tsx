@@ -56,7 +56,10 @@ jest.mock("@app/graphql/generated", () => ({
   }),
   useBridgeVirtualAccountQuery: (options: unknown) => mockVirtual(options),
 }))
-jest.mock("@app/config", () => ({ WHATSAPP_SUPPORT_URL: "https://example.test/support" }))
+jest.mock("@app/utils/external", () => ({
+  openWhatsAppUrl: jest.fn(),
+  resolveWhatsAppSupportUrl: jest.fn(),
+}))
 loadLocale("en")
 const en = i18nObject("en")
 const navigate = jest.fn(),

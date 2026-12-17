@@ -61,7 +61,10 @@ jest.mock("@app/store/redux", () => ({ useAppDispatch: () => jest.fn() }))
 jest.mock("@app/store/redux/slices/accountUpgradeSlice", () => ({
   setAccountUpgrade: jest.fn(),
 }))
-jest.mock("@app/utils/external", () => ({ openWhatsAppUrl: jest.fn() }))
+jest.mock("@app/utils/external", () => ({
+  openWhatsAppUrl: jest.fn(),
+  resolveWhatsAppSupportUrl: jest.fn(),
+}))
 jest.mock("@app/utils/toast", () => ({ toastShow: jest.fn() }))
 
 let mockBridgeTopupEnabled = true

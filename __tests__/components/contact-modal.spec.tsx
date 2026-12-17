@@ -6,7 +6,6 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native"
 import { ContextForScreen } from "../screens/helper"
 
 import ContactModal from "../../app/components/contact-modal/contact-modal"
-import { buildWhatsAppSupportUrl } from "../../app/components/contact-modal/contact-modal.logic"
 import { loadAllLocales } from "../../app/i18n/i18n-util.sync"
 
 // The sheet pads by the safe-area inset (ENG-605). The shared provider mock
@@ -63,6 +62,10 @@ describe("ContactModal", () => {
     // recur one level up: a refactor that calls openWhatsAppAction("") or
     // drops messageBody at the call site would pass every logic-only test.
     const openSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined)
+    const fetchSpy = jest.spyOn(global, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => ({ ok: true, phone: "18762536977" }),
+    } as Response)
     const toggleModal = jest.fn()
     const messageBody = "Flash 0.6.8 (91) · Pixel 7 · account rewards_notifier"
 
@@ -82,8 +85,11 @@ describe("ContactModal", () => {
     await act(async () => {})
 
     expect(openSpy).toHaveBeenCalledTimes(1)
-    expect(openSpy).toHaveBeenCalledWith(buildWhatsAppSupportUrl(messageBody))
+    expect(openSpy).toHaveBeenCalledWith(
+      `https://wa.me/18762536977?text=${encodeURIComponent(messageBody)}`,
+    )
     expect(toggleModal).toHaveBeenCalledTimes(1)
     openSpy.mockRestore()
+    fetchSpy.mockRestore()
   })
 })
