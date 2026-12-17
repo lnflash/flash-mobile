@@ -8,7 +8,10 @@ import {
   WHATSAPP_BRIDGE_URL,
 } from "../../app/config"
 import { loadAllLocales } from "../../app/i18n/i18n-util.sync"
-import { resolveWhatsAppSupportUrl } from "../../app/utils/external"
+import {
+  fetchWhatsAppSupportPhone,
+  resolveWhatsAppSupportUrl,
+} from "../../app/utils/external"
 
 beforeAll(() => {
   loadAllLocales()
@@ -131,6 +134,65 @@ describe("resolveWhatsAppSupportUrl", () => {
     jest.useFakeTimers()
     fetchSpy.mockResolvedValue(reply(200, { ok: true, phone: "18762536977" }))
     await resolveWhatsAppSupportUrl()
+    expect(jest.getTimerCount()).toBe(0)
+  })
+})
+
+describe("fetchWhatsAppSupportPhone", () => {
+  let fetchSpy: jest.SpyInstance
+  beforeEach(() => {
+    fetchSpy = jest.spyOn(global, "fetch")
+  })
+  afterEach(() => {
+    fetchSpy.mockRestore()
+    jest.useRealTimers()
+  })
+
+  it("returns the digits for a connected number and leaves no timer", async () => {
+    jest.useFakeTimers()
+    fetchSpy.mockResolvedValue(reply(200, { ok: true, phone: "18762536977" }))
+    expect(await fetchWhatsAppSupportPhone()).toBe("18762536977")
+    expect(jest.getTimerCount()).toBe(0)
+  })
+
+  const nullCases: Array<[string, Response]> = [
+    ["503", reply(503, { ok: false })],
+    ["ok:false", reply(200, { ok: false, phone: "18762536977" })],
+    ["bad phone", reply(200, { ok: true, phone: "+1876" })],
+  ]
+  nullCases.forEach(([name, res]: [string, Response]) => {
+    it(`returns null on ${name}`, async () => {
+      fetchSpy.mockResolvedValue(res)
+      expect(await fetchWhatsAppSupportPhone()).toBeNull()
+    })
+  })
+
+  it("returns null on invalid JSON", async () => {
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      json: async () => {
+        throw new SyntaxError("bad")
+      },
+    } as unknown as Response)
+    expect(await fetchWhatsAppSupportPhone()).toBeNull()
+  })
+
+  it("returns null on a network error", async () => {
+    fetchSpy.mockRejectedValue(new TypeError("offline"))
+    expect(await fetchWhatsAppSupportPhone()).toBeNull()
+  })
+
+  it("returns null on timeout and clears the timer", async () => {
+    jest.useFakeTimers()
+    fetchSpy.mockImplementation(
+      (_url: string, init: RequestInit) =>
+        new Promise((_resolve: unknown, reject: (e: Error) => void) => {
+          init.signal?.addEventListener("abort", () => reject(new Error("aborted")))
+        }),
+    )
+    const pending = fetchWhatsAppSupportPhone()
+    await jest.advanceTimersByTimeAsync(3100)
+    expect(await pending).toBeNull()
     expect(jest.getTimerCount()).toBe(0)
   })
 })

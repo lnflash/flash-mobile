@@ -1,7 +1,7 @@
 import { WalletSection } from "@app/components/wallet-flow/wallet-section"
 import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useState } from "react"
-import { ActivityIndicator, Alert, Pressable, View } from "react-native"
+import { ActivityIndicator, Alert, Linking, Pressable, View } from "react-native"
 
 import Clipboard from "@react-native-clipboard/clipboard"
 import { useFocusEffect, useNavigation } from "@react-navigation/native"
@@ -20,6 +20,8 @@ import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { useAppDispatch } from "@app/store/redux"
 import { setAccountUpgrade } from "@app/store/redux/slices/accountUpgradeSlice"
 import { displayCurrencyCode } from "@app/utils/currency-display"
+import { CONTACT_EMAIL_ADDRESS } from "@app/config"
+import { useWhatsAppSupportAvailable } from "@app/hooks/use-whatsapp-support-available"
 import { openWhatsAppAction } from "@app/components/contact-modal/contact-modal.logic"
 import { testProps } from "@app/utils/testProps"
 import { toastShow } from "@app/utils/toast"
@@ -359,6 +361,7 @@ export const BankAccountsScreen: React.FC = () => {
   const styles = useStyles()
   const { colors } = useTheme().theme
   const { LL } = useI18nContext()
+  const whatsAppAvailable = useWhatsAppSupportAvailable()
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
 
   // ENG-465 kill switch: with Bridge remotely disabled only the local
@@ -655,9 +658,18 @@ export const BankAccountsScreen: React.FC = () => {
       <Pressable
         accessibilityRole="button"
         style={styles.supportButton}
-        onPress={() => openWhatsAppAction("", LL)}
+        onPress={() =>
+          whatsAppAvailable
+            ? openWhatsAppAction("", LL)
+            : Linking.openURL(`mailto:${CONTACT_EMAIL_ADDRESS}`)
+        }
       >
-        <Icon name="logo-whatsapp" type="ionicon" size={20} color={colors.primary} />
+        <Icon
+          name={whatsAppAvailable ? "logo-whatsapp" : "mail-outline"}
+          type="ionicon"
+          size={20}
+          color={colors.primary}
+        />
         <Text type="p2" bold color={colors.primary}>
           {LL.BankAccountsScreen.contactSupport()}
         </Text>

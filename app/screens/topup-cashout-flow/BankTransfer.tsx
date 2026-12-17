@@ -1,5 +1,5 @@
 import React from "react"
-import { ActivityIndicator, View, TouchableOpacity } from "react-native"
+import { ActivityIndicator, Linking, View, TouchableOpacity } from "react-native"
 import { makeStyles, Text } from "@rneui/themed"
 import { StackScreenProps } from "@react-navigation/stack"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
@@ -16,6 +16,8 @@ import { SgIcon, Surface } from "@app/components/style-guide"
 import CashoutCard from "@app/components/topup-cashout-flow/CashoutCard"
 
 // config
+import { CONTACT_EMAIL_ADDRESS } from "@app/config"
+import { useWhatsAppSupportAvailable } from "@app/hooks/use-whatsapp-support-available"
 import { openWhatsAppAction } from "@app/components/contact-modal/contact-modal.logic"
 
 // gql
@@ -28,6 +30,10 @@ const BankTransfer: React.FC<Props> = ({ navigation, route }) => {
   const guide = useStyleGuide()
   const { bottom } = useSafeAreaInsets()
   const { LL } = useI18nContext()
+  const whatsAppAvailable = useWhatsAppSupportAvailable()
+  const supportLabel = whatsAppAvailable
+    ? LL.BankTransfer.chatOnWhatsapp()
+    : LL.support.email()
   const backHomeButtonStyle = React.useMemo(
     () => [styles.backHomeButton, { marginBottom: bottom + 20 }],
     [bottom, styles.backHomeButton],
@@ -115,9 +121,13 @@ const BankTransfer: React.FC<Props> = ({ navigation, route }) => {
         </Text>
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel={LL.BankTransfer.chatOnWhatsapp()}
+          accessibilityLabel={supportLabel}
           style={styles.whatsappButton}
-          onPress={() => openWhatsAppAction("", LL)}
+          onPress={() =>
+            whatsAppAvailable
+              ? openWhatsAppAction("", LL)
+              : Linking.openURL(`mailto:${CONTACT_EMAIL_ADDRESS}`)
+          }
           activeOpacity={0.86}
         >
           <Surface look={guide.list.surface} contentStyle={styles.whatsappContent}>
@@ -125,9 +135,7 @@ const BankTransfer: React.FC<Props> = ({ navigation, route }) => {
               <SgIcon name="chat" size={guide.size.icon.header} look={guide.row.glyph} />
             </View>
             <View style={styles.whatsappCopy}>
-              <Text style={styles.whatsappButtonText}>
-                {LL.BankTransfer.chatOnWhatsapp()}
-              </Text>
+              <Text style={styles.whatsappButtonText}>{supportLabel}</Text>
             </View>
             <SgIcon name="chevron" size={guide.size.icon.seeAll} look={guide.row.glyph} />
           </Surface>
