@@ -4,6 +4,25 @@ opt_out_usage
 # Helpers
 # ---------------------------------------------------------------------------
 
+# Match supplies the installed profile. Confirm its UUID still belongs to an active
+# App Store profile for this bundle before allowing the archive or export.
+def active_match_profile(bundle_id)
+  prefix = "sigh_#{bundle_id}_appstore"
+  uuid = ENV.fetch(prefix)
+  name = ENV.fetch("#{prefix}_profile-name")
+  profiles = Spaceship::ConnectAPI::Profile.all(
+    filter: { name: name, profileType: "IOS_APP_STORE" },
+    includes: "bundleId",
+    fields: { profiles: "name,uuid,profileState,profileType,expirationDate,bundleId", bundleIds: "identifier" }
+  )
+  valid = profiles.any? do |profile|
+    profile.uuid == uuid && profile.name == name &&
+      profile.bundle_id&.identifier == bundle_id && profile.valid?
+  end
+  UI.user_error!("Match did not install an active App Store profile for #{bundle_id}") unless valid
+  name
+end
+
 def version_from_git_tag(platform)
   # Try platform-specific tag first (ios/v1.2.3, ios-alt/v1.2.3, android/v1.2.3), then generic v1.2.3
   tag = `git describe --tags --match '#{platform}/v*' --abbrev=0 2>/dev/null`.strip
@@ -113,10 +132,10 @@ platform :ios do
 
     cocoapods(podfile: "ios/Podfile", clean_install: true)
 
-    profile_main = ENV["sigh_com.lnflash_appstore_profile-name"] || "match AppStore com.lnflash"
-    profile_widget = ENV["sigh_com.lnflash.FlashWidget_appstore_profile-name"] || "match AppStore com.lnflash.FlashWidget"
-    profile_watch = ENV["sigh_com.lnflash.watchkitapp_appstore_profile-name"] || "match AppStore com.lnflash.watchkitapp"
-    profile_complication = ENV["sigh_com.lnflash.watchkitapp.FlashWatchComplication_appstore_profile-name"] || "match AppStore com.lnflash.watchkitapp.FlashWatchComplication"
+    profile_main = active_match_profile("com.lnflash")
+    profile_widget = active_match_profile("com.lnflash.FlashWidget")
+    profile_watch = active_match_profile("com.lnflash.watchkitapp")
+    profile_complication = active_match_profile("com.lnflash.watchkitapp.FlashWatchComplication")
 
     signing_targets = {
       "LNFlash" => profile_main,
@@ -139,6 +158,7 @@ platform :ios do
       workspace: "ios/LNFlash.xcworkspace",
       scheme: "LNFlash",
       export_method: "app-store",
+      skip_profile_detection: true,
       output_directory: "./build",
       output_name: "Flash.ipa",
       clean: true,
@@ -195,10 +215,10 @@ platform :ios do
 
     cocoapods(podfile: "ios/Podfile", clean_install: true)
 
-    profile_main = ENV["sigh_com.lnflash_appstore_profile-name"] || "match AppStore com.lnflash"
-    profile_widget = ENV["sigh_com.lnflash.FlashWidget_appstore_profile-name"] || "match AppStore com.lnflash.FlashWidget"
-    profile_watch = ENV["sigh_com.lnflash.watchkitapp_appstore_profile-name"] || "match AppStore com.lnflash.watchkitapp"
-    profile_complication = ENV["sigh_com.lnflash.watchkitapp.FlashWatchComplication_appstore_profile-name"] || "match AppStore com.lnflash.watchkitapp.FlashWatchComplication"
+    profile_main = active_match_profile("com.lnflash")
+    profile_widget = active_match_profile("com.lnflash.FlashWidget")
+    profile_watch = active_match_profile("com.lnflash.watchkitapp")
+    profile_complication = active_match_profile("com.lnflash.watchkitapp.FlashWatchComplication")
 
     signing_targets = {
       "LNFlash" => profile_main,
@@ -221,6 +241,7 @@ platform :ios do
       workspace: "ios/LNFlash.xcworkspace",
       scheme: "LNFlash",
       export_method: "app-store",
+      skip_profile_detection: true,
       output_directory: "./build",
       output_name: "Flash.ipa",
       clean: true,
@@ -307,12 +328,13 @@ platform :ios do
 
     cocoapods(podfile: "ios/Podfile", clean_install: true)
 
-    profile_name = ENV["sigh_com.flashapp.alt_appstore_profile-name"] || "match AppStore com.flashapp.alt"
+    profile_name = active_match_profile("com.flashapp.alt")
 
     build_app(
       workspace: "ios/LNFlash.xcworkspace",
       scheme: "LNFlash-Alt",
       export_method: "app-store",
+      skip_profile_detection: true,
       output_directory: "./build",
       output_name: "FlashAlt.ipa",
       clean: true,
@@ -367,12 +389,13 @@ platform :ios do
 
     cocoapods(podfile: "ios/Podfile", clean_install: true)
 
-    profile_name = ENV["sigh_com.flashapp.alt_appstore_profile-name"] || "match AppStore com.flashapp.alt"
+    profile_name = active_match_profile("com.flashapp.alt")
 
     build_app(
       workspace: "ios/LNFlash.xcworkspace",
       scheme: "LNFlash-Alt",
       export_method: "app-store",
+      skip_profile_detection: true,
       output_directory: "./build",
       output_name: "FlashAlt.ipa",
       clean: true,
