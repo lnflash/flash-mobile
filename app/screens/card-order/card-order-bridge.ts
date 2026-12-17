@@ -1,0 +1,212 @@
+// Checks for the embedded eCash Card order page.
+//
+// The order page runs inside a WebView and talks to the app through
+// postMessage. Everything it sends, and every address the WebView tries to
+// open, passes through the pure functions below. Anything that does not pass
+// is refused: the functions return null or "block" and never throw.
+
+import { CARD_ORDER_ORIGIN, CARD_ORDER_URL } from "@app/config/appinfo"
+
+export type CardOrderMessage =
+  | { type: "nav"; canGoBack: boolean }
+  | { type: "order"; orderId: string }
+  | { type: "pay"; orderId: string; invoice: string }
+  | { type: "paid"; orderId: string }
+  | { type: "close" }
+
+export type CardOrderRoute =
+  | { kind: "load" }
+  | { kind: "external"; url: string }
+  | { kind: "pay"; invoice: string }
+  | { kind: "block" }
+
+// The two fixed lines the app may inject into the page. They carry no data.
+export const INJECT_BACK = "window.fcEmbed&&window.fcEmbed.back();true;"
+export const INJECT_POLL = "window.fcEmbed&&window.fcEmbed.poll();true;"
+
+export const MAX_MESSAGE_LENGTH = 4096
+
+const INVOICE_PATTERN = /^ln[a-z0-9]{20,2000}$/i
+const ORDER_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/
+// A pay link: "flash://", "flash:" or "lightning:" (any case), then the rest.
+const PAY_LINK_PATTERN = /^(?:flash:(?:\/\/)?|lightning:)(.*)$/i
+
+// Spaces, control characters and DEL have no place in an address we act on.
+const hasSpaceOrControl = (s: string): boolean => {
+  for (let i = 0; i < s.length; i += 1) {
+    const code = s.charCodeAt(i)
+    if (code <= 0x20 || code === 0x7f) return true
+  }
+  return false
+}
+
+const ORDER_PATH_PREFIX = "/cards/"
+const ADMIN_PATH_PREFIX = "/cards/admin"
+
+export const isInvoice = (s: string): boolean =>
+  typeof s === "string" && INVOICE_PATTERN.test(s)
+
+export const isOrderId = (s: unknown): s is string =>
+  typeof s === "string" && ORDER_ID_PATTERN.test(s)
+
+const parseUrl = (url: string): URL | null => {
+  try {
+    return new URL(url)
+  } catch {
+    return null
+  }
+}
+
+// The path as a server could read it: percent codes decoded, repeated
+// slashes collapsed, lower case. Null when it cannot be decoded.
+const normalisedPath = (pathname: string): string | null => {
+  try {
+    return decodeURIComponent(pathname)
+      .replace(/\/{2,}/g, "/")
+      .toLowerCase()
+  } catch {
+    return null
+  }
+}
+
+// True only for the order page itself: exactly the order origin over https,
+// no user name or password in the address, a path under /cards/ and not
+// under /cards/admin.
+export const isOrderPageUrl = (url: unknown): boolean => {
+  if (typeof url !== "string" || hasSpaceOrControl(url)) return false
+  const parsed = parseUrl(url)
+  if (!parsed) return false
+  if (parsed.protocol !== "https:") return false
+  if (parsed.origin !== CARD_ORDER_ORIGIN) return false
+  if (parsed.username !== "" || parsed.password !== "") return false
+  if (!parsed.pathname.startsWith(ORDER_PATH_PREFIX)) return false
+  const path = normalisedPath(parsed.pathname)
+  if (path === null || !path.startsWith(ORDER_PATH_PREFIX)) return false
+  if (path.startsWith(ADMIN_PATH_PREFIX)) return false
+  return true
+}
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" &&
+  value !== null &&
+  !Array.isArray(value) &&
+  Object.getPrototypeOf(value) === Object.prototype
+
+const ownField = (obj: Record<string, unknown>, key: string): unknown =>
+  Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : undefined
+
+const readMessage = (sourceUrl: unknown, data: unknown): CardOrderMessage | null => {
+  if (!isOrderPageUrl(sourceUrl)) return null
+  if (typeof data !== "string" || data.length > MAX_MESSAGE_LENGTH) return null
+
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(data)
+  } catch {
+    return null
+  }
+  if (!isPlainObject(parsed)) return null
+  if (ownField(parsed, "v") !== 1) return null
+
+  const type = ownField(parsed, "type")
+  switch (type) {
+    case "nav": {
+      const canGoBack = ownField(parsed, "canGoBack")
+      return typeof canGoBack === "boolean" ? { type: "nav", canGoBack } : null
+    }
+    case "order": {
+      const orderId = ownField(parsed, "orderId")
+      return isOrderId(orderId) ? { type: "order", orderId } : null
+    }
+    case "paid": {
+      const orderId = ownField(parsed, "orderId")
+      return isOrderId(orderId) ? { type: "paid", orderId } : null
+    }
+    case "pay": {
+      const orderId = ownField(parsed, "orderId")
+      const invoice = ownField(parsed, "invoice")
+      if (!isOrderId(orderId) || typeof invoice !== "string" || !isInvoice(invoice)) {
+        return null
+      }
+      return { type: "pay", orderId, invoice: invoice.toLowerCase() }
+    }
+    case "close":
+      return { type: "close" }
+    default:
+      return null
+  }
+}
+
+// A message from the page, checked against the page's address and every rule
+// for its fields. Null for anything else.
+export const parseCardOrderMessage = (
+  sourceUrl: string,
+  data: unknown,
+): CardOrderMessage | null => {
+  try {
+    return readMessage(sourceUrl, data)
+  } catch {
+    return null
+  }
+}
+
+const decideRoute = (url: unknown, isTopFrame: boolean): CardOrderRoute => {
+  if (typeof url !== "string" || hasSpaceOrControl(url)) return { kind: "block" }
+  if (url === "about:blank" || url === "about:srcdoc") return { kind: "load" }
+  if (isTopFrame !== true) return { kind: "block" }
+
+  if (isOrderPageUrl(url)) return { kind: "load" }
+
+  const payLink = PAY_LINK_PATTERN.exec(url)
+  if (payLink) {
+    const rest = payLink[1]
+    return isInvoice(rest)
+      ? { kind: "pay", invoice: rest.toLowerCase() }
+      : { kind: "block" }
+  }
+
+  const parsed = parseUrl(url)
+  if (!parsed) return { kind: "block" }
+  // The order page's own admin pages are never loaded and never opened.
+  if (parsed.origin === CARD_ORDER_ORIGIN) {
+    const path = normalisedPath(parsed.pathname)
+    if (path === null || path.startsWith(ADMIN_PATH_PREFIX)) return { kind: "block" }
+  }
+  if (parsed.protocol === "https:" || parsed.protocol === "mailto:") {
+    return { kind: "external", url: parsed.href }
+  }
+  return { kind: "block" }
+}
+
+// What the WebView does with an address it is about to open: load it, open it
+// outside the app, hand an invoice to the pay flow, or refuse it.
+export const routeNavigation = (url: string, isTopFrame: boolean): CardOrderRoute => {
+  try {
+    return decideRoute(url, isTopFrame)
+  } catch {
+    return { kind: "block" }
+  }
+}
+
+// The address the order screen opens: the start page, or the status page of
+// an order when a valid order id is known.
+export const buildCardOrderUrl = ({
+  theme,
+  orderId,
+}: {
+  theme: "light" | "dark"
+  orderId?: string
+}): string => {
+  const themeWord = theme === "dark" ? "dark" : "light"
+  if (isOrderId(orderId)) {
+    const url = new URL("order/", CARD_ORDER_URL)
+    url.searchParams.set("id", orderId)
+    url.searchParams.set("embed", "flash")
+    url.searchParams.set("theme", themeWord)
+    return url.toString()
+  }
+  const url = new URL(CARD_ORDER_URL)
+  url.searchParams.set("embed", "flash")
+  url.searchParams.set("theme", themeWord)
+  return url.toString()
+}
