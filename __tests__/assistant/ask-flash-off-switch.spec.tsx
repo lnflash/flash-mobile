@@ -138,6 +138,7 @@ const flagsWith = (assistantEnabled: boolean): Flags => ({
   deviceAccountEnabled: false,
   bridgeTopupEnabled: false,
   cashuCardUsdEnabled: false,
+  cardOrderEnabled: false,
   assistantEnabled,
   assistantVoice: false,
   assistantVoiceReplies: false,
