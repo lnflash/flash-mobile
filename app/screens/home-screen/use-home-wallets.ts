@@ -59,6 +59,14 @@ export type HomeWallets = {
 const grouped = new Intl.NumberFormat("en-US")
 
 /**
+ * A remembered display balance, or undefined for none. Earlier builds saved a
+ * bare "0" before any balance loaded; a loaded zero always carries a sign or a
+ * unit ("$0.00", "0 sats"), so a bare "0" is that placeholder (ENG-488).
+ */
+const rememberedDisplay = (value: string | undefined): string | undefined =>
+  value && value !== "0" ? value : undefined
+
+/**
  * What a Cashu card held when this phone last read it, in the card's unit.
  * Undefined while the mint has not named the unit of a card holding value.
  */
@@ -105,13 +113,13 @@ export const useHomeWallets = (): HomeWallets => {
     persistentState?.btcBalance || undefined,
   )
   const [btcDisplayBalance, setBtcDisplayBalance] = useState<string | undefined>(
-    persistentState?.btcDisplayBalance || undefined,
+    rememberedDisplay(persistentState?.btcDisplayBalance),
   )
   const [cashBalance, setCashBalance] = useState<string | undefined>(
     persistentState?.cashBalance || undefined,
   )
   const [cashDisplayBalance, setCashDisplayBalance] = useState<string | undefined>(
-    persistentState?.cashDisplayBalance || undefined,
+    rememberedDisplay(persistentState?.cashDisplayBalance),
   )
   const [cardDisplayBalance, setCardDisplayBalance] = useState<string | undefined>(
     persistentState?.cardDisplayBalance || undefined,

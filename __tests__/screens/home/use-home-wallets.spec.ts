@@ -112,6 +112,28 @@ describe("useHomeWallets before and after a balance loads (ENG-488)", () => {
     expect(result.current.cashAmount).toBe("$109.93")
   })
 
+  it('ignores a bare "0" saved by earlier builds before any balance loaded', () => {
+    mockPersisted = { cashDisplayBalance: "0", btcDisplayBalance: "0" }
+    const { result } = renderHook(() => useHomeWallets())
+    expect(result.current.cashAmount).toBeUndefined()
+  })
+
+  it("keeps a remembered zero that carries its currency sign", () => {
+    mockPersisted = { cashDisplayBalance: "$0.00" }
+    const { result } = renderHook(() => useHomeWallets())
+    expect(result.current.cashAmount).toBe("$0.00")
+  })
+
+  it('replaces a saved bare "0" with the balance once it loads', () => {
+    mockPersisted = { cashDisplayBalance: "0" }
+    const { result, rerender } = renderHook(() => useHomeWallets())
+    expect(result.current.cashAmount).toBeUndefined()
+
+    mockData = withCash(250)
+    rerender({})
+    expect(result.current.cashAmount).toBe("$2.50")
+  })
+
   it("shows the remembered balance while nothing has loaded, then the loaded one", () => {
     mockPersisted = { cashDisplayBalance: "$5.00", btcBalance: "700 sats" }
     const { result, rerender } = renderHook(() => useHomeWallets())
