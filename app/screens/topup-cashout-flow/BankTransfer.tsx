@@ -16,7 +16,7 @@ import { SgIcon, Surface } from "@app/components/style-guide"
 import CashoutCard from "@app/components/topup-cashout-flow/CashoutCard"
 
 // config
-import { openWhatsAppUrl, resolveWhatsAppSupportUrl } from "@app/utils/external"
+import { openWhatsAppAction } from "@app/components/contact-modal/contact-modal.logic"
 
 // gql
 import { useBridgeVirtualAccountQuery } from "@app/graphql/generated"
@@ -117,7 +117,7 @@ const BankTransfer: React.FC<Props> = ({ navigation, route }) => {
           accessibilityRole="button"
           accessibilityLabel={LL.BankTransfer.chatOnWhatsapp()}
           style={styles.whatsappButton}
-          onPress={async () => openWhatsAppUrl(await resolveWhatsAppSupportUrl())}
+          onPress={() => openWhatsAppAction("", LL)}
           activeOpacity={0.86}
         >
           <Surface look={guide.list.surface} contentStyle={styles.whatsappContent}>

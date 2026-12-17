@@ -18,6 +18,7 @@ import * as React from "react"
 import { Alert } from "react-native"
 import { createTheme, ThemeProvider } from "@rneui/themed"
 import { act, fireEvent, render } from "@testing-library/react-native"
+import { openWhatsAppAction } from "@app/components/contact-modal/contact-modal.logic"
 
 import { i18nObject } from "@app/i18n/i18n-util"
 import { loadLocale } from "@app/i18n/i18n-util.sync"
@@ -61,9 +62,8 @@ jest.mock("@app/store/redux", () => ({ useAppDispatch: () => jest.fn() }))
 jest.mock("@app/store/redux/slices/accountUpgradeSlice", () => ({
   setAccountUpgrade: jest.fn(),
 }))
-jest.mock("@app/utils/external", () => ({
-  openWhatsAppUrl: jest.fn(),
-  resolveWhatsAppSupportUrl: jest.fn(),
+jest.mock("@app/components/contact-modal/contact-modal.logic", () => ({
+  openWhatsAppAction: jest.fn(),
 }))
 jest.mock("@app/utils/toast", () => ({ toastShow: jest.fn() }))
 
@@ -171,6 +171,17 @@ beforeEach(() => {
 
 afterEach(() => {
   alertSpy.mockRestore()
+})
+
+describe("BankAccountsScreen — support button", () => {
+  it("opens WhatsApp through the shared action", () => {
+    const screen = renderHub()
+
+    fireEvent.press(screen.getByText(en.BankAccountsScreen.contactSupport()))
+
+    expect(openWhatsAppAction).toHaveBeenCalledTimes(1)
+    expect((openWhatsAppAction as jest.Mock).mock.calls[0][0]).toBe("")
+  })
 })
 
 describe("BankAccountsScreen — add CTAs", () => {

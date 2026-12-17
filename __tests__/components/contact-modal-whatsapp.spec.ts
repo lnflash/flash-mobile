@@ -85,7 +85,7 @@ describe("resolveWhatsAppSupportUrl", () => {
     },
   )
 
-  it("unparseable JSON: falls back", async () => {
+  it("invalid JSON: falls back", async () => {
     fetchSpy.mockResolvedValue({
       ok: true,
       status: 200,
@@ -117,6 +117,13 @@ describe("resolveWhatsAppSupportUrl", () => {
     expect(settled).toBe(false)
     await jest.advanceTimersByTimeAsync(200)
     await expect(pending).resolves.toBe(FALLBACK)
+  })
+
+  it("leaves no timer pending after a successful resolve", async () => {
+    jest.useFakeTimers()
+    fetchSpy.mockResolvedValue(reply(200, { ok: true, phone: "18762536977" }))
+    await resolveWhatsAppSupportUrl()
+    expect(jest.getTimerCount()).toBe(0)
   })
 })
 
@@ -160,5 +167,40 @@ describe("openWhatsAppAction", () => {
     )
     openSpy.mockRestore()
     toastSpy.mockRestore()
+  })
+
+  it("empty message: toast and no rejection when opening fails", async () => {
+    const openSpy = jest.spyOn(Linking, "openURL").mockRejectedValue(new Error("nope"))
+    const toastSpy = jest.spyOn(Toast, "show").mockImplementation(() => {})
+    await expect(openWhatsAppAction("")).resolves.toBeUndefined()
+    expect(openSpy).toHaveBeenCalledWith("https://wa.me/18762536977")
+    expect(toastSpy).toHaveBeenCalledTimes(1)
+    openSpy.mockRestore()
+    toastSpy.mockRestore()
+  })
+
+  it("ignores a second call while the first is in flight, then works again", async () => {
+    let release: (r: Response) => void = () => {}
+    fetchSpy.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = resolve
+        }),
+    )
+    const openSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined)
+
+    const first = openWhatsAppAction("a")
+    const second = openWhatsAppAction("a")
+    await expect(second).resolves.toBeUndefined()
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+
+    release(reply(200, { ok: true, phone: "18762536977" }))
+    await first
+    expect(openSpy).toHaveBeenCalledTimes(1)
+
+    await openWhatsAppAction("b")
+    expect(fetchSpy).toHaveBeenCalledTimes(2)
+    expect(openSpy).toHaveBeenCalledTimes(2)
+    openSpy.mockRestore()
   })
 })

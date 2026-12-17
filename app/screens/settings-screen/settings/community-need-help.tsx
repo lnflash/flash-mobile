@@ -15,7 +15,7 @@ import { useOpenSupportChat } from "@app/hooks/use-open-support-chat"
 
 // utils
 import { isIos } from "@app/utils/helper"
-import { openWhatsAppUrl, resolveWhatsAppSupportUrl } from "@app/utils/external"
+import { openWhatsAppAction } from "@app/components/contact-modal/contact-modal.logic"
 import { CONTACT_EMAIL_ADDRESS } from "@app/config"
 
 export const NeedHelpSetting: React.FC = () => {
@@ -64,7 +64,7 @@ const WhatsApp = () => {
     <SettingsRow
       title={LL.support.whatsapp()}
       leftIcon="phone"
-      action={async () => openWhatsAppUrl(await resolveWhatsAppSupportUrl())}
+      action={() => openWhatsAppAction("", LL)}
     />
   )
 }

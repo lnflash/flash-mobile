@@ -1,6 +1,7 @@
 import React from "react"
 import { Alert } from "react-native"
 import { fireEvent, render } from "@testing-library/react-native"
+import { openWhatsAppAction } from "@app/components/contact-modal/contact-modal.logic"
 import { createTheme, ThemeProvider } from "@rneui/themed"
 
 import TopupCashout from "../TopupCashout"
@@ -56,9 +57,8 @@ jest.mock("@app/graphql/generated", () => ({
   }),
   useBridgeVirtualAccountQuery: (options: unknown) => mockVirtual(options),
 }))
-jest.mock("@app/utils/external", () => ({
-  openWhatsAppUrl: jest.fn(),
-  resolveWhatsAppSupportUrl: jest.fn(),
+jest.mock("@app/components/contact-modal/contact-modal.logic", () => ({
+  openWhatsAppAction: jest.fn(),
 }))
 loadLocale("en")
 const en = i18nObject("en")
@@ -197,6 +197,9 @@ it("hides partial routing instructions and leaves local support independent of v
   expect(s.getByText(en.BankTransfer.detailsUnavailable())).toBeTruthy()
   expect(s.queryByText("19999")).toBeNull()
   s.unmount()
-  expect(bank("bankTransfer").getByText(en.BankTransfer.chatOnWhatsapp())).toBeTruthy()
+  const local = bank("bankTransfer")
+  expect(local.getByText(en.BankTransfer.chatOnWhatsapp())).toBeTruthy()
+  fireEvent.press(local.getByText(en.BankTransfer.chatOnWhatsapp()))
+  expect((openWhatsAppAction as jest.Mock).mock.calls[0][0]).toBe("")
   expect(mockVirtual).toHaveBeenLastCalledWith({ skip: true })
 })

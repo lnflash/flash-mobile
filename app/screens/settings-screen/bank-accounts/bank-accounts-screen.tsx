@@ -20,7 +20,7 @@ import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { useAppDispatch } from "@app/store/redux"
 import { setAccountUpgrade } from "@app/store/redux/slices/accountUpgradeSlice"
 import { displayCurrencyCode } from "@app/utils/currency-display"
-import { openWhatsAppUrl, resolveWhatsAppSupportUrl } from "@app/utils/external"
+import { openWhatsAppAction } from "@app/components/contact-modal/contact-modal.logic"
 import { testProps } from "@app/utils/testProps"
 import { toastShow } from "@app/utils/toast"
 
@@ -655,7 +655,7 @@ export const BankAccountsScreen: React.FC = () => {
       <Pressable
         accessibilityRole="button"
         style={styles.supportButton}
-        onPress={async () => openWhatsAppUrl(await resolveWhatsAppSupportUrl())}
+        onPress={() => openWhatsAppAction("", LL)}
       >
         <Icon name="logo-whatsapp" type="ionicon" size={20} color={colors.primary} />
         <Text type="p2" bold color={colors.primary}>
