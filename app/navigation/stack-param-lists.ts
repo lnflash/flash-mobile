@@ -153,6 +153,8 @@ export type RootStackParamList = {
   MoreIslandsGallery: undefined
   /** The Cashu card screen (ENG-616). Reads the card from FlashcardContext. */
   FlashcardV2: undefined
+  /** The embedded eCash Card order page. */
+  CardOrder: { paid?: boolean } | undefined
   FedimintCard: undefined
   /**
    * Set (a card with no PIN yet) or change the Cashu card's PIN, as its owner
