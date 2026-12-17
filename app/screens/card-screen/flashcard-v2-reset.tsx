@@ -1,17 +1,18 @@
 import React, { useEffect, useState } from "react"
-import { AccessibilityInfo, Platform, View } from "react-native"
+import { AccessibilityInfo, Platform, StyleSheet, View } from "react-native"
 import { NfcError } from "react-native-nfc-manager"
-import { makeStyles, Text } from "@rneui/themed"
+import { Text } from "@rneui/themed"
 import { useNavigation } from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
 
-import { PrimaryBtn } from "@app/components/buttons"
+import { CardHold, CardStage, PinDots } from "@app/components/card"
 import { PinPad } from "@app/components/card/PinPad"
 import { Screen } from "@app/components/screen"
+import { PillButton, RoundButton } from "@app/components/style-guide"
 import { useFlashcard } from "@app/hooks"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
-import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { useAppDispatch } from "@app/store/redux"
 import { cardSetupCleared } from "@app/store/redux/slices/flashcardV2Slice"
 import {
@@ -87,7 +88,6 @@ export const resetFailure = (err: unknown, LL: LLType): ResetFailure => {
  */
 export const FlashcardV2ResetScreen = () => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
-  const styles = useStyles()
   const guide = useStyleGuide()
   const { LL } = useI18nContext()
   const dispatch = useAppDispatch()
@@ -189,120 +189,137 @@ export const FlashcardV2ResetScreen = () => {
     setEntry((e) => (e.length < PIN_MAX_LENGTH ? e + d : e))
   }
 
+  const hint = {
+    color: guide.color.textMuted,
+    fontFamily: guide.font.regular,
+    fontSize: guide.type.caption.size,
+    lineHeight: guide.type.caption.lineHeight,
+    textAlign: "center" as const,
+  }
+  const title = {
+    color: guide.color.text,
+    fontFamily: guide.font.semibold,
+    fontSize: guide.type.label.size,
+    textAlign: "center" as const,
+  }
+  const failure = {
+    color: guide.nameCard.danger,
+    fontFamily: guide.font.medium,
+    fontSize: guide.type.label.size,
+    textAlign: "center" as const,
+  }
+
   return (
-    <Screen backgroundColor={guide.color.page}>
-      <View style={styles.header}>
-        <Text
-          type="h02"
-          style={styles.title}
-          testID="reset-title"
-          accessibilityRole="header"
-        >
-          {LL.FlashcardV2.pinOnlyReset()}
-        </Text>
-        {!finished && (
-          <>
-            <Text type="caption" style={styles.hint} testID="reset-body">
-              {LL.FlashcardV2.pinOnlyResetBody()}
-            </Text>
-            {/* Only this phone's own top-ups are checked before the tap: one
-                paid on another phone is locked to the key a reset replaces. */}
-            <Text type="caption" style={styles.hint} testID="reset-other-phone-warning">
-              {LL.FlashcardV2.pinOnlyResetOtherPhone()}
-            </Text>
-            <Text
-              type="h01"
-              style={styles.dots}
-              testID="pin-entry"
-              accessibilityLabel={LL.FlashcardV2.pinEntered({ count: entry.length })}
-            >
-              {"●".repeat(entry.length)}
-              <Text type="h01" style={styles.empty}>
-                {"○".repeat(Math.max(0, 4 - entry.length))}
+    <Screen preset="fixed" backgroundColor={guide.color.page}>
+      <View
+        style={[
+          styles.body,
+          {
+            gap: guide.space.lg,
+            paddingHorizontal: guide.space.page,
+            paddingTop: guide.space.page,
+            paddingBottom: guide.space.page,
+          },
+        ]}
+      >
+        <View style={[styles.top, { gap: guide.space.md }]}>
+          <CardStage
+            design={cashuCard?.design}
+            scale={0.6}
+            state={busy ? "working" : finished && !error ? "done" : "idle"}
+            accessibilityLabel={LL.FlashcardV2.pinOnlyReset()}
+            testID="reset-stage"
+          />
+          <Text style={title} testID="reset-title" accessibilityRole="header">
+            {LL.FlashcardV2.pinOnlyReset()}
+          </Text>
+          {!finished && !busy && (
+            <>
+              <Text style={hint} testID="reset-body">
+                {LL.FlashcardV2.pinOnlyResetShort()}
               </Text>
-            </Text>
-          </>
+              {/* Only this phone's own top-ups are checked before the tap: one
+                  paid on another phone is locked to the key a reset replaces. */}
+              <Text style={hint} testID="reset-other-phone-warning">
+                {LL.FlashcardV2.pinOnlyResetOtherPhone()}
+              </Text>
+              <PinDots count={entry.length} testID="pin-entry" />
+            </>
+          )}
+          {busy && !finished && (
+            <CardHold
+              line={LL.FlashcardV2.pinOnlyResetHoldShort()}
+              busy={busy}
+              testID="reset-hold"
+            />
+          )}
+          <View
+            style={[styles.status, { gap: guide.space.sm }]}
+            testID="reset-status"
+            accessibilityLiveRegion="polite"
+          >
+            {error && (
+              <Text style={failure} testID="reset-error">
+                {error}
+              </Text>
+            )}
+          </View>
+        </View>
+        {!finished && !busy && (
+          <PinPad
+            onDigit={onDigit}
+            onBackspace={() => setEntry((e) => e.slice(0, -1))}
+            onClear={() => setEntry("")}
+          />
         )}
-        <View
-          style={styles.status}
-          testID="reset-status"
-          accessibilityLiveRegion="polite"
-        >
-          {error && (
-            <Text type="p2" style={styles.error} testID="reset-error">
-              {error}
-            </Text>
+        <View style={[styles.footer, { gap: guide.space.lg }]}>
+          {finished ? (
+            <PillButton
+              variant="primary"
+              icon="check"
+              label={LL.common.close()}
+              onPress={() => navigation.goBack()}
+              testID="reset-close"
+            />
+          ) : (
+            <>
+              <RoundButton
+                size="action"
+                icon="close"
+                accessibilityLabel={LL.common.close()}
+                onPress={() => navigation.goBack()}
+                testID="reset-close-x"
+              />
+              <PillButton
+                variant="secondary"
+                icon="alert"
+                label={LL.FlashcardV2.pinOnlyReset()}
+                disabled={!isValidCardPin(entry) || busy}
+                loading={busy}
+                onPress={reset}
+                testID="reset-submit"
+              />
+            </>
           )}
         </View>
-      </View>
-      {!finished && (
-        <PinPad
-          onDigit={onDigit}
-          onBackspace={() => setEntry((e) => e.slice(0, -1))}
-          onClear={() => setEntry("")}
-        />
-      )}
-      <View style={styles.footer}>
-        {finished ? (
-          <PrimaryBtn
-            label={LL.common.close()}
-            onPress={() => navigation.goBack()}
-            testID="reset-close"
-          />
-        ) : (
-          <PrimaryBtn
-            label={LL.FlashcardV2.pinOnlyReset()}
-            disabled={!isValidCardPin(entry) || busy}
-            loading={busy}
-            onPress={reset}
-            testID="reset-submit"
-          />
-        )}
       </View>
     </Screen>
   )
 }
 
-const useStyles = makeStyles(({ mode }) => {
-  const guide = styleGuideFor(mode)
-  return {
-    header: {
-      alignItems: "center",
-      paddingTop: guide.space.page,
-      paddingHorizontal: guide.space.page,
-      gap: guide.space.sm,
-    },
-    title: {
-      color: guide.color.text,
-      fontFamily: guide.font.semibold,
-      textAlign: "center",
-    },
-    hint: {
-      color: guide.color.textMuted,
-      fontFamily: guide.font.regular,
-      fontSize: guide.type.caption.size,
-      lineHeight: guide.type.caption.lineHeight,
-      textAlign: "center",
-    },
-    dots: {
-      color: guide.color.text,
-      letterSpacing: guide.space.tight,
-      marginVertical: guide.space.lg,
-    },
-    empty: {
-      color: guide.color.textMuted,
-    },
-    status: {
-      alignItems: "center",
-      gap: guide.space.sm,
-    },
-    error: {
-      color: guide.nameCard.danger,
-      fontFamily: guide.font.medium,
-      textAlign: "center",
-    },
-    footer: {
-      padding: guide.space.page,
-    },
-  }
+const styles = StyleSheet.create({
+  body: {
+    flex: 1,
+    justifyContent: "space-between",
+  },
+  top: {
+    alignItems: "stretch",
+  },
+  status: {
+    alignItems: "center",
+  },
+  footer: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
 })

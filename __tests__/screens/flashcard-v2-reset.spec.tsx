@@ -12,6 +12,7 @@ import { Provider } from "react-redux"
 
 import type { CardOperationOptions, CashuCardState } from "../../app/contexts/Flashcard"
 import appTheme from "../../app/rne-theme/theme"
+import { porcelain } from "../../app/rne-theme/style-guide"
 import { i18nObject } from "../../app/i18n/i18n-util"
 import { loadLocale } from "../../app/i18n/i18n-util.sync"
 import { FlashcardV2ResetScreen } from "../../app/screens/card-screen/flashcard-v2-reset"
@@ -152,7 +153,7 @@ describe("FlashcardV2ResetScreen", () => {
     )
     renderScreen()
     expect(screen.getByTestId("reset-body").props.children).toBe(
-      LL.FlashcardV2.pinOnlyResetBody(),
+      LL.FlashcardV2.pinOnlyResetShort(),
     )
     type("2614")
     await submit()
@@ -320,6 +321,37 @@ describe("FlashcardV2ResetScreen", () => {
     expect(mockReset).not.toHaveBeenCalled()
   })
 
+  it("draws the card picture and the PIN row", () => {
+    renderScreen()
+    expect(screen.getByTestId("reset-stage")).toBeTruthy()
+    expect(screen.getByTestId("pin-entry")).toBeTruthy()
+  })
+
+  it("while the card is read, the hold line replaces the keypad", async () => {
+    mockReset.mockReturnValueOnce(new Promise<never>(() => {}))
+    renderScreen()
+    type("2614")
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("reset-submit"))
+    })
+    await waitFor(() =>
+      expect(screen.getByTestId("reset-hold-line").props.children).toBe(
+        LL.FlashcardV2.cardKeepHolding(),
+      ),
+    )
+    expect(screen.queryByTestId("pin-1")).toBeNull()
+  })
+
+  it("the reset button is not the green one", () => {
+    renderScreen()
+    const paints = screen
+      .getByTestId("reset-submit")
+      .findAll((n) => Array.isArray(n.props.colors))
+      .map((n) => n.props.colors)
+    expect(paints).toContainEqual(porcelain.secondaryButton.surface.gradient?.colors)
+    expect(paints).not.toContainEqual(porcelain.primaryButton.surface.gradient?.colors)
+  })
+
   it("refuses a card that holds money with a plain reason, before any tap", () => {
     mockCard = pinOnly({ balance: 1500, unspent: 2 })
     renderScreen()
@@ -340,6 +372,18 @@ describe("FlashcardV2ResetScreen", () => {
     )
     expect(screen.getByTestId("reset-close")).toBeTruthy()
     expect(mockGoBack).not.toHaveBeenCalled()
+  })
+
+  it("a refusal draws the card with no tick", async () => {
+    mockReset.mockRejectedValue(new PinOnlyResetRefused("funded"))
+    renderScreen()
+    type("2614")
+    await submit()
+    expect(screen.getByTestId("reset-error").props.children).toBe(
+      LL.FlashcardV2.pinOnlyResetFunded(),
+    )
+    expect(screen.getByTestId("reset-stage")).toBeTruthy()
+    expect(screen.queryByTestId("reset-stage-done")).toBeNull()
   })
 
   it("refuses while a top-up of the card is not finished: the reset would strand it", async () => {

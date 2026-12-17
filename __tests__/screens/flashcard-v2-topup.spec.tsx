@@ -4,7 +4,7 @@
  * the engine and the card taps stubbed at their edges.
  */
 import * as React from "react"
-import { TouchableOpacity } from "react-native"
+import { AppState } from "react-native"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native"
 import { createTheme, ThemeProvider } from "@rneui/themed"
 import { NfcError } from "react-native-nfc-manager"
@@ -93,7 +93,11 @@ let mockCard: CashuCardState | undefined
 let mockParams:
   | {
       topUpId?: string
-      suggestedAmount?: { amount: number; currency: "USD"; currencyCode: "USD" }
+      suggestedAmount?: {
+        amount: number
+        currency: "USD" | "BTC"
+        currencyCode: "USD" | "BTC"
+      }
     }
   | undefined
 let mockUsdEnabled = false
@@ -103,6 +107,11 @@ let mockSetups: Record<string, unknown> = {}
 const mockUseCardTopUp = jest.fn()
 const mockTidiesList = jest.fn()
 let mockEntered = 1000
+/** The display currency, and how many of its cents one US cent buys. */
+let mockDisplayCode = "USD"
+let mockDisplayRate = 1
+let mockFocused = true
+let mockNfcState: "ready" | "off" | "unsupported" = "ready"
 let beforeRemove: (() => void) | undefined
 const mockGoBack = jest.fn()
 const mockStoreGet = jest.fn()
@@ -137,6 +146,7 @@ jest.mock("@react-navigation/native", () => ({
     },
   }),
   useRoute: () => ({ params: mockParams }),
+  useIsFocused: () => mockFocused,
 }))
 jest.mock("react-native-safe-area-context", () =>
   // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -166,8 +176,14 @@ jest.mock("@app/hooks/useFlashcard", () => ({
 jest.mock("@app/hooks/use-price-conversion", () => ({
   usePriceConversion: () => ({
     // One sat is one cent here: the screen's own arithmetic is what is tested.
-    convertMoneyAmount: (amount: { amount: number }, currency: string) => ({
-      amount: amount.amount,
+    convertMoneyAmount: (
+      amount: { amount: number; currency?: string },
+      currency: string,
+    ) => ({
+      amount:
+        amount.currency === "USD" && currency !== "USD"
+          ? Math.round(amount.amount * mockDisplayRate)
+          : amount.amount,
       currency,
       currencyCode: currency,
     }),
@@ -177,6 +193,8 @@ jest.mock("@app/hooks/use-display-currency", () => ({
   useDisplayCurrency: () => ({
     formatMoneyAmount: ({ moneyAmount }: { moneyAmount: { amount: number } }) =>
       `$${(moneyAmount.amount / 100).toFixed(2)}`,
+    fractionDigits: 2,
+    displayCurrency: mockDisplayCode,
   }),
 }))
 jest.mock("@app/store/redux", () => ({
@@ -213,34 +231,13 @@ jest.mock("@app/utils/cashu-card-topup", () => ({
   mintTopUp: (...args: unknown[]) => mockMint(...args),
   cancelTopUp: (...args: unknown[]) => mockCancel(...args),
 }))
-// The keypad modal is its own component; here one press sets the amount.
-type MockAmountInputProps = {
-  setAmount: (a: unknown) => void
-  unitOfAccountAmount?: { amount: number; currency: string }
-  initiallyOpen?: boolean
-  walletCurrency?: string
-  balanceWalletCurrency?: string
-}
-let mockAmountInputProps: MockAmountInputProps | undefined
-// AmountInput reads initiallyOpen once, as it mounts: what each mount read,
-// and what every render passed.
-let mockAmountInputMounts: (boolean | undefined)[] = []
-let mockInitiallyOpenSeen: (boolean | undefined)[] = []
-jest.mock("@app/components/amount-input", () => ({
-  AmountInput: (props: MockAmountInputProps) => {
-    mockAmountInputProps = props
-    mockInitiallyOpenSeen.push(props.initiallyOpen)
-    React.useState(() => mockAmountInputMounts.push(props.initiallyOpen))
-    return (
-      <TouchableOpacity
-        testID="amount-input"
-        onPress={() =>
-          props.setAmount({ amount: mockEntered, currency: "BTC", currencyCode: "BTC" })
-        }
-      />
-    )
-  },
+// Whether NFC is on, as the hold start asks it (no card bridge set here).
+jest.mock("@app/utils/cashu-card-nfc", () => ({
+  ...jest.requireActual("@app/utils/cashu-card-nfc"),
+  nfcState: () => Promise.resolve(mockNfcState),
 }))
+// The app is in front: a hold may start by itself.
+Object.defineProperty(AppState, "currentState", { value: "active", configurable: true })
 
 const renderScreen = () =>
   render(
@@ -265,8 +262,65 @@ const renderSettled = async () => {
 const press = (text: string) => fireEvent.press(screen.getByText(text))
 const outputs = (count: number) =>
   Array.from({ length: count }, () => ({ amount: 1, secret: "", r: "", B_: "" }))
+/** Moves the keys to the PIN row (where there is one) and types `digits`. */
 const typePin = (digits: string) => {
+  const row = screen.queryByTestId("topup-pin-entry")
+  if (row) fireEvent.press(row)
   for (const d of digits) fireEvent.press(screen.getByTestId(`pin-${d}`))
+}
+/**
+ * Types `cents` after Custom, as the Visa card load writes them
+ * (`amountTextOf`: "15", "0.50"), with the digit and decimal keys; then
+ * Set amount, where it shows. With no Custom chip (a resumed top-up, or off the
+ * entry step: a check already quoted the top-up) or with the tap line showing,
+ * there is nothing to type. More than nine whole digits cannot be typed.
+ */
+const enterAmount = (cents = mockEntered) => {
+  if (!screen.queryByTestId("topup-chip-custom") || screen.queryByTestId("topup-tap"))
+    return
+  if (cents >= 100_000_000_000) {
+    throw new Error(
+      `${cents} has more than 9 whole digits: open with it as suggestedAmount`,
+    )
+  }
+  const text =
+    cents % 100 === 0
+      ? String(cents / 100)
+      : `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`
+  fireEvent.press(screen.getByTestId("topup-chip-custom"))
+  for (const c of text) {
+    fireEvent.press(screen.getByTestId(c === "." ? "pin-decimal" : `pin-${c}`))
+  }
+  const setAmount = screen.queryByTestId("topup-set-amount")
+  if (setAmount) fireEvent.press(setAmount)
+}
+/** The amount on the confirm's card face (`CardStage`'s chip). */
+const confirmAmount = () =>
+  screen.getByTestId("topup-confirm-amount").props.children.props.children.props.text
+/** Lets every promise and effect the last press started run out. */
+const settle = () =>
+  act(
+    () =>
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, 0)
+      }),
+  )
+/** "Top up", where the entry step shows it; then the holds and the quote run out. */
+const go = async () => {
+  const button = screen.queryByTestId("topup-go")
+  if (button) await act(async () => fireEvent.press(button))
+  await settle()
+}
+/** The load hold now starts by itself; a press is "Try again", where it shows. */
+const loadTap = async () => {
+  const retry = screen.queryByTestId("topup-hold-retry")
+  if (retry) await act(async () => fireEvent.press(retry))
+  await settle()
+}
+/** The load hold starts by itself once the money is minted: waits until it has run. */
+const loadRuns = async () => {
+  await waitFor(() => expect(mockLoad).toHaveBeenCalled())
+  await settle()
 }
 const errorText = () => screen.getByTestId("topup-error").props.children
 /** What a load tap's reclaim found on a card with no spent slots. */
@@ -285,14 +339,27 @@ const spentSlots = (count: number): CardProofSlot[] =>
 
 beforeEach(() => {
   jest.clearAllMocks()
-  mockAmountInputProps = undefined
-  mockAmountInputMounts = []
-  mockInitiallyOpenSeen = []
+  // A test that stops early leaves its unused once-answers queued: none carries over.
+  ;[
+    mockPrepare,
+    mockPay,
+    mockMint,
+    mockLoad,
+    mockCancel,
+    mockCheckPin,
+    mockCheckCard3,
+    mockStoreGet,
+    mockFeeFor,
+  ].forEach((mock) => mock.mockReset())
+  mockFocused = true
+  mockNfcState = "ready"
   mockCard = card()
   mockParams = undefined
   mockUsdEnabled = false
   mockTidiesList.mockResolvedValue([])
   mockEntered = 1000
+  mockDisplayCode = "USD"
+  mockDisplayRate = 1
   mockDepsMintUrl = undefined
   beforeRemove = undefined
   mockStoreList.mockResolvedValue([])
@@ -456,12 +523,9 @@ describe("Ask Flash card top-up handoff", () => {
       suggestedAmount: { amount: 2000, currency: "USD", currencyCode: "USD" },
     }
     await renderSettled()
-    expect(mockAmountInputProps?.unitOfAccountAmount).toMatchObject({
-      amount: 2000,
-      currency: "USD",
-    })
-    expect(mockAmountInputProps?.initiallyOpen).toBe(false)
-    expect(mockAmountInputProps?.walletCurrency).toBe("USD")
+    // On the card's face, ready to quote as it is.
+    await go()
+    expect(mockPrepare.mock.calls[0][1]).toMatchObject({ amount: 2000, unit: "usd" })
   })
 })
 
@@ -477,9 +541,11 @@ describe("a 3.x eCash Card top-up", () => {
   }
   const record3 = (over: Partial<TopUpRecord> = {}) =>
     record({ generation: 3, loadKey: LOAD_KEY, ...over })
+  /** The amount and the PIN on one screen, then "Top up": the check hold, then the quote. */
   const submitPin = async (digits = "1234") => {
+    enterAmount()
     typePin(digits)
-    await act(async () => fireEvent.press(screen.getByTestId("topup-pin-submit")))
+    await go()
   }
 
   beforeEach(() => {
@@ -505,8 +571,8 @@ describe("a 3.x eCash Card top-up", () => {
   it("a 2.x card's top-up is quoted without holder3x", async () => {
     mockCard = card()
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => fireEvent.press(screen.getByTestId("topup-next")))
+    enterAmount()
+    await go()
     expect(mockPrepare).toHaveBeenCalledTimes(1)
     expect(mockPrepare.mock.calls[0][1]).not.toHaveProperty("holder3x")
     expect(mockCheckCard3).not.toHaveBeenCalled()
@@ -525,12 +591,15 @@ describe("a 3.x eCash Card top-up", () => {
       })
 
     describe(`on a 3.${minor} card`, () => {
-      it("asks for the PIN first, before any amount, also on the owner's phone", async () => {
+      it("asks for the PIN with the amount, also on the owner's phone: no PIN, no check and no quote", async () => {
         mockCard = holder()
         await renderSettled()
         expect(screen.getByTestId("topup-pin-entry")).toBeTruthy()
-        expect(screen.getByText(LL.FlashcardV2.holder3xPinBody())).toBeTruthy()
-        expect(screen.queryByTestId("amount-input")).toBeNull()
+        expect(screen.getByTestId("topup-stage-amount")).toBeTruthy()
+        enterAmount()
+        await go()
+        expect(mockCheckCard3).not.toHaveBeenCalled()
+        expect(mockPrepare).not.toHaveBeenCalled()
       })
 
       it("a wrong PIN says the tries left, and nothing is quoted or loaded", async () => {
@@ -563,12 +632,13 @@ describe("a 3.x eCash Card top-up", () => {
           return new Promise<never>(jest.fn())
         })
         await renderSettled()
+        enterAmount()
         typePin("1234")
         // The tap never ends here: the card keeps asking.
-        fireEvent.press(screen.getByTestId("topup-pin-submit"))
+        await go()
         await waitFor(() =>
-          expect(screen.getByTestId("topup-keep-holding").props.children).toBe(
-            "Keep holding the card to the phone.",
+          expect(screen.getByTestId("topup-hold-line").props.children).toBe(
+            LL.FlashcardV2.cardKeepHolding(),
           ),
         )
       })
@@ -612,7 +682,7 @@ describe("a 3.x eCash Card top-up", () => {
           expect(screen.getByTestId("topup-other-card-notice").props.children).toBe(
             LL.FlashcardV2.topUpOtherCardNotice(),
           )
-          expect(screen.getByTestId("topup-pin-submit")).toBeTruthy()
+          expect(screen.getByTestId("topup-go")).toBeTruthy()
           await submitPin("1234")
           expect(mockCheckCard3).toHaveBeenCalled()
         } finally {
@@ -680,8 +750,6 @@ describe("a 3.x eCash Card top-up", () => {
         await renderSettled()
         await submitPin("1234")
         expect(mockCheckCard3).toHaveBeenCalledWith(mockCard, "1234", undefined)
-        fireEvent.press(screen.getByTestId("amount-input"))
-        await act(async () => fireEvent.press(screen.getByTestId("topup-next")))
         expect(mockPrepare).toHaveBeenCalledWith(
           expect.anything(),
           expect.objectContaining({
@@ -691,11 +759,11 @@ describe("a 3.x eCash Card top-up", () => {
             card: expect.objectContaining({ empty: 32 }),
           }),
         )
-        // The PIN was proved before the amount: it is not asked again.
+        // The PIN was proved before the quote: it is not asked again.
         expect(mockCheckCard3).toHaveBeenCalledTimes(1)
         await act(async () => fireEvent.press(screen.getByTestId("topup-pay")))
-        expect(screen.getByTestId("topup-tap")).toBeTruthy()
-        await act(async () => fireEvent.press(screen.getByTestId("topup-load")))
+        await loadRuns()
+        expect(mockLoad).toHaveBeenCalledTimes(1)
         expect(mockLoad).toHaveBeenCalledWith(
           expect.objectContaining({ generation: 3, state: "minted" }),
           mockCard,
@@ -706,14 +774,19 @@ describe("a 3.x eCash Card top-up", () => {
 
       it("a check read from card A is never used for card B", async () => {
         mockCard = holder()
+        // The quote is refused: the PIN and card A's check are kept.
+        mockPrepare.mockRejectedValueOnce(new TopUpError("limit", "over the day's limit"))
         await renderSettled()
         await submitPin()
+        expect(mockPrepare).toHaveBeenCalledTimes(1)
         // Another card is on screen now: its pubkey is not the check's.
         mockCard = holder({ pubkey: "02" + "ef".repeat(32) })
-        fireEvent.press(screen.getByTestId("amount-input"))
-        await act(async () => fireEvent.press(screen.getByTestId("topup-next")))
-        expect(mockPrepare).not.toHaveBeenCalled()
+        fireEvent.press(screen.getByTestId("topup-chip-5"))
+        await go()
+        expect(mockPrepare).toHaveBeenCalledTimes(1)
+        expect(mockCheckCard3).toHaveBeenCalledTimes(1)
         expect(screen.getByTestId("topup-pin-entry")).toBeTruthy()
+        expect(screen.queryByTestId("topup-pay")).toBeNull()
       })
 
       it("a check tap that fails quotes nothing", async () => {
@@ -733,8 +806,6 @@ describe("a 3.x eCash Card top-up", () => {
         mockPrepare.mockRejectedValueOnce(new TopUpError("limit", "over the day's limit"))
         await renderSettled()
         await submitPin()
-        fireEvent.press(screen.getByTestId("amount-input"))
-        await act(async () => fireEvent.press(screen.getByTestId("topup-next")))
         expect(errorText()).toBe(LL.FlashcardV2.holder3xDayLimit())
         expect(mockPay).not.toHaveBeenCalled()
       })
@@ -768,7 +839,7 @@ describe("a 3.x eCash Card top-up", () => {
           expect(errorText()).toBe(
             "This is a different eCash Card. The money is already made for the card you started with. Hold that card to the phone.",
           )
-          expect(screen.getByTestId("topup-load")).toBeTruthy()
+          expect(screen.getByTestId("topup-hold-retry")).toBeTruthy()
           expect(mockCancel).not.toHaveBeenCalled()
         })
 
@@ -806,112 +877,6 @@ describe("FlashcardV2TopUpScreen", () => {
       LL.FlashcardV2.topUpCantBlocked(),
     )
     expect(screen.queryByTestId("amount-input")).toBeNull()
-  })
-
-  it("opens the keypad once the card's unfinished top-ups are read: a top-up's first job is its amount", async () => {
-    renderScreen()
-    // Not before: an unfinished top-up can refuse this one, or fix its unit.
-    expect(screen.queryByTestId("amount-input")).toBeNull()
-    await waitFor(() => expect(mockAmountInputMounts).toEqual([true]))
-  })
-
-  it("opens the keypad when the saved top-ups cannot be read: the quote refuses then", async () => {
-    mockStoreList.mockRejectedValue(new Error("User interaction is not allowed"))
-    renderScreen()
-    await waitFor(() => expect(mockAmountInputMounts).toEqual([true]))
-  })
-
-  it("never opens the keypad for a top-up an unfinished one refuses", async () => {
-    // Flag off: an unfinished USD top-up refuses a new one on an empty card.
-    mockStoreList.mockResolvedValue([
-      record({ unit: "usd", payment: { ...record().payment, dispatched: true } }),
-    ])
-    renderScreen()
-    await waitFor(() =>
-      expect(screen.getByTestId("topup-refused").props.children).toBe(
-        LL.FlashcardV2.topUpCantUsdUnfinished(),
-      ),
-    )
-    await act(async () => undefined)
-    // A keypad presented and then taken down at once can strand the modal on iOS.
-    expect(mockInitiallyOpenSeen).not.toContain(true)
-    // The refusal lands with the read: no field ever mounts.
-    expect(mockAmountInputMounts).toEqual([])
-  })
-
-  it("opens the keypad once an unfinished top-up fixes an empty card's unit", async () => {
-    mockUsdEnabled = true
-    mockStoreList.mockResolvedValue([
-      record({ unit: "usd", payment: { ...record().payment, dispatched: true } }),
-    ])
-    renderScreen()
-    await waitFor(() => expect(screen.getByTestId("topup-unit-fixed")).toBeTruthy())
-    expect(screen.queryByTestId("topup-unit-sat")).toBeNull()
-    await waitFor(() => expect(mockAmountInputMounts).toEqual([true]))
-  })
-
-  it("leaves the keypad shut on a card that offers a unit choice", async () => {
-    mockUsdEnabled = true
-    renderScreen()
-    expect(screen.getByTestId("topup-unit-usd")).toBeTruthy()
-    // Shut once the read finds nothing that fixes the unit, and mounted once.
-    await act(async () => undefined)
-    expect(mockAmountInputMounts).toEqual([false])
-  })
-
-  it("opens the keypad on a card whose value fixes its unit, even with USD on", async () => {
-    mockUsdEnabled = true
-    mockCard = card({
-      balance: 500,
-      unspent: 1,
-      empty: 31,
-      unitTotals: { byUnit: [{ unit: "sat", amount: 500 }], unknown: 0 },
-    })
-    renderScreen()
-    await waitFor(() => expect(mockAmountInputMounts).toEqual([true]))
-  })
-
-  it("keeps the keypad shut once an amount is entered, also when a failed quote brings the field back", async () => {
-    mockCard = card({ pinState: "set" })
-    renderScreen()
-    await waitFor(() => expect(mockAmountInputProps?.initiallyOpen).toBe(true))
-    fireEvent.press(screen.getByTestId("amount-input"))
-    expect(mockAmountInputProps?.initiallyOpen).toBe(false)
-    // Entering it does not mount the field again, which would take an open keypad down.
-    expect(mockAmountInputMounts).toEqual([true])
-
-    // The PIN step takes the field away; a quote that fails brings it back, shut.
-    await act(async () => press(LL.FlashcardV2.next()))
-    mockPrepare.mockRejectedValueOnce(new Error("Network request failed"))
-    typePin("1234")
-    await act(async () => press(LL.FlashcardV2.topUpCheckPin()))
-    expect(errorText()).toBe(LL.FlashcardV2.topUpPrepareFailed())
-    expect(mockAmountInputMounts).toEqual([true, false])
-  })
-
-  it("there is no field to tap before the read settles, and the field mounts once after it", async () => {
-    // The read waits its turn behind the store's other work: hold it there.
-    let settle: ((records: TopUpRecord[]) => void) | undefined
-    mockStoreList.mockReturnValue(
-      new Promise<TopUpRecord[]>((resolve) => {
-        settle = resolve
-      }),
-    )
-    renderScreen()
-    // A keypad opened from a field shown now would be taken down by the read.
-    expect(screen.queryByTestId("amount-input")).toBeNull()
-    expect(mockAmountInputMounts).toEqual([])
-    expect(screen.getByTestId("topup-amount-loading")).toBeTruthy()
-
-    await act(async () => settle?.([]))
-    expect(mockAmountInputMounts).toEqual([true])
-    expect(screen.queryByTestId("topup-amount-loading")).toBeNull()
-  })
-
-  it("heads the keypad with the Cash wallet's balance: a top-up in sats is paid from it", async () => {
-    await renderSettled()
-    expect(mockAmountInputProps?.walletCurrency).toBe("BTC")
-    expect(mockAmountInputProps?.balanceWalletCurrency).toBe("USD")
   })
 
   it("hides USD while the flag is off", async () => {
@@ -959,8 +924,7 @@ describe("FlashcardV2TopUpScreen", () => {
     mockStoreGet.mockResolvedValue(record({ unit: "usd", state: "minted" }))
     renderScreen()
 
-    await waitFor(() => expect(screen.getByTestId("topup-tap")).toBeTruthy())
-    await act(async () => press(LL.FlashcardV2.topUpLoad()))
+    await loadRuns()
     expect(mockLoad).toHaveBeenCalledWith(
       expect.objectContaining({ unit: "usd", state: "minted" }),
       mockCard,
@@ -1000,11 +964,11 @@ describe("FlashcardV2TopUpScreen", () => {
     mockEntered = 1000 // six slots
     await renderSettled()
     expect(mockReclaimPlanFor).toHaveBeenCalledWith(mockCard)
-    fireEvent.press(screen.getByTestId("amount-input"))
+    enterAmount()
     expect(screen.getByTestId("topup-amount-problem-no-room").props.children).toBe(
       LL.FlashcardV2.topUpNoRoom({ needed: 6, free: 5 }),
     )
-    press(LL.FlashcardV2.next())
+    await go()
     expect(mockPrepare).not.toHaveBeenCalled()
   })
 
@@ -1028,7 +992,7 @@ describe("FlashcardV2TopUpScreen", () => {
         LL.FlashcardV2.topUpSlotsReserved({ reserved: 10 }),
       ),
     )
-    fireEvent.press(screen.getByTestId("amount-input"))
+    enterAmount()
     expect(screen.getByTestId("topup-amount-problem-no-room").props.children).toBe(
       LL.FlashcardV2.topUpNoRoom({ needed: 6, free: 2 }),
     )
@@ -1066,8 +1030,8 @@ describe("FlashcardV2TopUpScreen", () => {
       ),
     )
     expect(screen.queryByTestId("topup-unit-sat")).toBeNull()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
+    enterAmount()
+    await go()
     expect(mockPrepare).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
@@ -1087,8 +1051,8 @@ describe("FlashcardV2TopUpScreen", () => {
       pieces: [32, 16, 8, 4],
     })
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
+    enterAmount()
+    await go()
     expect(mockPrepare).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
@@ -1100,34 +1064,39 @@ describe("FlashcardV2TopUpScreen", () => {
 
   it("a top-up the mint could not prepare says nothing was paid, and stays on the amount", async () => {
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
+    enterAmount()
     mockPrepare.mockRejectedValueOnce(new Error("Network request failed"))
-    await act(async () => press(LL.FlashcardV2.next()))
+    await go()
     expect(errorText()).toBe(LL.FlashcardV2.topUpPrepareFailed())
 
     mockPrepare.mockRejectedValueOnce(new TopUpError("quote", "wrong quote"))
-    await act(async () => press(LL.FlashcardV2.next()))
+    await go()
     expect(errorText()).toBe(LL.FlashcardV2.topUpPrepareFailed())
 
     mockPrepare.mockRejectedValueOnce(new TopUpError("unit", "usd pending"))
-    await act(async () => press(LL.FlashcardV2.next()))
+    await go()
     expect(errorText()).toBe(LL.FlashcardV2.topUpCantUnfinishedUnit())
-    expect(screen.getByTestId("amount-input")).toBeTruthy()
+    expect(screen.getByTestId("topup-stage-amount")).toBeTruthy()
+    expect(screen.getByTestId("topup-go")).toBeTruthy()
   })
 
   it("will not continue past the mint's limit for a single top-up", async () => {
-    mockEntered = 1_000_001
+    // Past four whole digits: the keys cannot type it, a suggested amount can.
+    mockParams = {
+      suggestedAmount: { amount: 1_000_001, currency: "BTC", currencyCode: "BTC" },
+    }
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
     expect(screen.getByTestId("topup-amount-problem-too-much").props.children).toBe(
       LL.FlashcardV2.topUpTooMuch({ max: "1,000,000 sats" }),
     )
+    await go()
+    expect(mockPrepare).not.toHaveBeenCalled()
   })
 
   it("will not continue past the Cash wallet's balance", async () => {
     mockEntered = 60_000
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
+    enterAmount()
     expect(screen.getByTestId("topup-amount-problem-over-balance").props.children).toBe(
       LL.FlashcardV2.topUpMoreThanBalance(),
     )
@@ -1136,12 +1105,12 @@ describe("FlashcardV2TopUpScreen", () => {
   it("no PIN: amount, confirm, pay, load, done, and says anyone holding the card can spend it", async () => {
     await renderSettled()
     expect(screen.getByTestId("topup-no-pin")).toBeTruthy()
-    fireEvent.press(screen.getByTestId("amount-input"))
+    enterAmount()
     expect(screen.getByTestId("topup-slots").props.children).toBe(
       LL.FlashcardV2.topUpSlots({ needed: 6, free: 32 }),
     )
 
-    await act(async () => press(LL.FlashcardV2.next()))
+    await go()
     expect(mockPrepare).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
@@ -1152,16 +1121,14 @@ describe("FlashcardV2TopUpScreen", () => {
       }),
     )
     expect(mockCheckPin).not.toHaveBeenCalled()
-    expect(screen.getByTestId("topup-confirm-amount").props.children).toBe("1,000 sats")
+    expect(confirmAmount()).toBe("1,000 sats")
     expect(screen.getByTestId("topup-confirm-fee").props.children).toBe(
       LL.FlashcardV2.topUpConfirmNoFee(),
     )
 
-    await act(async () => press(LL.FlashcardV2.topUpPay()))
+    await act(async () => fireEvent.press(screen.getByTestId("topup-pay")))
     expect(mockPay).toHaveBeenCalledWith(expect.anything(), "topup-1")
-    await waitFor(() => expect(screen.getByTestId("topup-tap")).toBeTruthy())
-
-    await act(async () => press(LL.FlashcardV2.topUpLoad()))
+    await loadRuns()
     expect(mockLoad).toHaveBeenCalledWith(
       expect.objectContaining({ id: "topup-1" }),
       mockCard,
@@ -1175,21 +1142,20 @@ describe("FlashcardV2TopUpScreen", () => {
   it("PIN set: the PIN is checked with a tap before anything is paid, then reused for the load", async () => {
     mockCard = card({ pinState: "set" })
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
+    enterAmount()
+    await go()
     expect(mockPrepare).not.toHaveBeenCalled()
 
     typePin("1234")
-    await act(async () => press(LL.FlashcardV2.topUpCheckPin()))
+    await go()
     expect(mockCheckPin).toHaveBeenCalledWith(
       expect.objectContaining({ pubkey: PUBKEY }),
       "1234",
     )
     expect(mockPrepare).toHaveBeenCalled()
 
-    await act(async () => press(LL.FlashcardV2.topUpPay()))
-    await waitFor(() => expect(screen.getByTestId("topup-tap")).toBeTruthy())
-    await act(async () => press(LL.FlashcardV2.topUpLoad()))
+    await act(async () => fireEvent.press(screen.getByTestId("topup-pay")))
+    await loadRuns()
     expect(mockLoad).toHaveBeenCalledWith(expect.anything(), mockCard, "1234")
   })
 
@@ -1197,10 +1163,10 @@ describe("FlashcardV2TopUpScreen", () => {
     mockCard = card({ pinState: "set" })
     mockCheckPin.mockRejectedValueOnce(new CardError(0x63c2, "VERIFY_PIN"))
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
+    enterAmount()
+    await go()
     typePin("1111")
-    await act(async () => press(LL.FlashcardV2.topUpCheckPin()))
+    await go()
 
     expect(errorText()).toBe(LL.FlashcardV2.wrongPin({ tries: 2 }))
     expect(mockPrepare).not.toHaveBeenCalled()
@@ -1211,10 +1177,10 @@ describe("FlashcardV2TopUpScreen", () => {
     mockCard = card({ pinState: "set" })
     mockCheckPin.mockRejectedValueOnce(new CardError(0x6983, "VERIFY_PIN"))
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
+    enterAmount()
+    await go()
     typePin("1111")
-    await act(async () => press(LL.FlashcardV2.topUpCheckPin()))
+    await go()
 
     expect(screen.getByTestId("topup-refused").props.children).toBe(
       LL.FlashcardV2.cardNowBlocked(),
@@ -1226,26 +1192,26 @@ describe("FlashcardV2TopUpScreen", () => {
     mockCard = card({ pinState: "set" })
     mockCheckPin.mockRejectedValueOnce(new NfcError.UserCancel())
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
+    enterAmount()
+    await go()
     typePin("1234")
-    await act(async () => press(LL.FlashcardV2.topUpCheckPin()))
+    await go()
     expect(screen.queryByTestId("topup-error")).toBeNull()
     expect(mockPrepare).not.toHaveBeenCalled()
   })
 
   it("a failed payment stays on confirm with nothing left the wallet; an unknown one says to check history and retries", async () => {
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
+    enterAmount()
+    await go()
 
     mockPay.mockResolvedValueOnce({ record: record(), result: { status: "failed" } })
-    await act(async () => press(LL.FlashcardV2.topUpPay()))
+    await act(async () => fireEvent.press(screen.getByTestId("topup-pay")))
     expect(errorText()).toBe(LL.FlashcardV2.topUpPaymentFailed())
 
     const dispatched = record({ payment: { ...record().payment, dispatched: true } })
     mockPay.mockResolvedValueOnce({ record: dispatched, result: { status: "unknown" } })
-    await act(async () => press(LL.FlashcardV2.topUpPay()))
+    await act(async () => fireEvent.press(screen.getByTestId("topup-pay")))
     expect(errorText()).toBe(LL.FlashcardV2.topUpPaymentUnknown())
     // A dispatched payment is retried, never cancelled from here.
     expect(screen.getByText(LL.FlashcardV2.topUpRetry())).toBeTruthy()
@@ -1254,8 +1220,8 @@ describe("FlashcardV2TopUpScreen", () => {
 
   it("leaving at confirm before paying drops the quote", async () => {
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
+    enterAmount()
+    await go()
     mockCancel.mockResolvedValue(undefined)
 
     act(() => beforeRemove?.())
@@ -1264,11 +1230,11 @@ describe("FlashcardV2TopUpScreen", () => {
 
   it("leaving after the payment was dispatched keeps the top-up, whose payment may still land", async () => {
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
+    enterAmount()
+    await go()
     const dispatched = record({ payment: { ...record().payment, dispatched: true } })
     mockPay.mockResolvedValueOnce({ record: dispatched, result: { status: "unknown" } })
-    await act(async () => press(LL.FlashcardV2.topUpPay()))
+    await act(async () => fireEvent.press(screen.getByTestId("topup-pay")))
 
     act(() => beforeRemove?.())
     expect(mockCancel).not.toHaveBeenCalled()
@@ -1290,9 +1256,9 @@ describe("FlashcardV2TopUpScreen", () => {
     try {
       mockMint.mockResolvedValue({ record: record({ state: "paid" }), status: "waiting" })
       await renderSettled()
-      fireEvent.press(screen.getByTestId("amount-input"))
-      await act(async () => press(LL.FlashcardV2.next()))
-      await act(async () => press(LL.FlashcardV2.topUpPay()))
+      enterAmount()
+      await go()
+      await act(async () => fireEvent.press(screen.getByTestId("topup-pay")))
 
       await waitFor(() =>
         expect(screen.getByTestId("topup-working").props.children).toBe(
@@ -1313,9 +1279,9 @@ describe("FlashcardV2TopUpScreen", () => {
   it("a mint answer that fails verification loads nothing and says to contact support", async () => {
     mockMint.mockRejectedValueOnce(new TopUpError("dleq", "bad"))
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
-    await act(async () => press(LL.FlashcardV2.topUpPay()))
+    enterAmount()
+    await go()
+    await act(async () => fireEvent.press(screen.getByTestId("topup-pay")))
 
     await waitFor(() =>
       expect(screen.getByTestId("topup-working").props.children).toBe(
@@ -1328,11 +1294,10 @@ describe("FlashcardV2TopUpScreen", () => {
   it("a card with no room at the load says so and keeps the top-up to finish later", async () => {
     mockLoad.mockRejectedValueOnce(new TopUpError("slots", "no room"))
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
-    await act(async () => press(LL.FlashcardV2.topUpPay()))
-    await waitFor(() => expect(screen.getByTestId("topup-tap")).toBeTruthy())
-    await act(async () => press(LL.FlashcardV2.topUpLoad()))
+    enterAmount()
+    await go()
+    await act(async () => fireEvent.press(screen.getByTestId("topup-pay")))
+    await loadRuns()
 
     expect(errorText()).toBe(LL.FlashcardV2.topUpNoRoomOnCard())
     expect(mockCancel).not.toHaveBeenCalled()
@@ -1346,30 +1311,26 @@ describe("FlashcardV2TopUpScreen", () => {
       new TopUpError("mint-unreachable", "Network request failed"),
     )
     renderScreen()
-    await waitFor(() => expect(screen.getByTestId("topup-tap")).toBeTruthy())
-
-    await act(async () => press(LL.FlashcardV2.topUpLoad()))
+    await loadRuns()
 
     expect(errorText()).toBe(LL.FlashcardV2.topUpMintUnreachable())
     expect(errorText()).not.toBe(LL.FlashcardV2.cardNotFound())
     // Still on the load, to try again.
-    expect(screen.getByTestId("topup-tap")).toBeTruthy()
+    expect(screen.getByTestId("topup-hold-retry")).toBeTruthy()
   })
 
   it("any other refusal of the load by the engine is not read as no card found either", async () => {
     mockParams = { topUpId: "topup-1" }
     mockStoreGet.mockResolvedValue(record({ state: "minted", loadStarted: true }))
-    renderScreen()
-    await waitFor(() => expect(screen.getByTestId("topup-tap")).toBeTruthy())
-
     mockLoad.mockRejectedValueOnce(
       new TopUpError("state", "the mint's word on a proof is missing"),
     )
-    await act(async () => press(LL.FlashcardV2.topUpLoad()))
+    renderScreen()
+    await loadRuns()
     expect(errorText()).toBe(LL.FlashcardV2.topUpFailed())
 
     mockLoad.mockRejectedValueOnce(new TopUpError("not-found", "gone"))
-    await act(async () => press(LL.FlashcardV2.topUpLoad()))
+    await loadTap()
     expect(errorText()).toBe(LL.FlashcardV2.topUpGone())
   })
 
@@ -1378,9 +1339,9 @@ describe("FlashcardV2TopUpScreen", () => {
       new TopUpError("not-found", "top-up topup-1 is not saved"),
     )
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
-    await act(async () => press(LL.FlashcardV2.topUpPay()))
+    enterAmount()
+    await go()
+    await act(async () => fireEvent.press(screen.getByTestId("topup-pay")))
 
     await waitFor(() =>
       expect(screen.getByTestId("topup-working").props.children).toBe(
@@ -1395,11 +1356,11 @@ describe("FlashcardV2TopUpScreen", () => {
     mockStoreGet.mockResolvedValue(record({ state: "minted" }))
     renderScreen()
 
-    await waitFor(() =>
-      expect(screen.getByText(LL.FlashcardV2.topUpPinTitle())).toBeTruthy(),
-    )
+    await waitFor(() => expect(screen.getByTestId("topup-pin-entry")).toBeTruthy())
+    expect(screen.getByTestId("topup-tap")).toBeTruthy()
+    expect(mockLoad).not.toHaveBeenCalled()
     typePin("2468")
-    await act(async () => press(LL.FlashcardV2.topUpLoad()))
+    await go()
     expect(mockCheckPin).not.toHaveBeenCalled()
     expect(mockLoad).toHaveBeenCalledWith(
       expect.objectContaining({ state: "minted" }),
@@ -1423,32 +1384,33 @@ describe("FlashcardV2TopUpScreen", () => {
 
   it("an unknown payment wakes the app's watch on the mint; a refused one does not", async () => {
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
+    enterAmount()
+    await go()
 
     mockPay.mockResolvedValueOnce({ record: record(), result: { status: "failed" } })
-    await act(async () => press(LL.FlashcardV2.topUpPay()))
+    await act(async () => fireEvent.press(screen.getByTestId("topup-pay")))
     expect(mockNudge).not.toHaveBeenCalled()
 
     const dispatched = record({
       payment: { ...record().payment, dispatched: true, everDispatched: true },
     })
     mockPay.mockResolvedValueOnce({ record: dispatched, result: { status: "unknown" } })
-    await act(async () => press(LL.FlashcardV2.topUpPay()))
+    await act(async () => fireEvent.press(screen.getByTestId("topup-pay")))
     expect(mockNudge).toHaveBeenCalledTimes(1)
   })
 
   it("leaving after a refused payment keeps the top-up: only the mint can let it go", async () => {
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
+    enterAmount()
+    await go()
     const refused = record({
       payment: { ...record().payment, dispatched: false, everDispatched: true },
     })
     mockPay.mockResolvedValueOnce({ record: refused, result: { status: "failed" } })
-    await act(async () => press(LL.FlashcardV2.topUpPay()))
+    await act(async () => fireEvent.press(screen.getByTestId("topup-pay")))
     expect(errorText()).toBe(LL.FlashcardV2.topUpPaymentFailed())
-    expect(screen.getByText(LL.FlashcardV2.topUpCancel())).toBeTruthy()
+    // Leaving is the close button; it lets nothing go.
+    expect(screen.getByTestId("topup-cancel")).toBeTruthy()
 
     act(() => beforeRemove?.())
     expect(mockCancel).not.toHaveBeenCalled()
@@ -1464,8 +1426,8 @@ describe("FlashcardV2TopUpScreen", () => {
     )
     mockCancel.mockResolvedValue(undefined)
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    press(LL.FlashcardV2.next())
+    enterAmount()
+    await go()
 
     act(() => beforeRemove?.())
     await act(async () => arrive?.(record()))
@@ -1476,10 +1438,10 @@ describe("FlashcardV2TopUpScreen", () => {
 
   it("a quote too close to its expiry to pay again is not paid: start a new top-up", async () => {
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
+    enterAmount()
+    await go()
     mockPay.mockResolvedValueOnce({ record: record(), result: { status: "expired" } })
-    await act(async () => press(LL.FlashcardV2.topUpPay()))
+    await act(async () => fireEvent.press(screen.getByTestId("topup-pay")))
 
     expect(screen.getByTestId("topup-refused").props.children).toBe(
       LL.FlashcardV2.topUpInvoiceExpired(),
@@ -1489,12 +1451,12 @@ describe("FlashcardV2TopUpScreen", () => {
 
   it("a pay that failed before anything was sent says nothing was paid; after, that it is unknown", async () => {
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
+    enterAmount()
+    await go()
 
     mockPay.mockRejectedValueOnce(new Error("Network request failed"))
     mockStoreGet.mockResolvedValueOnce(record())
-    await act(async () => press(LL.FlashcardV2.topUpPay()))
+    await act(async () => fireEvent.press(screen.getByTestId("topup-pay")))
     expect(errorText()).toBe(LL.FlashcardV2.topUpPrepareFailed())
 
     mockPay.mockRejectedValueOnce(new Error("Keychain write failed"))
@@ -1503,7 +1465,7 @@ describe("FlashcardV2TopUpScreen", () => {
         payment: { ...record().payment, dispatched: true, everDispatched: true },
       }),
     )
-    await act(async () => press(LL.FlashcardV2.topUpPay()))
+    await act(async () => fireEvent.press(screen.getByTestId("topup-pay")))
     expect(errorText()).toBe(LL.FlashcardV2.topUpPaymentUnknown())
 
     // An unreadable store says nothing either way: unknown.
@@ -1516,9 +1478,9 @@ describe("FlashcardV2TopUpScreen", () => {
   it("a paid quote the mint no longer issues says so, and to contact support", async () => {
     mockMint.mockRejectedValueOnce(new TopUpError("expired", "quote expired"))
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
-    await act(async () => press(LL.FlashcardV2.topUpPay()))
+    enterAmount()
+    await go()
+    await act(async () => fireEvent.press(screen.getByTestId("topup-pay")))
 
     await waitFor(() =>
       expect(screen.getByTestId("topup-working").props.children).toBe(
@@ -1533,11 +1495,10 @@ describe("FlashcardV2TopUpScreen", () => {
       reclaim: NO_RECLAIM,
     })
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
-    await act(async () => press(LL.FlashcardV2.topUpPay()))
-    await waitFor(() => expect(screen.getByTestId("topup-tap")).toBeTruthy())
-    await act(async () => press(LL.FlashcardV2.topUpLoad()))
+    enterAmount()
+    await go()
+    await act(async () => fireEvent.press(screen.getByTestId("topup-pay")))
+    await loadRuns()
 
     expect(screen.getByTestId("topup-refused").props.children).toBe(
       LL.FlashcardV2.topUpHeld(),
@@ -1551,10 +1512,10 @@ describe("FlashcardV2TopUpScreen: a card whose last payment is unsettled (ENG-82
     mockCard = card({ pinState: "set" })
     mockCheckPin.mockRejectedValueOnce(new RelayUnsettledError({ kind: "pending" }))
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
+    enterAmount()
+    await go()
     typePin("1234")
-    await act(async () => press(LL.FlashcardV2.topUpCheckPin()))
+    await go()
 
     expect(errorText()).toBe(LL.FlashcardV2.relayPending())
     expect(mockPrepare).not.toHaveBeenCalled()
@@ -1596,17 +1557,16 @@ describe("FlashcardV2TopUpScreen, card protocol 2.0 (ENG-675)", () => {
   it("on a card this phone owns, asks for no PIN: amount, confirm, pay, then the load tap opens with the owner's grant", async () => {
     mockCard = card({ pinState: "set", ownerKeySource: "seed" })
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
+    enterAmount()
+    await go()
     // Straight to the quote: no PIN check before paying.
     expect(mockCheckPin).not.toHaveBeenCalled()
     expect(mockPrepare).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ card: expect.objectContaining({ hasOwner: true }) }),
     )
-    await act(async () => press(LL.FlashcardV2.topUpPay()))
-    await waitFor(() => expect(screen.getByTestId("topup-tap")).toBeTruthy())
-    await act(async () => press(LL.FlashcardV2.topUpLoad()))
+    await act(async () => fireEvent.press(screen.getByTestId("topup-pay")))
+    await loadRuns()
     expect(mockLoad).toHaveBeenCalledWith(expect.anything(), mockCard, undefined)
     await waitFor(() => expect(screen.getByTestId("topup-done")).toBeTruthy())
   })
@@ -1614,13 +1574,13 @@ describe("FlashcardV2TopUpScreen, card protocol 2.0 (ENG-675)", () => {
   it("a card another phone owns, read by a phone with a seed, asks for the PIN before any quote: the read leaves no ownerKeySource when the card refuses the seed's key (flashcard-v2-owner-read.spec)", async () => {
     mockCard = card({ pinState: "set", hasOwner: true, ownerKeySource: undefined })
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
+    enterAmount()
+    await go()
     // The PIN step, not the quote: a wrong PIN is found before anything is paid.
     expect(mockPrepare).not.toHaveBeenCalled()
     expect(mockPay).not.toHaveBeenCalled()
     typePin("1234")
-    await act(async () => press(LL.FlashcardV2.topUpCheckPin()))
+    await go()
     expect(mockCheckPin).toHaveBeenCalledWith(
       expect.objectContaining({ pubkey: PUBKEY }),
       "1234",
@@ -1636,14 +1596,12 @@ describe("FlashcardV2TopUpScreen, card protocol 2.0 (ENG-675)", () => {
       .mockRejectedValueOnce(new TopUpError("not-owner", "the card wants its PIN"))
       .mockResolvedValueOnce({ record: record({ state: "loaded" }), reclaim: NO_RECLAIM })
     await renderSettled()
-    await waitFor(() => expect(screen.getByTestId("topup-tap")).toBeTruthy())
-
-    await act(async () => press(LL.FlashcardV2.topUpLoad()))
+    await loadRuns()
 
     // Nothing was written; the PIN is asked for and sent in the next tap.
     await waitFor(() => expect(errorText()).toBe(LL.FlashcardV2.topUpNotOwner()))
     typePin("1234")
-    await act(async () => fireEvent.press(screen.getByTestId("topup-pin-submit")))
+    await go()
     expect(mockLoad).toHaveBeenLastCalledWith(expect.anything(), mockCard, "1234")
     await waitFor(() => expect(screen.getByTestId("topup-done")).toBeTruthy())
   })
@@ -1653,8 +1611,7 @@ describe("FlashcardV2TopUpScreen, card protocol 2.0 (ENG-675)", () => {
     mockStoreGet.mockResolvedValue(record({ state: "minted", cardFormat: 0 }))
     mockLoad.mockRejectedValueOnce(new TopUpError("needs-update", "kept for a human"))
     await renderSettled()
-    await waitFor(() => expect(screen.getByTestId("topup-tap")).toBeTruthy())
-    await act(async () => press(LL.FlashcardV2.topUpLoad()))
+    await loadRuns()
     await waitFor(() => expect(errorText()).toBe(LL.FlashcardV2.needsUpdateBody()))
   })
 })
@@ -1682,9 +1639,9 @@ describe("FlashcardV2TopUpScreen: the development pay stub (ENG-634)", () => {
   it("lets an amount past the Cash balance through: the stub pays nothing", async () => {
     mockEntered = 60_000
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
+    enterAmount()
     expect(screen.queryByTestId(/^topup-amount-problem/)).toBeNull()
-    await act(async () => press(LL.FlashcardV2.next()))
+    await go()
     expect(mockPrepare).toHaveBeenCalled()
   })
 
@@ -1692,7 +1649,7 @@ describe("FlashcardV2TopUpScreen: the development pay stub (ENG-634)", () => {
     mockCard = card({ empty: 5 })
     mockEntered = 60_000
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
+    enterAmount()
     expect(screen.getByTestId("topup-amount-problem-no-room")).toBeTruthy()
     expect(screen.queryByTestId("topup-amount-problem-over-balance")).toBeNull()
   })
@@ -1701,7 +1658,7 @@ describe("FlashcardV2TopUpScreen: the development pay stub (ENG-634)", () => {
     mockDepsMintUrl = "https://forge.flashapp.me"
     mockEntered = 60_000
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
+    enterAmount()
     expect(screen.getByTestId("topup-amount-problem-over-balance")).toBeTruthy()
   })
 
@@ -1711,7 +1668,7 @@ describe("FlashcardV2TopUpScreen: the development pay stub (ENG-634)", () => {
     mockCard = card()
     mockEntered = 60_000
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
+    enterAmount()
     expect(screen.getByTestId("topup-amount-problem-over-balance").props.children).toBe(
       LL.FlashcardV2.topUpMoreThanBalance(),
     )
@@ -1724,13 +1681,13 @@ describe("FlashcardV2TopUpScreen: reclaiming spent slots (ENG-631)", () => {
     mockReclaimPlanFor.mockResolvedValue({ reclaimable: 32, settling: 0 })
     mockEntered = 1000 // six slots
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
+    enterAmount()
 
     expect(screen.queryByTestId(/^topup-amount-problem/)).toBeNull()
     expect(screen.getByTestId("topup-slots").props.children).toBe(
       LL.FlashcardV2.topUpSlotsReclaim({ needed: 6, free: 32, reclaim: 32 }),
     )
-    await act(async () => press(LL.FlashcardV2.next()))
+    await go()
     // The engine counts them too, as `reclaimable`, never as empty slots.
     expect(mockPrepare).toHaveBeenCalledWith(
       expect.anything(),
@@ -1738,56 +1695,6 @@ describe("FlashcardV2TopUpScreen: reclaiming spent slots (ENG-631)", () => {
         card: { hasOwner: true, major: 2, empty: 0, reclaimable: 32, unit: undefined },
       }),
     )
-  })
-
-  it("shows no amount field until the mint has said what the load tap will free: the room is not known before", async () => {
-    // The card this exists for: no empty slot, every slot spent and settled.
-    mockCard = card({ empty: 0, spent: 32, spentSlots: spentSlots(32) })
-    let settle: ((plan: ReclaimPlan) => void) | undefined
-    mockReclaimPlanFor.mockReturnValue(
-      new Promise<ReclaimPlan>((resolve) => {
-        settle = resolve
-      }),
-    )
-    mockEntered = 1000 // six slots
-    renderScreen()
-    // The unfinished top-ups are read; the plan is still out. A field shown
-    // now would say the card has no room, and send the user after a smaller
-    // amount, only to change its mind when the mint answers.
-    await act(async () => undefined)
-    expect(screen.queryByTestId("amount-input")).toBeNull()
-    expect(mockAmountInputMounts).toEqual([])
-    expect(screen.queryByTestId(/^topup-amount-problem/)).toBeNull()
-    // The mint is asked over the network, so the wait is shown in the
-    // field's place rather than left as a gap under the unit caption.
-    expect(screen.getByTestId("topup-amount-loading")).toBeTruthy()
-
-    await act(async () => settle?.({ reclaimable: 32, settling: 0 }))
-    expect(mockAmountInputMounts).toEqual([true])
-    expect(screen.queryByTestId("topup-amount-loading")).toBeNull()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    expect(screen.queryByTestId(/^topup-amount-problem/)).toBeNull()
-    expect(screen.getByTestId("topup-slots").props.children).toBe(
-      LL.FlashcardV2.topUpSlotsReclaim({ needed: 6, free: 32, reclaim: 32 }),
-    )
-  })
-
-  it("shows the amount field once a mint that cannot answer has refused: the room is what the card has", async () => {
-    mockCard = card({ empty: 5, spent: 20, spentSlots: spentSlots(20) })
-    let refuse: ((err: Error) => void) | undefined
-    mockReclaimPlanFor.mockReturnValue(
-      new Promise<ReclaimPlan>((_, reject) => {
-        refuse = reject
-      }),
-    )
-    renderScreen()
-    await act(async () => undefined)
-    expect(mockAmountInputMounts).toEqual([])
-    expect(screen.getByTestId("topup-amount-loading")).toBeTruthy()
-
-    await act(async () => refuse?.(new Error("Network request failed")))
-    expect(mockAmountInputMounts).toEqual([true])
-    expect(screen.queryByTestId("topup-amount-loading")).toBeNull()
   })
 
   it("asks the mint about no spent slots on a card with none, or with a top-up to resume", async () => {
@@ -1798,7 +1705,7 @@ describe("FlashcardV2TopUpScreen: reclaiming spent slots (ENG-631)", () => {
     mockCard = card({ empty: 0, spent: 32, spentSlots: spentSlots(32) })
     mockStoreGet.mockResolvedValue(record({ state: "minted" }))
     renderScreen()
-    await waitFor(() => expect(screen.getByTestId("topup-tap")).toBeTruthy())
+    await loadRuns()
     expect(mockReclaimPlanFor).not.toHaveBeenCalled()
   })
 
@@ -1807,7 +1714,7 @@ describe("FlashcardV2TopUpScreen: reclaiming spent slots (ENG-631)", () => {
     mockReclaimPlanFor.mockRejectedValue(new Error("Network request failed"))
     mockEntered = 1000
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
+    enterAmount()
     expect(screen.getByTestId("topup-amount-problem-no-room").props.children).toBe(
       LL.FlashcardV2.topUpNoRoom({ needed: 6, free: 5 }),
     )
@@ -1823,11 +1730,10 @@ describe("FlashcardV2TopUpScreen: reclaiming spent slots (ENG-631)", () => {
       }),
     )
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
-    await act(async () => press(LL.FlashcardV2.topUpPay()))
-    await waitFor(() => expect(screen.getByTestId("topup-tap")).toBeTruthy())
-    await act(async () => press(LL.FlashcardV2.topUpLoad()))
+    enterAmount()
+    await go()
+    await act(async () => fireEvent.press(screen.getByTestId("topup-pay")))
+    await loadRuns()
 
     expect(errorText()).toBe(
       `${LL.FlashcardV2.topUpNoRoomOnCard()} ${LL.FlashcardV2.topUpSlotsSettling({
@@ -1835,7 +1741,7 @@ describe("FlashcardV2TopUpScreen: reclaiming spent slots (ENG-631)", () => {
       })}`,
     )
     // Still on the load, to try again once they settle.
-    expect(screen.getByTestId("topup-tap")).toBeTruthy()
+    expect(screen.getByTestId("topup-hold-retry")).toBeTruthy()
   })
 
   it("the done step says how many spent slots the load tap freed", async () => {
@@ -1844,11 +1750,10 @@ describe("FlashcardV2TopUpScreen: reclaiming spent slots (ENG-631)", () => {
       reclaim: { reclaimable: 4, settling: 0, cleared: 4, spent: 4 },
     })
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
-    await act(async () => press(LL.FlashcardV2.topUpPay()))
-    await waitFor(() => expect(screen.getByTestId("topup-tap")).toBeTruthy())
-    await act(async () => press(LL.FlashcardV2.topUpLoad()))
+    enterAmount()
+    await go()
+    await act(async () => fireEvent.press(screen.getByTestId("topup-pay")))
+    await loadRuns()
 
     expect(screen.getByTestId("topup-done")).toBeTruthy()
     expect(screen.getByTestId("topup-reclaimed").props.children).toBe(
@@ -1863,11 +1768,10 @@ describe("FlashcardV2TopUpScreen: reclaiming spent slots (ENG-631)", () => {
       reclaim: { reclaimable: 0, settling: 2, cleared: 0, spent: 2 },
     })
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
-    await act(async () => press(LL.FlashcardV2.topUpPay()))
-    await waitFor(() => expect(screen.getByTestId("topup-tap")).toBeTruthy())
-    await act(async () => press(LL.FlashcardV2.topUpLoad()))
+    enterAmount()
+    await go()
+    await act(async () => fireEvent.press(screen.getByTestId("topup-pay")))
+    await loadRuns()
 
     const note = screen.getByTestId("topup-settling").props.children
     expect(note).toBe(LL.FlashcardV2.topUpSettlingNote({ count: 2 }))
@@ -1878,11 +1782,10 @@ describe("FlashcardV2TopUpScreen: reclaiming spent slots (ENG-631)", () => {
     // A card with nothing spent: the done step says only what was loaded.
     screen.unmount()
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
-    await act(async () => press(LL.FlashcardV2.topUpPay()))
-    await waitFor(() => expect(screen.getByTestId("topup-tap")).toBeTruthy())
-    await act(async () => press(LL.FlashcardV2.topUpLoad()))
+    enterAmount()
+    await go()
+    await act(async () => fireEvent.press(screen.getByTestId("topup-pay")))
+    await loadRuns()
     expect(screen.getByTestId("topup-done")).toBeTruthy()
     expect(screen.queryByTestId("topup-reclaimed")).toBeNull()
     expect(screen.queryByTestId("topup-settling")).toBeNull()
@@ -1944,8 +1847,8 @@ describe("FlashcardV2TopUpScreen: the card's own mint", () => {
     mockPrepare.mockResolvedValue(record({ mintUrl: MINIBITS }))
     await renderSettled()
     expect(screen.queryByTestId("topup-refused")).toBeNull()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
+    enterAmount()
+    await go()
 
     expect(mockPrepare).toHaveBeenCalledWith(
       expect.objectContaining({ mint: { url: MINIBITS } }),
@@ -2011,7 +1914,7 @@ describe("FlashcardV2TopUpScreen: the card's own mint", () => {
     mockMint.mockResolvedValue({ record: record({ state: "minted" }), status: "minted" })
     renderScreen()
 
-    await waitFor(() => expect(screen.getByTestId("topup-tap")).toBeTruthy())
+    await loadRuns()
     // Minted where it was paid: forge's client, never the card's mint's.
     expect(mockUseCardTopUp).toHaveBeenLastCalledWith("https://forge.flashapp.me")
     expect(mockMint).toHaveBeenCalledWith(
@@ -2020,7 +1923,7 @@ describe("FlashcardV2TopUpScreen: the card's own mint", () => {
     )
     expect(screen.queryByTestId("topup-refused")).toBeNull()
 
-    await act(async () => press(LL.FlashcardV2.topUpLoad()))
+    await loadTap()
     expect(mockLoad).toHaveBeenCalledWith(
       expect.objectContaining({ state: "minted" }),
       mockCard,
@@ -2062,10 +1965,10 @@ describe("FlashcardV2TopUpScreen: the card's own mint", () => {
     mockCard = at(MINIBITS)
     mockPrepare.mockResolvedValue(record({ mintUrl: MINIBITS }))
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
+    enterAmount()
     expect(screen.queryByTestId("topup-mint-notice")).toBeNull()
 
-    await act(async () => press(LL.FlashcardV2.next()))
+    await go()
 
     expect(screen.getByTestId("topup-confirm-amount")).toBeTruthy()
     expect(screen.getByTestId("topup-mint-notice").props.children).toBe(
@@ -2076,10 +1979,777 @@ describe("FlashcardV2TopUpScreen: the card's own mint", () => {
 
   it("says nothing of the kind for forge", async () => {
     await renderSettled()
-    fireEvent.press(screen.getByTestId("amount-input"))
-    await act(async () => press(LL.FlashcardV2.next()))
+    enterAmount()
+    await go()
     expect(screen.getByTestId("topup-confirm-amount")).toBeTruthy()
     expect(screen.queryByTestId("topup-mint-notice")).toBeNull()
     expect(screen.queryByTestId("topup-till-note")).toBeNull()
+  })
+})
+
+describe("the top-up in four presses (order 08)", () => {
+  const LOAD_KEY3 = "03" + "cd".repeat(32)
+  const CHECK3 = {
+    loadKey: LOAD_KEY3,
+    dailyLimit: 0,
+    loadsLeft: 30,
+    empty: 32,
+    keysKnown: true,
+  }
+  const rec3 = (over: Partial<TopUpRecord> = {}) =>
+    record({ generation: 3, loadKey: LOAD_KEY3, ...over })
+  /** A 3.2 card this phone owns: its top-up asks the PIN all the same. */
+  const use3x = () => {
+    mockCard = card({
+      major: 3,
+      minor: 2,
+      version: "3.2",
+      hasOwner: true,
+      pinState: "set",
+      ownerKeySource: "seed",
+    })
+    mockCheckCard3.mockResolvedValue(CHECK3)
+    mockPrepare.mockResolvedValue(rec3())
+    mockPay.mockResolvedValue({
+      record: rec3({ state: "paid" }),
+      result: { status: "paid" },
+    })
+    mockMint.mockResolvedValue({ record: rec3({ state: "minted" }), status: "minted" })
+    mockLoad.mockResolvedValue({ record: rec3({ state: "loaded" }), reclaim: NO_RECLAIM })
+  }
+  /** A chip, the PIN, "Top up": the check hold and then the quote. */
+  const amountAndPin = async (chip = "topup-chip-10") => {
+    fireEvent.press(screen.getByTestId(chip))
+    typePin("1234")
+    await go()
+  }
+  const pay = async () => {
+    await act(async () => fireEvent.press(screen.getByTestId("topup-pay")))
+    await settle()
+  }
+  afterEach(() => {
+    ;[mockCheckCard3, mockPrepare, mockPay, mockMint, mockLoad, mockStoreGet].forEach(
+      (m) => m.mockReset(),
+    )
+  })
+
+  it("a 3.x card: amount and PIN on one screen, one press runs the check and then the quote, and nothing is paid before Pay", async () => {
+    use3x()
+    await renderSettled()
+    expect(screen.getByTestId("topup-pin-entry")).toBeTruthy()
+    expect(screen.getByTestId("topup-chip-10")).toBeTruthy()
+    await amountAndPin()
+    expect(mockCheckCard3).toHaveBeenCalledTimes(1)
+    expect(mockCheckCard3.mock.calls[0][1]).toBe("1234")
+    expect(mockPrepare).toHaveBeenCalledTimes(1)
+    expect(mockCheckCard3.mock.invocationCallOrder[0]).toBeLessThan(
+      mockPrepare.mock.invocationCallOrder[0],
+    )
+    expect(mockPrepare.mock.calls[0][1]).toMatchObject({
+      amount: 1000,
+      holder3x: { loadKey: LOAD_KEY3 },
+    })
+    expect(screen.getByTestId("topup-pay")).toBeTruthy()
+    expect(mockPay).not.toHaveBeenCalled()
+    await pay()
+    expect(mockPay).toHaveBeenCalledTimes(1)
+  })
+
+  it("the load hold starts by itself once minted, with the PIN from the check", async () => {
+    use3x()
+    await renderSettled()
+    await amountAndPin()
+    expect(mockLoad).not.toHaveBeenCalled()
+    await pay()
+    expect(mockLoad).toHaveBeenCalledTimes(1)
+    expect(mockLoad.mock.calls[0][2]).toBe("1234")
+    expect(screen.getByTestId("topup-done")).toBeTruthy()
+  })
+
+  it("a cancelled load hold does not start again by itself; Try again starts it", async () => {
+    use3x()
+    mockLoad.mockRejectedValueOnce(new NfcError.UserCancel())
+    await renderSettled()
+    await amountAndPin()
+    await pay()
+    expect(mockLoad).toHaveBeenCalledTimes(1)
+    await settle()
+    expect(mockLoad).toHaveBeenCalledTimes(1)
+    await act(async () => fireEvent.press(screen.getByTestId("topup-hold-retry")))
+    await settle()
+    expect(mockLoad).toHaveBeenCalledTimes(2)
+    expect(mockLoad.mock.calls[1][2]).toBe("1234")
+    expect(screen.getByTestId("topup-done")).toBeTruthy()
+  })
+
+  it("a refused amount keeps the PIN and the check: a smaller amount quotes with no second check hold", async () => {
+    use3x()
+    mockPrepare.mockRejectedValueOnce(new TopUpError("limit", "over the day's limit"))
+    await renderSettled()
+    await amountAndPin("topup-chip-20")
+    expect(errorText()).toBe(LL.FlashcardV2.holder3xDayLimit())
+    expect(screen.getByTestId("topup-go")).toBeTruthy()
+    fireEvent.press(screen.getByTestId("topup-chip-5"))
+    await go()
+    expect(mockCheckCard3).toHaveBeenCalledTimes(1)
+    expect(mockPrepare).toHaveBeenCalledTimes(2)
+    expect(mockPrepare.mock.calls[1][1]).toMatchObject({ amount: 500 })
+    expect(mockPay).not.toHaveBeenCalled()
+  })
+
+  it("after a refused quote the keys type nothing until Custom, and Top up keeps the PIN and its check", async () => {
+    use3x()
+    mockPrepare.mockRejectedValueOnce(new TopUpError("limit", "over the day's limit"))
+    await renderSettled()
+    await amountAndPin("topup-chip-20")
+    expect(errorText()).toBe(LL.FlashcardV2.holder3xDayLimit())
+    fireEvent.press(screen.getByTestId("pin-1"))
+    expect(screen.getByTestId("topup-pin-entry").props.accessibilityLabel).toBe(
+      LL.FlashcardV2.pinEntered({ count: 4 }),
+    )
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    fireEvent.press(screen.getByTestId("pin-1"))
+    fireEvent.press(screen.getByTestId("pin-5"))
+    fireEvent.press(screen.getByTestId("topup-set-amount"))
+    await go()
+    expect(mockCheckCard3).toHaveBeenCalledTimes(1)
+    expect(mockPrepare).toHaveBeenCalledTimes(2)
+    expect(mockPrepare.mock.calls[1][1]).toMatchObject({ amount: 1500 })
+    expect(mockPay).not.toHaveBeenCalled()
+  })
+
+  it("an unknown fee still shows the fee row, with a dash", async () => {
+    mockFeeFor.mockResolvedValue(undefined)
+    await renderSettled()
+    fireEvent.press(screen.getByTestId("topup-chip-10"))
+    await go()
+    expect(screen.getByTestId("topup-confirm-fee").props.children).toBe("—")
+  })
+
+  it("in US dollars the chips are 5, 10 and 20", async () => {
+    await renderSettled()
+    expect(screen.getByText("$5.00")).toBeTruthy()
+    expect(screen.getByText("$10.00")).toBeTruthy()
+    expect(screen.getByText("$20.00")).toBeTruthy()
+    fireEvent.press(screen.getByTestId("topup-chip-20"))
+    await go()
+    expect(mockPrepare.mock.calls[0][1]).toMatchObject({ amount: 2000 })
+  })
+
+  it("in another currency the chips are about US$5, 10 and 20, made round, and long amounts type", async () => {
+    mockDisplayCode = "JMD"
+    mockDisplayRate = 157.5
+    await renderSettled()
+    // US$5, 10, 20 are J$787.50, J$1,575 and J$3,150.
+    expect(screen.getByText("$800.00")).toBeTruthy()
+    expect(screen.getByText("$1500.00")).toBeTruthy()
+    expect(screen.getByText("$3000.00")).toBeTruthy()
+    expect(screen.queryByText("$5.00")).toBeNull()
+    const shown = () => screen.getByTestId("topup-stage-amount").props.accessibilityLabel
+    fireEvent.press(screen.getByTestId("topup-chip-5"))
+    expect(shown()).toBe(`${LL.FlashcardV2.amountOnCard()}, $800.00`)
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    for (const d of "123456") fireEvent.press(screen.getByTestId(`pin-${d}`))
+    expect(shown()).toBe(`${LL.FlashcardV2.amountOnCard()}, $123456.00`)
+    // The amount's own refusal stops it, not the keys.
+    expect(screen.getByTestId(/^topup-amount-problem/)).toBeTruthy()
+    await go()
+    expect(mockPrepare).not.toHaveBeenCalled()
+  })
+
+  it("a resumed minted top-up asks the PIN and starts the load hold on Top up", async () => {
+    use3x()
+    mockParams = { topUpId: "topup-1" }
+    mockStoreGet.mockResolvedValue(rec3({ state: "minted" }))
+    renderScreen()
+    await settle()
+    expect(screen.getByTestId("topup-tap")).toBeTruthy()
+    expect(screen.queryByTestId("topup-chip-10")).toBeNull()
+    expect(mockLoad).not.toHaveBeenCalled()
+    typePin("1234")
+    await go()
+    expect(mockLoad).toHaveBeenCalledTimes(1)
+    expect(mockLoad.mock.calls[0][2]).toBe("1234")
+    expect(mockCheckCard3).not.toHaveBeenCalled()
+    expect(mockPay).not.toHaveBeenCalled()
+  })
+
+  it("an owned 2.x card asks no PIN: Top up quotes, Pay pays, the load hold starts by itself", async () => {
+    mockCard = card({ ownerKeySource: "seed", pinState: "set" })
+    await renderSettled()
+    expect(screen.queryByTestId("topup-pin-entry")).toBeNull()
+    fireEvent.press(screen.getByTestId("topup-chip-10"))
+    await go()
+    expect(mockCheckPin).not.toHaveBeenCalled()
+    expect(mockPrepare).toHaveBeenCalledTimes(1)
+    expect(mockPay).not.toHaveBeenCalled()
+    await pay()
+    expect(mockPay).toHaveBeenCalledTimes(1)
+    expect(mockLoad).toHaveBeenCalledTimes(1)
+    expect(mockLoad.mock.calls[0][2]).toBeUndefined()
+    expect(screen.getByTestId("topup-done")).toBeTruthy()
+  })
+
+  it("NFC off: Turn on NFC shows, and no hold starts", async () => {
+    use3x()
+    mockNfcState = "off"
+    await renderSettled()
+    await amountAndPin()
+    expect(screen.getByTestId("topup-hold-nfc")).toBeTruthy()
+    expect(mockCheckCard3).not.toHaveBeenCalled()
+    expect(mockPrepare).not.toHaveBeenCalled()
+  })
+
+  it("the screen left before the mint answers starts no hold", async () => {
+    use3x()
+    // The screen is left while the mint is asked; then it answers: minted.
+    mockMint.mockImplementationOnce(async () => {
+      beforeRemove?.()
+      return { record: rec3({ state: "minted" }), status: "minted" }
+    })
+    await renderSettled()
+    await amountAndPin()
+    await pay()
+    expect(mockMint).toHaveBeenCalledTimes(1)
+    await settle()
+    expect(mockLoad).not.toHaveBeenCalled()
+  })
+
+  it("done returns to the card screen by itself after 2.5 s", async () => {
+    mockParams = { topUpId: "topup-1" }
+    mockStoreGet.mockResolvedValue(record({ state: "loaded" }))
+    jest.useFakeTimers()
+    try {
+      renderScreen()
+      for (let i = 0; i < 4; i += 1) await act(async () => undefined)
+      expect(screen.getByTestId("topup-done")).toBeTruthy()
+      act(() => jest.advanceTimersByTime(2400))
+      expect(mockGoBack).not.toHaveBeenCalled()
+      act(() => jest.advanceTimersByTime(100))
+      expect(mockGoBack).toHaveBeenCalledTimes(1)
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+})
+
+// What the amount keypad (gone with order 08) waited for and refused, on the entry step.
+describe("the entry step waits for what the amount keypad waited for", () => {
+  const goDisabled = () =>
+    screen.getByTestId("topup-go").props.accessibilityState?.disabled
+
+  it("Top up waits for the card's unfinished top-ups to be read: nothing is quoted before", async () => {
+    let release: (found: TopUpRecord[]) => void = () => undefined
+    mockStoreList.mockReturnValue(
+      new Promise<TopUpRecord[]>((resolve) => {
+        release = resolve
+      }),
+    )
+    renderScreen()
+    await settle()
+    enterAmount()
+    expect(screen.getByTestId("topup-amount-loading")).toBeTruthy()
+    expect(goDisabled()).toBe(true)
+    await go()
+    expect(mockPrepare).not.toHaveBeenCalled()
+    await act(async () => release([]))
+    await settle()
+    expect(goDisabled()).toBe(false)
+    await go()
+    expect(mockPrepare).toHaveBeenCalledTimes(1)
+  })
+
+  it("a top-up an unfinished one refuses ends on the refusal: no Top up, nothing quoted", async () => {
+    // Flag off: an unfinished USD top-up refuses a new one on an empty card.
+    mockStoreList.mockResolvedValue([
+      record({ unit: "usd", payment: { ...record().payment, dispatched: true } }),
+    ])
+    renderScreen()
+    await waitFor(() =>
+      expect(screen.getByTestId("topup-refused").props.children).toBe(
+        LL.FlashcardV2.topUpCantUsdUnfinished(),
+      ),
+    )
+    expect(screen.queryByTestId("topup-go")).toBeNull()
+    expect(mockPrepare).not.toHaveBeenCalled()
+  })
+
+  it("an unfinished top-up fixes an empty card's unit: no unit choice, the quote is in that unit", async () => {
+    mockUsdEnabled = true
+    mockStoreList.mockResolvedValue([
+      record({ unit: "usd", payment: { ...record().payment, dispatched: true } }),
+    ])
+    renderScreen()
+    await waitFor(() => expect(screen.getByTestId("topup-unit-fixed")).toBeTruthy())
+    expect(screen.queryByTestId("topup-unit-sat")).toBeNull()
+    enterAmount()
+    await go()
+    expect(mockPrepare.mock.calls[0][1]).toMatchObject({ unit: "usd", amount: 1000 })
+  })
+
+  it("saved top-ups that cannot be read let Top up through: the quote checks them again", async () => {
+    mockStoreList.mockRejectedValue(new Error("User interaction is not allowed"))
+    await renderSettled()
+    await settle()
+    enterAmount()
+    expect(goDisabled()).toBe(false)
+    await go()
+    expect(mockPrepare).toHaveBeenCalledTimes(1)
+  })
+
+  it("an empty card with USD on offers the unit, and quotes in the one chosen", async () => {
+    mockUsdEnabled = true
+    await renderSettled()
+    expect(screen.getByTestId("topup-unit-sat")).toBeTruthy()
+    fireEvent.press(screen.getByTestId("topup-unit-usd"))
+    fireEvent.press(screen.getByTestId("topup-chip-10"))
+    await go()
+    expect(mockPrepare.mock.calls[0][1]).toMatchObject({ unit: "usd", amount: 1000 })
+  })
+
+  it("a card whose value fixes its unit offers no choice, even with USD on", async () => {
+    mockUsdEnabled = true
+    mockCard = card({
+      balance: 500,
+      unspent: 1,
+      empty: 31,
+      unitTotals: { byUnit: [{ unit: "usd", amount: 500 }], unknown: 0 },
+    })
+    await renderSettled()
+    expect(screen.queryByTestId("topup-unit-sat")).toBeNull()
+    enterAmount()
+    await go()
+    expect(mockPrepare.mock.calls[0][1]).toMatchObject({ unit: "usd" })
+  })
+
+  it("shows the Cash wallet's balance a top-up is paid from", async () => {
+    await renderSettled()
+    expect(screen.getByTestId("topup-balance").props.children).toBe(
+      LL.FlashcardV2.topUpCashBalance({ balance: "$500.00" }),
+    )
+  })
+
+  it("Top up waits for the mint to say what the load tap frees; a mint that cannot answer leaves the card's own room", async () => {
+    mockCard = card({ empty: 10, spent: 20, spentSlots: spentSlots(20) })
+    let refuse: (err: Error) => void = () => undefined
+    mockReclaimPlanFor.mockReturnValue(
+      new Promise<ReclaimPlan>((_, reject) => {
+        refuse = reject
+      }),
+    )
+    await renderSettled()
+    enterAmount()
+    expect(screen.getByTestId("topup-amount-loading")).toBeTruthy()
+    expect(goDisabled()).toBe(true)
+    await go()
+    expect(mockPrepare).not.toHaveBeenCalled()
+
+    await act(async () => refuse(new Error("Network request failed")))
+    expect(screen.queryByTestId("topup-amount-loading")).toBeNull()
+    expect(goDisabled()).toBe(false)
+    await go()
+    expect(mockPrepare.mock.calls[0][1]).toMatchObject({
+      card: expect.objectContaining({ empty: 10, reclaimable: 0 }),
+    })
+  })
+})
+
+describe("round three: the keys and Custom", () => {
+  const LOAD_KEY_R3 = "03" + "ef".repeat(32)
+  const CHECK_R3 = {
+    loadKey: LOAD_KEY_R3,
+    dailyLimit: 0,
+    loadsLeft: 30,
+    empty: 32,
+    keysKnown: true,
+  }
+  /** The record the mint quotes: the amount and unit it was asked for. */
+  const quoted = (over: Partial<TopUpRecord> = {}) =>
+    record({ generation: 3, loadKey: LOAD_KEY_R3, ...over })
+  /** A 3.2 card this phone owns: its top-up asks the PIN all the same. */
+  const use3x = () => {
+    mockCard = card({
+      major: 3,
+      minor: 2,
+      version: "3.2",
+      hasOwner: true,
+      pinState: "set",
+      ownerKeySource: "seed",
+    })
+    mockCheckCard3.mockResolvedValue(CHECK_R3)
+    mockPrepare.mockImplementation(
+      async (_deps: unknown, asked: { amount: number; unit: "sat" | "usd" }) =>
+        quoted({ amount: asked.amount, unit: asked.unit }),
+    )
+    mockPay.mockResolvedValue({
+      record: quoted({ state: "paid" }),
+      result: { status: "paid" },
+    })
+    mockMint.mockResolvedValue({ record: quoted({ state: "minted" }), status: "minted" })
+    mockLoad.mockResolvedValue({
+      record: quoted({ state: "loaded" }),
+      reclaim: NO_RECLAIM,
+    })
+  }
+  /** Every press that is not a key on the pad, in order. */
+  let presses: string[] = []
+  const tap = async (testID: string) => {
+    presses.push(testID)
+    await act(async () => fireEvent.press(screen.getByTestId(testID)))
+    await settle()
+  }
+  /** Keys on the pad: digits, and "." for the decimal key. */
+  const keys = (text: string) => {
+    for (const c of text) {
+      fireEvent.press(screen.getByTestId(c === "." ? "pin-decimal" : `pin-${c}`))
+    }
+  }
+  const shown = () => screen.getByTestId("topup-stage-amount").props.accessibilityLabel
+  const shows = (text: string) => `${LL.FlashcardV2.amountOnCard()}, ${text}`
+  const pinCount = () => screen.getByTestId("topup-pin-entry").props.accessibilityLabel
+  const ringOnPin = () => screen.queryByTestId("topup-pin-entry-focus") !== null
+  const ringOnAmount = () => screen.queryByTestId("topup-stage-ring") !== null
+  const goDisabled = () =>
+    screen.getByTestId("topup-go").props.accessibilityState?.disabled
+
+  beforeEach(() => {
+    presses = []
+  })
+  afterEach(() => {
+    ;[mockCheckCard3, mockPrepare, mockPay, mockMint, mockLoad, mockStoreGet].forEach(
+      (m) => m.mockReset(),
+    )
+  })
+
+  it("the keys type the PIN from the start; the amount needs Custom", async () => {
+    use3x()
+    await renderSettled()
+    expect(ringOnPin()).toBe(true)
+    expect(ringOnAmount()).toBe(false)
+    expect(screen.getByTestId("pin-clear")).toBeTruthy()
+    expect(screen.queryByTestId("pin-decimal")).toBeNull()
+    keys("12")
+    expect(pinCount()).toBe(LL.FlashcardV2.pinEntered({ count: 2 }))
+    expect(shown()).toBe(shows("$0.00"))
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    expect(ringOnAmount()).toBe(true)
+    expect(ringOnPin()).toBe(false)
+    keys("7")
+    expect(shown()).toBe(shows("$7.00"))
+    expect(pinCount()).toBe(LL.FlashcardV2.pinEntered({ count: 2 }))
+  })
+
+  it("a preset top-up is still four presses and two holds", async () => {
+    use3x()
+    await renderSettled()
+    await tap("topup-chip-10")
+    keys("1234")
+    await tap("topup-go")
+    await tap("topup-pay")
+    await waitFor(() => expect(mockLoad).toHaveBeenCalled())
+    await settle()
+    // With "Top up" on the card's own screen: four presses.
+    expect(presses).toEqual(["topup-chip-10", "topup-go", "topup-pay"])
+    expect(mockCheckCard3).toHaveBeenCalledTimes(1)
+    expect(mockPrepare).toHaveBeenCalledTimes(1)
+    expect(mockPay).toHaveBeenCalledTimes(1)
+    expect(mockLoad).toHaveBeenCalledTimes(1)
+    expect(mockPrepare.mock.calls[0][1]).toMatchObject({ amount: 1000 })
+    expect(screen.getByTestId("topup-done")).toBeTruthy()
+  })
+
+  it("Custom types cents: 0.50 is quoted as 50", async () => {
+    use3x()
+    await renderSettled()
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    keys("0.50")
+    expect(shown()).toBe(shows("$0.50"))
+    fireEvent.press(screen.getByTestId("topup-set-amount"))
+    keys("1234")
+    await go()
+    expect(mockPrepare).toHaveBeenCalledTimes(1)
+    expect(mockPrepare.mock.calls[0][1]).toMatchObject({ amount: 50 })
+    // The confirm shows what was quoted: one sat is one cent here.
+    expect(confirmAmount()).toBe("50 sats")
+  })
+
+  it("Custom types cents: 12.34 is quoted as 1234", async () => {
+    use3x()
+    await renderSettled()
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    keys("12.34")
+    expect(shown()).toBe(shows("$12.34"))
+    fireEvent.press(screen.getByTestId("topup-set-amount"))
+    keys("1234")
+    await go()
+    expect(mockPrepare.mock.calls[0][1]).toMatchObject({ amount: 1234 })
+    expect(confirmAmount()).toBe("1,234 sats")
+  })
+
+  it("the custom path is five presses and two holds", async () => {
+    use3x()
+    await renderSettled()
+    await tap("topup-chip-custom")
+    keys("0.50")
+    await tap("topup-set-amount")
+    keys("1234")
+    await tap("topup-go")
+    await tap("topup-pay")
+    await waitFor(() => expect(mockLoad).toHaveBeenCalled())
+    await settle()
+    // With "Top up" on the card's own screen: five presses.
+    expect(presses).toEqual([
+      "topup-chip-custom",
+      "topup-set-amount",
+      "topup-go",
+      "topup-pay",
+    ])
+    expect(mockCheckCard3).toHaveBeenCalledTimes(1)
+    expect(mockPrepare).toHaveBeenCalledTimes(1)
+    expect(mockPay).toHaveBeenCalledTimes(1)
+    expect(mockLoad).toHaveBeenCalledTimes(1)
+    expect(mockPrepare.mock.calls[0][1]).toMatchObject({ amount: 50 })
+    expect(screen.getByTestId("topup-done")).toBeTruthy()
+  })
+
+  it("the decimal key shows only while the amount is typed", async () => {
+    use3x()
+    await renderSettled()
+    expect(screen.queryByTestId("pin-decimal")).toBeNull()
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    expect(screen.getByTestId("pin-decimal")).toBeTruthy()
+    expect(screen.queryByTestId("pin-clear")).toBeNull()
+    keys("5")
+    fireEvent.press(screen.getByTestId("topup-set-amount"))
+    expect(screen.queryByTestId("pin-decimal")).toBeNull()
+    expect(screen.getByTestId("pin-clear")).toBeTruthy()
+    fireEvent.press(screen.getByTestId("topup-chip-5"))
+    expect(screen.queryByTestId("pin-decimal")).toBeNull()
+  })
+
+  it("Set amount moves the ring to the PIN, and so does a press on the faded PIN field", async () => {
+    use3x()
+    await renderSettled()
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    // Nothing typed: Set amount waits for an amount over zero.
+    expect(
+      screen.getByTestId("topup-set-amount").props.accessibilityState?.disabled,
+    ).toBe(true)
+    keys("0.")
+    expect(
+      screen.getByTestId("topup-set-amount").props.accessibilityState?.disabled,
+    ).toBe(true)
+    keys("5")
+    fireEvent.press(screen.getByTestId("topup-set-amount"))
+    expect(ringOnPin()).toBe(true)
+    expect(ringOnAmount()).toBe(false)
+    expect(screen.queryByTestId("topup-set-amount")).toBeNull()
+    keys("1")
+    expect(pinCount()).toBe(LL.FlashcardV2.pinEntered({ count: 1 }))
+
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    expect(ringOnAmount()).toBe(true)
+    keys("2")
+    // The faded PIN field has no ring, so no ring's testID: it is found by its label.
+    fireEvent.press(screen.getByLabelText(LL.FlashcardV2.pinRow()))
+    expect(ringOnPin()).toBe(true)
+    expect(ringOnAmount()).toBe(false)
+    expect(shown()).toBe(shows("$2.00"))
+    keys("2")
+    expect(pinCount()).toBe(LL.FlashcardV2.pinEntered({ count: 2 }))
+  })
+
+  it("a second point and a third decimal are ignored", async () => {
+    use3x()
+    await renderSettled()
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    keys("1.2.3")
+    expect(shown()).toBe(shows("$1.23"))
+    keys("4")
+    expect(shown()).toBe(shows("$1.23"))
+    fireEvent.press(screen.getByTestId("pin-backspace"))
+    keys("9")
+    expect(shown()).toBe(shows("$1.29"))
+  })
+
+  it("an owned 2.x card asks no PIN: the keys rest until Custom, and Custom then Top up quotes", async () => {
+    mockCard = card({ ownerKeySource: "seed", pinState: "set" })
+    await renderSettled()
+    expect(screen.queryByTestId("topup-pin-entry")).toBeNull()
+    expect(screen.getByTestId("pin-1").props.accessibilityState?.disabled).toBe(true)
+    fireEvent.press(screen.getByTestId("pin-1"))
+    expect(shown()).toBe(shows("$0.00"))
+    await tap("topup-chip-custom")
+    keys("0.75")
+    expect(shown()).toBe(shows("$0.75"))
+    expect(screen.queryByTestId("topup-set-amount")).toBeNull()
+    await tap("topup-go")
+    expect(presses).toEqual(["topup-chip-custom", "topup-go"])
+    expect(mockCheckPin).not.toHaveBeenCalled()
+    expect(mockPrepare).toHaveBeenCalledTimes(1)
+    expect(mockPrepare.mock.calls[0][1]).toMatchObject({ amount: 75 })
+  })
+
+  it("a custom amount still meets every refusal: too much, over the balance, no room", async () => {
+    // Over the Cash wallet's balance ($500.00).
+    await renderSettled()
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    keys("600.01")
+    expect(screen.getByTestId("topup-amount-problem-over-balance")).toBeTruthy()
+    expect(goDisabled()).toBe(true)
+    await go()
+    expect(mockPrepare).not.toHaveBeenCalled()
+    // Past the mint's limit for one top-up.
+    for (let i = 0; i < 6; i += 1) fireEvent.press(screen.getByTestId("pin-backspace"))
+    keys("10000.01")
+    expect(screen.getByTestId("topup-amount-problem-too-much")).toBeTruthy()
+    await go()
+    expect(mockPrepare).not.toHaveBeenCalled()
+    screen.unmount()
+
+    // No room: a card with one empty slot takes 0.50 in no fewer pieces.
+    mockCard = card({ empty: 1 })
+    await renderSettled()
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    keys("0.50")
+    expect(screen.getByTestId("topup-amount-problem-no-room")).toBeTruthy()
+    expect(goDisabled()).toBe(true)
+    await go()
+    expect(mockPrepare).not.toHaveBeenCalled()
+  })
+
+  it("Custom always starts from nothing, even after a chip", async () => {
+    use3x()
+    await renderSettled()
+    fireEvent.press(screen.getByTestId("topup-chip-20"))
+    expect(shown()).toBe(shows("$20.00"))
+    expect(screen.getByTestId("topup-chip-20").props.accessibilityState?.selected).toBe(
+      true,
+    )
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    expect(shown()).toBe(shows("$0.00"))
+    expect(screen.getByTestId("topup-chip-20").props.accessibilityState?.selected).toBe(
+      false,
+    )
+    expect(
+      screen.getByTestId("topup-chip-custom").props.accessibilityState?.selected,
+    ).toBe(true)
+    keys("3")
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    expect(shown()).toBe(shows("$0.00"))
+    // Zero, "0." and nothing never reach a quote: Set amount stays off for
+    // each, and with the PIN typed Top up stays off and refuses.
+    const setAmountDisabled = () =>
+      screen.getByTestId("topup-set-amount").props.accessibilityState?.disabled
+    expect(setAmountDisabled()).toBe(true)
+    keys("0")
+    expect(shown()).toBe(shows("$0.00"))
+    expect(setAmountDisabled()).toBe(true)
+    keys(".")
+    expect(shown()).toBe(shows("$0.00"))
+    expect(setAmountDisabled()).toBe(true)
+    for (const typed of ["", "0", "0."]) {
+      fireEvent.press(screen.getByTestId("topup-chip-custom"))
+      keys(typed)
+      fireEvent.press(screen.getByTestId("topup-pin-entry"))
+      expect(ringOnPin()).toBe(true)
+      keys("1234")
+      expect(goDisabled()).toBe(true)
+      await go()
+      expect(screen.queryByTestId("topup-confirm")).toBeNull()
+    }
+    expect(mockCheckCard3).not.toHaveBeenCalled()
+    expect(mockPrepare).not.toHaveBeenCalled()
+  })
+
+  // Review 5, S1: the ring never comes back by itself to a PIN that is whole
+  // or proven, and a press on the PIN field starts it empty, so a PIN typed
+  // again is never added to the kept one.
+  it("a 2.x card asking a PIN: after a refused quote the keys never add to the kept PIN", async () => {
+    mockCard = card({ pinState: "set" })
+    mockCheckPin.mockReset()
+    mockCheckPin.mockResolvedValue(undefined)
+    mockPrepare.mockRejectedValue(new Error("Network request failed"))
+    await renderSettled()
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    keys("5")
+    fireEvent.press(screen.getByTestId("topup-set-amount"))
+    expect(ringOnPin()).toBe(true)
+    keys("1234")
+    await go()
+    expect(mockCheckPin).toHaveBeenCalledTimes(1)
+    expect(mockCheckPin).toHaveBeenLastCalledWith(expect.anything(), "1234")
+    expect(mockPrepare).toHaveBeenCalledTimes(1)
+    expect(ringOnPin()).toBe(false)
+
+    // Custom, a smaller amount, Set amount: the ring stays off the kept PIN,
+    // and the PIN typed again goes nowhere.
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    keys("3")
+    fireEvent.press(screen.getByTestId("topup-set-amount"))
+    expect(ringOnPin()).toBe(false)
+    expect(ringOnAmount()).toBe(false)
+    keys("1234")
+    await go()
+    expect(mockCheckPin).toHaveBeenCalledTimes(2)
+    expect(mockCheckPin).toHaveBeenLastCalledWith(expect.anything(), "1234")
+
+    // A chip: the same.
+    fireEvent.press(screen.getByTestId("topup-chip-10"))
+    expect(ringOnPin()).toBe(false)
+    keys("1234")
+    await go()
+    expect(mockCheckPin).toHaveBeenCalledTimes(3)
+    expect(mockCheckPin).toHaveBeenLastCalledWith(expect.anything(), "1234")
+
+    // A press on the PIN field starts an empty PIN: typing replaces it.
+    fireEvent.press(screen.getByTestId("topup-pin-entry"))
+    expect(ringOnPin()).toBe(true)
+    expect(goDisabled()).toBe(true)
+    keys("5678")
+    await go()
+    expect(mockCheckPin).toHaveBeenCalledTimes(4)
+    expect(mockCheckPin).toHaveBeenLastCalledWith(expect.anything(), "5678")
+    expect(mockCheckPin.mock.calls.every(([, entered]) => entered.length === 4)).toBe(
+      true,
+    )
+  })
+
+  it("a 3.x card: a PIN typed first, or a held check, is never added to", async () => {
+    use3x()
+    mockPrepare.mockReset()
+    mockPrepare.mockRejectedValue(new Error("Network request failed"))
+    await renderSettled()
+    // The PIN first, then Custom and Set amount: the whole PIN is not typed into.
+    expect(ringOnPin()).toBe(true)
+    keys("1234")
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    keys("5")
+    fireEvent.press(screen.getByTestId("topup-set-amount"))
+    expect(ringOnPin()).toBe(false)
+    keys("1234")
+    await go()
+    expect(mockCheckCard3).toHaveBeenCalledTimes(1)
+    expect(mockCheckCard3.mock.calls[0][1]).toBe("1234")
+    expect(mockPrepare).toHaveBeenCalledTimes(1)
+
+    // The quote was refused with the check held: a unit-free amount change
+    // leaves the keys resting, and Top up quotes again without a hold.
+    fireEvent.press(screen.getByTestId("topup-chip-custom"))
+    keys("3")
+    fireEvent.press(screen.getByTestId("topup-set-amount"))
+    expect(ringOnPin()).toBe(false)
+    keys("9")
+    await go()
+    expect(mockCheckCard3).toHaveBeenCalledTimes(1)
+    expect(mockPrepare).toHaveBeenCalledTimes(2)
+
+    // A press on the PIN field: the PIN starts empty and the check is asked again.
+    fireEvent.press(screen.getByTestId("topup-pin-entry"))
+    expect(ringOnPin()).toBe(true)
+    keys("1234")
+    await go()
+    expect(mockCheckCard3).toHaveBeenCalledTimes(2)
+    expect(mockCheckCard3.mock.calls[1][1]).toBe("1234")
   })
 })

@@ -21,25 +21,41 @@ tags: [flashcard]
     id: flashcard-v2-action-change-pin
 - tapOn:
     id: flashcard-v2-action-topup
+# One screen: the amount and the PIN, with one keypad between them.
 - extendedWaitUntil:
     visible:
-      id: "Key 1"
+      id: topup-chip-custom
     timeout: 20000
+# The PIN row is up and the keys type the PIN by default. On iOS the row is
+# one accessible button, so the dots' own id (topup-pin-entry) is hidden
+# inside it; the row carries topup-pin-entry-focus while it has the keys.
+- assertVisible:
+    id: topup-pin-entry-focus
+# Custom puts the keys on the amount; Set amount hands them to the PIN.
 - tapOn:
-    id: "Key 1"
+    id: topup-chip-custom
 - tapOn:
-    id: amount-input-set
+    id: pin-1
 - tapOn:
-    id: topup-next
+    id: topup-set-amount
+# A wrong PIN, typed on the same keys.
+- tapOn:
+    id: pin-9
+- tapOn:
+    id: pin-9
+- tapOn:
+    id: pin-9
+- tapOn:
+    id: pin-9
+# Top up waits for the card's reads before it takes a press; it then holds
+# the card for the PIN check, a read that starts by itself.
 - extendedWaitUntil:
     visible:
-      id: topup-pin-entry
-    timeout: 20000
-- runFlow:
-    file: subflows/pin-entry.yaml
-    env:
-      PIN: "9999"
-      NEXT_ID: topup-pin-submit
+      id: topup-go
+      enabled: true
+    timeout: 30000
+- tapOn:
+    id: topup-go
 - extendedWaitUntil:
     visible:
       id: topup-error
@@ -49,11 +65,22 @@ tags: [flashcard]
     file: scripts/wrong-pin.js
     env:
       EXPECT_SW: "63C1"
-- runFlow:
-    file: subflows/pin-entry.yaml
-    env:
-      PIN: "1234"
-      NEXT_ID: topup-pin-submit
+# Back on the entry with the PIN cleared and on the keys; the amount stays.
+- tapOn:
+    id: pin-1
+- tapOn:
+    id: pin-2
+- tapOn:
+    id: pin-3
+- tapOn:
+    id: pin-4
+- extendedWaitUntil:
+    visible:
+      id: topup-go
+      enabled: true
+    timeout: 30000
+- tapOn:
+    id: topup-go
 - extendedWaitUntil:
     visible:
       id: topup-pay

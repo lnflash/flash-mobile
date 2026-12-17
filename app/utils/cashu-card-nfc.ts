@@ -47,3 +47,20 @@ export const setCardAlertMessage = async (text: string): Promise<void> => {
     console.warn("[cashu-card] could not set the NFC sheet's message", String(error))
   }
 }
+
+/**
+ * Whether a card read can start now: "off" only on Android with NFC switched
+ * off (no app may switch it on; the screen offers the settings), "unsupported"
+ * on a phone without NFC. iOS has no off switch an app can read: "ready"
+ * whenever NFC is supported. A refusal to answer is read as "ready", so the
+ * read itself reports what is wrong.
+ */
+export const nfcState = async (): Promise<"ready" | "off" | "unsupported"> => {
+  try {
+    if (!(await NfcManager.isSupported())) return "unsupported"
+    if (Platform.OS !== "android") return "ready"
+    return (await NfcManager.isEnabled()) ? "ready" : "off"
+  } catch {
+    return "ready"
+  }
+}

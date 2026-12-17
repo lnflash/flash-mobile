@@ -27,20 +27,23 @@ tags: [flashcard]
     timeout: 20000
 - tapOn:
     id: flashcard-v2-action-topup
+# One screen: the card, the amount chips and Custom, the keys and Top up.
 - extendedWaitUntil:
     visible:
-      id: "Key 1"
+      id: topup-chip-custom
     timeout: 20000
 # 100, not 1: a 1 beside the card's 16 leaves amounts 2 to 15 unpayable,
 # which no shape can close. 100 fills the gaps around the 16 (ENG-700).
+# No chip gives 100: Custom puts the keys on the amount. A card with no PIN
+# asked has no Set amount; Top up takes the amount as typed.
 - tapOn:
-    id: "Key 1"
+    id: topup-chip-custom
 - tapOn:
-    id: "Key 0"
+    id: pin-1
 - tapOn:
-    id: "Key 0"
+    id: pin-0
 - tapOn:
-    id: amount-input-set
+    id: pin-0
 # The card has room once the spent slots are reclaimed, and the stub lifts
 # the balance check: no refusal of any kind.
 - assertNotVisible:
@@ -49,9 +52,18 @@ tags: [flashcard]
     id: topup-amount-problem-over-balance
 - assertNotVisible:
     id: topup-amount-problem-too-much
+# This phone owns the card: no PIN is asked for, here or after.
+- assertNotVisible:
+    id: topup-pin-entry
+# Top up waits for the card's reads (its commitments and what it can
+# reclaim) before it takes a press.
+- extendedWaitUntil:
+    visible:
+      id: topup-go
+      enabled: true
+    timeout: 30000
 - tapOn:
-    id: topup-next
-# This phone owns the card: no PIN is asked for.
+    id: topup-go
 - extendedWaitUntil:
     visible:
       id: topup-pay
@@ -60,16 +72,12 @@ tags: [flashcard]
     id: topup-pin-entry
 - tapOn:
     id: topup-pay
-- extendedWaitUntil:
-    visible:
-      id: topup-load
-    timeout: 60000
-- tapOn:
-    id: topup-load
+# The load reads the card by itself after Pay: no press, payment, mint and
+# load in one wait.
 - extendedWaitUntil:
     visible:
       id: topup-done
-    timeout: 30000
+    timeout: 90000
 - assertVisible:
     id: topup-reclaimed
 - runScript: scripts/card-state.js

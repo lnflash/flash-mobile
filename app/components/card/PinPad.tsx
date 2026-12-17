@@ -11,6 +11,12 @@ type Props = {
   onBackspace: () => void
   /** Without it the bottom-left cell stays empty, as on the app's PIN lock. */
   onClear?: () => void
+  /** With it the bottom-left key types a decimal point, in Clear's place when both are given. */
+  onDecimal?: () => void
+  /** The height of each key's cell; the round face shrinks so faces never touch between rows. */
+  keyHeight?: number
+  /** Every key is off and the whole pad is drawn faded. */
+  disabled?: boolean
 }
 
 /**
@@ -24,26 +30,51 @@ type Props = {
  * ripple, which ignores the round face and draws a square.
  *
  * The app's own PIN lock (pin-screen.tsx) uses it too, without Clear.
+ *
+ * `onDecimal` makes the bottom-left key a decimal point and takes Clear's
+ * place when both are given. `keyHeight` sets the height of every key's cell
+ * and shrinks the round face with it, so a pad fits a short screen without
+ * its faces touching. `disabled` fades the pad and turns every key off.
  */
-export const PinPad: React.FC<Props> = ({ onDigit, onBackspace, onClear }) => {
+export const PinPad: React.FC<Props> = ({
+  onDigit,
+  onBackspace,
+  onClear,
+  onDecimal,
+  keyHeight,
+  disabled = false,
+}) => {
   const styles = useStyles()
   const guide = useStyleGuide()
   const { LL } = useI18nContext()
+
+  const keyStyle =
+    keyHeight === undefined ? styles.key : [styles.key, { height: keyHeight }]
+  const faceSide =
+    keyHeight === undefined
+      ? undefined
+      : Math.min(guide.size.actionHeight, keyHeight - guide.space.sm)
+  const faceStyle =
+    faceSide === undefined
+      ? styles.face
+      : [styles.face, { width: faceSide, height: faceSide }]
 
   // A plain testID: `testProps` would label each key with its id, and a
   // screen reader would say "pin-1". A digit is read as itself.
   const key = ({ id, label, spoken, onPress }: KeySpec) => (
     <TouchableOpacity
       key={id}
-      style={styles.key}
-      onPress={onPress}
+      style={keyStyle}
+      onPress={disabled ? undefined : onPress}
+      disabled={disabled}
+      accessibilityState={disabled ? { disabled: true } : undefined}
       testID={`pin-${id}`}
       accessibilityRole="button"
       accessibilityLabel={spoken}
     >
       <Surface
         look={guide.secondaryButton.surface}
-        style={styles.face}
+        style={faceStyle}
         contentStyle={styles.faceContent}
       >
         <Text type="h02" style={styles.label}>
@@ -56,12 +87,19 @@ export const PinPad: React.FC<Props> = ({ onDigit, onBackspace, onClear }) => {
     key({ id: d, label: d, spoken: d, onPress: () => onDigit(d) })
 
   return (
-    <View style={styles.pad}>
+    <View style={[styles.pad, disabled ? { opacity: guide.disabledOpacity } : undefined]}>
       <View style={styles.row}>{["1", "2", "3"].map(digit)}</View>
       <View style={styles.row}>{["4", "5", "6"].map(digit)}</View>
       <View style={styles.row}>{["7", "8", "9"].map(digit)}</View>
       <View style={styles.row}>
-        {onClear ? (
+        {onDecimal ? (
+          key({
+            id: "decimal",
+            label: ".",
+            spoken: LL.FlashcardV2.pinPadDecimal(),
+            onPress: onDecimal,
+          })
+        ) : onClear ? (
           key({
             id: "clear",
             label: "C",
@@ -69,7 +107,7 @@ export const PinPad: React.FC<Props> = ({ onDigit, onBackspace, onClear }) => {
             onPress: onClear,
           })
         ) : (
-          <View style={styles.key} testID="pin-empty" />
+          <View style={keyStyle} testID="pin-empty" />
         )}
         {digit("0")}
         {key({

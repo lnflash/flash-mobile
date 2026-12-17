@@ -1,9 +1,10 @@
-import { styleGuideFor } from "@app/rne-theme/style-guide"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import React, { useEffect, useRef, useState } from "react"
 import {
   AccessibilityInfo,
   ActivityIndicator,
   Platform,
+  ScrollView,
   TextInput,
   TouchableOpacity,
   View,
@@ -14,9 +15,13 @@ import { useNavigation } from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
 
 import { PrimaryBtn } from "@app/components/buttons"
+import { CardStage, PinDots } from "@app/components/card"
 import { PinPad } from "@app/components/card/PinPad"
 import { Screen } from "@app/components/screen"
+import { PillButton, SgIcon, Surface } from "@app/components/style-guide"
+import { SuccessIconAnimation } from "@app/components/success-animation"
 import { CASHU_MINT_URL, DEFAULT_CARD_MINTS, mintDisplayName } from "@app/config/appinfo"
+import type { CashuCardState } from "@app/contexts/Flashcard"
 import { useFlashcard } from "@app/hooks"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { useI18nContext } from "@app/i18n/i18n-react"
@@ -113,6 +118,7 @@ import {
 import { toastShow } from "@app/utils/toast"
 
 import { LimitField, limitsFromFields } from "./flashcard-v2-limits"
+import { setupPinFit } from "./setup-pin-fit"
 
 type LLType = ReturnType<typeof useI18nContext>["LL"]
 
@@ -336,6 +342,141 @@ const TillNote: React.FC<{ url: string; testID: string }> = ({ url, testID }) =>
   )
 }
 
+/** What `prepareSetup` reads from the screen: the card, the stored setup, and its setters. */
+type PrepareSetupContext = {
+  cashuCard: CashuCardState
+  holder31: boolean
+  isAuthed: boolean
+  stored: CardSetup | undefined
+  LL: LLType
+  awaiting: boolean
+  resumed: CardSetup | undefined
+  tipRequest: React.MutableRefObject<ReturnType<typeof refreshTipHeader> | undefined>
+  setPinOnly: React.Dispatch<React.SetStateAction<boolean>>
+  setKey: React.Dispatch<React.SetStateAction<OwnerKey | undefined>>
+  setAnchor: React.Dispatch<React.SetStateAction<number[] | undefined>>
+  setError: React.Dispatch<React.SetStateAction<string | undefined>>
+  setStep: React.Dispatch<React.SetStateAction<Step>>
+  live: () => boolean
+}
+
+/**
+ * The key and the anchor, before any tap. The key saved for this card, if an
+ * earlier tap was cut short after saving it, is the one to finish with.
+ */
+async function prepareSetup(c: PrepareSetupContext): Promise<void> {
+  if (c.holder31) {
+    if (!c.isAuthed) return
+    const stop = (message: string) => {
+      c.setError(message)
+      c.setStep({ name: "finished" })
+    }
+    if (c.stored?.status === "mismatched")
+      return stop(c.LL.FlashcardV2.holderReadBackMismatch())
+    // A phone with no recovery phrase sets the card up with its PIN
+    // alone. A Keychain that does not answer leaves the owner's setup,
+    // which reads the phrase itself and says why it stops.
+    const hasPhrase = await hasRecoveryPhrase().catch(() => true)
+    if (!c.live()) return
+    if (chooseSetupKind({ hasPhrase, resumed: c.resumed }) === "pin-only") {
+      if (!c.awaiting && !c.resumed) return stop(c.LL.FlashcardV2.holderNotReady())
+      const refusal = refusalBeforeTap(c.cashuCard, c.resumed)
+      if (refusal) return stop(notOpenMessage(refusal, c.LL))
+      c.setPinOnly(true)
+      // Fetch off-card while the holder reads and chooses a PIN.
+      c.tipRequest.current = refreshTipHeader()
+      return c.setStep(pinOnlyFirstStep(c.cashuCard, c.resumed))
+    }
+    if (
+      !c.cashuCard.hasOwner &&
+      c.cashuCard.pinState === "set" &&
+      c.resumed?.progress.pinSent
+    ) {
+      return stop(c.LL.FlashcardV2.holderPinOnly())
+    }
+    if (!c.awaiting && !c.resumed) return stop(c.LL.FlashcardV2.holderNotReady())
+    const refusal = refusalBeforeTap(c.cashuCard, c.resumed)
+    if (refusal) return stop(notOpenMessage(refusal, c.LL))
+    const chosen = await holder31OwnerKey(c.cashuCard.pubkey)
+    if (!c.live()) return
+    c.setKey(chosen)
+    if (c.resumed?.progress.ownerSent && c.cashuCard.hasOwner) {
+      c.setStep({ name: "tap" })
+    } else {
+      // Fetch off-card while the holder chooses a PIN.
+      c.tipRequest.current = refreshTipHeader()
+      c.setStep({ name: "pin", confirm: false })
+    }
+    return
+  }
+  const saved = await ownerKeyFor(c.cashuCard.pubkey).catch(() => undefined)
+  const chosen =
+    saved && (saved.saved || saved.source === "dev")
+      ? saved
+      : await newOwnerKey(c.cashuCard.pubkey)
+  const header = await refreshTipHeader()
+  if (!c.live()) return
+  c.setKey(chosen)
+  c.setAnchor(header?.bytes)
+  // A setup that stopped because the card did not keep its record
+  // (ENG-826) is final: said at once.
+  if (c.stored?.status === "mismatched") {
+    c.setError(c.LL.FlashcardV2.setUpMismatchStored())
+    c.setStep({ name: "finished" })
+    return
+  }
+  // A card already read as one setup refuses: said now, before a PIN is
+  // typed for nothing. Display only: the tap's reads decide.
+  const refusal = refusalBeforeTap(c.cashuCard, c.resumed)
+  if (refusal) {
+    c.setError(notOpenMessage(refusal, c.LL))
+    c.setStep({ name: "finished" })
+    return
+  }
+  if (c.resumed) {
+    // A setup cut short, resumed (ENG-826): its intent is fixed. A card
+    // that may already be owned is asked for the owner's grant; a PIN
+    // this sequence set is typed once to verify it; a PIN that never
+    // landed is chosen again; no PIN, straight to the tap.
+    if (c.cashuCard.hasOwner || !c.resumed.intent.pinChosen) {
+      c.setStep({ name: "tap" })
+    } else if (c.cashuCard.pinState === "set") {
+      c.setStep({ name: "pin", confirm: false, resume: true })
+    } else {
+      c.setStep({ name: "pin", confirm: false })
+    }
+    return
+  }
+  c.setStep({ name: "intro" })
+}
+
+/** The steps a fixed screen holds: the card, its PIN, the hold, the end. */
+/** The card at the end of a set-up: a refusal ends here too, and shows no tick. */
+const FinishedStage = ({ failed, label }: { failed: boolean; label: string }) =>
+  failed ? (
+    <CardStage accessibilityLabel={label} testID="setup-stage" />
+  ) : (
+    <SuccessIconAnimation>
+      <CardStage state="done" accessibilityLabel={label} testID="setup-stage" />
+    </SuccessIconAnimation>
+  )
+
+const FIXED_STEPS: Step["name"][] = ["pin-only-intro", "pin", "tap", "finished"]
+
+/** The setup's status line: a message, announced where the platform asks. */
+const SetupStatus = ({ error }: { error?: string }) => {
+  const styles = useStyles()
+  return (
+    <View style={styles.status} testID="setup-status" accessibilityLiveRegion="polite">
+      {error && (
+        <Text type="p2" style={styles.error} testID="setup-error">
+          {error}
+        </Text>
+      )}
+    </View>
+  )
+}
+
 /**
  * Set up a Cashu card (ENG-675, card protocol 2.0; architect's decision 15):
  * this phone becomes the owner of an empty card that has none.
@@ -482,91 +623,22 @@ export const FlashcardV2SetupScreen = () => {
   useEffect(() => {
     if (!cashuCard) return undefined
     let live = true
-    ;(async () => {
-      if (holder31) {
-        if (!isAuthed) return
-        const stop = (message: string) => {
-          setError(message)
-          setStep({ name: "finished" })
-        }
-        if (stored?.status === "mismatched")
-          return stop(LL.FlashcardV2.holderReadBackMismatch())
-        // A phone with no recovery phrase sets the card up with its PIN
-        // alone. A Keychain that does not answer leaves the owner's setup,
-        // which reads the phrase itself and says why it stops.
-        const hasPhrase = await hasRecoveryPhrase().catch(() => true)
-        if (!live) return
-        if (chooseSetupKind({ hasPhrase, resumed }) === "pin-only") {
-          if (!awaiting && !resumed) return stop(LL.FlashcardV2.holderNotReady())
-          const refusal = refusalBeforeTap(cashuCard, resumed)
-          if (refusal) return stop(notOpenMessage(refusal, LL))
-          setPinOnly(true)
-          // Fetch off-card while the holder reads and chooses a PIN.
-          tipRequest.current = refreshTipHeader()
-          return setStep(pinOnlyFirstStep(cashuCard, resumed))
-        }
-        if (
-          !cashuCard.hasOwner &&
-          cashuCard.pinState === "set" &&
-          resumed?.progress.pinSent
-        ) {
-          return stop(LL.FlashcardV2.holderPinOnly())
-        }
-        if (!awaiting && !resumed) return stop(LL.FlashcardV2.holderNotReady())
-        const refusal = refusalBeforeTap(cashuCard, resumed)
-        if (refusal) return stop(notOpenMessage(refusal, LL))
-        const chosen = await holder31OwnerKey(cashuCard.pubkey)
-        if (!live) return
-        setKey(chosen)
-        if (resumed?.progress.ownerSent && cashuCard.hasOwner) {
-          setStep({ name: "tap" })
-        } else {
-          // Fetch off-card while the holder chooses a PIN.
-          tipRequest.current = refreshTipHeader()
-          setStep({ name: "pin", confirm: false })
-        }
-        return
-      }
-      const saved = await ownerKeyFor(cashuCard.pubkey).catch(() => undefined)
-      const chosen =
-        saved && (saved.saved || saved.source === "dev")
-          ? saved
-          : await newOwnerKey(cashuCard.pubkey)
-      const header = await refreshTipHeader()
-      if (!live) return
-      setKey(chosen)
-      setAnchor(header?.bytes)
-      // A setup that stopped because the card did not keep its record
-      // (ENG-826) is final: said at once.
-      if (stored?.status === "mismatched") {
-        setError(LL.FlashcardV2.setUpMismatchStored())
-        setStep({ name: "finished" })
-        return
-      }
-      // A card already read as one setup refuses: said now, before a PIN is
-      // typed for nothing. Display only: the tap's reads decide.
-      const refusal = refusalBeforeTap(cashuCard, resumed)
-      if (refusal) {
-        setError(notOpenMessage(refusal, LL))
-        setStep({ name: "finished" })
-        return
-      }
-      if (resumed) {
-        // A setup cut short, resumed (ENG-826): its intent is fixed. A card
-        // that may already be owned is asked for the owner's grant; a PIN
-        // this sequence set is typed once to verify it; a PIN that never
-        // landed is chosen again; no PIN, straight to the tap.
-        if (cashuCard.hasOwner || !resumed.intent.pinChosen) {
-          setStep({ name: "tap" })
-        } else if (cashuCard.pinState === "set") {
-          setStep({ name: "pin", confirm: false, resume: true })
-        } else {
-          setStep({ name: "pin", confirm: false })
-        }
-        return
-      }
-      setStep({ name: "intro" })
-    })().catch((err) => {
+    prepareSetup({
+      cashuCard,
+      holder31,
+      isAuthed,
+      stored,
+      LL,
+      awaiting,
+      resumed,
+      tipRequest,
+      setPinOnly,
+      setKey,
+      setAnchor,
+      setError,
+      setStep,
+      live: () => live,
+    }).catch((err) => {
       if (live) {
         setError(
           err instanceof Holder31RecoveryKeyError
@@ -935,15 +1007,7 @@ export const FlashcardV2SetupScreen = () => {
     setStep({ name: "mint" })
   }
 
-  const errorLine = (
-    <View style={styles.status} testID="setup-status" accessibilityLiveRegion="polite">
-      {error && (
-        <Text type="p2" style={styles.error} testID="setup-error">
-          {error}
-        </Text>
-      )}
-    </View>
-  )
+  const errorLine = <SetupStatus error={error} />
 
   const body = (() => {
     switch (step.name) {
@@ -951,7 +1015,10 @@ export const FlashcardV2SetupScreen = () => {
         return <ActivityIndicator color={colors.primary} />
       case "pin-only-intro":
         return (
-          <PinOnlyIntro onContinue={() => setStep({ name: "pin", confirm: false })} />
+          <PinOnlyIntro
+            design={cashuCard.design}
+            onContinue={() => setStep({ name: "pin", confirm: false })}
+          />
         )
       case "settings":
         return (
@@ -1098,6 +1165,7 @@ export const FlashcardV2SetupScreen = () => {
           <SetupPinStep
             step={step}
             holder31={holder31}
+            pinOnly={pinOnly}
             intro={
               holder31 ? (
                 <HolderPinIntro
@@ -1167,8 +1235,11 @@ export const FlashcardV2SetupScreen = () => {
       case "finished":
         return (
           <>
+            <FinishedStage failed={Boolean(error)} label={LL.FlashcardV2.setUpTitle()} />
             {errorLine}
-            <PrimaryBtn
+            <PillButton
+              variant="primary"
+              icon="check"
               label={LL.common.close()}
               onPress={() => navigation.goBack()}
               testID="setup-close"
@@ -1179,9 +1250,16 @@ export const FlashcardV2SetupScreen = () => {
   })()
 
   return (
-    <Screen preset="scroll" backgroundColor={colors.background}>
+    <Screen
+      preset={FIXED_STEPS.includes(step.name) ? "fixed" : "scroll"}
+      backgroundColor={colors.background}
+    >
       <View
-        style={[styles.container, holder31 && step.name === "pin" && styles.compactPin]}
+        style={[
+          styles.container,
+          holder31 && step.name === "pin" && styles.compactPin,
+          step.name === "pin" && styles.fill,
+        ]}
       >
         {body}
       </View>
@@ -1202,15 +1280,33 @@ const pinOnlyFirstStep = (card: { pinState: string }, resumed?: CardSetup): Step
     : { name: "pin-only-intro" }
 
 /** The one screen before a PIN-only card's PIN: the owner's approved words. */
-const PinOnlyIntro = ({ onContinue }: { onContinue: () => void }) => {
+const PinOnlyIntro = ({
+  design,
+  onContinue,
+}: {
+  design?: string | null
+  onContinue: () => void
+}) => {
   const styles = useStyles()
+  const sg = useStyleGuide()
   const { LL } = useI18nContext()
   return (
     <>
-      <Text type="p1" style={styles.center} testID="setup-pin-only-notice">
-        {LL.FlashcardV2.pinOnlyNotice()}
-      </Text>
-      <PrimaryBtn
+      <CardStage
+        design={design}
+        accessibilityLabel={LL.FlashcardV2.setUpTitle()}
+        testID="setup-stage"
+      />
+      <Surface look={sg.cardPill.surface} contentStyle={styles.noticeContent}>
+        <SgIcon name="shield" size={sg.size.icon.more} look={sg.headerIcon} />
+        <Text style={styles.noticeText} testID="setup-pin-only-notice">
+          {LL.FlashcardV2.pinOnlyNotice()}
+        </Text>
+      </Surface>
+      <PillButton
+        variant="primary"
+        glint
+        icon="arrowRight"
         label={LL.FlashcardV2.next()}
         onPress={onContinue}
         testID="setup-pin-only-continue"
@@ -1229,7 +1325,7 @@ const HolderPinIntro = ({
   step: Extract<Step, { name: "pin" }>
   mint: string
   holdPrompt: string
-  /** No owner: the ownership line is not said. */
+  /** No owner: neither the ownership line nor the mint and unit line is said. */
   pinOnly?: boolean
   onSettings?: () => void
 }) => {
@@ -1248,25 +1344,27 @@ const HolderPinIntro = ({
           {LL.FlashcardV2.holderOwnership()}
         </Text>
       )}
-      <View style={styles.mintRow}>
-        <Text type="p2" bold testID="setup-holder-unit">
-          {isForgeMint(mint)
-            ? LL.FlashcardV2.holderForgeSats()
-            : LL.FlashcardV2.holderMintSats({ mint: isolatedMintName(mint) })}
-        </Text>
-        {onSettings && (
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={styles.link}
-            onPress={onSettings}
-            testID="setup-holder-settings"
-          >
-            <Text type="p2" style={styles.settingsLink}>
-              {LL.FlashcardV2.holderSettings()}
-            </Text>
-          </TouchableOpacity>
-        )}
-      </View>
+      {!pinOnly && (
+        <View style={styles.mintRow}>
+          <Text type="p2" bold testID="setup-holder-unit">
+            {isForgeMint(mint)
+              ? LL.FlashcardV2.holderForgeSats()
+              : LL.FlashcardV2.holderMintSats({ mint: isolatedMintName(mint) })}
+          </Text>
+          {onSettings && (
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.link}
+              onPress={onSettings}
+              testID="setup-holder-settings"
+            >
+              <Text type="p2" style={styles.settingsLink}>
+                {LL.FlashcardV2.holderSettings()}
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
     </>
   )
 }
@@ -1289,6 +1387,7 @@ const HolderTapStep = ({
   errorLine: React.ReactNode
 }) => {
   const styles = useStyles()
+  const sg = useStyleGuide()
   const { LL } = useI18nContext()
   const note =
     !busy || stage === "waiting"
@@ -1298,6 +1397,14 @@ const HolderTapStep = ({
       : LL.FlashcardV2.holderPreparing()
   return (
     <>
+      <View style={styles.tapStage}>
+        <CardStage
+          state={busy ? "working" : "idle"}
+          accessibilityLabel={LL.FlashcardV2.setUpTitle()}
+          testID="setup-stage"
+        />
+        <SgIcon name="contactlessCard" size={sg.size.icon.action} look={sg.headerIcon} />
+      </View>
       <Text
         type="p1"
         style={styles.center}
@@ -1307,7 +1414,9 @@ const HolderTapStep = ({
         {note}
       </Text>
       {errorLine}
-      <PrimaryBtn
+      <PillButton
+        variant="primary"
+        icon="contactlessCard"
         label={retry ? LL.FlashcardV2.holderRetry() : LL.FlashcardV2.setUpFinish()}
         loading={busy}
         disabled={busy}
@@ -1632,6 +1741,7 @@ const notOpenMessage = (reason: CardNotOpenReason, LL: LLType, mint?: string): s
 const SetupPinStep = ({
   step,
   holder31,
+  pinOnly,
   intro,
   tries,
   entry,
@@ -1643,6 +1753,8 @@ const SetupPinStep = ({
 }: {
   step: Extract<Step, { name: "pin" }>
   holder31: boolean
+  /** A card with no owner: its own title and a small card above it. */
+  pinOnly?: boolean
   intro?: React.ReactNode
   /** Undefined: no tries line (a card with no owner). */
   tries?: number
@@ -1654,66 +1766,109 @@ const SetupPinStep = ({
   errorLine: React.ReactNode
 }) => {
   const styles = useStyles()
+  const sg = useStyleGuide()
   const { LL } = useI18nContext()
+  // Measured: the column, and the blocks above and below the pad. The keys
+  // and a PIN-only step's card take what is left (setupPinFit), so Next is on
+  // screen down to a 667-pt phone; a column that still overflows scrolls.
+  const [available, setAvailable] = useState(0)
+  const [texts, setTexts] = useState(0)
+  const [buttons, setButtons] = useState(0)
+  const gap = holder31 ? sg.space.xs : sg.space.xl
+  const fit = setupPinFit({
+    available,
+    texts,
+    buttons,
+    gap,
+    withStage: Boolean(pinOnly),
+    sg,
+  })
   return (
-    <>
-      <Text
-        type="h02"
-        style={holder31 && styles.center}
-        testID="pin-step-title"
-        accessibilityRole="header"
+    <View
+      style={styles.fill}
+      onLayout={(event) => setAvailable(event.nativeEvent.layout.height)}
+    >
+      <ScrollView
+        style={styles.fill}
+        contentContainerStyle={[styles.pinColumn, { gap }]}
+        alwaysBounceVertical={false}
+        testID="setup-pin-column"
       >
-        {step.resume
-          ? LL.FlashcardV2.setUpResumePin()
-          : step.confirm
-          ? LL.FlashcardV2.confirmPin()
-          : LL.FlashcardV2.newPin()}
-      </Text>
-      {step.resume && tries !== undefined && (
-        <Text type="p2" testID="setup-pin-tries">
-          {LL.FlashcardV2.setUpResumePinTries({ tries })}
-        </Text>
-      )}
-      <Text type="caption" style={holder31 && styles.center}>
-        {LL.FlashcardV2.pinLength()}
-      </Text>
-      {intro}
-      <Text
-        type="h01"
-        style={[styles.dots, holder31 && styles.compactDots]}
-        testID="pin-entry"
-        accessibilityLabel={LL.FlashcardV2.pinEntered({ count: entry.length })}
-      >
-        {"●".repeat(entry.length)}
-        <Text type="h01" style={styles.empty}>
-          {"○".repeat(Math.max(0, 4 - entry.length))}
-        </Text>
-      </Text>
-      {errorLine}
-      <PinPad
-        onDigit={onDigit}
-        onBackspace={() => setEntry((e) => e.slice(0, -1))}
-        onClear={() => setEntry("")}
-      />
-      <PrimaryBtn
-        label={
-          holder31 && step.confirm
-            ? LL.FlashcardV2.holderConfirmHold()
-            : LL.FlashcardV2.next()
-        }
-        disabled={!isValidCardPin(entry)}
-        onPress={onNext}
-        testID="pin-next"
-      />
-      {onUnknown && (
-        <PrimaryBtn
-          type="outline"
-          label={LL.FlashcardV2.setUpPinUnknownLink()}
-          onPress={onUnknown}
-          testID="setup-pin-unknown"
+        {pinOnly && (
+          <View style={styles.pinStage}>
+            <CardStage
+              scale={0.6}
+              maxHeight={fit.stageHeight}
+              accessibilityLabel={LL.FlashcardV2.setUpTitle()}
+              testID="setup-stage"
+            />
+          </View>
+        )}
+        <View
+          style={{ gap }}
+          onLayout={(event) => setTexts(event.nativeEvent.layout.height)}
+        >
+          <Text
+            type="h02"
+            style={holder31 && styles.center}
+            testID="pin-step-title"
+            accessibilityRole="header"
+          >
+            {step.resume
+              ? LL.FlashcardV2.setUpResumePin()
+              : pinOnly
+              ? step.confirm
+                ? LL.FlashcardV2.setupPinAgain()
+                : LL.FlashcardV2.setupPinTitle()
+              : step.confirm
+              ? LL.FlashcardV2.confirmPin()
+              : LL.FlashcardV2.newPin()}
+          </Text>
+          {step.resume && tries !== undefined && (
+            <Text type="p2" testID="setup-pin-tries">
+              {LL.FlashcardV2.setUpResumePinTries({ tries })}
+            </Text>
+          )}
+          <Text type="caption" style={holder31 && styles.center}>
+            {LL.FlashcardV2.pinLength()}
+          </Text>
+          {intro}
+          <PinDots count={entry.length} focused testID="pin-entry" />
+          {errorLine}
+        </View>
+        <PinPad
+          onDigit={onDigit}
+          onBackspace={() => setEntry((e) => e.slice(0, -1))}
+          onClear={() => setEntry("")}
+          keyHeight={fit.keyHeight}
         />
-      )}
-    </>
+        <View
+          style={{ gap }}
+          onLayout={(event) => setButtons(event.nativeEvent.layout.height)}
+        >
+          <PillButton
+            variant="primary"
+            icon="arrowRight"
+            label={
+              holder31 && step.confirm
+                ? LL.FlashcardV2.holderConfirmHold()
+                : LL.FlashcardV2.next()
+            }
+            disabled={!isValidCardPin(entry)}
+            onPress={onNext}
+            testID="pin-next"
+          />
+          {onUnknown && (
+            <PrimaryBtn
+              type="outline"
+              label={LL.FlashcardV2.setUpPinUnknownLink()}
+              onPress={onUnknown}
+              testID="setup-pin-unknown"
+            />
+          )}
+        </View>
+      </ScrollView>
+    </View>
   )
 }
 
@@ -1885,16 +2040,24 @@ const useStyles = makeStyles(({ colors, mode }) => {
       textAlign: "center",
     },
     compactPin: { gap: g.space.xs },
-    compactDots: { marginVertical: g.space.xs },
+    fill: { flex: 1 },
+    // At least the column's height, so a PIN-only card can take the rest.
+    pinColumn: { flexGrow: 1 },
+    pinStage: { flex: 1, minHeight: 0, justifyContent: "center" },
+    noticeContent: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: g.space.sm,
+      padding: g.space.lg,
+    },
+    noticeText: {
+      flex: 1,
+      fontFamily: g.font.regular,
+      fontSize: g.type.label.size,
+      color: g.color.text,
+    },
+    tapStage: { alignItems: "center", gap: g.space.md },
     settingsLink: { color: g.color.accentText, fontFamily: g.font.semibold },
-    dots: {
-      letterSpacing: 6,
-      marginVertical: 12,
-      textAlign: "center",
-    },
-    empty: {
-      color: colors.grey3,
-    },
     status: {
       alignItems: "center",
       gap: 8,

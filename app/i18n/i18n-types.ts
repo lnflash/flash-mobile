@@ -1159,6 +1159,96 @@ type RootTranslation = {
 		 */
 		pinOnlyResetDone: string
 		/**
+		 * C​h​o​o​s​e​ ​a​ ​P​I​N
+		 */
+		setupPinTitle: string
+		/**
+		 * T​y​p​e​ ​i​t​ ​a​g​a​i​n
+		 */
+		setupPinAgain: string
+		/**
+		 * H​o​l​d​ ​t​h​e​ ​c​a​r​d​ ​t​o​ ​t​h​e​ ​b​a​c​k​ ​o​f​ ​y​o​u​r​ ​p​h​o​n​e​.
+		 */
+		cardHold: string
+		/**
+		 * H​o​l​d​ ​t​h​e​ ​c​a​r​d​ ​t​o​ ​t​h​e​ ​t​o​p​ ​o​f​ ​y​o​u​r​ ​p​h​o​n​e​.
+		 */
+		cardHoldTop: string
+		/**
+		 * K​e​e​p​ ​h​o​l​d​i​n​g​.
+		 */
+		cardKeepHolding: string
+		/**
+		 * T​r​y​ ​a​g​a​i​n
+		 */
+		cardTryAgain: string
+		/**
+		 * T​u​r​n​ ​o​n​ ​N​F​C
+		 */
+		nfcTurnOn: string
+		/**
+		 * N​F​C​ ​i​s​ ​o​f​f​.​ ​T​u​r​n​ ​i​t​ ​o​n​ ​t​o​ ​r​e​a​d​ ​t​h​e​ ​c​a​r​d​.
+		 */
+		nfcOff: string
+		/**
+		 * P​I​N
+		 */
+		pinRow: string
+		/**
+		 * A​m​o​u​n​t
+		 */
+		amountOnCard: string
+		/**
+		 * H​o​l​d​ ​t​h​e​ ​c​a​r​d​ ​t​o​ ​c​h​e​c​k​ ​t​h​e​ ​P​I​N​.
+		 */
+		topUpHoldToCheck: string
+		/**
+		 * H​o​l​d​ ​t​h​e​ ​c​a​r​d​ ​t​o​ ​l​o​a​d​ ​{​a​m​o​u​n​t​}​.
+		 * @param {unknown} amount
+		 */
+		topUpHoldToLoad: RequiredParams<'amount'>
+		/**
+		 * P​a​y​ ​{​a​m​o​u​n​t​}
+		 * @param {unknown} amount
+		 */
+		topUpPayAmount: RequiredParams<'amount'>
+		/**
+		 * G​e​t​t​i​n​g​ ​y​o​u​r​ ​m​o​n​e​y​ ​r​e​a​d​y​…
+		 */
+		topUpGettingReady: string
+		/**
+		 * F​e​e
+		 */
+		topUpFeeRow: string
+		/**
+		 * F​r​o​m
+		 */
+		topUpFromRow: string
+		/**
+		 * T​o​p​ ​u​p
+		 */
+		topUpGo: string
+		/**
+		 * T​y​p​e​ ​t​h​e​ ​c​a​r​d​'​s​ ​P​I​N​.​ ​O​n​l​y​ ​a​n​ ​e​m​p​t​y​ ​c​a​r​d​ ​c​a​n​ ​b​e​ ​r​e​s​e​t​.
+		 */
+		pinOnlyResetShort: string
+		/**
+		 * H​o​l​d​ ​t​h​e​ ​c​a​r​d​ ​u​n​t​i​l​ ​t​h​e​ ​r​e​s​e​t​ ​i​s​ ​d​o​n​e​.
+		 */
+		pinOnlyResetHoldShort: string
+		/**
+		 * C​u​s​t​o​m
+		 */
+		topUpCustom: string
+		/**
+		 * S​e​t​ ​a​m​o​u​n​t
+		 */
+		topUpSetAmount: string
+		/**
+		 * D​e​c​i​m​a​l​ ​p​o​i​n​t
+		 */
+		pinPadDecimal: string
+		/**
 		 * T​h​e​ ​c​a​r​d​ ​w​a​s​ ​n​o​t​ ​r​e​s​e​t​.​ ​H​o​l​d​ ​t​h​e​ ​s​a​m​e​ ​c​a​r​d​ ​t​o​ ​t​h​e​ ​p​h​o​n​e​ ​a​n​d​ ​t​r​y​ ​a​g​a​i​n​.
 		 */
 		pinOnlyResetFailed: string
@@ -11159,6 +11249,94 @@ export type TranslationFunctions = {
 		 * eCash Card reset. Scan it to set it up again.
 		 */
 		pinOnlyResetDone: () => LocalizedString
+		/**
+		 * Choose a PIN
+		 */
+		setupPinTitle: () => LocalizedString
+		/**
+		 * Type it again
+		 */
+		setupPinAgain: () => LocalizedString
+		/**
+		 * Hold the card to the back of your phone.
+		 */
+		cardHold: () => LocalizedString
+		/**
+		 * Hold the card to the top of your phone.
+		 */
+		cardHoldTop: () => LocalizedString
+		/**
+		 * Keep holding.
+		 */
+		cardKeepHolding: () => LocalizedString
+		/**
+		 * Try again
+		 */
+		cardTryAgain: () => LocalizedString
+		/**
+		 * Turn on NFC
+		 */
+		nfcTurnOn: () => LocalizedString
+		/**
+		 * NFC is off. Turn it on to read the card.
+		 */
+		nfcOff: () => LocalizedString
+		/**
+		 * PIN
+		 */
+		pinRow: () => LocalizedString
+		/**
+		 * Amount
+		 */
+		amountOnCard: () => LocalizedString
+		/**
+		 * Hold the card to check the PIN.
+		 */
+		topUpHoldToCheck: () => LocalizedString
+		/**
+		 * Hold the card to load {amount}.
+		 */
+		topUpHoldToLoad: (arg: { amount: unknown }) => LocalizedString
+		/**
+		 * Pay {amount}
+		 */
+		topUpPayAmount: (arg: { amount: unknown }) => LocalizedString
+		/**
+		 * Getting your money ready…
+		 */
+		topUpGettingReady: () => LocalizedString
+		/**
+		 * Fee
+		 */
+		topUpFeeRow: () => LocalizedString
+		/**
+		 * From
+		 */
+		topUpFromRow: () => LocalizedString
+		/**
+		 * Top up
+		 */
+		topUpGo: () => LocalizedString
+		/**
+		 * Type the card's PIN. Only an empty card can be reset.
+		 */
+		pinOnlyResetShort: () => LocalizedString
+		/**
+		 * Hold the card until the reset is done.
+		 */
+		pinOnlyResetHoldShort: () => LocalizedString
+		/**
+		 * Custom
+		 */
+		topUpCustom: () => LocalizedString
+		/**
+		 * Set amount
+		 */
+		topUpSetAmount: () => LocalizedString
+		/**
+		 * Decimal point
+		 */
+		pinPadDecimal: () => LocalizedString
 		/**
 		 * The card was not reset. Hold the same card to the phone and try again.
 		 */

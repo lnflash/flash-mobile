@@ -1,22 +1,25 @@
-import { WalletSection } from "@app/components/wallet-flow/wallet-section"
-import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useEffect, useRef, useState } from "react"
 import {
   AccessibilityInfo,
   ActivityIndicator,
   Platform,
-  TouchableOpacity,
+  Text,
+  TextStyle,
   View,
+  ViewStyle,
 } from "react-native"
 import { NfcError } from "react-native-nfc-manager"
-import { makeStyles, Text, useTheme } from "@rneui/themed"
 import { RouteProp, useNavigation, useRoute } from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
 
-import { AmountInput } from "@app/components/amount-input"
-import { PrimaryBtn } from "@app/components/buttons"
-import { PinPad } from "@app/components/card/PinPad"
+import { CardHoldAction } from "@app/components/card"
 import { Screen } from "@app/components/screen"
+import {
+  BitcoinCoin,
+  CashCoin,
+  PillButton,
+  TwoWaySwitch,
+} from "@app/components/style-guide"
 import { CASHU_MINT_URL } from "@app/config/appinfo"
 import { useFeatureFlags } from "@app/config/feature-flags-context"
 import { CashuCardState, cardOwnership } from "@app/contexts/Flashcard"
@@ -24,18 +27,17 @@ import { WalletCurrency, useHomeAuthedQuery } from "@app/graphql/generated"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { getCashWallet } from "@app/graphql/wallets-utils"
 import { nudgeTopUpMinter, useCardTopUp } from "@app/hooks/use-card-top-up"
-import { useDisplayCurrency } from "@app/hooks/use-display-currency"
 import { usePriceConversion } from "@app/hooks/use-price-conversion"
 import { useFlashcard } from "@app/hooks/useFlashcard"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useAppSelector } from "@app/store/redux"
 import { TranslationFunctions } from "@app/i18n/i18n-types"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { MoneyAmount, WalletOrDisplayCurrency, toWalletAmount } from "@app/types/amounts"
 import {
   CardError,
   CardNeedsUpdateError,
-  PIN_MAX_LENGTH,
   WrongCardError,
   isValidCardPin,
   SW_PIN_BLOCKED,
@@ -72,7 +74,14 @@ import {
 } from "@app/utils/cashu-card-topup"
 import { isForgeMint, mintOfCardOrUndefined } from "@app/utils/cashu-card-topup/connected"
 
-import { shortPubkey } from "./flashcard-v2"
+import {
+  EntryFocus,
+  TopUpConfirmPanel,
+  TopUpEntry,
+  TopUpProgress,
+} from "./flashcard-v2-topup-panels"
+import { useTopUpHolds } from "./use-top-up-holds"
+import { useEntryAmount } from "./use-top-up-entry"
 
 type LLType = TranslationFunctions
 
@@ -471,17 +480,40 @@ export const holder3xEligibility = (
 const NO_COMMITMENTS: { slots: number; units: CardUnit[] } = { slots: 0, units: [] }
 const NO_RECLAIM: ReclaimPlan = { reclaimable: 0, settling: 0 }
 
+/** How long the done step stays before it returns to the card screen by itself. */
+const DONE_RETURN_MS = 2500
 type Step =
   | { name: "loading" }
   | { name: "refused"; message: string }
-  | { name: "amount" }
-  /** "check": prove the PIN before paying; "load": a resumed load, PIN then tap. */
-  | { name: "pin"; purpose: "check" | "load"; record?: TopUpRecord }
+  /**
+   * The amount and the PIN on one screen. With `record`: a minted top-up
+   * whose PIN this screen does not hold (a resume, or a PIN the card refused
+   * at the load): the PIN row only, and its "Top up" starts the load hold.
+   */
+  | { name: "entry"; record?: TopUpRecord }
+  /** The check hold: the PIN proved (a 3.x card's load key and room read) before any quote. */
+  | { name: "check" }
   | { name: "confirm"; record: TopUpRecord; fee?: number }
   | { name: "working"; record: TopUpRecord; message: string; canLeave?: boolean }
-  | { name: "load"; record: TopUpRecord }
+  /** The load hold: `auto` starts by itself, `press` was pressed for, `none` waits for "Try again". */
+  | { name: "load"; record: TopUpRecord; start: "auto" | "press" | "none" }
   /** `reclaim`: what the load tap's reclaim of spent slots found; none on a resume of a loaded top-up. */
   | { name: "done"; record: TopUpRecord; reclaim?: ReclaimResult }
+
+/** What the entry step says when the mint could not prepare the top-up: nothing was saved or paid. */
+const prepareFailure = (
+  err: unknown,
+  LL: LLType,
+  { holder3x, needed, free }: { holder3x: boolean; needed: number; free: number },
+): string => {
+  const reason = err instanceof TopUpError ? err.reason : undefined
+  if (holder3x && reason === "slots") return LL.FlashcardV2.holder3xCardFull()
+  if (holder3x && reason === "limit") return LL.FlashcardV2.holder3xDayLimit()
+  if (reason === "slots") return LL.FlashcardV2.topUpNoRoom({ needed, free })
+  if (reason === "unit") return LL.FlashcardV2.topUpCantUnfinishedUnit()
+  if (reason === "owner-unset") return LL.FlashcardV2.topUpCantNotSetUp()
+  return LL.FlashcardV2.topUpPrepareFailed()
+}
 
 /**
  * Top up a Cashu card from the Cash wallet (ENG-616 PR 2).
@@ -500,17 +532,18 @@ type Step =
 export const FlashcardV2TopUpScreen = () => <CardTopUp />
 
 /**
- * One flow for both card lines. A 2.x card is as before. A 3.1 or 3.2 eCash
- * Card (`holder3x`, generation 3) asks for its PIN first, on every phone: the
- * check tap proves it and reads the card's load key and room, then the
- * amount, the payment, and the load tap under the same PIN. The PIN lives in
- * this screen's state only, so it is asked again once the screen is left.
+ * One flow for both card lines: the amount and, where the card asks one, the
+ * PIN on one screen; "Top up" runs the check hold (a card that asks a PIN
+ * before paying, and every 3.1 or 3.2 eCash Card) and then the quote by
+ * itself; one confirm with the fee; "Pay"; then the load hold starts by
+ * itself once the money is minted. The PIN lives in this screen's state only,
+ * so it is asked again once the screen is left.
  */
 const CardTopUp = () => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
   const { params } = useRoute<RouteProp<RootStackParamList, "FlashcardV2TopUp">>()
-  const styles = useStyles()
-  const { colors } = useTheme().theme
+  const sg = useStyleGuide()
+  const styles = useTopUpStyles()
   const { LL } = useI18nContext()
   const { cashuCardUsdEnabled } = useFeatureFlags()
   const { cashuCard } = useFlashcard()
@@ -568,14 +601,12 @@ const CardTopUp = () => {
   // Read once for a new top-up; prepareTopUp checks them again, from the
   // store, before anything is quoted.
   const [commitments, setCommitments] = useState(NO_COMMITMENTS)
-  // Whether that read has settled, whatever it found: the amount field waits
-  // for it.
+  // Whether that read has settled, whatever it found: "Top up" waits for it.
   const [commitmentsRead, setCommitmentsRead] = useState(false)
   // The spent slots the load tap will free (ENG-631): room for a new top-up,
-  // once the mint has said every one of them is settled. The amount field
-  // waits for the mint's answer the same way: on a card with no empty slot
-  // the room is 0 until then, and a field shown before it would refuse every
-  // amount, then change its mind a round-trip later.
+  // once the mint has said every one of them is settled. "Top up" waits for
+  // the mint's answer the same way: on a card with no empty slot the room is
+  // 0 until then.
   const [reclaim, setReclaim] = useState<ReclaimPlan>(NO_RECLAIM)
   // Whether that plan has settled: answered, refused, or never asked for.
   const [reclaimRead, setReclaimRead] = useState(false)
@@ -603,9 +634,7 @@ const CardTopUp = () => {
     if (eligibility && !eligibility.ok) {
       return { name: "refused", message: refusalOf(eligibility.reason) }
     }
-    // A 3.x top-up proves the PIN first, before any amount.
-    if (holder3x) return { name: "pin", purpose: "check" }
-    return { name: "amount" }
+    return { name: "entry" }
   })
   const [unit, setUnit] = useState<CardUnit>(
     eligibility?.ok && eligibility.unit !== "choose"
@@ -614,23 +643,27 @@ const CardTopUp = () => {
       ? "usd"
       : "sat",
   )
-  const [amount, setAmount] = useState<MoneyAmount<WalletOrDisplayCurrency> | undefined>(
-    () => (resumeId ? undefined : params?.suggestedAmount),
-  )
-  // An empty card with USD on offers a choice of unit above the amount.
+  const entryAmount = useEntryAmount(resumeId ? undefined : params?.suggestedAmount)
+  const { amount, displayAmountOf, money } = entryAmount
+  // Where the keys type, once a press or a step chose it: the amount, the
+  // PIN, or nowhere. Until then it follows whether the card asks a PIN.
+  const [chosenFocus, setFocus] = useState<EntryFocus>()
+  // An empty card with USD on offers a choice of unit above the chips.
   const offersUnitChoice = Boolean(
     eligibility?.ok && eligibility.unit === "choose" && cashuCardUsdEnabled,
   )
   const [pinEntry, setPinEntry] = useState("")
   // A PIN this session proved on the card; never stored.
   const [pin, setPin] = useState<string>()
+  const pinRef = useRef(pin)
+  pinRef.current = pin
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
 
   const stepRef = useRef(step)
   stepRef.current = step
   // Set once the screen is on its way out: a quote that arrives after that
-  // is dropped, not left behind.
+  // is dropped, and no card hold starts.
   const leftRef = useRef(false)
   useEffect(() => {
     leftRef.current = false
@@ -650,62 +683,28 @@ const CardTopUp = () => {
 
   // A new top-up: what the card's unfinished ones hold of it. One whose unit
   // differs refuses this one; their slots are not free.
-  useEffect(() => {
-    if (resumeId || !cashuCard) return undefined
-    let live = true
-    // A store without tidies to read (or one that cannot read them) holds
-    // none back here; prepareTopUp reads the store again.
-    const tidies = Promise.resolve()
-      .then(() => deps.store.tidies.list())
-      .catch((): TidyRecord[] => [])
-    const read = Promise.all([deps.store.list(), tidies]).then(
-      ([records, tidyRecords]) => {
-        const committed = cardCommitments(records, cashuCard.pubkey)
-        const elsewhere = otherMintOf({
-          topUps: records,
-          tidies: tidyRecords ?? [],
-          pubkey: cashuCard.pubkey,
-          mint: deps.mint.url,
-        })
-        // Nothing held: nothing to change.
-        if (
-          !live ||
-          (committed.slots === 0 && committed.units.length === 0 && !elsewhere)
-        ) {
-          return
-        }
-        setCommitments(committed)
-        if (elsewhere) setOtherMint(elsewhere)
-        const after = (holder3x ? holder3xEligibility : topUpEligibility)(cashuCard, {
-          unfinishedUnits: committed.units,
-          usdEnabled: cashuCardUsdEnabled,
-          ownerSetupHere,
-          otherMint: elsewhere,
-        })
-        if (!after.ok) {
-          setStep((current) =>
-            current.name === "amount" ||
-            (holder3x && current.name === "pin" && current.purpose === "check")
-              ? { name: "refused", message: refusalOf(after.reason, elsewhere) }
-              : current,
-          )
-        } else if (after.unit !== "choose") {
-          setUnit(after.unit)
-        }
-      },
-      // Unreadable: prepareTopUp reads the store too, and refuses.
-      () => undefined,
-    )
-    // Every arm settles it: something held, nothing held, or unreadable.
-    read.finally(() => {
-      if (live) setCommitmentsRead(true)
-    })
-    return () => {
-      live = false
-    }
-    // Read once, for the card the screen opened on.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  useUnfinishedRead(resumeId ? undefined : cashuCard, deps, {
+    onHeld: (card, committed, elsewhere) => {
+      setCommitments(committed)
+      if (elsewhere) setOtherMint(elsewhere)
+      const after = (holder3x ? holder3xEligibility : topUpEligibility)(card, {
+        unfinishedUnits: committed.units,
+        usdEnabled: cashuCardUsdEnabled,
+        ownerSetupHere,
+        otherMint: elsewhere,
+      })
+      if (!after.ok) {
+        setStep((current) =>
+          current.name === "entry" && !current.record
+            ? { name: "refused", message: refusalOf(after.reason, elsewhere) }
+            : current,
+        )
+      } else if (after.unit !== "choose") {
+        setUnit(after.unit)
+      }
+    },
+    onSettled: () => setCommitmentsRead(true),
+  })
 
   // Asked only at a mint the card can use: none to ask for a refused one.
   // A 3.x card's spent pieces lock to its load key, which the plan does not
@@ -740,9 +739,10 @@ const CardTopUp = () => {
     [navigation, deps],
   )
 
+  // Done returns to the card screen by itself; "Done" goes at once.
+  const finish = useDoneReturn(step.name === "done", () => navigation.goBack())
+
   const walletCurrency = unit === "sat" ? WalletCurrency.Btc : WalletCurrency.Usd
-  const unitName =
-    unit === "sat" ? LL.FlashcardV2.topUpUnitSat() : LL.FlashcardV2.topUpUnitUsd()
   const cardAmount =
     amount && convertMoneyAmount ? convertMoneyAmount(amount, walletCurrency).amount : 0
   // Empty slots, plus the spent ones the load tap will free: a spent slot is
@@ -756,7 +756,9 @@ const CardTopUp = () => {
       ? Math.max(0, (holderCheck?.empty ?? 0) - HOLDER3X_CHANGE_ROOM - reservedSlots)
       : Math.max(0, cashuCard.empty + reclaim.reclaimable - reservedSlots)
     : 0
-  const needed = cardAmount > 0 ? slotsNeeded(cardAmount) : 0
+  // A 3.x card's room is read by its check hold, after the amount: until then the quote judges it.
+  const needed =
+    cardAmount > 0 && (!holder3x || holderCheck) ? slotsNeeded(cardAmount) : 0
   const cost =
     cashWallet && convertMoneyAmount && cardAmount > 0
       ? convertMoneyAmount(
@@ -781,13 +783,31 @@ const CardTopUp = () => {
 
   const asksForPin =
     cashuCard !== undefined && (holder3x || asksForPinBeforePaying(cashuCard))
+  const focus: EntryFocus = chosenFocus ?? (asksForPin ? "pin" : "none")
+  const wholePin = Boolean(pin) || isValidCardPin(pinEntry)
+  // After a chip, Set amount or a unit change: the PIN when the card asks one
+  // and holds no whole PIN, typed or proven; a press on the PIN field empties
+  // one first, so a PIN typed again is never added to (review 5, S1).
+  const focusAfterAmount = () => setFocus(asksForPin && !wholePin ? "pin" : "none")
+  const giveFocus = (next: EntryFocus) => {
+    if (next === "pin" && focus !== "pin" && wholePin) editPin(() => "")
+    setFocus(next)
+  }
+
+  /** A minted top-up whose PIN this screen does not hold: the PIN row, then the load hold. */
+  const askPinForLoad = (record: TopUpRecord) => {
+    setPin(undefined)
+    setPinEntry("")
+    setFocus("pin")
+    setStep({ name: "entry", record })
+  }
 
   const readyToLoad = (record: TopUpRecord) => {
     setError(undefined)
-    if (asksForPin && !pin) {
-      setStep({ name: "pin", purpose: "load", record })
+    if (asksForPin && !pinRef.current) {
+      askPinForLoad(record)
     } else {
-      setStep({ name: "load", record })
+      setStep({ name: "load", record, start: "auto" })
     }
   }
 
@@ -822,19 +842,21 @@ const CardTopUp = () => {
     }
   }
 
-  const prepare = async () => {
+  /** `checked`: what the check hold just read, before its state has landed. */
+  const prepare = async (checked = holderCheck) => {
     if (!cashuCard || !cashWallet) return
     // A 3.x card's top-up is quoted only with what its check tap read in this
-    // visit (`holderCheck`): without it the pieces would lock to P, and be lost.
+    // visit: without it the pieces would lock to P, and be lost.
     if (
       holder3x &&
-      (!holderCheck ||
-        holderCheck.cardPubkey.toLowerCase() !== cashuCard.pubkey.toLowerCase())
+      (!checked || checked.cardPubkey.toLowerCase() !== cashuCard.pubkey.toLowerCase())
     ) {
       // None, or read from another card: the PIN and the check are asked again.
       setHolderCheck(undefined)
       setPin(undefined)
-      setStep({ name: "pin", purpose: "check" })
+      setPinEntry("")
+      setFocus("pin")
+      setStep({ name: "entry" })
       return
     }
     setBusy(true)
@@ -846,19 +868,19 @@ const CardTopUp = () => {
         amount: cardAmount,
         walletId: cashWallet.id,
         // A 2.x card never passes `holder3x`.
-        ...(holder3x && holderCheck
+        ...(holder3x && checked
           ? {
               holder3x: {
-                loadKey: holderCheck.loadKey,
-                dailyLimit: holderCheck.dailyLimit,
-                loadsLeft: holderCheck.loadsLeft,
+                loadKey: checked.loadKey,
+                dailyLimit: checked.dailyLimit,
+                loadsLeft: checked.loadsLeft,
               },
             }
           : {}),
         card: {
           hasOwner: cashuCard.hasOwner,
           major: cashuCard.major,
-          empty: holderCheck ? holderCheck.empty : cashuCard.empty,
+          empty: holder3x && checked ? checked.empty : cashuCard.empty,
           reclaimable: reclaim.reclaimable,
           // The pieces it holds as last read: the top-up fills their gaps.
           pieces: cashuCard.pieces,
@@ -877,35 +899,14 @@ const CardTopUp = () => {
       const fee = await feeFor(record)
       setStep({ name: "confirm", record, fee })
     } catch (err) {
-      // No record exists yet, so nothing was saved or paid.
-      if (holder3x && err instanceof TopUpError && err.reason === "slots") {
-        setError(LL.FlashcardV2.holder3xCardFull())
-      } else if (holder3x && err instanceof TopUpError && err.reason === "limit") {
-        setError(LL.FlashcardV2.holder3xDayLimit())
-      } else if (err instanceof TopUpError && err.reason === "slots") {
-        setError(LL.FlashcardV2.topUpNoRoom({ needed, free: freeSlots }))
-      } else if (err instanceof TopUpError && err.reason === "unit") {
-        setError(LL.FlashcardV2.topUpCantUnfinishedUnit())
-      } else if (err instanceof TopUpError && err.reason === "owner-unset") {
-        setError(LL.FlashcardV2.topUpCantNotSetUp())
-      } else {
-        setError(LL.FlashcardV2.topUpPrepareFailed())
-      }
-      setStep({ name: "amount" })
+      // Nothing saved or paid: the PIN and check stay; the keys rest until a
+      // chip, Custom or a press on the PIN field (review 4, S1).
+      setError(prepareFailure(err, LL, { holder3x, needed, free: freeSlots }))
+      setFocus("none")
+      setStep({ name: "entry" })
     } finally {
       setBusy(false)
     }
-  }
-
-  const continueFromAmount = () => {
-    if (!cashuCard || cardAmount <= 0 || amountProblem) return
-    // A 3.x card's PIN was proved before the amount.
-    if (asksForPin && !(holder3x && pin && holderCheck)) {
-      setError(undefined)
-      setStep({ name: "pin", purpose: "check" })
-      return
-    }
-    prepare()
   }
 
   const pay = async (record: TopUpRecord, fee?: number) => {
@@ -963,6 +964,8 @@ const CardTopUp = () => {
 
   const loadCard = async (record: TopUpRecord, pinToUse?: string) => {
     if (!cashuCard) return
+    // From here a failure waits for "Try again": no hold starts by itself again.
+    setStep({ name: "load", record, start: "none" })
     setBusy(true)
     setError(undefined)
     setKeepHolding(false)
@@ -981,90 +984,75 @@ const CardTopUp = () => {
       setStep({ name: "done", record: done, reclaim: freed })
     } catch (err) {
       if (err instanceof NfcError.UserCancel) return
-      if (record.generation === 3) {
-        // The record stays saved whatever this says: "Finish top-up" on the
-        // card's screen brings it back.
-        const failure = holder3xLoadFailure(err, LL, !cashuCard?.hasOwner)
-        if (failure.final) {
-          setStep({ name: "refused", message: failure.message })
-          return
-        }
-        if (failure.askPin || !pinToUse) {
-          setPin(undefined)
-          setPinEntry("")
-          setStep({ name: "pin", purpose: "load", record })
-        } else {
-          // The PIN stands: the next tap needs only the card.
-          setStep({ name: "load", record })
-        }
-        setError(failure.message)
+      const next = loadRefusal(err, LL, {
+        generation: record.generation,
+        hasOwner: cashuCard.hasOwner,
+        pinState: cashuCard.pinState,
+        pinToUse,
+      })
+      if ("refused" in next) {
+        setStep({ name: "refused", message: next.refused })
         return
       }
-      if (
-        err instanceof TopUpError &&
-        err.reason === "not-owner" &&
-        cashuCard.pinState === "set"
-      ) {
-        // The card took no grant from this phone: it wants its PIN, asked for
-        // here and sent in the next tap. Nothing was written.
-        setPin(undefined)
-        setPinEntry("")
-        setStep({ name: "pin", purpose: "load", record })
-        setError(loadFailure(err, LL))
-        return
-      }
-      if (err instanceof TopUpError) {
-        setError(loadFailure(err, LL))
-        return
-      }
-      const failure = pinFailure(err, LL)
-      if (failure.final) {
-        setStep({ name: "refused", message: failure.message })
-        return
-      }
-      if (err instanceof CardError && triesLeft(err.sw) !== undefined) {
-        // The PIN is wrong (it changed since it was checked): ask again.
-        setPin(undefined)
-        setPinEntry("")
-        setStep({ name: "pin", purpose: "load", record })
-      }
-      setError(failure.message)
+      if (next.askPin) askPinForLoad(record)
+      setError(next.message)
     } finally {
       setBusy(false)
     }
   }
 
-  const submitPin = async () => {
-    if (!cashuCard || !isValidCardPin(pinEntry) || step.name !== "pin") return
-    const entered = pinEntry
-    setPinEntry("")
-    if (step.purpose === "load" && step.record) {
-      setPin(entered)
-      await loadCard(step.record, entered)
+  const holds = useTopUpHolds({
+    autoKey: step.name === "load" && step.start === "auto" ? step.record.id : undefined,
+    onAuto: () => {
+      const current = stepRef.current
+      if (current.name === "load") loadCard(current.record, pinRef.current)
+    },
+    leftRef,
+  })
+
+  /** A check hold that failed: back to the entry, or the end of the top-up. */
+  const checkRefused = (failure: { message: string; final: boolean }, err: unknown) => {
+    if (failure.final) {
+      setStep({ name: "refused", message: failure.message })
       return
     }
+    // A wrong PIN is typed again; anything else is kept, the keys resting (review 5).
+    if (err instanceof CardError) setPinEntry("")
+    setFocus(err instanceof CardError ? "pin" : "none")
+    setStep({ name: "entry" })
+    setError(failure.message)
+  }
+
+  // The check hold, exactly as the PIN step ran it: `checkCard3` on a 3.x
+  // card, `checkPin` on a 2.x one; then the quote by itself.
+  const runCheck = async (entered: string) => {
+    if (!cashuCard) return
+    setFocus("none") // The keys rest while the card is held.
     setBusy(true)
     setError(undefined)
     setKeepHolding(false)
     if (holder3x) {
+      let checked: Holder3xCheck & { cardPubkey: string }
       try {
-        const check = await checkCard3(
+        const read = await checkCard3(
           cashuCard,
           entered,
           pinOnlySetUpLoadKey(setup, cashuCard.pubkey),
         )
-        setHolderCheck({ ...check, cardPubkey: cashuCard.pubkey })
-        setPin(entered)
-        setStep({ name: "amount" })
+        checked = { ...read, cardPubkey: cashuCard.pubkey }
       } catch (err) {
-        if (err instanceof NfcError.UserCancel) return
-        const failure = holder3xCheckFailure(err, LL, !cashuCard?.hasOwner)
-        if (failure.final) setStep({ name: "refused", message: failure.message })
-        else setError(failure.message)
-      } finally {
         setBusy(false)
         setKeepHolding(false)
+        if (err instanceof NfcError.UserCancel) setStep({ name: "entry" })
+        else checkRefused(holder3xCheckFailure(err, LL, !cashuCard.hasOwner), err)
+        return
       }
+      setHolderCheck(checked)
+      setPin(entered)
+      setBusy(false)
+      setKeepHolding(false)
+      setStep({ name: "entry" })
+      await prepare(checked)
       return
     }
     try {
@@ -1072,14 +1060,53 @@ const CardTopUp = () => {
       setPin(entered)
     } catch (err) {
       setBusy(false)
-      if (err instanceof NfcError.UserCancel) return
-      const failure = pinFailure(err, LL)
-      if (failure.final) setStep({ name: "refused", message: failure.message })
-      else setError(failure.message)
+      if (err instanceof NfcError.UserCancel) setStep({ name: "entry" })
+      else checkRefused(pinFailure(err, LL), err)
       return
     }
     setBusy(false)
+    setStep({ name: "entry" })
     await prepare()
+  }
+
+  // "Top up": the check hold where the card asks a PIN before paying (none
+  // again once this visit's check of this card stands), else the quote; on a
+  // minted top-up's PIN row, the load hold.
+  const go = () => {
+    if (step.name !== "entry" || !cashuCard) return
+    setError(undefined)
+    if (step.record) {
+      if (!isValidCardPin(pinEntry)) return
+      const record = step.record
+      const entered = pinEntry
+      setPinEntry("")
+      setPin(entered)
+      setStep({ name: "load", record, start: "press" })
+      holds.press(() => loadCard(record, entered))
+      return
+    }
+    // Not before the card's unfinished top-ups and spent slots are read, as the button shows.
+    if (cardAmount <= 0 || amountProblem || !commitmentsRead || !reclaimRead) return
+    if (asksForPin && !(holder3x && pin && holderCheck)) {
+      if (!isValidCardPin(pinEntry)) return
+      const entered = pinEntry
+      setStep({ name: "check" })
+      holds.press(() => runCheck(entered))
+      return
+    }
+    prepare()
+  }
+
+  // The keys type into the PIN once a chip or the PIN row moved them there.
+  const typesPin = step.name === "entry" && (Boolean(step.record) || focus === "pin")
+  // A PIN typed again is checked again.
+  const editPin = (next: (entry: string) => string) => {
+    setError(undefined)
+    if (!(step.name === "entry" && step.record)) {
+      setPin(undefined)
+      setHolderCheck(undefined)
+    }
+    setPinEntry(next)
   }
 
   // Resume a saved top-up where it stopped, at the mint it was quoted at
@@ -1134,261 +1161,286 @@ const CardTopUp = () => {
 
   if (!cashuCard) return null
 
-  const amountText = (record: TopUpRecord) =>
+  const recordAmount = (record: TopUpRecord) =>
     formatUnitAmount(record.amount, record.unit, LL)
 
-  const errorLine = (
-    <View style={styles.status} testID="topup-status" accessibilityLiveRegion="polite">
-      {keepHolding && busy && (
-        <Text type="p2" style={styles.center} testID="topup-keep-holding">
-          {LL.FlashcardV2.holder3xKeepHolding()}
-        </Text>
-      )}
-      {error && (
-        <Text type="p2" style={styles.error} testID="topup-error">
-          {error}
-        </Text>
-      )}
-    </View>
+  // In a hold the card's own line says to keep holding (`CardHold`).
+  const statusLine = (inHold: boolean) => (
+    <StatusLine keepHolding={!inHold && keepHolding && busy} error={error} />
   )
+  const nfcAction = holds.nfcOff
+    ? { kind: "nfc-off" as const, onPress: holds.openNfcSettings }
+    : undefined
+  const walletLine = walletLineOf(cashWallet, LL, money)
 
   const body = (() => {
     switch (step.name) {
       case "loading":
-        return <ActivityIndicator color={colors.primary} />
       case "refused":
-        return (
-          <>
-            <Text type="p1" style={styles.center} testID="topup-refused">
-              {step.message}
-            </Text>
-            <PrimaryBtn
-              label={LL.FlashcardV2.topUpDone()}
-              onPress={() => navigation.goBack()}
-              testID="topup-close"
-            />
-          </>
-        )
-      case "amount":
-        return (
-          <TopUpAmount
-            {...{ offersUnitChoice, unit, setUnit, setAmount, eligibility, unitName }}
-            {...{ commitmentsRead, reclaimRead, convertMoneyAmount, amount }}
-            {...{ walletCurrency, cashWallet, needed, amountProblem, amountProblemKind }}
-            {...{ reclaim, freeSlots, reservedSlots, errorLine, cardAmount, busy }}
-            pinState={cashuCard.pinState}
-            onNext={continueFromAmount}
-          />
-        )
-      case "pin":
-        return (
-          <TopUpPin
-            body={holder3x ? LL.FlashcardV2.holder3xPinBody() : undefined}
-            notice={
-              otherCardNotice && step.purpose === "check"
-                ? LL.FlashcardV2.topUpOtherCardNotice()
-                : undefined
-            }
-            loadsAmount={
-              step.purpose === "check" || !step.record
-                ? undefined
-                : amountText(step.record)
-            }
-            pinEntry={pinEntry}
-            setPinEntry={setPinEntry}
-            clearError={() => setError(undefined)}
-            errorLine={errorLine}
-            busy={busy}
-            onSubmit={submitPin}
-          />
-        )
-      case "confirm":
-        return (
-          <TopUpConfirm
-            record={step.record}
-            fee={step.fee}
-            feeCurrency={cashWallet?.walletCurrency ?? WalletCurrency.Usd}
-            errorLine={errorLine}
-            onPay={() => pay(step.record, step.fee)}
-            onCancel={() => navigation.goBack()}
-          />
-        )
+      case "check":
       case "working":
-        return (
-          <>
-            {!step.canLeave && <ActivityIndicator color={colors.primary} />}
-            <Text type="p1" style={styles.center} testID="topup-working">
-              {step.message}
-            </Text>
-            {step.canLeave && (
-              <>
-                <PrimaryBtn
-                  label={LL.FlashcardV2.topUpRetry()}
-                  onPress={() => mintUntilReady(step.record)}
-                />
-                <PrimaryBtn
-                  type="outline"
-                  label={LL.FlashcardV2.topUpDone()}
-                  onPress={() => navigation.goBack()}
-                />
-              </>
-            )}
-          </>
-        )
       case "load":
-        return (
-          <>
-            <Text type="p1" style={styles.center} testID="topup-tap">
-              {LL.FlashcardV2.topUpTapToLoad({ amount: amountText(step.record) })}
-            </Text>
-            {errorLine}
-            <PrimaryBtn
-              label={LL.FlashcardV2.topUpLoad()}
-              loading={busy}
-              disabled={busy}
-              onPress={() => loadCard(step.record, pin)}
-              testID="topup-load"
-            />
-          </>
-        )
       case "done":
         return (
-          <>
-            <Text type="p1" style={styles.center} testID="topup-done">
-              {LL.FlashcardV2.topUpLoaded({ amount: amountText(step.record) })}
-            </Text>
-            {step.reclaim && <ReclaimNotes reclaim={step.reclaim} />}
-            <PrimaryBtn
-              label={LL.FlashcardV2.topUpDone()}
-              onPress={() => navigation.goBack()}
-              testID="topup-close"
-            />
-          </>
+          <ProgressStep
+            step={step}
+            design={cashuCard.design}
+            amountText={
+              "record" in step
+                ? recordAmount(step.record)
+                : money(amount ?? displayAmountOf(0))
+            }
+            busy={busy}
+            holding={busy && keepHolding}
+            nfcAction={nfcAction}
+            status={statusLine(true)}
+            onRetryMint={() => step.name === "working" && mintUntilReady(step.record)}
+            onRetryLoad={() => {
+              if (step.name !== "load") return
+              const { record } = step
+              setStep({ name: "load", record, start: "press" })
+              holds.press(() => loadCard(record, pinRef.current))
+            }}
+            onLeave={() => navigation.goBack()}
+            onDone={finish}
+          />
         )
+      case "entry": {
+        const { record } = step
+        return (
+          <EntryStep
+            record={record}
+            design={cashuCard.design}
+            amountText={
+              record ? recordAmount(record) : money(amount ?? displayAmountOf(0))
+            }
+            focus={record ? "pin" : focus}
+            onFocus={record ? () => undefined : giveFocus}
+            chips={record ? [] : entryAmount.chips(focusAfterAmount)}
+            custom={record ? undefined : entryAmount.custom(() => setFocus("amount"))}
+            onSetAmount={focusAfterAmount}
+            canSetAmount={cardAmount > 0}
+            unitChoice={
+              !record && offersUnitChoice
+                ? {
+                    unit,
+                    onChange: (next) => {
+                      setUnit(next)
+                      entryAmount.clearAmount()
+                      focusAfterAmount()
+                    },
+                  }
+                : undefined
+            }
+            pinEntry={pinEntry}
+            asksForPin={asksForPin}
+            keys={entryAmount.keysFor(typesPin ? "pin" : focus, editPin)}
+            walletLine={walletLine}
+            notes={{
+              ...{ eligibility, offersUnitChoice, needed, reclaim, freeSlots },
+              ...{ reservedSlots, amountProblem, amountProblemKind },
+              notice: otherCardNotice ? LL.FlashcardV2.topUpOtherCardNotice() : undefined,
+              unitName:
+                unit === "sat"
+                  ? LL.FlashcardV2.topUpUnitSat()
+                  : LL.FlashcardV2.topUpUnitUsd(),
+              reading: !(commitmentsRead && reclaimRead),
+              noPin: cashuCard.pinState === "unset",
+              status: statusLine(false),
+            }}
+            ready={
+              commitmentsRead &&
+              reclaimRead &&
+              cardAmount > 0 &&
+              !amountProblem &&
+              Boolean(cashWallet)
+            }
+            checkHeld={Boolean(holder3x && pin && holderCheck)}
+            busy={busy}
+            onGo={go}
+            onClose={() => navigation.goBack()}
+          />
+        )
+      }
+      case "confirm": {
+        const { record, fee } = step
+        return (
+          <TopUpConfirmPanel
+            design={cashuCard.design}
+            amountText={recordAmount(record)}
+            feeText={feeTextOf(fee, { currency: cashWallet?.walletCurrency, LL, money })}
+            fromText={walletLine}
+            notes={<MintNotes mintUrl={record.mintUrl} />}
+            message={statusLine(false)}
+            // A payment that may already be out is retried, never paid as new.
+            payLabel={record.payment.dispatched ? LL.FlashcardV2.topUpRetry() : undefined}
+            busy={busy}
+            onPay={() => pay(record, fee)}
+            onClose={() => navigation.goBack()}
+          />
+        )
+      }
     }
   })()
 
   return (
-    <Screen preset="scroll" backgroundColor={colors.background}>
+    <Screen preset="fixed" backgroundColor={sg.color.page}>
       <View style={styles.content}>{body}</View>
     </Screen>
   )
 }
 
-/** The amount step: the unit, the amount, the room it takes, and the wallet it is paid from. */
-const TopUpAmount: React.FC<{
-  offersUnitChoice: boolean
-  unit: CardUnit
-  setUnit: (unit: CardUnit) => void
-  setAmount: (amount: MoneyAmount<WalletOrDisplayCurrency> | undefined) => void
+/**
+ * The entry step: the amount (a chip, or Custom and the keys), the PIN when
+ * the card asks one, and Top up once both are ready. A resumed minted top-up
+ * shows its amount and asks the PIN alone.
+ */
+const EntryStep: React.FC<{
+  record?: TopUpRecord
+  design?: string | null
+  amountText: string
+  focus: EntryFocus
+  onFocus: (focus: EntryFocus) => void
+  chips: React.ComponentProps<typeof TopUpEntry>["chips"]
+  custom?: React.ComponentProps<typeof TopUpEntry>["custom"]
+  onSetAmount: () => void
+  /** An amount over zero is typed: Set amount moves on. */
+  canSetAmount: boolean
+  unitChoice?: React.ComponentProps<typeof UnitSwitch>
+  pinEntry: string
+  asksForPin: boolean
+  keys: Pick<
+    React.ComponentProps<typeof TopUpEntry>,
+    "onDigit" | "onBackspace" | "onClear" | "onDecimal"
+  >
+  walletLine: string
+  notes: React.ComponentProps<typeof EntryNotes>
+  /** The amount is set, allowed, and the card's commitments and room are read. */
+  ready: boolean
+  /** A 3.x card's PIN and check this visit already proved. */
+  checkHeld: boolean
+  busy: boolean
+  onGo: () => void
+  onClose: () => void
+}> = ({
+  record,
+  design,
+  amountText,
+  focus,
+  onFocus,
+  chips,
+  custom,
+  onSetAmount,
+  canSetAmount,
+  unitChoice,
+  pinEntry,
+  asksForPin,
+  keys,
+  walletLine,
+  notes,
+  ready,
+  checkHeld,
+  busy,
+  onGo,
+  onClose,
+}) => {
+  const styles = useTopUpStyles()
+  const { LL } = useI18nContext()
+  return (
+    <TopUpEntry
+      design={design}
+      amountText={amountText}
+      focus={focus}
+      onFocus={onFocus}
+      chips={chips}
+      custom={custom}
+      onSetAmount={onSetAmount}
+      canSetAmount={canSetAmount}
+      unitSwitch={unitChoice ? <UnitSwitch {...unitChoice} /> : undefined}
+      pinCount={record || asksForPin ? pinEntry.length : undefined}
+      {...keys}
+      walletLine={walletLine}
+      message={
+        record ? (
+          <>
+            <Text style={styles.caption} testID="topup-tap">
+              {LL.FlashcardV2.topUpTapToLoad({ amount: amountText })}
+            </Text>
+            {notes.status}
+          </>
+        ) : (
+          <EntryNotes {...notes} />
+        )
+      }
+      canGo={
+        record
+          ? isValidCardPin(pinEntry)
+          : ready && (!asksForPin || checkHeld || isValidCardPin(pinEntry))
+      }
+      busy={busy}
+      onGo={onGo}
+      onClose={onClose}
+    />
+  )
+}
+
+/**
+ * What the entry step says under the card: the unit, a wait for the mint, the
+ * room the amount takes, a refused amount, and the status line.
+ */
+const EntryNotes: React.FC<{
+  notice?: string
   eligibility?: TopUpEligibility
+  offersUnitChoice: boolean
   unitName: string
-  commitmentsRead: boolean
-  reclaimRead: boolean
-  convertMoneyAmount: ReturnType<typeof usePriceConversion>["convertMoneyAmount"]
-  amount?: MoneyAmount<WalletOrDisplayCurrency>
-  walletCurrency: WalletCurrency
-  cashWallet: ReturnType<typeof getCashWallet>
+  reading: boolean
   needed: number
-  amountProblem?: string | false
-  amountProblemKind?: TopUpAmountProblem
   reclaim: ReclaimPlan
   freeSlots: number
   reservedSlots: number
-  pinState: CashuCardState["pinState"]
-  errorLine: React.ReactNode
-  cardAmount: number
-  busy: boolean
-  onNext: () => void
+  amountProblem?: string | false
+  amountProblemKind?: TopUpAmountProblem
+  noPin: boolean
+  status: React.ReactNode
 }> = ({
-  offersUnitChoice,
-  unit,
-  setUnit,
-  setAmount,
+  notice,
   eligibility,
+  offersUnitChoice,
   unitName,
-  commitmentsRead,
-  reclaimRead,
-  convertMoneyAmount,
-  amount,
-  walletCurrency,
-  cashWallet,
+  reading,
   needed,
-  amountProblem,
-  amountProblemKind,
   reclaim,
   freeSlots,
   reservedSlots,
-  pinState,
-  errorLine,
-  cardAmount,
-  busy,
-  onNext,
+  amountProblem,
+  amountProblemKind,
+  noPin,
+  status,
 }) => {
-  const styles = useStyles()
-  const { colors } = useTheme().theme
+  const sg = useStyleGuide()
+  const styles = useTopUpStyles()
   const { LL } = useI18nContext()
-  const { formatMoneyAmount } = useDisplayCurrency()
   return (
-    <>
-      {offersUnitChoice ? (
-        <View style={styles.units} accessibilityRole="radiogroup">
-          {(["sat", "usd"] as const).map((option) => (
-            <TouchableOpacity
-              key={option}
-              testID={`topup-unit-${option}`}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: unit === option }}
-              style={[styles.unit, unit === option && styles.unitSelected]}
-              onPress={() => {
-                setUnit(option)
-                setAmount(undefined)
-              }}
-            >
-              <Text type="p2">
-                {option === "sat"
-                  ? LL.FlashcardV2.topUpUnitSat()
-                  : LL.FlashcardV2.topUpUnitUsd()}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      ) : (
-        eligibility?.ok &&
-        eligibility.unit !== "choose" && (
-          <Text type="caption" style={styles.center} testID="topup-unit-fixed">
-            {eligibility.committed
-              ? LL.FlashcardV2.topUpUnitCommitted({ unit: unitName })
-              : LL.FlashcardV2.topUpUnitFixed({ unit: unitName })}
-          </Text>
-        )
+    <View style={styles.notes}>
+      {notice !== undefined && (
+        <Text style={styles.caption} testID="topup-other-card-notice">
+          {notice}
+        </Text>
       )}
-      {/* The field waits for the unfinished top-ups to be read: one can
-                refuse this top-up or fix its unit, and initiallyOpen is read
-                only as the field mounts. It mounts once, so a keypad opened
-                from it is never taken down by the read. It waits for the
-                reclaim plan too: the room it checks amounts against is not
-                known until the mint has answered. That answer comes over the
-                network, so the wait is shown, not left as a gap. */}
-      {!(commitmentsRead && reclaimRead) && (
-        <ActivityIndicator color={colors.primary} testID="topup-amount-loading" />
+      {!offersUnitChoice && eligibility?.ok && eligibility.unit !== "choose" && (
+        <Text style={styles.caption} testID="topup-unit-fixed">
+          {eligibility.committed
+            ? LL.FlashcardV2.topUpUnitCommitted({ unit: unitName })
+            : LL.FlashcardV2.topUpUnitFixed({ unit: unitName })}
+        </Text>
       )}
-      {convertMoneyAmount && commitmentsRead && reclaimRead && (
-        <AmountInput
-          unitOfAccountAmount={amount}
-          walletCurrency={walletCurrency}
-          // Paid from the Cash wallet whatever the card's unit, so the
-          // keypad shows that wallet's balance.
-          balanceWalletCurrency={cashWallet?.walletCurrency ?? WalletCurrency.Usd}
-          setAmount={setAmount}
-          convertMoneyAmount={convertMoneyAmount}
-          // A top-up's first job is its amount: the keypad opens by
-          // itself, unless the card offers a choice of unit first.
-          initiallyOpen={!amount && !offersUnitChoice}
-        />
+      {/* The room an amount is judged against is known once the mint has
+          answered: the wait is shown, and "Top up" waits with it. */}
+      {reading && (
+        <ActivityIndicator color={sg.color.accent} testID="topup-amount-loading" />
       )}
       {needed > 0 && !amountProblem && (
-        <Text type="caption" style={styles.center} testID="topup-slots">
+        <Text style={styles.caption} testID="topup-slots">
           {reclaim.reclaimable > 0
             ? LL.FlashcardV2.topUpSlotsReclaim({
                 needed,
@@ -1399,48 +1451,46 @@ const TopUpAmount: React.FC<{
         </Text>
       )}
       {reservedSlots > 0 && (
-        <Text type="caption" style={styles.center} testID="topup-slots-reserved">
+        <Text style={styles.caption} testID="topup-slots-reserved">
           {LL.FlashcardV2.topUpSlotsReserved({ reserved: reservedSlots })}
         </Text>
       )}
       {amountProblem && (
         // One testID per reason: the e2e flows tell no room from no balance.
-        <Text
-          type="p2"
-          style={styles.error}
-          testID={`topup-amount-problem-${amountProblemKind}`}
-        >
+        <Text style={styles.error} testID={`topup-amount-problem-${amountProblemKind}`}>
           {amountProblem}
         </Text>
       )}
-      <View style={styles.wallet}>
-        <Text type="p2">{LL.FlashcardV2.topUpPaidFrom()}</Text>
-        {cashWallet && (
-          <Text type="caption" testID="topup-balance">
-            {LL.FlashcardV2.topUpCashBalance({
-              balance: formatMoneyAmount({
-                moneyAmount: toWalletAmount({
-                  amount: cashWallet.balance ?? undefined,
-                  currency: cashWallet.walletCurrency,
-                }),
-              }),
-            })}
-          </Text>
-        )}
-      </View>
-      {pinState === "unset" && (
-        <Text type="caption" style={styles.warning} testID="topup-no-pin">
+      {noPin && (
+        <Text style={styles.caption} testID="topup-no-pin">
           {LL.FlashcardV2.topUpNoPinWarning()}
         </Text>
       )}
-      {errorLine}
-      <PrimaryBtn
-        label={LL.FlashcardV2.next()}
-        disabled={cardAmount <= 0 || Boolean(amountProblem) || !cashWallet || busy}
-        loading={busy}
-        onPress={onNext}
-        testID="topup-next"
-      />
+      {status}
+    </View>
+  )
+}
+
+/**
+ * Where it matters (ENG-787), that a mint Flash doesn't run backs what the
+ * top-up buys, and (ENG-831) that Flash tills don't take a card at that mint yet.
+ */
+const MintNotes = ({ mintUrl }: { mintUrl: string }) => {
+  const styles = useTopUpStyles()
+  const { LL } = useI18nContext()
+  return (
+    <>
+      {!sameMint(mintUrl, CASHU_MINT_URL) && (
+        <Text style={styles.caption} testID="topup-mint-notice">
+          {LL.FlashcardV2.mintNotice({ mint: isolatedMintName(mintUrl) })}
+        </Text>
+      )}
+      {/* Remove when ENG-788 ships: Flash tills take forge cards only today. */}
+      {!isForgeMint(mintUrl) && (
+        <Text style={styles.caption} testID="topup-till-note">
+          {LL.FlashcardV2.topUpTillNote({ mint: isolatedMintName(mintUrl) })}
+        </Text>
+      )}
     </>
   )
 }
@@ -1487,17 +1537,17 @@ const useReclaimPlan = (
  * with (`topUpSlotsSettling`): there is nothing here to try again.
  */
 const ReclaimNotes = ({ reclaim }: { reclaim: ReclaimResult }) => {
-  const styles = useStyles()
+  const styles = useTopUpStyles()
   const { LL } = useI18nContext()
   return (
     <>
       {reclaim.cleared > 0 && (
-        <Text type="caption" style={styles.center} testID="topup-reclaimed">
+        <Text style={styles.caption} testID="topup-reclaimed">
           {LL.FlashcardV2.topUpReclaimed({ count: reclaim.cleared })}
         </Text>
       )}
       {reclaim.settling > 0 && (
-        <Text type="caption" style={styles.center} testID="topup-settling">
+        <Text style={styles.caption} testID="topup-settling">
           {LL.FlashcardV2.topUpSettlingNote({ count: reclaim.settling })}
         </Text>
       )}
@@ -1505,250 +1555,367 @@ const ReclaimNotes = ({ reclaim }: { reclaim: ReclaimResult }) => {
   )
 }
 
-/**
- * The PIN step: checked before anything is paid (`loadsAmount` undefined), or
- * asked for the load tap that writes `loadsAmount` on the card.
- */
-const TopUpPin: React.FC<{
-  /** The check step's line in place of `topUpPinBody` (a 3.x card's). */
-  body?: string
-  /** A plain line above the title, on the check step only. */
-  notice?: string
-  loadsAmount?: string
-  pinEntry: string
-  setPinEntry: React.Dispatch<React.SetStateAction<string>>
-  clearError: () => void
-  errorLine: React.ReactNode
-  busy: boolean
-  onSubmit: () => void
-}> = ({
-  body,
-  notice,
-  loadsAmount,
-  pinEntry,
-  setPinEntry,
-  clearError,
-  errorLine,
-  busy,
-  onSubmit,
-}) => {
-  const styles = useStyles()
-  const { LL } = useI18nContext()
-  return (
-    <>
-      {notice !== undefined && (
-        <Text type="caption" style={styles.center} testID="topup-other-card-notice">
-          {notice}
-        </Text>
-      )}
-      <Text type="h02" accessibilityRole="header" style={styles.center}>
-        {LL.FlashcardV2.topUpPinTitle()}
-      </Text>
-      <Text type="caption" style={styles.center}>
-        {loadsAmount === undefined
-          ? body ?? LL.FlashcardV2.topUpPinBody()
-          : LL.FlashcardV2.topUpTapToLoad({ amount: loadsAmount })}
-      </Text>
-      <Text
-        type="h01"
-        style={styles.dots}
-        testID="topup-pin-entry"
-        accessibilityLabel={LL.FlashcardV2.pinEntered({ count: pinEntry.length })}
-      >
-        {"●".repeat(pinEntry.length)}
-        <Text type="h01" style={styles.empty}>
-          {"○".repeat(Math.max(0, 4 - pinEntry.length))}
-        </Text>
-      </Text>
-      {errorLine}
-      <PinPad
-        onDigit={(digit) => {
-          clearError()
-          setPinEntry((e) => (e.length < PIN_MAX_LENGTH ? e + digit : e))
-        }}
-        onBackspace={() => setPinEntry((e) => e.slice(0, -1))}
-        onClear={() => setPinEntry("")}
-      />
-      <PrimaryBtn
-        label={
-          loadsAmount === undefined
-            ? LL.FlashcardV2.topUpCheckPin()
-            : LL.FlashcardV2.topUpLoad()
-        }
-        disabled={!isValidCardPin(pinEntry) || busy}
-        loading={busy}
-        onPress={onSubmit}
-        testID="topup-pin-submit"
-      />
-    </>
-  )
+const useTopUpStyles = () => {
+  const sg = useStyleGuide()
+  const caption: TextStyle = {
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.caption.size,
+    lineHeight: sg.type.caption.lineHeight,
+    textAlign: "center",
+  }
+  const content: ViewStyle = { flex: 1, paddingVertical: sg.space.xl, gap: sg.space.xl }
+  const refused: ViewStyle = { paddingHorizontal: sg.space.page, gap: sg.space.xl }
+  const actions: ViewStyle = { paddingHorizontal: sg.space.page, gap: sg.space.lg }
+  const notes: ViewStyle = { gap: sg.space.xs }
+  const status: ViewStyle = { alignItems: "center", gap: sg.space.sm }
+  const line: TextStyle = {
+    color: sg.color.text,
+    fontFamily: sg.font.medium,
+    fontSize: sg.type.label.size,
+    textAlign: "center",
+  }
+  return {
+    content,
+    refused,
+    actions,
+    notes,
+    status,
+    line,
+    caption: { ...caption, color: sg.color.textMuted },
+    error: { ...caption, color: sg.nameCard.danger },
+  }
 }
 
 /**
- * The confirm step: what the payment loads, onto which card, at what fee,
- * from the Cash wallet; and, once, where it matters (ENG-787), that a mint
- * Flash doesn't run backs what it buys, and (ENG-831) that Flash tills don't
- * take a card at that mint yet.
+ * What the screen does after a load hold that failed: end the top-up, or say
+ * why and either ask for the PIN again or keep it for the next hold. The
+ * record stays saved whatever this says: "Finish top-up" on the card's screen
+ * brings it back.
  */
-const TopUpConfirm: React.FC<{
-  record: TopUpRecord
-  fee?: number
-  feeCurrency: WalletCurrency
-  errorLine: React.ReactNode
-  onPay: () => void
-  onCancel: () => void
-}> = ({ record, fee, feeCurrency, errorLine, onPay, onCancel }) => {
-  const styles = useStyles()
-  const { LL } = useI18nContext()
-  const { formatMoneyAmount } = useDisplayCurrency()
-  const feeText =
-    fee === undefined
-      ? "—"
-      : fee === 0
-      ? LL.FlashcardV2.topUpConfirmNoFee()
-      : formatMoneyAmount({
-          moneyAmount: toWalletAmount({ amount: fee, currency: feeCurrency }),
+const loadRefusal = (
+  err: unknown,
+  LL: LLType,
+  {
+    generation,
+    hasOwner,
+    pinState,
+    pinToUse,
+  }: {
+    generation?: number
+    hasOwner: boolean
+    pinState: CashuCardState["pinState"]
+    pinToUse?: string
+  },
+): { refused: string } | { message: string; askPin: boolean } => {
+  if (generation === 3) {
+    const failure = holder3xLoadFailure(err, LL, !hasOwner)
+    if (failure.final) return { refused: failure.message }
+    // Otherwise the PIN stands: the next hold needs only the card.
+    return { message: failure.message, askPin: Boolean(failure.askPin) || !pinToUse }
+  }
+  if (err instanceof TopUpError) {
+    // `not-owner` on a card with a PIN: the card took no grant from this
+    // phone and wants its PIN, sent in the next hold. Nothing was written.
+    return {
+      message: loadFailure(err, LL),
+      askPin: err.reason === "not-owner" && pinState === "set",
+    }
+  }
+  const failure = pinFailure(err, LL)
+  if (failure.final) return { refused: failure.message }
+  // A wrong PIN (it changed since it was checked) is asked again.
+  return {
+    message: failure.message,
+    askPin: err instanceof CardError && triesLeft(err.sw) !== undefined,
+  }
+}
+
+/**
+ * A new top-up: what the card's unfinished top-ups and tidies already hold of
+ * it (slots, unit, another mint), read once as the screen opens, with what
+ * the screen held then. `onHeld` hears only of something held; `onSettled`
+ * fires once the read settles, whatever it found. No card: nothing is read.
+ */
+const useUnfinishedRead = (
+  card: CashuCardState | undefined,
+  deps: ReturnType<typeof useCardTopUp>["deps"],
+  handlers: {
+    onHeld: (
+      card: CashuCardState,
+      committed: { slots: number; units: CardUnit[] },
+      elsewhere?: string,
+    ) => void
+    onSettled: () => void
+  },
+) => {
+  // Read once, for the card the screen opened on.
+  const opened = useRef({ card, deps, handlers })
+  useEffect(() => {
+    const { card: read, deps: at, handlers: on } = opened.current
+    if (!read) return undefined
+    let live = true
+    // A store without tidies to read (or one that cannot read them) holds
+    // none back here; prepareTopUp reads the store again.
+    const tidies = Promise.resolve()
+      .then(() => at.store.tidies.list())
+      .catch((): TidyRecord[] => [])
+    const settled = Promise.all([at.store.list(), tidies]).then(
+      ([records, tidyRecords]) => {
+        const committed = cardCommitments(records, read.pubkey)
+        const elsewhere = otherMintOf({
+          topUps: records,
+          tidies: tidyRecords ?? [],
+          pubkey: read.pubkey,
+          mint: at.mint.url,
         })
-  return (
-    <>
-      <Text type="h02" accessibilityRole="header" style={styles.center}>
-        {LL.FlashcardV2.topUpConfirmTitle()}
-      </Text>
-      <WalletSection style={styles.rows}>
-        <Row
-          label={LL.FlashcardV2.topUpConfirmLoad()}
-          value={formatUnitAmount(record.amount, record.unit, LL)}
-          testID="topup-confirm-amount"
-        />
-        <Row
-          label={LL.FlashcardV2.topUpConfirmCard()}
-          value={shortPubkey(record.cardPubkey)}
-        />
-        <Row
-          label={LL.FlashcardV2.topUpConfirmFee()}
-          testID="topup-confirm-fee"
-          value={feeText}
-        />
-      </WalletSection>
-      <Text type="caption" style={styles.center}>
-        {LL.FlashcardV2.topUpPaidFrom()}
-      </Text>
-      {!sameMint(record.mintUrl, CASHU_MINT_URL) && (
-        <Text type="caption" style={styles.center} testID="topup-mint-notice">
-          {LL.FlashcardV2.mintNotice({ mint: isolatedMintName(record.mintUrl) })}
-        </Text>
-      )}
-      {/* Remove when ENG-788 ships: Flash tills take forge cards only today. */}
-      {!isForgeMint(record.mintUrl) && (
-        <Text type="caption" style={styles.center} testID="topup-till-note">
-          {LL.FlashcardV2.topUpTillNote({ mint: isolatedMintName(record.mintUrl) })}
-        </Text>
-      )}
-      {errorLine}
-      <PrimaryBtn
-        label={
-          record.payment.dispatched
-            ? LL.FlashcardV2.topUpRetry()
-            : LL.FlashcardV2.topUpPay()
+        // Nothing held: nothing to change.
+        if (
+          !live ||
+          (committed.slots === 0 && committed.units.length === 0 && !elsewhere)
+        ) {
+          return
         }
-        onPress={onPay}
-        testID="topup-pay"
-      />
-      {!record.payment.dispatched && (
-        <PrimaryBtn
-          type="outline"
-          label={LL.FlashcardV2.topUpCancel()}
-          onPress={onCancel}
-        />
-      )}
-    </>
+        on.onHeld(read, committed, elsewhere)
+      },
+      // Unreadable: prepareTopUp reads the store too, and refuses.
+      () => undefined,
+    )
+    // Every arm settles it: something held, nothing held, or unreadable.
+    settled.finally(() => {
+      if (live) on.onSettled()
+    })
+    return () => {
+      live = false
+    }
+  }, [])
+}
+
+/** The done step returns by itself after `DONE_RETURN_MS`; the returned `finish` goes at once. */
+const useDoneReturn = (done: boolean, goBack: () => void) => {
+  const timer = useRef<ReturnType<typeof setTimeout>>()
+  const goBackRef = useRef(goBack)
+  goBackRef.current = goBack
+  const stop = () => {
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = undefined
+  }
+  useEffect(() => {
+    if (!done) return undefined
+    timer.current = setTimeout(() => {
+      timer.current = undefined
+      goBackRef.current()
+    }, DONE_RETURN_MS)
+    return stop
+  }, [done])
+  return () => {
+    stop()
+    goBackRef.current()
+  }
+}
+
+/** A 2.x card that may choose its unit: sats or dollars. */
+const UnitSwitch = ({
+  unit,
+  onChange,
+}: {
+  unit: CardUnit
+  onChange: (unit: CardUnit) => void
+}) => {
+  const sg = useStyleGuide()
+  const { LL } = useI18nContext()
+  return (
+    <TwoWaySwitch
+      accessibilityLabel={LL.FlashcardV2.topUpTitle()}
+      value={unit}
+      onChange={onChange}
+      options={[
+        {
+          key: "sat",
+          label: LL.FlashcardV2.topUpUnitSat(),
+          testID: "topup-unit-sat",
+          renderIcon: () => <BitcoinCoin size={sg.size.icon.action} />,
+        },
+        {
+          key: "usd",
+          label: LL.FlashcardV2.topUpUnitUsd(),
+          testID: "topup-unit-usd",
+          renderIcon: () => <CashCoin size={sg.size.icon.action} />,
+        },
+      ]}
+    />
   )
 }
 
-const Row = ({
-  label,
-  value,
-  testID,
-}: {
-  label: string
-  value: string
-  testID?: string
+/**
+ * Every step but the entry and the confirm: the wait, a refusal, the check
+ * and load holds (`CardHold`'s "Try again" or "Turn on NFC" where the screen
+ * gives one), the payment and the mint, and done.
+ */
+const ProgressStep: React.FC<{
+  step: Exclude<Step, { name: "entry" } | { name: "confirm" }>
+  design?: string | null
+  amountText: string
+  busy: boolean
+  /** The card said to keep holding it, in the hold now running. */
+  holding: boolean
+  nfcAction?: CardHoldAction
+  status: React.ReactNode
+  onRetryMint: () => void
+  onRetryLoad: () => void
+  onLeave: () => void
+  onDone: () => void
+}> = ({
+  step,
+  design,
+  amountText,
+  busy,
+  holding,
+  nfcAction,
+  status,
+  onRetryMint,
+  onRetryLoad,
+  onLeave,
+  onDone,
 }) => {
-  const styles = useStyles()
+  const sg = useStyleGuide()
+  const styles = useTopUpStyles()
+  const { LL } = useI18nContext()
+  const progress = { design, amountText, onDone }
+  switch (step.name) {
+    case "loading":
+      return <ActivityIndicator color={sg.color.accent} />
+    case "refused":
+      return (
+        <View style={styles.refused}>
+          <Text style={styles.line} testID="topup-refused">
+            {step.message}
+          </Text>
+          <PillButton
+            variant="primary"
+            icon="check"
+            label={LL.FlashcardV2.topUpDone()}
+            onPress={onLeave}
+            testID="topup-close"
+          />
+        </View>
+      )
+    case "check":
+    case "load":
+      return (
+        <>
+          <TopUpProgress
+            {...progress}
+            stage="hold"
+            line={
+              step.name === "check"
+                ? LL.FlashcardV2.topUpHoldToCheck()
+                : LL.FlashcardV2.topUpHoldToLoad({ amount: amountText })
+            }
+            busy={holding}
+            action={
+              nfcAction ??
+              (step.name === "load" && step.start === "none" && !busy
+                ? { kind: "retry", onPress: onRetryLoad }
+                : undefined)
+            }
+          />
+          {status}
+        </>
+      )
+    case "working":
+      return (
+        <>
+          <TopUpProgress
+            {...progress}
+            stage="working"
+            line={step.message}
+            busy={!step.canLeave}
+          />
+          {step.canLeave && (
+            <View style={styles.actions}>
+              <PillButton
+                variant="primary"
+                icon="clock"
+                label={LL.FlashcardV2.topUpRetry()}
+                onPress={onRetryMint}
+                testID="topup-mint-retry"
+              />
+              <PillButton
+                variant="secondary"
+                icon="close"
+                label={LL.FlashcardV2.topUpDone()}
+                onPress={onLeave}
+                testID="topup-leave"
+              />
+            </View>
+          )}
+        </>
+      )
+    case "done":
+      return (
+        <>
+          <TopUpProgress
+            {...progress}
+            stage="done"
+            line={LL.FlashcardV2.topUpLoaded({ amount: amountText })}
+            busy={false}
+          />
+          {step.reclaim && <ReclaimNotes reclaim={step.reclaim} />}
+        </>
+      )
+  }
+}
+
+/** The status line: the card's "keep holding" outside a hold, and the error. */
+const StatusLine = ({ keepHolding, error }: { keepHolding: boolean; error?: string }) => {
+  const styles = useTopUpStyles()
+  const { LL } = useI18nContext()
   return (
-    <View style={styles.row}>
-      <Text type="p2">{label}</Text>
-      <Text type="p2" bold testID={testID}>
-        {value}
-      </Text>
+    <View style={styles.status} testID="topup-status" accessibilityLiveRegion="polite">
+      {keepHolding && (
+        <Text style={styles.caption} testID="topup-keep-holding">
+          {LL.FlashcardV2.holder3xKeepHolding()}
+        </Text>
+      )}
+      {error && (
+        <Text style={styles.error} testID="topup-error">
+          {error}
+        </Text>
+      )}
     </View>
   )
 }
 
-const useStyles = makeStyles(({ colors, mode }) => {
-  const g = styleGuideFor(mode)
-  return {
-    content: {
-      padding: 20,
-      gap: 16,
-    },
-    center: {
-      textAlign: "center",
-    },
-    units: {
-      flexDirection: "row",
-      justifyContent: "center",
-      gap: 12,
-    },
-    unit: {
-      minHeight: g.size.headerButton,
-      paddingVertical: 8,
-      paddingHorizontal: 20,
-      borderRadius: 20,
-      borderWidth: 1,
-      borderColor: colors.grey4,
-    },
-    unitSelected: {
-      borderColor: g.color.accent,
-      backgroundColor: g.nameCard.pill.normal.fill,
-    },
-    wallet: {
-      minHeight: g.size.rowHeight,
-      backgroundColor: g.list.surface.fill,
-      borderColor: g.list.surface.borderColor,
-      borderRadius: g.list.surface.radius,
-      paddingHorizontal: g.space.xl,
-      paddingVertical: g.space.lg,
-      alignItems: "center",
-      gap: 4,
-    },
-    rows: {
-      gap: 10,
-    },
-    row: {
-      gap: g.space.sm,
-      flexDirection: "row",
-      justifyContent: "space-between",
-    },
-    dots: {
-      letterSpacing: 6,
-      marginVertical: 12,
-      textAlign: "center",
-    },
-    empty: {
-      color: colors.grey3,
-    },
-    status: {
-      alignItems: "center",
-      gap: 8,
-    },
-    error: {
-      color: colors.error,
-      textAlign: "center",
-    },
-    warning: {
-      color: colors.grey2,
-      textAlign: "center",
-    },
-  }
-})
+const walletLineOf = (
+  cashWallet: ReturnType<typeof getCashWallet>,
+  LL: LLType,
+  money: (amount: MoneyAmount<WalletOrDisplayCurrency>) => string,
+): string =>
+  cashWallet
+    ? LL.FlashcardV2.topUpCashBalance({
+        balance: money(
+          toWalletAmount({
+            amount: cashWallet.balance ?? undefined,
+            currency: cashWallet.walletCurrency,
+          }),
+        ),
+      })
+    : LL.FlashcardV2.topUpPaidFrom()
+
+/** The confirm's fee, in the wallet that pays it; a dash while `feeFor` has no answer. */
+const feeTextOf = (
+  fee: number | undefined,
+  {
+    currency,
+    LL,
+    money,
+  }: {
+    currency?: WalletCurrency
+    LL: LLType
+    money: (amount: MoneyAmount<WalletOrDisplayCurrency>) => string
+  },
+): string | undefined => {
+  if (fee === undefined) return "—"
+  if (fee === 0) return LL.FlashcardV2.topUpConfirmNoFee()
+  return money(toWalletAmount({ amount: fee, currency: currency ?? WalletCurrency.Usd }))
+}
