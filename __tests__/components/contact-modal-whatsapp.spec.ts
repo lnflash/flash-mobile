@@ -1,54 +1,165 @@
 import { Linking } from "react-native"
 import Toast from "react-native-toast-message"
 
+import { openWhatsAppAction } from "../../app/components/contact-modal/contact-modal.logic"
 import {
-  buildWhatsAppSupportUrl,
-  openWhatsAppAction,
-} from "../../app/components/contact-modal/contact-modal.logic"
-import { CONTACT_EMAIL_ADDRESS, WHATSAPP_SUPPORT_URL } from "../../app/config"
+  CONTACT_EMAIL_ADDRESS,
+  WHATSAPP_BRIDGE_NUMBER_URL,
+  WHATSAPP_BRIDGE_URL,
+} from "../../app/config"
 import { loadAllLocales } from "../../app/i18n/i18n-util.sync"
+import { resolveWhatsAppSupportUrl } from "../../app/utils/external"
 
 beforeAll(() => {
   loadAllLocales()
 })
 
-describe("WhatsApp support action", () => {
-  it("carries the message — the app/device context support triages from", () => {
-    // The regression: openWhatsAppAction used to accept the message and drop
-    // it, opening a chat with no context (#703). If this fails, support is
-    // back to receiving "hi" with no version or device info.
-    const url = buildWhatsAppSupportUrl(
-      "Flash 0.6.8 (91) · Pixel 7 · account rewards_notifier",
+const reply = (status: number, body: unknown) =>
+  ({
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => body,
+  } as Response)
+
+const MSG = "Flash 0.6.8 (91) · Pixel 7 · account rewards_notifier"
+const FALLBACK = "https://wa.flashapp.me/"
+
+describe("support bridge constants", () => {
+  it("point at the bridge and its number endpoint", () => {
+    expect(WHATSAPP_BRIDGE_URL).toBe("https://wa.flashapp.me")
+    expect(WHATSAPP_BRIDGE_NUMBER_URL).toBe("https://wa.flashapp.me/number")
+  })
+})
+
+describe("resolveWhatsAppSupportUrl", () => {
+  let fetchSpy: jest.SpyInstance
+
+  beforeEach(() => {
+    fetchSpy = jest.spyOn(global, "fetch")
+  })
+  afterEach(() => {
+    fetchSpy.mockRestore()
+    jest.useRealTimers()
+  })
+
+  it("connected: wa.me with the bridge's number and the encoded message", async () => {
+    fetchSpy.mockResolvedValue(
+      reply(200, { ok: true, uptime: 1.2, phone: "18762536977" }),
     )
-    expect(url).toContain("text=Flash%200.6.8%20(91)")
-    expect(decodeURIComponent(url)).toContain("account rewards_notifier")
+    const url = await resolveWhatsAppSupportUrl(MSG)
+    expect(url).toBe(`https://wa.me/18762536977?text=${encodeURIComponent(MSG)}`)
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "https://wa.flashapp.me/number",
+      expect.objectContaining({ signal: expect.anything() }),
+    )
   })
 
-  it("targets the support number directly via wa.me, not the placeholder page", () => {
-    // wa.flashapp.me has served a "support unavailable" card since the 2026-08
-    // suspension — routing there delivered neither chat nor message. wa.me with
-    // the digits-only number opens the app when installed and a usable page
-    // when not; a literal "+" in the wa.me path 404s, and the whatsapp://
-    // scheme would reject with no handler installed.
-    const url = buildWhatsAppSupportUrl("hello")
-    expect(url).toMatch(/^https:\/\/wa\.me\/18762909250\?text=hello$/)
-    expect(url).not.toContain("wa.flashapp.me")
-    expect(url).not.toContain("+")
+  it("empty or missing message: no ?text=", async () => {
+    fetchSpy.mockResolvedValue(reply(200, { ok: true, phone: "18762536977" }))
+    expect(await resolveWhatsAppSupportUrl("")).toBe("https://wa.me/18762536977")
+    expect(await resolveWhatsAppSupportUrl()).toBe("https://wa.me/18762536977")
   })
 
-  it("openWhatsAppAction opens exactly that URL", () => {
-    // Pins the wiring, not just the builder — the original bug WAS the wiring.
+  it("503: falls back to the bridge page", async () => {
+    fetchSpy.mockResolvedValue(reply(503, { ok: false }))
+    expect(await resolveWhatsAppSupportUrl()).toBe(FALLBACK)
+  })
+
+  it("fallback keeps the message", async () => {
+    fetchSpy.mockResolvedValue(reply(503, { ok: false, phone: null }))
+    expect(await resolveWhatsAppSupportUrl("hi there")).toBe(
+      `${FALLBACK}?text=hi%20there`,
+    )
+  })
+
+  it("200 with ok:false: falls back", async () => {
+    fetchSpy.mockResolvedValue(reply(200, { ok: false, phone: "18762536977" }))
+    expect(await resolveWhatsAppSupportUrl()).toBe(FALLBACK)
+  })
+
+  const badPhones: unknown[] = [
+    "+18762536977",
+    "abc",
+    "123456",
+    "1234567890123456",
+    "",
+    null,
+    18762536977,
+  ]
+  badPhones.forEach((phone) => {
+    it(`bad phone ${JSON.stringify(phone)}: falls back`, async () => {
+      fetchSpy.mockResolvedValue(reply(200, { ok: true, phone }))
+      expect(await resolveWhatsAppSupportUrl()).toBe(FALLBACK)
+    })
+  })
+
+  it("invalid JSON: falls back", async () => {
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => {
+        throw new SyntaxError("bad json")
+      },
+    } as unknown as Response)
+    expect(await resolveWhatsAppSupportUrl()).toBe(FALLBACK)
+  })
+
+  it("network error: falls back and does not throw", async () => {
+    fetchSpy.mockRejectedValue(new TypeError("Network request failed"))
+    await expect(resolveWhatsAppSupportUrl("x")).resolves.toBe(`${FALLBACK}?text=x`)
+  })
+
+  it("timeout after 3 seconds: aborts and falls back", async () => {
+    jest.useFakeTimers()
+    fetchSpy.mockImplementation(
+      (_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener("abort", () => reject(new Error("aborted")))
+        }),
+    )
+    const pending = resolveWhatsAppSupportUrl()
+    await jest.advanceTimersByTimeAsync(2900)
+    let settled = false
+    pending.then(() => (settled = true))
+    await Promise.resolve()
+    expect(settled).toBe(false)
+    await jest.advanceTimersByTimeAsync(200)
+    await expect(pending).resolves.toBe(FALLBACK)
+  })
+
+  it("leaves no timer pending after a successful resolve", async () => {
+    jest.useFakeTimers()
+    fetchSpy.mockResolvedValue(reply(200, { ok: true, phone: "18762536977" }))
+    await resolveWhatsAppSupportUrl()
+    expect(jest.getTimerCount()).toBe(0)
+  })
+})
+
+describe("openWhatsAppAction", () => {
+  let fetchSpy: jest.SpyInstance
+  beforeEach(() => {
+    fetchSpy = jest
+      .spyOn(global, "fetch")
+      .mockResolvedValue(reply(200, { ok: true, phone: "18762536977" }))
+  })
+  afterEach(() => fetchSpy.mockRestore())
+
+  it("opens the resolved URL with the message", async () => {
     const spy = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined)
-    openWhatsAppAction("hi from tests")
-    expect(spy).toHaveBeenCalledWith(buildWhatsAppSupportUrl("hi from tests"))
+    await openWhatsAppAction("hi from tests")
+    expect(spy).toHaveBeenCalledWith("https://wa.me/18762536977?text=hi%20from%20tests")
     spy.mockRestore()
   })
 
-  it("surfaces an email-fallback toast instead of an unhandled rejection when the link cannot open", async () => {
-    // An Android device with no browser and no WhatsApp (managed/kiosk builds
-    // exist) rejects openURL with no activity to handle the intent. A button
-    // tap must never become an unhandled rejection — the user gets pointed at
-    // the email channel that still works.
+  it("opens the fallback when the bridge is down", async () => {
+    fetchSpy.mockResolvedValue(reply(503, { ok: false }))
+    const spy = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined)
+    await openWhatsAppAction("hi")
+    expect(spy).toHaveBeenCalledWith("https://wa.flashapp.me/?text=hi")
+    spy.mockRestore()
+  })
+
+  it("shows the email-fallback toast and never rejects when the link cannot open", async () => {
     const openSpy = jest
       .spyOn(Linking, "openURL")
       .mockRejectedValue(new Error("No Activity found to handle Intent"))
@@ -65,16 +176,39 @@ describe("WhatsApp support action", () => {
     openSpy.mockRestore()
     toastSpy.mockRestore()
   })
-})
 
-describe("WHATSAPP_SUPPORT_URL (the shared support-button target)", () => {
-  it("targets the support number via wa.me, never the dead placeholder host", () => {
-    // Three support buttons (Bank Accounts, Need Help, Bank Transfer) open this
-    // constant directly. wa.flashapp.me has served a "support unavailable"
-    // placeholder card since the 2026-08 suspension — pointing here again would
-    // dead-end all of them (#703).
-    expect(WHATSAPP_SUPPORT_URL).toBe("https://wa.me/18762909250")
-    expect(WHATSAPP_SUPPORT_URL).not.toContain("wa.flashapp.me")
-    expect(WHATSAPP_SUPPORT_URL).not.toContain("+")
+  it("empty message: toast and no rejection when opening fails", async () => {
+    const openSpy = jest.spyOn(Linking, "openURL").mockRejectedValue(new Error("nope"))
+    const toastSpy = jest.spyOn(Toast, "show").mockImplementation(() => {})
+    await expect(openWhatsAppAction("")).resolves.toBeUndefined()
+    expect(openSpy).toHaveBeenCalledWith("https://wa.me/18762536977")
+    expect(toastSpy).toHaveBeenCalledTimes(1)
+    openSpy.mockRestore()
+    toastSpy.mockRestore()
+  })
+
+  it("ignores a second call while the first is in flight, then works again", async () => {
+    let release: (r: Response) => void = () => {}
+    fetchSpy.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = resolve
+        }),
+    )
+    const openSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined)
+
+    const first = openWhatsAppAction("a")
+    const second = openWhatsAppAction("a")
+    await expect(second).resolves.toBeUndefined()
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+
+    release(reply(200, { ok: true, phone: "18762536977" }))
+    await first
+    expect(openSpy).toHaveBeenCalledTimes(1)
+
+    await openWhatsAppAction("b")
+    expect(fetchSpy).toHaveBeenCalledTimes(2)
+    expect(openSpy).toHaveBeenCalledTimes(2)
+    openSpy.mockRestore()
   })
 })

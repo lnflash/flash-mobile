@@ -1,5 +1,5 @@
 import React from "react"
-import { ActivityIndicator, View, Linking, TouchableOpacity } from "react-native"
+import { ActivityIndicator, View, TouchableOpacity } from "react-native"
 import { makeStyles, Text } from "@rneui/themed"
 import { StackScreenProps } from "@react-navigation/stack"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
@@ -16,7 +16,7 @@ import { SgIcon, Surface } from "@app/components/style-guide"
 import CashoutCard from "@app/components/topup-cashout-flow/CashoutCard"
 
 // config
-import { WHATSAPP_SUPPORT_URL } from "@app/config"
+import { openWhatsAppAction } from "@app/components/contact-modal/contact-modal.logic"
 
 // gql
 import { useBridgeVirtualAccountQuery } from "@app/graphql/generated"
@@ -117,7 +117,7 @@ const BankTransfer: React.FC<Props> = ({ navigation, route }) => {
           accessibilityRole="button"
           accessibilityLabel={LL.BankTransfer.chatOnWhatsapp()}
           style={styles.whatsappButton}
-          onPress={() => Linking.openURL(WHATSAPP_SUPPORT_URL)}
+          onPress={() => openWhatsAppAction("", LL)}
           activeOpacity={0.86}
         >
           <Surface look={guide.list.surface} contentStyle={styles.whatsappContent}>
