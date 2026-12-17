@@ -41,7 +41,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
  *
  * `useSafeAreaInsets` returns 0 for every edge the window does not extend
  * under, so on a non-edge-to-edge window (Android 14 and older at target 35,
- * until the first `useAnimatedKeyboard` subscriber flips the window; see
+ * including while a `useAnimatedKeyboard` screen is open there; see
  * `use-keyboard-padding.ts`) the result equals the base padding and the
  * layout is unchanged.
  */
