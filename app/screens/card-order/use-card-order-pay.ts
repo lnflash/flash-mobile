@@ -61,14 +61,19 @@ export const applyPaymentReturn = ({
 
 // Hands the order's invoice to the app's existing send flow, exactly as a
 // scanned invoice: parseDestination, then the details screen, where the person
-// sees the amount and confirms. This hook never pays anything itself, and
-// never decides that an order is paid.
+// sees the amount and confirms. This hook never pays anything itself.
 //
 // A second payment of an invoice that is already paid is refused by the
 // wallet back end (PaymentSendStatus.AlreadyPaid, shown by the confirmation
 // screen as an error), but a new invoice for the same order is not. So for
 // the life of the order screen the hook remembers each order whose hand-off
 // came back through Done (markHandOffPaid) and refuses a later pay for it.
+// The confirmation screen reaches the success screen, and so Done, on
+// SUCCESS or PENDING, so a pending payment also counts as paid here: refusing
+// a second payment while the first may still settle is the safe choice. If a
+// pending payment later fails, the person can pay again after leaving and
+// reopening the order screen. This is only a local guard: the app still
+// shows no paid state of its own; only the page, from the order service, does.
 // An order whose hand-off was backed out of, or failed, can still be paid.
 // It also stops a second hand-off while one is in flight.
 export const useCardOrderPay = (navigation: CardOrderNavigation) => {

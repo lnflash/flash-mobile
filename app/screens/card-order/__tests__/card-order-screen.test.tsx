@@ -137,13 +137,25 @@ const INVOICE = "lnbc2500n1p" + "q".repeat(40)
 const ORDER_ID = "ord_AB-12"
 const ERROR_TEXT = "We could not open the order page."
 
-const makeNavigation = () => ({
-  goBack: jest.fn(),
-  setOptions: jest.fn(),
-  setParams: jest.fn(),
-  isFocused: jest.fn(() => true),
-  addListener: jest.fn(() => jest.fn()),
-})
+const makeNavigation = () => {
+  const listeners: Record<string, Array<() => void>> = {}
+  return {
+    goBack: jest.fn(),
+    setOptions: jest.fn(),
+    setParams: jest.fn(),
+    isFocused: jest.fn(() => true),
+    addListener: jest.fn((event: string, listener: () => void) => {
+      listeners[event] = [...(listeners[event] ?? []), listener]
+      return jest.fn()
+    }),
+    // Another screen opened on top of this one.
+    blur: (): void => {
+      act(() => {
+        ;(listeners.blur ?? []).forEach((listener: () => void) => listener())
+      })
+    },
+  }
+}
 
 type Navigation = ReturnType<typeof makeNavigation>
 
@@ -318,6 +330,46 @@ describe("CardOrderScreen: Back never traps the person (finding 4)", () => {
     message({ type: "nav", canGoBack: true })
     pressHeaderBack(navigation)
     view.unmount()
+    act(() => {
+      jest.advanceTimersByTime(BACK_ANSWER_MS * 2)
+    })
+    expect(navigation.goBack).not.toHaveBeenCalled()
+  })
+
+  it("clears the wait when a payment starts, so it cannot close the send flow", () => {
+    jest.useFakeTimers()
+    const { navigation } = renderScreen()
+    loaded()
+    message({ type: "nav", canGoBack: true })
+    pressHeaderBack(navigation)
+    message({ type: "pay", orderId: ORDER_ID, invoice: INVOICE })
+    expect(mockOnPay).toHaveBeenCalledWith(INVOICE, ORDER_ID)
+    act(() => {
+      jest.advanceTimersByTime(BACK_ANSWER_MS * 2)
+    })
+    expect(navigation.goBack).not.toHaveBeenCalled()
+  })
+
+  it("clears the wait when the screen loses focus", () => {
+    jest.useFakeTimers()
+    const { navigation } = renderScreen()
+    loaded()
+    message({ type: "nav", canGoBack: true })
+    pressHeaderBack(navigation)
+    navigation.blur()
+    act(() => {
+      jest.advanceTimersByTime(BACK_ANSWER_MS * 2)
+    })
+    expect(navigation.goBack).not.toHaveBeenCalled()
+  })
+
+  it("clears the wait when an allowed page loads after Back", () => {
+    jest.useFakeTimers()
+    const { navigation } = renderScreen()
+    loaded()
+    message({ type: "nav", canGoBack: true })
+    pressHeaderBack(navigation)
+    fire("onNavigationStateChange", { url: PAGE, loading: true })
     act(() => {
       jest.advanceTimersByTime(BACK_ANSWER_MS * 2)
     })

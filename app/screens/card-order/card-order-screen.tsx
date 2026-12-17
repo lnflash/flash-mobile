@@ -108,6 +108,12 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   }, [])
   useEffect(() => clearBackTimer, [clearBackTimer])
+  // A Back still waiting must not leave once another screen is on top: its
+  // goBack would close the send flow along with this screen.
+  useEffect(
+    () => navigation.addListener("blur", clearBackTimer),
+    [navigation, clearBackTimer],
+  )
 
   // "Pay" hands the invoice to the app's own send flow; nothing is paid here.
   const { onPay, markHandOffPaid } = useCardOrderPay(navigation)
@@ -152,6 +158,7 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
         case "pay":
           // The send flow or another screen is on top: not this page's turn.
           if (!navigation.isFocused()) return
+          clearBackTimer()
           onPay(message.invoice, message.orderId)
           break
         case "close":
