@@ -10,6 +10,7 @@ import { WebView, WebViewMessageEvent } from "react-native-webview"
 import { PrimaryBtn } from "@app/components/buttons"
 import { Screen } from "@app/components/screen"
 import { Surface } from "@app/components/style-guide"
+import { useAppConfig } from "@app/hooks/use-app-config"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
@@ -21,6 +22,7 @@ import {
   parseCardOrderMessage,
   routeNavigation,
 } from "./card-order-bridge"
+import { readStagingLogin, StagingLogin } from "./staging-login"
 import { applyPaidReturn, useCardOrderPay } from "./use-card-order-pay"
 
 type Props = StackScreenProps<RootStackParamList, "CardOrder">
@@ -33,6 +35,8 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
   const themeMode = theme.mode
   const { LL } = useI18nContext()
   const insets = useSafeAreaInsets()
+  const { appConfig } = useAppConfig()
+  const stagingInstance = appConfig.galoyInstance.id !== "Main"
   const webViewRef = useRef<WebView>(null)
   const isNavigating = useRef(false)
   // Set by the page's "paid" message. The app's own paid mark comes from the
@@ -47,6 +51,25 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
     buildCardOrderUrl({ theme: themeMode }),
   )
   const [reloadKey, setReloadKey] = useState(0)
+  const [stagingLogin, setStagingLogin] = useState<StagingLogin | undefined>(undefined)
+  const [stagingLoginRead, setStagingLoginRead] = useState(!stagingInstance)
+
+  // Staging is behind basic auth; Main is not and never touches the Keychain.
+  // The WebView waits for the read so it starts with the credential or none.
+  useEffect(() => {
+    if (!stagingInstance) return undefined
+    let cancelled = false
+    const read = async () => {
+      const login = await readStagingLogin().catch(() => undefined)
+      if (cancelled) return
+      setStagingLogin(login)
+      setStagingLoginRead(true)
+    }
+    read()
+    return () => {
+      cancelled = true
+    }
+  }, [stagingInstance])
 
   const safeGoBack = useCallback(() => {
     if (isNavigating.current) return
@@ -175,7 +198,7 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
   return (
     <Screen backgroundColor={sg.color.page}>
       <View style={[styles.container, { paddingBottom: insets.bottom }]}>
-        {isLoading && (
+        {(isLoading || !stagingLoginRead) && (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color={sg.color.textMuted} />
             <Text type="p1" style={styles.loadingText}>
@@ -183,46 +206,49 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
             </Text>
           </View>
         )}
-        <WebView
-          key={reloadKey}
-          ref={webViewRef}
-          source={{ uri: pageUrl }}
-          originWhitelist={["https://*"]}
-          onShouldStartLoadWithRequest={({ url, isTopFrame }) =>
-            handleRoute(url, isTopFrame ?? true)
-          }
-          setSupportMultipleWindows={false}
-          javaScriptCanOpenWindowsAutomatically={false}
-          onOpenWindow={({ nativeEvent }) => {
-            handleRoute(nativeEvent.targetUrl, true)
-          }}
-          javaScriptEnabled
-          domStorageEnabled
-          allowFileAccess={false}
-          allowUniversalAccessFromFileURLs={false}
-          mixedContentMode="never"
-          allowsBackForwardNavigationGestures={false}
-          allowsLinkPreview={false}
-          injectedJavaScriptForMainFrameOnly
-          webviewDebuggingEnabled={__DEV__}
-          startInLoadingState
-          onLoadEnd={() => {
-            setIsLoading(false)
-            setError(false)
-          }}
-          onError={() => {
-            setIsLoading(false)
-            setError(true)
-          }}
-          onHttpError={({ nativeEvent }) => {
-            if (nativeEvent.statusCode >= 400) {
+        {stagingLoginRead && (
+          <WebView
+            key={reloadKey}
+            ref={webViewRef}
+            source={{ uri: pageUrl }}
+            basicAuthCredential={stagingLogin}
+            originWhitelist={["https://*"]}
+            onShouldStartLoadWithRequest={({ url, isTopFrame }) =>
+              handleRoute(url, isTopFrame ?? true)
+            }
+            setSupportMultipleWindows={false}
+            javaScriptCanOpenWindowsAutomatically={false}
+            onOpenWindow={({ nativeEvent }) => {
+              handleRoute(nativeEvent.targetUrl, true)
+            }}
+            javaScriptEnabled
+            domStorageEnabled
+            allowFileAccess={false}
+            allowUniversalAccessFromFileURLs={false}
+            mixedContentMode="never"
+            allowsBackForwardNavigationGestures={false}
+            allowsLinkPreview={false}
+            injectedJavaScriptForMainFrameOnly
+            webviewDebuggingEnabled={__DEV__}
+            startInLoadingState
+            onLoadEnd={() => {
+              setIsLoading(false)
+              setError(false)
+            }}
+            onError={() => {
               setIsLoading(false)
               setError(true)
-            }
-          }}
-          onMessage={handleMessage}
-          style={styles.webView}
-        />
+            }}
+            onHttpError={({ nativeEvent }) => {
+              if (nativeEvent.statusCode >= 400) {
+                setIsLoading(false)
+                setError(true)
+              }
+            }}
+            onMessage={handleMessage}
+            style={styles.webView}
+          />
+        )}
       </View>
     </Screen>
   )
