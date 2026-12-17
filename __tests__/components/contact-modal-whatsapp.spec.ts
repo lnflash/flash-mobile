@@ -77,13 +77,21 @@ describe("resolveWhatsAppSupportUrl", () => {
     expect(await resolveWhatsAppSupportUrl()).toBe(FALLBACK)
   })
 
-  it.each(["+18762536977", "abc", "123456", "1234567890123456", "", null, 18762536977])(
-    "bad phone %p: falls back",
-    async (phone) => {
+  const badPhones: unknown[] = [
+    "+18762536977",
+    "abc",
+    "123456",
+    "1234567890123456",
+    "",
+    null,
+    18762536977,
+  ]
+  for (const phone of badPhones) {
+    it(`bad phone ${JSON.stringify(phone)}: falls back`, async () => {
       fetchSpy.mockResolvedValue(reply(200, { ok: true, phone }))
       expect(await resolveWhatsAppSupportUrl()).toBe(FALLBACK)
-    },
-  )
+    })
+  }
 
   it("invalid JSON: falls back", async () => {
     fetchSpy.mockResolvedValue({
