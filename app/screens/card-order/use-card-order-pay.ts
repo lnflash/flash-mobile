@@ -66,8 +66,11 @@ export const applyPaymentReturn = ({
 //
 // A second payment of an invoice that is already paid is refused by the
 // wallet back end (PaymentSendStatus.AlreadyPaid, shown by the confirmation
-// screen as an error), so the app keeps no paid list of its own. The hook only
-// stops a second hand-off while one is in flight.
+// screen as an error), but a new invoice for the same order is not. So for
+// the life of the order screen the hook remembers each order whose hand-off
+// came back through Done (markHandOffPaid) and refuses a later pay for it.
+// An order whose hand-off was backed out of, or failed, can still be paid.
+// It also stops a second hand-off while one is in flight.
 export const useCardOrderPay = (navigation: CardOrderNavigation) => {
   const { LL } = useI18nContext()
   const [accountDefaultWalletQuery] = useAccountDefaultWalletLazyQuery({
@@ -80,6 +83,10 @@ export const useCardOrderPay = (navigation: CardOrderNavigation) => {
   // Guard against a second hand-off: set when one starts, cleared when this
   // screen is focused again (the person came back from the send flow).
   const inFlight = useRef(false)
+  // The order of the latest hand-off, and the orders whose hand-off ended in
+  // Done on the success screen.
+  const handOffOrder = useRef<string | undefined>(undefined)
+  const paidOrders = useRef(new Set<string>())
 
   useEffect(
     () =>
@@ -97,9 +104,22 @@ export const useCardOrderPay = (navigation: CardOrderNavigation) => {
     Alert.alert(LL.CardOrderScreen.cannotPay())
   }, [LL])
 
+  // Called when Done on the success screen brings the person back here: the
+  // latest hand-off's order counts as paid from now on.
+  const markHandOffPaid = useCallback(() => {
+    if (handOffOrder.current !== undefined) {
+      paidOrders.current.add(handOffOrder.current)
+    }
+    handOffOrder.current = undefined
+  }, [])
+
   const onPay = useCallback(
-    async (invoice: string): Promise<void> => {
+    async (invoice: string, orderId?: string): Promise<void> => {
       if (inFlight.current) return
+      if (orderId !== undefined && paidOrders.current.has(orderId)) {
+        cannotPay()
+        return
+      }
       if (!isInvoice(invoice) || !wallets || !bitcoinNetwork) {
         cannotPay()
         return
@@ -127,6 +147,7 @@ export const useCardOrderPay = (navigation: CardOrderNavigation) => {
           releaseHandOff()
           return
         }
+        handOffOrder.current = orderId
         // The marker rides through details, confirmation and success, so only
         // this payment's Done comes back here (sendDoneTarget).
         navigation.navigate("sendBitcoinDetails", {
@@ -160,5 +181,5 @@ export const useCardOrderPay = (navigation: CardOrderNavigation) => {
     ],
   )
 
-  return { onPay }
+  return { onPay, markHandOffPaid }
 }

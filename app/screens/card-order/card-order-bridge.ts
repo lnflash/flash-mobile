@@ -5,6 +5,8 @@
 // open, passes through the pure functions below. Anything that does not pass
 // is refused: the functions return null or "block" and never throw.
 
+import { Platform } from "react-native"
+
 import { CARD_ORDER_ORIGIN, CARD_ORDER_URL } from "@app/config/appinfo"
 
 export type CardOrderMessage =
@@ -165,8 +167,9 @@ const readMessage = (
 
 // A message from the page. Accepted only when both hold:
 // - eventUrl, the address the WebView reports for the message, has exactly the
-//   order page's origin. iOS reports the main frame's full address; Android
-//   (WebMessageListener) reports only the sending frame's origin, with no path.
+//   order page's origin. iOS reports the full address of the frame that sent
+//   the message (frameInfo), not the main frame's; Android (WebMessageListener)
+//   reports only the sending frame's origin, with no path.
 // - currentUrl, the WebView's own address as last reported by its navigation
 //   events, is the order page itself (under /cards/, not /cards/admin).
 // Then every rule for its fields. Null for anything else.
@@ -182,7 +185,17 @@ export const parseCardOrderMessage = (
   }
 }
 
-const decideRoute = (url: unknown, isTopFrame: boolean): CardOrderRoute => {
+export type RouteOptions = {
+  // Refuse flash: and lightning: links instead of handing them to pay. Set on
+  // Android, where the WebView cannot say which frame a navigation came from.
+  refusePayLinks?: boolean
+}
+
+const decideRoute = (
+  url: unknown,
+  isTopFrame: boolean,
+  { refusePayLinks = false }: RouteOptions,
+): CardOrderRoute => {
   if (typeof url !== "string" || hasSpaceOrControl(url)) return { kind: "block" }
   if (url === "about:blank" || url === "about:srcdoc") return { kind: "load" }
   if (isTopFrame !== true) return { kind: "block" }
@@ -191,6 +204,7 @@ const decideRoute = (url: unknown, isTopFrame: boolean): CardOrderRoute => {
 
   const payLink = PAY_LINK_PATTERN.exec(url)
   if (payLink) {
+    if (refusePayLinks) return { kind: "block" }
     const rest = payLink[1]
     return isInvoice(rest)
       ? { kind: "pay", invoice: rest.toLowerCase() }
@@ -212,13 +226,25 @@ const decideRoute = (url: unknown, isTopFrame: boolean): CardOrderRoute => {
 
 // What the WebView does with an address it is about to open: load it, open it
 // outside the app, hand an invoice to the pay flow, or refuse it.
-export const routeNavigation = (url: string, isTopFrame: boolean): CardOrderRoute => {
+export const routeNavigation = (
+  url: string,
+  isTopFrame: boolean,
+  options: RouteOptions = {},
+): CardOrderRoute => {
   try {
-    return decideRoute(url, isTopFrame)
+    return decideRoute(url, isTopFrame, options)
   } catch {
     return { kind: "block" }
   }
 }
+
+// True when the WebView may show this address as its top-level page: the
+// order page itself or about:blank. The same rule routeNavigation applies
+// before a load, used again after the fact: on Android a load can start
+// without that check (no answer within the library's 250 ms, or a POST).
+export const isAllowedPageUrl = (url: unknown): boolean =>
+  typeof url === "string" &&
+  routeNavigation(url, true, { refusePayLinks: true }).kind === "load"
 
 // Every address the WebView may open goes through the app's own routing. The
 // library opens any address that fails originWhitelist with the phone's system
@@ -231,6 +257,11 @@ export const CARD_ORDER_ORIGIN_WHITELIST: string[] = ["*"]
 // so a test can feed them to the library's own whitelist logic. A route of
 // "load" lets the WebView load; "external" opens outside the app; "pay" hands
 // the invoice to the pay hand-off; everything else is refused.
+//
+// Android never reports isTopFrame here and never asks about an iframe's first
+// load, so the frame rule cannot hold there: on Android a pay link from any
+// navigation is refused, and only the page's own validated "pay" message can
+// start a payment. iOS reports isTopFrame and keeps the top-frame rule.
 export const cardOrderRoutingProps = ({
   onPay,
   openExternal,
@@ -238,8 +269,11 @@ export const cardOrderRoutingProps = ({
   onPay: (invoice: string) => unknown
   openExternal: (url: string) => unknown
 }) => {
-  const handleRoute = (url: string, isTopFrame: boolean): boolean => {
-    const route = routeNavigation(url, isTopFrame)
+  const handleRoute = (url: string, isTopFrame: boolean | undefined): boolean => {
+    const route =
+      Platform.OS === "android"
+        ? routeNavigation(url, true, { refusePayLinks: true })
+        : routeNavigation(url, isTopFrame ?? true)
     switch (route.kind) {
       case "load":
         return true
@@ -261,7 +295,7 @@ export const cardOrderRoutingProps = ({
     }: {
       url: string
       isTopFrame?: boolean
-    }): boolean => handleRoute(url, isTopFrame ?? true),
+    }): boolean => handleRoute(url, isTopFrame),
     onOpenWindow: ({ nativeEvent }: { nativeEvent: { targetUrl: string } }): void => {
       handleRoute(nativeEvent.targetUrl, true)
     },

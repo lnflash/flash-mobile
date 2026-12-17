@@ -9,15 +9,16 @@ import React, {
 import { ActivityIndicator, BackHandler, Linking, Platform, View } from "react-native"
 import { useFocusEffect } from "@react-navigation/native"
 import { StackScreenProps } from "@react-navigation/stack"
-import { HeaderBackButton } from "@react-navigation/elements"
+import { HeaderBackButton, HeaderBackButtonProps } from "@react-navigation/elements"
 import { Text, makeStyles, useTheme } from "@rneui/themed"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { WebView, WebViewMessageEvent } from "react-native-webview"
+import { WebView, WebViewMessageEvent, WebViewNavigation } from "react-native-webview"
 
 import { PrimaryBtn } from "@app/components/buttons"
 import { Screen } from "@app/components/screen"
 import { Surface } from "@app/components/style-guide"
 import { useAppConfig } from "@app/hooks/use-app-config"
+import { Animated, useKeyboardPaddingStyle } from "@app/hooks/use-keyboard-padding"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
@@ -27,12 +28,17 @@ import {
   INJECT_POLL,
   buildCardOrderUrl,
   cardOrderRoutingProps,
+  isAllowedPageUrl,
   parseCardOrderMessage,
 } from "./card-order-bridge"
 import { readStagingLogin, StagingLogin } from "./staging-login"
 import { applyPaymentReturn, useCardOrderPay } from "./use-card-order-pay"
 
 type Props = StackScreenProps<RootStackParamList, "CardOrder">
+
+// How long Back waits for the page to answer fcEmbed.back() with a "nav"
+// message before it leaves the screen instead.
+export const BACK_ANSWER_MS = 600
 
 const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
   const styles = useStyles()
@@ -42,6 +48,8 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
   const themeMode = theme.mode
   const { LL } = useI18nContext()
   const insets = useSafeAreaInsets()
+  // Android keyboard avoidance; Screen already pads insets.bottom.
+  const keyboardPaddingStyle = useKeyboardPaddingStyle(insets.bottom)
   const { appConfig } = useAppConfig()
   const stagingInstance = appConfig.galoyInstance.id !== "Main"
   const webViewRef = useRef<WebView>(null)
@@ -50,6 +58,14 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
   // end). A message counts only while this is the order page: on Android the
   // message itself carries only its sender's origin (parseCardOrderMessage).
   const currentUrl = useRef<string | null>(null)
+  // Set by a failed load (onError, onHttpError); cleared only by Try again.
+  // The library calls onLoadEnd right after onError for the same failure.
+  const loadFailed = useRef(false)
+  // Set when the WebView was sent back to the order page after it showed an
+  // address the routing rule refuses; cleared when the order page has loaded.
+  const resetPending = useRef(false)
+  // Running while Back waits for the page's "nav" answer.
+  const backTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -85,20 +101,29 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
     navigation.goBack()
   }, [navigation])
 
+  const clearBackTimer = useCallback(() => {
+    if (backTimer.current !== null) {
+      clearTimeout(backTimer.current)
+      backTimer.current = null
+    }
+  }, [])
+  useEffect(() => clearBackTimer, [clearBackTimer])
+
   // "Pay" hands the invoice to the app's own send flow; nothing is paid here.
-  const { onPay } = useCardOrderPay(navigation)
+  const { onPay, markHandOffPaid } = useCardOrderPay(navigation)
 
   // Back from this screen's own payment: Done on the success screen navigated
   // here with { checkOrder: true }. The page stays as it was and is asked to
   // check the order with the order service; only the page shows Paid.
   const checkOrderParam = route.params?.checkOrder
   useEffect(() => {
-    applyPaymentReturn({
+    const returned = applyPaymentReturn({
       checkOrder: checkOrderParam,
       clearParam: () => navigation.setParams({ checkOrder: undefined }),
       poll: () => webViewRef.current?.injectJavaScript(INJECT_POLL),
     })
-  }, [checkOrderParam, navigation])
+    if (returned) markHandOffPaid()
+  }, [checkOrderParam, navigation, markHandOffPaid])
 
   // Every address the WebView may open, whatever its scheme, reaches
   // routeNavigation (cardOrderRoutingProps).
@@ -118,36 +143,51 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
       if (!message) return
       switch (message.type) {
         case "nav":
+          clearBackTimer()
           setCanGoBack(message.canGoBack)
           break
         case "order":
           setOrderId(message.orderId)
           break
         case "pay":
-          onPay(message.invoice)
+          // The send flow or another screen is on top: not this page's turn.
+          if (!navigation.isFocused()) return
+          onPay(message.invoice, message.orderId)
           break
         case "close":
+          if (!navigation.isFocused()) return
           safeGoBack()
           break
       }
     },
-    [onPay, safeGoBack],
+    [clearBackTimer, navigation, onPay, safeGoBack],
   )
 
+  // In the error state, or when the page has nothing to go back to, Back
+  // leaves. Otherwise the page is asked to go back, and if it does not answer
+  // with a "nav" message in BACK_ANSWER_MS, Back leaves anyway.
   const onBack = useCallback(() => {
-    if (canGoBack) {
-      webViewRef.current?.injectJavaScript(INJECT_BACK)
-    } else {
+    if (error || !canGoBack) {
+      clearBackTimer()
       safeGoBack()
+      return
     }
-  }, [canGoBack, safeGoBack])
+    clearBackTimer()
+    webViewRef.current?.injectJavaScript(INJECT_BACK)
+    backTimer.current = setTimeout(() => {
+      backTimer.current = null
+      safeGoBack()
+    }, BACK_ANSWER_MS)
+  }, [error, canGoBack, clearBackTimer, safeGoBack])
 
   useLayoutEffect(() => {
     navigation.setOptions({
-      gestureEnabled: !canGoBack,
-      headerLeft: () => <HeaderBackButton onPress={onBack} />,
+      gestureEnabled: error || !canGoBack,
+      headerLeft: (props: HeaderBackButtonProps) => (
+        <HeaderBackButton {...props} onPress={onBack} />
+      ),
     })
-  }, [navigation, canGoBack, onBack])
+  }, [navigation, canGoBack, error, onBack])
 
   useFocusEffect(
     useCallback(() => {
@@ -160,13 +200,58 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
     }, [onBack]),
   )
 
-  const handleRetry = useCallback(() => {
-    setError(false)
-    setIsLoading(true)
+  const showError = useCallback(() => {
+    loadFailed.current = true
+    clearBackTimer()
+    setIsLoading(false)
+    setCanGoBack(false)
+    setError(true)
+  }, [clearBackTimer])
+
+  // A fresh WebView on the order page (or the order's status page).
+  const reloadOrderPage = useCallback(() => {
+    clearBackTimer()
     currentUrl.current = null
+    setCanGoBack(false)
+    setIsLoading(true)
     setPageUrl(buildCardOrderUrl({ theme: themeMode, orderId }))
     setReloadKey((key) => key + 1)
-  }, [themeMode, orderId])
+  }, [clearBackTimer, themeMode, orderId])
+
+  const handleRetry = useCallback(() => {
+    loadFailed.current = false
+    resetPending.current = false
+    setError(false)
+    reloadOrderPage()
+  }, [reloadOrderPage])
+
+  // The routing rule again, after the fact. On Android a load can start
+  // without onShouldStartLoadWithRequest's answer (the library allows it after
+  // 250 ms, and a POST never asks), so a top-level address the rule refuses
+  // is stopped here and the WebView goes back to the order page. If the order
+  // page itself fails the rule, or the reload lands somewhere refused again,
+  // the error state shows instead of a reload loop.
+  const handleNavigationState = useCallback(
+    ({ url, loading }: WebViewNavigation) => {
+      if (isAllowedPageUrl(url)) {
+        currentUrl.current = url
+        // The page is alive: a load after Back counts as its answer.
+        clearBackTimer()
+        if (!loading && !loadFailed.current) resetPending.current = false
+        return
+      }
+      currentUrl.current = null
+      webViewRef.current?.stopLoading()
+      const orderUrl = buildCardOrderUrl({ theme: themeMode, orderId })
+      if (resetPending.current || !isAllowedPageUrl(orderUrl)) {
+        showError()
+        return
+      }
+      resetPending.current = true
+      reloadOrderPage()
+    },
+    [clearBackTimer, orderId, reloadOrderPage, showError, themeMode],
+  )
 
   if (error) {
     return (
@@ -193,7 +278,7 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
 
   return (
     <Screen backgroundColor={sg.color.page}>
-      <View style={[styles.container, { paddingBottom: insets.bottom }]}>
+      <Animated.View style={[styles.container, keyboardPaddingStyle]}>
         {(isLoading || !stagingLoginRead) && (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color={sg.color.textMuted} />
@@ -209,9 +294,7 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
             source={{ uri: pageUrl }}
             basicAuthCredential={stagingLogin}
             {...routingProps}
-            onNavigationStateChange={({ url }) => {
-              currentUrl.current = url
-            }}
+            onNavigationStateChange={handleNavigationState}
             setSupportMultipleWindows={false}
             javaScriptCanOpenWindowsAutomatically={false}
             javaScriptEnabled
@@ -226,23 +309,18 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
             startInLoadingState
             onLoadEnd={() => {
               setIsLoading(false)
-              setError(false)
+              // onError runs first for a failed load; keep its error state.
+              if (!loadFailed.current) setError(false)
             }}
-            onError={() => {
-              setIsLoading(false)
-              setError(true)
-            }}
+            onError={showError}
             onHttpError={({ nativeEvent }) => {
-              if (nativeEvent.statusCode >= 400) {
-                setIsLoading(false)
-                setError(true)
-              }
+              if (nativeEvent.statusCode >= 400) showError()
             }}
             onMessage={handleMessage}
             style={styles.webView}
           />
         )}
-      </View>
+      </Animated.View>
     </Screen>
   )
 }

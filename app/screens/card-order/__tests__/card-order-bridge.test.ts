@@ -1,4 +1,4 @@
-import { Linking } from "react-native"
+import { Linking, Platform } from "react-native"
 // The library's own gate in front of onShouldStartLoadWithRequest: what the
 // WebView runs on every navigation, on both platforms.
 import { createOnShouldStartLoadWithRequest } from "react-native-webview/lib/WebViewShared"
@@ -9,6 +9,7 @@ import {
   INJECT_POLL,
   MAX_MESSAGE_LENGTH,
   buildCardOrderUrl,
+  isAllowedPageUrl,
   isInvoice,
   isOrderPageUrl,
   parseCardOrderMessage,
@@ -656,5 +657,115 @@ describe("routing through the props the screen passes, in the library's own gate
     } as never)
     expect(onShould).not.toHaveBeenCalled()
     expect(open).toHaveBeenCalled()
+  })
+})
+
+// Android's shape: react-native-webview never sends isTopFrame on Android and
+// never asks about an iframe's first load, so a navigation cannot be tied to
+// the top frame there. Only the page's own "pay" message may start a payment.
+describe("routing on Android: no isTopFrame, no pay links (second review, finding 1)", () => {
+  const setupAndroid = () => {
+    const os = jest.replaceProperty(Platform, "OS", "android")
+    const onPay = jest.fn()
+    const openExternal = jest.fn()
+    const loadRequest = jest.fn()
+    jest.spyOn(Linking, "canOpenURL").mockResolvedValue(true)
+    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(true)
+    const props = cardOrderRoutingProps({ onPay, openExternal })
+    const gate = createOnShouldStartLoadWithRequest(
+      loadRequest,
+      props.originWhitelist,
+      props.onShouldStartLoadWithRequest,
+    )
+    // No isTopFrame field at all, as RNCWebViewClient sends it.
+    const navigate = (url: string) =>
+      gate({ nativeEvent: { url, lockIdentifier: 9 } } as never)
+    return { os, onPay, openExternal, loadRequest, open, navigate, props }
+  }
+
+  afterEach(() => jest.restoreAllMocks())
+
+  it("refuses a lightning: invoice link and never hands it to pay", () => {
+    const r = setupAndroid()
+    r.navigate("lightning:" + INVOICE)
+    r.os.restore()
+    expect(r.onPay).not.toHaveBeenCalled()
+    expect(r.openExternal).not.toHaveBeenCalled()
+    expect(r.open).not.toHaveBeenCalled()
+    expect(r.loadRequest).toHaveBeenCalledWith(false, "lightning:" + INVOICE, 9)
+  })
+
+  it("refuses flash: links in every form", () => {
+    const r = setupAndroid()
+    r.navigate("flash:" + INVOICE)
+    r.navigate("flash://" + INVOICE)
+    r.navigate("LIGHTNING:" + INVOICE.toUpperCase())
+    r.os.restore()
+    expect(r.onPay).not.toHaveBeenCalled()
+    expect(r.loadRequest.mock.calls.map(([shouldStart]) => shouldStart)).toEqual([
+      false,
+      false,
+      false,
+    ])
+  })
+
+  it("refuses a pay link from a new window too", () => {
+    const r = setupAndroid()
+    r.props.onOpenWindow({ nativeEvent: { targetUrl: "lightning:" + INVOICE } })
+    r.os.restore()
+    expect(r.onPay).not.toHaveBeenCalled()
+  })
+
+  it("still loads the order page and opens https links outside", () => {
+    const r = setupAndroid()
+    r.navigate(PAGE)
+    r.navigate("https://example.com/terms")
+    r.os.restore()
+    expect(r.loadRequest).toHaveBeenCalledWith(true, PAGE, 9)
+    expect(r.openExternal).toHaveBeenCalledWith("https://example.com/terms")
+  })
+
+  it("iOS, top frame, keeps handing a pay link to pay", () => {
+    const onPay = jest.fn()
+    const props = cardOrderRoutingProps({ onPay, openExternal: jest.fn() })
+    expect(
+      props.onShouldStartLoadWithRequest({
+        url: "lightning:" + INVOICE,
+        isTopFrame: true,
+      }),
+    ).toBe(false)
+    expect(onPay).toHaveBeenCalledWith(INVOICE)
+  })
+
+  it("routeNavigation with refusePayLinks blocks pay links and nothing else", () => {
+    expect(
+      routeNavigation("lightning:" + INVOICE, true, { refusePayLinks: true }),
+    ).toEqual({
+      kind: "block",
+    })
+    expect(routeNavigation(PAGE, true, { refusePayLinks: true })).toEqual({
+      kind: "load",
+    })
+  })
+})
+
+describe("isAllowedPageUrl (second review, finding 2)", () => {
+  it("allows the order page, its status page and about:blank", () => {
+    expect(isAllowedPageUrl(PAGE)).toBe(true)
+    expect(isAllowedPageUrl(STATUS_PAGE)).toBe(true)
+    expect(isAllowedPageUrl("about:blank")).toBe(true)
+  })
+
+  it("refuses everything else as a top-level page", () => {
+    const refused = [
+      "https://example.com/",
+      "https://getflash.io/cards/admin/",
+      "https://getflash.io/",
+      "http://getflash.io/cards/",
+      "lightning:" + INVOICE,
+      "data:text/html,hello",
+      undefined,
+    ]
+    expect(refused.map((url) => isAllowedPageUrl(url))).toEqual(refused.map(() => false))
   })
 })

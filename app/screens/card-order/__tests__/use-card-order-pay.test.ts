@@ -49,7 +49,7 @@ const eachRow =
   <Row extends unknown[]>(rows: Row[]) =>
   (name: string, fn: (...row: Row) => void | Promise<void>): void => {
     for (const row of rows) {
-      it(name.replace("%s", String(row[0])), () => fn(...row))
+      it(name.replace("%s", String(row[0])), async () => fn(...row))
     }
   }
 
@@ -163,9 +163,11 @@ describe("useCardOrderPay", () => {
     expect(alertSpy).not.toHaveBeenCalled()
   })
 
-  it("returns no paid mark of its own", () => {
+  // It only refuses a second hand-off for an order (markHandOffPaid); it shows
+  // no paid state of its own: only the page, from the order service, does.
+  it("returns no paid state of its own", () => {
     const { hook } = setup()
-    expect(Object.keys(hook.result.current)).toEqual(["onPay"])
+    expect(Object.keys(hook.result.current).sort()).toEqual(["markHandOffPaid", "onPay"])
   })
 
   eachRow<[string, unknown]>([
@@ -271,4 +273,64 @@ describe("applyPaymentReturn", () => {
       expect(fn).not.toHaveBeenCalled()
     },
   )
+})
+
+describe("useCardOrderPay: one payment per order (second review, finding 6)", () => {
+  const ORDER = "ord_AB-12"
+  const OTHER_ORDER = "ord_CD-34"
+
+  it("refuses a later pay for an order whose hand-off came back paid, even with a new invoice", async () => {
+    const { navigation, hook } = setup()
+    await act(() => hook.result.current.onPay(INVOICE, ORDER))
+    expect(navigation.navigate).toHaveBeenCalledTimes(1)
+    // Done on the success screen: back here, the hand-off counts as paid.
+    act(() => {
+      navigation.focus()
+      hook.result.current.markHandOffPaid()
+    })
+
+    parseMock.mockResolvedValue(payable({ paymentRequest: OTHER_INVOICE }))
+    await act(() => hook.result.current.onPay(OTHER_INVOICE, ORDER))
+    await act(() => hook.result.current.onPay(INVOICE, ORDER))
+
+    expect(navigation.navigate).toHaveBeenCalledTimes(1)
+    expect(parseMock).toHaveBeenCalledTimes(1)
+    expect(alertSpy).toHaveBeenCalledWith("This invoice cannot be paid here.")
+  })
+
+  it("still pays an order whose hand-off was backed out of, with a new invoice", async () => {
+    const { navigation, hook } = setup()
+    await act(() => hook.result.current.onPay(INVOICE, ORDER))
+    // Back from the send flow without Done: no markHandOffPaid.
+    act(() => navigation.focus())
+    await act(() => hook.result.current.onPay(OTHER_INVOICE, ORDER))
+    expect(navigation.navigate).toHaveBeenCalledTimes(2)
+    expect(alertSpy).not.toHaveBeenCalled()
+  })
+
+  it("still pays another order after one was paid", async () => {
+    const { navigation, hook } = setup()
+    await act(() => hook.result.current.onPay(INVOICE, ORDER))
+    act(() => {
+      navigation.focus()
+      hook.result.current.markHandOffPaid()
+    })
+    await act(() => hook.result.current.onPay(OTHER_INVOICE, OTHER_ORDER))
+    expect(navigation.navigate).toHaveBeenCalledTimes(2)
+  })
+
+  it("marks only the latest hand-off's order as paid", async () => {
+    const { navigation, hook } = setup()
+    await act(() => hook.result.current.onPay(INVOICE, ORDER))
+    act(() => navigation.focus())
+    await act(() => hook.result.current.onPay(OTHER_INVOICE, OTHER_ORDER))
+    act(() => {
+      navigation.focus()
+      hook.result.current.markHandOffPaid()
+    })
+    await act(() => hook.result.current.onPay(INVOICE, ORDER))
+    await act(() => hook.result.current.onPay(OTHER_INVOICE, OTHER_ORDER))
+    // ORDER (backed out) went through again; OTHER_ORDER (paid) did not.
+    expect(navigation.navigate).toHaveBeenCalledTimes(3)
+  })
 })
