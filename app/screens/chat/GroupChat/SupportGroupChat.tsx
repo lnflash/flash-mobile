@@ -63,8 +63,11 @@ const InnerGroupChat: React.FC = () => {
     theme: { colors, mode },
   } = useTheme()
   const insets = useSafeAreaInsets()
-  // Android edge-to-edge ignores adjustResize; see app/hooks/use-keyboard-padding.ts.
-  // Screen already pads insets.bottom, so the hook subtracts it from the IME height.
+  // Android: reanimated turns adjustResize off while the hook is mounted, so the
+  // hook pads the composer above the keyboard; see app/hooks/use-keyboard-padding.ts.
+  // Screen already pads insets.bottom. On Android 15+ the hook subtracts it from
+  // the IME height; on 14 and older the reported height already leaves out the
+  // navigation-bar band, so nothing is subtracted there.
   const composerPaddingStyle = useKeyboardPaddingStyle(insets.bottom)
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
   const {

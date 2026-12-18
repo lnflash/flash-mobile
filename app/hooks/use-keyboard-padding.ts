@@ -73,6 +73,13 @@ export const keyboardPaddingFor = (
  * so the rest of the app keeps its normal (not edge-to-edge) layout.
  * `keyboardPaddingFor` handles the two height conventions.
  *
+ * Reanimated's JS (`src/core.ts`, the `EDGE_TO_EDGE || (flag ?? false)`
+ * arguments to `subscribeForKeyboardEvents`) forces both flags true on every
+ * API level whenever a native module named `RNEdgeToEdge` is registered, which
+ * is what installing the `react-native-edge-to-edge` package does. That would
+ * silently bring ENG-570 back, so revisit this API gate before adding that
+ * package.
+ *
  * iOS deliberately contributes nothing: the Screen wrapper's
  * KeyboardAvoidingView behavior="padding" already moves content there, and
  * stacking both would double-shift.
