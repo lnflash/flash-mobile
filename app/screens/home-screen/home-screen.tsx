@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react"
+import { useApolloClient } from "@apollo/client"
 import { RefreshControl } from "react-native"
 
 // components
@@ -23,6 +24,7 @@ import {
   useHomeAuthedQuery,
   useLatestAccountUpgradeRequestQuery,
   useRealtimePriceQuery,
+  WalletOverviewScreenDocument,
 } from "@app/graphql/generated"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { getDefaultWallet } from "@app/graphql/wallets-utils"
@@ -52,6 +54,11 @@ export const HomeScreen: React.FC = () => {
 
   // queries
   const isAuthed = useIsAuthed()
+  const client = useApolloClient()
+  // The balance card reads its own query; refreshed with Home's, silently (ENG-488).
+  const refetchBalance = useCallback(() => {
+    client.refetchQueries({ include: [WalletOverviewScreenDocument] }).catch(() => {})
+  }, [client])
   const {
     data: dataAuthed,
     loading: loadingAuthed,
@@ -108,11 +115,18 @@ export const HomeScreen: React.FC = () => {
     if (isAuthed) {
       refetchRealtimePrice()
       refetchAuthed()
+      refetchBalance()
       refetchUpgradeRequest()
       setRefreshTriggered(true)
       setTimeout(() => setRefreshTriggered(false), 1000)
     }
-  }, [isAuthed, refetchAuthed, refetchRealtimePrice, refetchUpgradeRequest])
+  }, [
+    isAuthed,
+    refetchAuthed,
+    refetchBalance,
+    refetchRealtimePrice,
+    refetchUpgradeRequest,
+  ])
 
   // When connectivity returns after an offline period, refresh silently so
   // balances and transactions recover without the user pulling to refresh.
@@ -124,8 +138,9 @@ export const HomeScreen: React.FC = () => {
     if (justReconnected && isAuthed) {
       refetchRealtimePrice().catch(() => {})
       refetchAuthed().catch(() => {})
+      refetchBalance()
     }
-  }, [justReconnected, isAuthed, refetchAuthed, refetchRealtimePrice])
+  }, [justReconnected, isAuthed, refetchAuthed, refetchBalance, refetchRealtimePrice])
 
   const renderRefreshControl = () => (
     <RefreshControl
