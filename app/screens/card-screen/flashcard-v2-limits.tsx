@@ -144,8 +144,10 @@ export const FlashcardV2LimitsScreen = () => {
   // field being typed in is scrolled to the top of what the pad leaves, once
   // the pad is up and again on each focus while it is. On iOS the scroll view
   // takes the pad's height as an inset (`automaticallyAdjustKeyboardInsets`).
-  // On Android (edge-to-edge at targetSdk 36) nothing does: `adjustResize` is
-  // ignored and `Screen`'s KeyboardAvoidingView has no behavior there
+  // On Android nothing does: `adjustResize` is ignored under edge-to-edge
+  // (Android 15+), and on Android 14 and older reanimated turns it off
+  // (`setDecorFitsSystemWindows(false)`) while a screen using the hook is
+  // open. `Screen`'s KeyboardAvoidingView has no behavior there
   // (screen.tsx), so the content is padded by the pad's height
   // (`useKeyboardPaddingStyle`, nothing on iOS) to leave room to scroll the
   // budget and Save above it.

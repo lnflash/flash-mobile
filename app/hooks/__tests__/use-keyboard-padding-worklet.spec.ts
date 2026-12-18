@@ -132,6 +132,20 @@ describe("useKeyboardPaddingStyle worklet safety", () => {
     }
   })
 
+  it("reads the platform outside the worklet, not inside it (ENG-570)", () => {
+    // `Platform` is hoisted into module-scope booleans so the UI-thread copy
+    // of the callback captures plain values, and the platform checks cannot
+    // drift from the flags passed to `useAnimatedKeyboard`.
+    expect(styleCallbackBody).toBeDefined()
+    const identifiers = new Set<string>()
+    const collectIdentifiers = (node: ts.Node) => {
+      if (ts.isIdentifier(node)) identifiers.add(node.text)
+      ts.forEachChild(node, collectIdentifiers)
+    }
+    collectIdentifiers(styleCallbackBody as ts.Block)
+    expect(identifiers.has("Platform")).toBe(false)
+  })
+
   it("keyboardPaddingFor itself carries the worklet directive", () => {
     const body = declaredFunctions.get("keyboardPaddingFor")
     expect(body).toBeDefined()

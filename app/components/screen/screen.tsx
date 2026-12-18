@@ -47,10 +47,12 @@
  * `undefined` on Android. With no behavior it renders a plain View, so it
  * contributes nothing on Android and cannot double up with the bottom inset
  * above. Android keyboard avoidance is the caller's job: the manifest's
- * `adjustResize` is ignored under edge-to-edge, so input-at-bottom screens
- * use `useKeyboardPaddingStyle` (app/hooks/use-keyboard-padding.ts), which
- * tracks the IME inset directly and subtracts the inset this wrapper already
- * applies.
+ * `adjustResize` is ignored under edge-to-edge (and on Android 14 and older
+ * while a keyboard-tracking screen is open), so input-at-bottom screens use
+ * `useKeyboardPaddingStyle` (app/hooks/use-keyboard-padding.ts), which tracks
+ * the IME inset directly. On Android 15+ it subtracts the inset this wrapper
+ * already applies; on Android 14 and older the reported height already leaves
+ * out the navigation-bar band, so it subtracts nothing.
  */
 import { HeaderShownContext } from "@react-navigation/elements"
 import * as React from "react"
