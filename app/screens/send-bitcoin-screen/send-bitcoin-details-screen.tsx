@@ -107,8 +107,13 @@ const SendBitcoinDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
   const { toggleActivityIndicator } = useActivityIndicator()
   const getIbexFee = useIbexFee()
 
-  const { paymentDestination, flashUserAddress, isFromFlashcard, invoiceAmount } =
-    route.params
+  const {
+    paymentDestination,
+    flashUserAddress,
+    isFromFlashcard,
+    invoiceAmount,
+    cardOrderHandOff,
+  } = route.params
 
   const [isLoadingLnurl, setIsLoadingLnurl] = useState(false)
   const [paymentDetail, setPaymentDetail] = useState<PaymentDetail<WalletCurrency>>()
@@ -488,6 +493,8 @@ const SendBitcoinDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
             flashUserAddress,
             selectedFeeType,
             invoiceAmount,
+            // Only the eCash Card order screen's hand-off carries this marker.
+            ...(cardOrderHandOff === true ? { cardOrderHandOff: true } : {}),
           })
         }
       } catch (error) {

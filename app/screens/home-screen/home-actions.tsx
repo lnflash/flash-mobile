@@ -49,7 +49,7 @@ export const HomeActions: React.FC<Props> = ({
   const { persistentState } = usePersistentStateContext()
   const { data } = useHasPromptedSetDefaultAccountQuery()
   const { transferEnabled } = useTransferFlags()
-  const { assistantEnabled } = useFeatureFlags()
+  const { assistantEnabled, cardOrderEnabled } = useFeatureFlags()
   const visaCardEnabled = useVisaCardEnabled()
   const [moreVisible, setMoreVisible] = useState(false)
   // What a More item asked for, run once the sheet has hidden: iOS cannot open
@@ -148,6 +148,17 @@ export const HomeActions: React.FC<Props> = ({
       label: LL.HomeScreen.price(),
       onPress: fromMore(() => navigation.navigate("priceHistory")),
     },
+    ...(cardOrderEnabled
+      ? [
+          {
+            key: "card-order",
+            group: "tool" as const,
+            icon: "contactlessCard" as const,
+            label: LL.CardOrderScreen.getCard(),
+            onPress: fromMore(() => go("CardOrder")),
+          },
+        ]
+      : []),
     ...(assistantEnabled
       ? [
           {

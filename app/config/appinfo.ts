@@ -41,6 +41,8 @@ export const CONTACT_EMAIL_ADDRESS = "support@getflash.io"
 export const APP_STORE_LINK =
   "https://apps.apple.com/jm/app/flash-send-spend-and-save/id6451129095"
 export const PLAY_STORE_LINK = "https://play.google.com/store/apps/details?id=com.lnflash"
+export const CARD_ORDER_ORIGIN = "https://getflash.io"
+export const CARD_ORDER_URL = "https://getflash.io/cards/"
 export const PREFIX_LINKING = ["https://pay.getflash.io", "flash://"]
 
 // FIXME this should come from globals.lightningAddressDomainAliases

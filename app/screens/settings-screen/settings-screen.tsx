@@ -15,6 +15,7 @@ import { TxLimits } from "./settings/account-tx-limits"
 import { PhoneSetting } from "./account/settings/phone"
 import { AccountPOS } from "./settings/account-pos"
 import { AccountFlashcard } from "./settings/account-flashcard"
+import { AccountCardOrder } from "./settings/account-card-order"
 import { DefaultWallet } from "./settings/account-default-wallet"
 import { LanguageSetting } from "./settings/preferences-language"
 import { CurrencySetting } from "./settings/preferences-currency"
@@ -86,6 +87,7 @@ export const SettingsScreen: React.FC = () => {
           <BackupWallet />
           <OnDeviceSecuritySetting />
           <AccountFlashcard />
+          <AccountCardOrder />
         </SettingsGroup>
 
         <SettingsGroup name={LL.common.preferences()}>

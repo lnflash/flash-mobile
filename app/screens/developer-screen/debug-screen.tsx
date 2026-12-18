@@ -24,6 +24,10 @@ import { addDeviceToken } from "../../utils/notifications"
 import { testProps } from "../../utils/testProps"
 import { UsdtSendSimulationSwitch } from "@app/screens/usdt-send/usdt-send-simulation-switch"
 import { visaCardGalleryAllowed } from "@app/screens/visa-card-screen/visa-card-gallery"
+import {
+  clearStagingLogin,
+  saveStagingLogin,
+} from "@app/screens/card-order/staging-login"
 
 const usingHermes = typeof HermesInternal === "object" && HermesInternal !== null
 
@@ -126,6 +130,72 @@ const CardBridgeControls: React.FC = () => {
           {...testProps(`Fixture ${name}`)}
         />
       ))}
+    </View>
+  )
+}
+
+/**
+ * The staging card order page is behind HTTP basic auth. The login is saved
+ * to the Keychain for the order WebView; it is never shown back, and both
+ * fields are cleared once saved.
+ */
+const StagingLoginControls: React.FC = () => {
+  const styles = useStyles()
+  const [username, setUsername] = React.useState("")
+  const [password, setPassword] = React.useState("")
+
+  const save = async () => {
+    try {
+      await saveStagingLogin(username, password)
+      setUsername("")
+      setPassword("")
+    } catch (err) {
+      Alert.alert(err instanceof Error ? err.message : String(err))
+    }
+  }
+
+  const clear = async () => {
+    try {
+      await clearStagingLogin()
+      setUsername("")
+      setPassword("")
+    } catch (err) {
+      Alert.alert(err instanceof Error ? err.message : String(err))
+    }
+  }
+
+  return (
+    <View>
+      <Text style={styles.textHeader}>Card order staging login</Text>
+      <GaloyInput
+        {...testProps("Card order staging user")}
+        label="Card order staging user"
+        autoCapitalize="none"
+        autoCorrect={false}
+        value={username}
+        onChangeText={setUsername}
+      />
+      <GaloyInput
+        {...testProps("Card order staging password")}
+        label="Card order staging password"
+        autoCapitalize="none"
+        autoCorrect={false}
+        secureTextEntry={true}
+        value={password}
+        onChangeText={setPassword}
+      />
+      <Button
+        title="Save staging login"
+        containerStyle={styles.button}
+        onPress={save}
+        {...testProps("Save staging login")}
+      />
+      <Button
+        title="Clear staging login"
+        containerStyle={styles.button}
+        onPress={clear}
+        {...testProps("Clear staging login")}
+      />
     </View>
   )
 }
@@ -283,6 +353,7 @@ export const DeveloperScreen: React.FC = () => {
             <CardBridgeControls />
           </>
         )}
+        {appConfig.galoyInstance.id !== "Main" && <StagingLoginControls />}
         <UsdtSendSimulationSwitch />
         {visaCardGalleryAllowed(appConfig.galoyInstance.id) && (
           <Button

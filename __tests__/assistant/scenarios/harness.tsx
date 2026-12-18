@@ -408,6 +408,7 @@ export async function replay(
           deviceAccountEnabled: false,
           bridgeTopupEnabled: false,
           cashuCardUsdEnabled: false,
+          cardOrderEnabled: false,
           assistantEnabled: true,
           assistantVoice: true,
           assistantVoiceReplies: false,

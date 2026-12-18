@@ -2100,6 +2100,14 @@
     "paymentFailedTitle": "Payment failed",
     "paymentFailedMessage": "Your payment was not completed. Please try again."
   },
+  "CardOrderScreen": {
+    "getCard": "Get a card",
+    "getEcashCard": "Get an eCash Card",
+    "loading": "Opening",
+    "error": "We could not open the order page.",
+    "retry": "Try again",
+    "cannotPay": "This invoice cannot be paid here."
+  },
   "BankTransfer": {
     "title": "Bank Transfer",
     "achMinimumNotice": "The minimum deposit is US$20 when topping up via ACH bank transfer",
