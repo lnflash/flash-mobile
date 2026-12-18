@@ -311,6 +311,7 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
             mixedContentMode="never"
             allowsBackForwardNavigationGestures={false}
             allowsLinkPreview={false}
+            hideKeyboardAccessoryView
             injectedJavaScriptForMainFrameOnly
             webviewDebuggingEnabled={__DEV__}
             startInLoadingState

@@ -221,6 +221,13 @@ afterEach(() => {
   jest.restoreAllMocks()
 })
 
+describe("CardOrderScreen: keyboard accessory bar", () => {
+  it("hides the iOS keyboard accessory bar", () => {
+    renderScreen()
+    expect(mockWebViewProps.current?.hideKeyboardAccessoryView).toBe(true)
+  })
+})
+
 describe("CardOrderScreen: a failed load keeps the error view (finding 3)", () => {
   it("shows Try again when onError is followed by onLoadEnd, as the library does", () => {
     renderScreen()
