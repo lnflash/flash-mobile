@@ -148,8 +148,27 @@ const mockChatSubscribe = (listener: () => void) => {
   }
 }
 const mockPublish = jest.fn((..._args: unknown[]) => [Promise.resolve("accepted")])
+// Contact changes first ask the relays for the newest contact list
+// (lookupContactList). Every scenario relay answers with the list the chat
+// holds, then end-of-stored-events, so the lookup is a definite answer.
+type MockRelaySubParams = {
+  onevent: (event: import("nostr-tools").Event) => void
+  oneose: () => void
+}
+const mockEnsureRelay = async () => ({
+  subscribe: (_filters: unknown, params: MockRelaySubParams) => {
+    Promise.resolve().then(() => {
+      if (mockChat.contactsEvent) params.onevent(mockChat.contactsEvent)
+      params.oneose()
+    })
+    return { close: () => undefined }
+  },
+})
 jest.mock("@app/utils/nostr/pool", () => ({
-  pool: { publish: (...args: unknown[]) => mockPublish(...args) },
+  pool: {
+    publish: (...args: unknown[]) => mockPublish(...args),
+    ensureRelay: () => mockEnsureRelay(),
+  },
 }))
 jest.mock("@app/nostr/signer", () => ({
   getSigner: async () => ({
@@ -214,6 +233,9 @@ export const platform = {
   ownPubkey: mockOwnPubkey,
   reset: () => {
     jest.clearAllMocks()
+    // Each scenario's relays start from its own fixture, not from a list an
+    // earlier scenario published.
+    jest.requireActual("@app/utils/nostr").resetContactListWrites()
     mockOffline = false
     mockWalletEnabled = false
     mockChatListeners.clear()
