@@ -127,8 +127,8 @@ export const SetLightningAddressModal = ({
     }
 
     dispatch(updateUserData({ username: lnAddress }))
-    // Publish a profile for the new name only if the key has none: never over
-    // a profile the user already has.
+    // Publish a profile for the new name only if the key has none, and only
+    // for a key this app generated: never over a profile the user already has.
     ensureProfile(lnAddress).catch(console.warn)
     toggleModal()
   }

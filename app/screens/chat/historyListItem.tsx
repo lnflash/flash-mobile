@@ -51,9 +51,12 @@ export const HistoryListItem: React.FC<HistoryListItemProps> = ({
   const navigation = useNavigation<StackNavigationProp<ChatStackParamList, "chatList">>()
   const styles = useStyles()
 
-  const lastRumor = (groups.get(item) || []).sort(
-    (a, b) => b.created_at - a.created_at,
-  )[0]
+  // A reduce, not a sort: sorting would reorder the shared array in place,
+  // on every render of every row.
+  const lastRumor = (groups.get(item) || []).reduce<Rumor | undefined>(
+    (newest, r) => (!newest || r.created_at > newest.created_at ? r : newest),
+    undefined,
+  )
 
   useEffect(() => {
     const pubkeys = item

@@ -3,6 +3,11 @@ import React, { useState } from "react"
 import { Pressable, ActivityIndicator, Alert, StyleSheet } from "react-native"
 import { Text } from "@rneui/themed"
 import Ionicons from "react-native-vector-icons/Ionicons"
+import {
+  holdAutomaticProfile,
+  lookupProfile,
+  mergeProfileContent,
+} from "@app/nostr/ensure-profile"
 import { getSigner } from "@app/nostr/signer"
 import { pool } from "@app/utils/nostr/pool"
 import {
@@ -55,22 +60,47 @@ export const ManualRepublishButton: React.FC<ManualRepublishButtonProps> = ({
       console.log("NIP-05:", nip05)
       console.log("Pubkey:", pubKey)
 
-      // Create profile content
-      const profileContent = {
-        name: username,
-        username: username,
-        flash_username: username,
-        lud16: lud16,
-        nip05: nip05,
-        about: `Flash user - ${username}`,
+      // A kind 0 is replaced whole, so start from the profile on the relays
+      // and fill only what is blank: a name, NIP-05 or Lightning address the
+      // owner set elsewhere is theirs to keep. Nothing is published when the
+      // current profile cannot be confirmed.
+      await holdAutomaticProfile(pubKey)
+      const current = await lookupProfile(pubKey)
+      if (current.status === "unknown") {
+        Alert.alert("Error", "Could not load your current profile. Nothing was changed.")
+        return
       }
+      let existing: Record<string, unknown> = {}
+      if (current.status === "found") {
+        try {
+          existing = JSON.parse(current.event.content) ?? {}
+        } catch {
+          existing = {}
+        }
+      }
+      const blank = (field: string) =>
+        typeof existing[field] !== "string" || existing[field] === ""
+      const fill: Record<string, string> = {}
+      if (blank("name")) fill.name = username
+      if (blank("username")) fill.username = username
+      if (blank("lud16")) fill.lud16 = lud16
+      if (blank("nip05")) fill.nip05 = nip05
+      if (blank("about")) fill.about = `Flash user - ${username}`
+      // Nostr profile field name, read by other clients; must stay snake_case.
+      // eslint-disable-next-line camelcase
+      fill.flash_username = username
 
       // Create kind-0 event
       const kind0Event = {
         kind: 0,
         pubkey: pubKey,
-        content: JSON.stringify(profileContent),
+        content: mergeProfileContent(
+          current.status === "found" ? current.event.content : undefined,
+          fill,
+        ),
         tags: [],
+        // Nostr wire format.
+        // eslint-disable-next-line camelcase
         created_at: Math.floor(Date.now() / 1000),
       }
 

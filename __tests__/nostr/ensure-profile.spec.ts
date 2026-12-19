@@ -24,6 +24,8 @@ const mockSubscribeMany = jest.fn()
 const mockPublish = jest.fn()
 const mockGetEvent = jest.fn()
 let behaviour: Record<string, Behaviour> = {}
+// What a relay in "found" mode returns; defaults to a bare kind 0.
+let relayEvents: Record<string, object> = {}
 
 jest.mock("@app/utils/nostr/pool", () => ({
   pool: {
@@ -64,7 +66,14 @@ const signer = {
 const fakeSubscribe = (relays: string[], _filter: unknown, params: SubParams) => {
   const mode = behaviour[relays[0]] ?? "empty"
   setTimeout(() => {
-    if (mode === "found") params.onevent?.({ kind: 0, pubkey: PK })
+    if (mode === "found") {
+      params.onevent?.(
+        (relayEvents[relays[0]] ?? { kind: 0, pubkey: PK }) as {
+          kind: number
+          pubkey: string
+        },
+      )
+    }
     if (mode === "found" || mode === "empty") params.oneose?.()
     if (mode === "fail") {
       params.oneose?.()
@@ -89,6 +98,9 @@ beforeEach(async () => {
   jest.clearAllMocks()
   await AsyncStorage.clear()
   ep.resetEnsureProfileState()
+  relayEvents = {}
+  // Most cases are about a key this app generated; imported keys have their own.
+  await AsyncStorage.setItem(`nostrKeyGeneratedHere:${NPUB}`, "1")
   mockSubscribeMany.mockImplementation(fakeSubscribe)
   mockGetEvent.mockReturnValue(undefined)
   mockPublish.mockResolvedValue({ successfulRelays: [FLASH, DAMUS] })
@@ -286,5 +298,194 @@ describe("queryRelayForProfile", () => {
       throw new Error("bad url")
     })
     await expect(ep.queryRelayForProfile(FLASH, PK, 50)).resolves.toBe("failed")
+  })
+})
+
+describe("an imported key", () => {
+  beforeEach(async () => {
+    await AsyncStorage.removeItem(`nostrKeyGeneratedHere:${NPUB}`)
+  })
+
+  it("never gets a profile on its own, and no relay is asked", async () => {
+    expect(await ensure()).toBe("imported")
+    expect(mockSubscribeMany).not.toHaveBeenCalled()
+    expect(mockPublish).not.toHaveBeenCalled()
+  })
+
+  it("gets one when the owner asks and every check passes", async () => {
+    const result = await ep.ensureProfileExists(
+      signer,
+      { username: "marcia", npub: NPUB },
+      DOMAIN,
+      { userRequested: true },
+    )
+    expect(result).toBe("published")
+    expect(mockPublish).toHaveBeenCalledTimes(1)
+  })
+
+  it("is still left alone on the owner's request when a profile exists", async () => {
+    behaviour[DAMUS] = "found"
+    const result = await ep.ensureProfileExists(
+      signer,
+      { username: "marcia", npub: NPUB },
+      DOMAIN,
+      { userRequested: true },
+    )
+    expect(result).toBe("exists")
+    expect(mockPublish).not.toHaveBeenCalled()
+  })
+})
+
+const profileEvent = (createdAt: number, content: object) => ({
+  kind: 0,
+  pubkey: PK,
+  content: JSON.stringify(content),
+  // Nostr wire format.
+  // eslint-disable-next-line camelcase
+  created_at: createdAt,
+  id: `id${createdAt}`,
+  sig: "s",
+  tags: [],
+})
+
+describe("lookupProfile", () => {
+  it("returns the newest profile across relays, runtime and cache", async () => {
+    behaviour[DAMUS] = "found"
+    relayEvents[DAMUS] = profileEvent(200, { name: "relay" })
+    mockGetEvent.mockReturnValue(profileEvent(100, { name: "runtime" }))
+    await AsyncStorage.setItem(
+      `user_profile_event:${PK}`,
+      JSON.stringify(profileEvent(150, { name: "cache" })),
+    )
+    const found = await ep.lookupProfile(PK)
+    expect(found.status).toBe("found")
+    expect(JSON.parse(found.event.content).name).toBe("relay")
+  })
+
+  it("prefers a newer local copy over an older relay copy", async () => {
+    behaviour[DAMUS] = "found"
+    relayEvents[DAMUS] = profileEvent(100, { name: "relay" })
+    mockGetEvent.mockReturnValue(profileEvent(300, { name: "runtime" }))
+    const found = await ep.lookupProfile(PK)
+    expect(JSON.parse(found.event.content).name).toBe("runtime")
+  })
+
+  it("is unknown when no relay answers, even with a cached copy", async () => {
+    allRelays("fail")
+    mockGetEvent.mockReturnValue(profileEvent(100, { name: "runtime" }))
+    expect(await ep.lookupProfile(PK)).toEqual({ status: "unknown" })
+  })
+
+  it("is unknown when only the core relays answer: the phone's copy may be stale", async () => {
+    allRelays("fail")
+    behaviour[FLASH] = "empty"
+    behaviour[ISLAND] = "found"
+    relayEvents[ISLAND] = profileEvent(120, { name: "core" })
+    mockGetEvent.mockReturnValue(profileEvent(100, { name: "runtime" }))
+    expect(await ep.lookupProfile(PK)).toEqual({ status: "unknown" })
+  })
+
+  it("is none only on the same proof as a missing profile", async () => {
+    expect(await ep.lookupProfile(PK)).toEqual({ status: "none" })
+    allRelays("fail")
+    behaviour[FLASH] = "empty"
+    behaviour[ISLAND] = "empty"
+    expect(await ep.lookupProfile(PK)).toEqual({ status: "unknown" })
+  })
+
+  it("ignores a cached row for another key", async () => {
+    await AsyncStorage.setItem(
+      `user_profile_event:${PK}`,
+      JSON.stringify({ ...profileEvent(100, { name: "x" }), pubkey: "b".repeat(64) }),
+    )
+    expect(await ep.lookupProfile(PK)).toEqual({ status: "none" })
+  })
+})
+
+describe("mergeProfileContent", () => {
+  it("keeps every field the edit did not touch, known or not", () => {
+    const existing = JSON.stringify({
+      // eslint-disable-next-line camelcase
+      display_name: "Marcia",
+      about: "hello",
+      nip05: "marcia@example.com",
+      lud16: "marcia@wallet.example",
+      bot: false,
+    })
+    const merged = JSON.parse(ep.mergeProfileContent(existing, { name: "marcia2" }))
+    expect(merged).toEqual({
+      // eslint-disable-next-line camelcase
+      display_name: "Marcia",
+      about: "hello",
+      nip05: "marcia@example.com",
+      lud16: "marcia@wallet.example",
+      bot: false,
+      name: "marcia2",
+    })
+  })
+
+  it("leaves a field alone on undefined and clears it on an empty string", () => {
+    const existing = JSON.stringify({ about: "hello", website: "https://a.example" })
+    const merged = JSON.parse(
+      ep.mergeProfileContent(existing, { about: undefined, website: "" }),
+    )
+    expect(merged).toEqual({ about: "hello", website: "" })
+  })
+
+  it("starts from nothing when there is no profile or it is not an object", () => {
+    expect(JSON.parse(ep.mergeProfileContent(undefined, { name: "a" }))).toEqual({
+      name: "a",
+    })
+    expect(JSON.parse(ep.mergeProfileContent("not json", { name: "a" }))).toEqual({
+      name: "a",
+    })
+    expect(JSON.parse(ep.mergeProfileContent("[1]", { name: "a" }))).toEqual({
+      name: "a",
+    })
+  })
+})
+
+describe("profileContentForEdit", () => {
+  it("lays the edit over the profile on the relays", async () => {
+    behaviour[DAMUS] = "found"
+    relayEvents[DAMUS] = profileEvent(200, {
+      nip05: "marcia@example.com",
+      about: "hello",
+    })
+    const content = JSON.parse(await ep.profileContentForEdit(PK, { name: "m" }))
+    expect(content).toEqual({ nip05: "marcia@example.com", about: "hello", name: "m" })
+  })
+
+  it("refuses when the current profile cannot be confirmed", async () => {
+    allRelays("fail")
+    await expect(ep.profileContentForEdit(PK, { name: "m" })).rejects.toBeInstanceOf(
+      ep.ProfileUnconfirmedError,
+    )
+  })
+
+  it("publishes just the edit when there is provably no profile", async () => {
+    expect(JSON.parse(await ep.profileContentForEdit(PK, { name: "m" }))).toEqual({
+      name: "m",
+    })
+  })
+})
+
+describe("holdAutomaticProfile", () => {
+  it("lets a running check finish, then stops new ones", async () => {
+    const running = ensure()
+    // Let the check get past its key-origin read and register as running.
+    for (let i = 0; i < 20; i += 1) await Promise.resolve()
+    await ep.holdAutomaticProfile(PK)
+    expect(await running).toBe("published")
+    expect(mockPublish).toHaveBeenCalledTimes(1)
+    mockSubscribeMany.mockClear()
+    expect(await ensure()).toBe("exists")
+    expect(mockSubscribeMany).not.toHaveBeenCalled()
+  })
+
+  it("stops the automatic profile before an edit reads the relays", async () => {
+    await ep.profileContentForEdit(PK, { name: "m" })
+    expect(await ensure()).toBe("exists")
+    expect(mockPublish).not.toHaveBeenCalled()
   })
 })

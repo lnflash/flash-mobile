@@ -1,7 +1,9 @@
 import useNostrProfile from "@app/hooks/use-nostr-profile"
+import { useI18nContext } from "@app/i18n/i18n-react"
+import { ProfileUnconfirmedError } from "@app/nostr/ensure-profile"
 import { makeStyles, Button, Input } from "@rneui/themed"
 import { Event, nip19 } from "nostr-tools"
-import React, { useState, useEffect } from "react"
+import React, { useState, useEffect, useRef } from "react"
 import {
   View,
   Alert,
@@ -32,19 +34,42 @@ interface EditProfileUIProps {
   profileEvent: Event | null
 }
 
+const EMPTY_FORM: NostrProfile = {
+  username: "",
+  name: "",
+  nip05: "",
+  picture: "",
+  lud16: "",
+  about: "",
+  website: "",
+  banner: "",
+}
+
+/**
+ * Only the fields the user changed on this screen. The save lays these over
+ * the profile on the relays, so a field left as it was loaded (or a form that
+ * opened empty because the profile had not loaded) never replaces anything.
+ */
+export const changedProfileFields = (
+  loaded: NostrProfile,
+  form: NostrProfile,
+): Partial<NostrProfile> => {
+  const changes: Partial<NostrProfile> = {}
+  const fields = Object.keys(EMPTY_FORM) as (keyof NostrProfile)[]
+  fields.forEach((field) => {
+    const value = form[field] ?? ""
+    if (value !== (loaded[field] ?? "")) changes[field] = value
+  })
+  return changes
+}
+
 export const EditProfileUI: React.FC<EditProfileUIProps> = ({ profileEvent }) => {
   const styles = useStyles()
   const sg = useStyleGuide()
-  const [formData, setFormData] = useState<NostrProfile>({
-    username: "",
-    name: "",
-    nip05: "",
-    picture: "",
-    lud16: "",
-    about: "",
-    website: "",
-    banner: "",
-  })
+  const { LL } = useI18nContext()
+  const [formData, setFormData] = useState<NostrProfile>(EMPTY_FORM)
+  // What the form was filled with; a save sends only what differs from it.
+  const loadedForm = useRef<NostrProfile>(EMPTY_FORM)
 
   let { updateNostrProfile, generateProfileImages } = useNostrProfile()
   const [isFormVisible, setIsFormVisible] = useState(false)
@@ -56,14 +81,19 @@ export const EditProfileUI: React.FC<EditProfileUIProps> = ({ profileEvent }) =>
     if (profileEvent?.content) {
       try {
         const parsedContent = JSON.parse(profileEvent.content)
-        setFormData({
-          username: parsedContent.username ?? "",
-          name: parsedContent.name ?? "",
-          nip05: parsedContent.nip05 ?? "",
-          picture: parsedContent.picture ?? "",
-          lud16: parsedContent.lud16 ?? "",
-          banner: parsedContent.banner ?? "",
-        })
+        const text = (value: unknown) => (typeof value === "string" ? value : "")
+        const loaded: NostrProfile = {
+          username: text(parsedContent.username),
+          name: text(parsedContent.name),
+          nip05: text(parsedContent.nip05),
+          picture: text(parsedContent.picture),
+          lud16: text(parsedContent.lud16),
+          about: text(parsedContent.about),
+          website: text(parsedContent.website),
+          banner: text(parsedContent.banner),
+        }
+        loadedForm.current = loaded
+        setFormData(loaded)
         setIsFormVisible(true)
       } catch (error) {
         console.error("Error parsing content:", error)
@@ -96,6 +126,12 @@ export const EditProfileUI: React.FC<EditProfileUIProps> = ({ profileEvent }) =>
 
       if (result) {
         // Update form data with generated image URLs
+        // Already published by the generator: not a pending change.
+        loadedForm.current = {
+          ...loadedForm.current,
+          picture: result.picture || loadedForm.current.picture,
+          banner: result.banner ?? loadedForm.current.banner,
+        }
         setFormData({
           ...formData,
           picture: result.picture || formData.picture,
@@ -157,9 +193,22 @@ export const EditProfileUI: React.FC<EditProfileUIProps> = ({ profileEvent }) =>
           generatingImages={generatingImages}
           imageProgressMessage={imageProgressMessage}
           onSubmit={async () => {
+            const changes = changedProfileFields(loadedForm.current, formData)
+            if (Object.keys(changes).length === 0) return
             setUpdating(true)
-            await updateNostrProfile({ content: formData })
-            setUpdating(false)
+            try {
+              await updateNostrProfile({ content: changes })
+              loadedForm.current = { ...loadedForm.current, ...changes }
+            } catch (error) {
+              Alert.alert(
+                LL.Nostr.profileNotSavedTitle(),
+                error instanceof ProfileUnconfirmedError
+                  ? LL.Nostr.profileNotSavedUnconfirmed()
+                  : LL.Nostr.profileNotSavedFailed(),
+              )
+            } finally {
+              setUpdating(false)
+            }
           }}
           onGenerateImages={handleGenerateImages}
         />

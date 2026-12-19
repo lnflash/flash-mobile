@@ -2438,6 +2438,11 @@ const en: BaseTranslation = {
     profileNotCreatedTitle: "Profile not created",
     profileCheckFailed:
       "Could not check the relays for an existing profile, so nothing was published. Check your connection and try again.",
+    profileNotSavedTitle: "Profile not saved",
+    profileNotSavedUnconfirmed:
+      "Could not load your current profile from the relays, so nothing was changed. Check your connection and try again.",
+    profileNotSavedFailed:
+      "Could not publish your profile. Check your connection and try again.",
     profileNeedsUsername:
       "Set a username first. Your profile uses it as your name and Lightning address.",
     findingYou: "Finding You..",

@@ -11,8 +11,10 @@ export const profileProblemMessage = (
   result: EnsureProfileResult,
 ): string | null => {
   switch (result) {
+    // "imported" is never returned for Create profile, the owner's own request.
     case "exists":
     case "published":
+    case "imported":
       return null
     case "no-username":
       return LL.Nostr.profileNeedsUsername()

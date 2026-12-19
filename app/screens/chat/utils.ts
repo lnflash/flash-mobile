@@ -2,9 +2,21 @@ import { Rumor } from "@app/utils/nostr"
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import { Event } from "nostr-tools"
 
+type LastSeenListener = () => void
+const lastSeenListeners = new Set<LastSeenListener>()
+
+/** Calls back whenever a conversation is marked as read. Returns the unsubscribe. */
+export const subscribeToLastSeen = (listener: LastSeenListener) => {
+  lastSeenListeners.add(listener)
+  return () => {
+    lastSeenListeners.delete(listener)
+  }
+}
+
 export const updateLastSeen = async (groupId: string, timestamp: number) => {
   try {
     await AsyncStorage.setItem(`lastSeen_${groupId}`, timestamp.toString())
+    lastSeenListeners.forEach((listener) => listener())
   } catch (error) {
     console.error("Error saving last seen timestamp:", error)
   }
@@ -50,9 +62,10 @@ export const getUnreadChatsCount = async (groups: Map<string, Rumor[]>) => {
   let unreadCount = 0
 
   groups.forEach((messages, groupId) => {
-    const lastMessage = messages.sort((a, b) => b.created_at - a.created_at)[0]
+    // Not a sort: that would reorder the caller's array in place.
+    const newest = messages.reduce((max, m) => Math.max(max, m.created_at), 0)
     const lastSeen = lastSeenMap[groupId] || 0
-    if (lastMessage && lastMessage.created_at > lastSeen) {
+    if (newest > lastSeen) {
       unreadCount++
     }
   })
