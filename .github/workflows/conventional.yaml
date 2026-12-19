@@ -8,7 +8,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Conventional PR
-      uses: Namchee/conventional-pr@v0.12.1
+      uses: Namchee/conventional-pr@v0.16.0
       with:
         access_token: ${{ secrets.GITHUB_TOKEN }}
         message: this PR needs to be updated to follow conventional commits message
