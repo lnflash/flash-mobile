@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import { Event, nip19 } from "nostr-tools"
+import { wasNostrKeyGeneratedHere } from "@app/nostr/key-origin"
 import { npubLinkState } from "@app/nostr/npub-link"
 import { nostrRuntime } from "@app/nostr/runtime/NostrRuntime"
 import type { NostrSigner } from "@app/nostr/signer"
@@ -29,6 +30,8 @@ const RELAY_TIMEOUT_MS = 6000
 
 export type RelayAnswer = "found" | "empty" | "failed"
 
+export type RelayProfileAnswer = { answer: RelayAnswer; event?: Event }
+
 /**
  * Asks one relay for the pubkey's kind 0. Only a real EOSE counts as "empty":
  * a timeout, a refused connection or a CLOSED is "failed". nostr-tools turns
@@ -36,23 +39,23 @@ export type RelayAnswer = "found" | "empty" | "failed"
  * `oneose` just before `onclose`, so `maxWait` is pushed past our own timer
  * and the EOSE verdict waits one tick for a close that follows it.
  */
-export const queryRelayForProfile = (
+export const queryRelayForProfileEvent = (
   relay: string,
   pubkey: string,
   timeoutMs = RELAY_TIMEOUT_MS,
-): Promise<RelayAnswer> =>
+): Promise<RelayProfileAnswer> =>
   new Promise((resolve) => {
     let settled = false
     let closed = false
     let sub: { close: (reason?: string) => void } | undefined
-    const finish = (answer: RelayAnswer) => {
+    const finish = (answer: RelayAnswer, event?: Event) => {
       if (settled) return
       settled = true
       clearTimeout(timer)
       Promise.resolve()
         .then(() => sub?.close())
         .catch(() => {})
-      resolve(answer)
+      resolve(event ? { answer, event } : { answer })
     }
     const timer = setTimeout(() => finish("failed"), timeoutMs)
     try {
@@ -62,7 +65,7 @@ export const queryRelayForProfile = (
         {
           maxWait: timeoutMs * 2,
           onevent: (event: Event) => {
-            if (event.kind === 0 && event.pubkey === pubkey) finish("found")
+            if (event.kind === 0 && event.pubkey === pubkey) finish("found", event)
           },
           oneose: () => {
             setTimeout(() => finish(closed ? "failed" : "empty"), 0)
@@ -77,6 +80,19 @@ export const queryRelayForProfile = (
       finish("failed")
     }
   })
+
+export const queryRelayForProfile = async (
+  relay: string,
+  pubkey: string,
+  timeoutMs = RELAY_TIMEOUT_MS,
+): Promise<RelayAnswer> =>
+  (await queryRelayForProfileEvent(relay, pubkey, timeoutMs)).answer
+
+/** True when these "nothing here" answers are enough to believe it. */
+const emptyAnswersAreConclusive = (empty: string[]) =>
+  empty.length >= MIN_EMPTY_ANSWERS &&
+  empty.some(isCore) &&
+  empty.some((r) => !isCore(r))
 
 export type ProfileCheck = "exists" | "missing" | "unknown"
 
@@ -106,14 +122,120 @@ export const checkProfile = async (
   )
   if (answers.some((a) => a.answer === "found")) return "exists"
   const empty = answers.filter((a) => a.answer === "empty").map((a) => a.relay)
-  if (
-    empty.length >= MIN_EMPTY_ANSWERS &&
-    empty.some(isCore) &&
-    empty.some((r) => !isCore(r))
-  ) {
-    return "missing"
-  }
+  if (emptyAnswersAreConclusive(empty)) return "missing"
   return "unknown"
+}
+
+export type ProfileLookup =
+  | { status: "found"; event: Event }
+  | { status: "none" }
+  | { status: "unknown" }
+
+const isProfileEvent = (value: unknown, pubkey: string): value is Event => {
+  const event = value as Partial<Event> | null | undefined
+  return (
+    Boolean(event) &&
+    event?.kind === 0 &&
+    event.pubkey === pubkey &&
+    typeof event.content === "string" &&
+    typeof event.created_at === "number"
+  )
+}
+
+/**
+ * The newest kind 0 for this pubkey, for a publisher that is about to replace
+ * it. A kind 0 is replaced whole, so whoever publishes one must start from
+ * what is there now or the fields other apps wrote are lost.
+ *
+ *  - "found": the newest of what the relays, the runtime store and the chat
+ *    cache hold, and at least one relay gave a real answer just now. A copy
+ *    held only on the phone may be older than the profile on the relays.
+ *  - "none": the same proof `checkProfile` wants for "missing".
+ *  - "unknown": anything less. The caller must not publish.
+ */
+export const lookupProfile = async (
+  pubkey: string,
+  timeoutMs = RELAY_TIMEOUT_MS,
+): Promise<ProfileLookup> => {
+  const known: Event[] = []
+  const fromRuntime = nostrRuntime.getEvent(`0:${pubkey}`)
+  if (isProfileEvent(fromRuntime, pubkey)) known.push(fromRuntime)
+  try {
+    const cached = await AsyncStorage.getItem(profileEventCacheKey(pubkey))
+    const parsed: unknown = cached ? JSON.parse(cached) : null
+    if (isProfileEvent(parsed, pubkey)) known.push(parsed)
+  } catch {
+    // An unreadable cache row is no evidence either way.
+  }
+  const answers = await Promise.all(
+    PROFILE_CHECK_RELAYS.map(async (relay) => ({
+      relay,
+      ...(await queryRelayForProfileEvent(relay, pubkey, timeoutMs)),
+    })),
+  )
+  answers.forEach((a) => {
+    if (a.event) known.push(a.event)
+  })
+  const answered = answers.filter((a) => a.answer !== "failed")
+  if (answered.length === 0) return { status: "unknown" }
+  if (known.length > 0) {
+    const newest = known.reduce((a, b) => (b.created_at > a.created_at ? b : a))
+    return { status: "found", event: newest }
+  }
+  const empty = answers.filter((a) => a.answer === "empty").map((a) => a.relay)
+  return emptyAnswersAreConclusive(empty) ? { status: "none" } : { status: "unknown" }
+}
+
+/**
+ * The content for a kind 0 that changes only `changes` and keeps every other
+ * field of the existing profile, including ones this app does not know
+ * (display_name, about, bot, and so on). `undefined` leaves a field alone.
+ */
+export const mergeProfileContent = (
+  existingContent: string | undefined,
+  changes: Record<string, unknown>,
+): string => {
+  let base: Record<string, unknown> = {}
+  if (existingContent) {
+    try {
+      const parsed: unknown = JSON.parse(existingContent)
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        base = parsed as Record<string, unknown>
+      }
+    } catch {
+      // Not JSON: no client can read it, so nothing is lost by replacing it.
+    }
+  }
+  const merged = { ...base }
+  Object.entries(changes).forEach(([field, value]) => {
+    if (value !== undefined) merged[field] = value
+  })
+  return JSON.stringify(merged)
+}
+
+export class ProfileUnconfirmedError extends Error {
+  constructor() {
+    super("Current profile could not be confirmed; nothing was published")
+    this.name = "ProfileUnconfirmedError"
+  }
+}
+
+/**
+ * The content to publish for an edit of this key's profile: the changes laid
+ * over the newest profile. Throws `ProfileUnconfirmedError` when the current
+ * profile cannot be confirmed, so an edit made offline or against silent
+ * relays never replaces a profile it could not see.
+ */
+export const profileContentForEdit = async (
+  pubkey: string,
+  changes: Record<string, unknown>,
+): Promise<string> => {
+  const current = await lookupProfile(pubkey)
+  if (current.status === "unknown") throw new ProfileUnconfirmedError()
+  return mergeProfileContent(
+    current.status === "found" ? current.event.content : undefined,
+    changes,
+  )
 }
 
 export type EnsureProfileResult =
@@ -121,6 +243,7 @@ export type EnsureProfileResult =
   | "published"
   | "no-username"
   | "not-linked"
+  | "imported"
   | "unverified"
   | "failed"
 
@@ -200,11 +323,19 @@ const checkAndPublish = async (
  * The key is used only when it is `linked`, so a mismatched key or one owned
  * by another account on this phone is never given this account's name. After
  * a relink the caller passes the npub it just registered.
+ *
+ * On its own the app does this only for a key it generated (key-origin.ts).
+ * A key from anywhere else may have a profile on relays this check does not
+ * read, with the owner's own name and NIP-05, and a minimal profile would
+ * replace it: those keys get "imported" and nothing is asked or published.
+ * `userRequested` is the owner pressing Create profile, which lifts that
+ * rule but not the relay check.
  */
 export const ensureProfileExists = async (
   signer: NostrSigner,
   account: ProfileAccount,
   lnDomain: string,
+  options?: { userRequested?: boolean },
 ): Promise<EnsureProfileResult> => {
   const username = account.username?.trim()
   if (!username) return "no-username"
@@ -219,6 +350,12 @@ export const ensureProfileExists = async (
     return "not-linked"
   }
   if (knownProfiles.has(pubkey)) return "exists"
+  if (
+    !options?.userRequested &&
+    !(await wasNostrKeyGeneratedHere(nip19.npubEncode(pubkey)))
+  ) {
+    return "imported"
+  }
   const running = inFlight.get(pubkey)
   if (running) return running
 

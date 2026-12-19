@@ -13,6 +13,8 @@ export const profileProblemMessage = (
   switch (result) {
     case "exists":
     case "published":
+    // Never returned for Create profile, which is the owner's own request.
+    case "imported":
       return null
     case "no-username":
       return LL.Nostr.profileNeedsUsername()

@@ -7,7 +7,11 @@ import {
   setPreferredRelay,
 } from "@app/utils/nostr"
 import { npubLinkState } from "@app/nostr/npub-link"
-import { ensureProfileExists, markProfileKnown } from "@app/nostr/ensure-profile"
+import {
+  ensureProfileExists,
+  markProfileKnown,
+  profileContentForEdit,
+} from "@app/nostr/ensure-profile"
 import {
   clearNostrKeyOwners,
   getNostrKeyOwner,
@@ -345,7 +349,8 @@ const useNostrProfile = () => {
   /**
    * Publishes a minimal profile for this device's key when the account has a
    * username, the key is linked to it, and no profile exists. Throws only when
-   * there is no local key.
+   * there is no local key. This is the owner asking (Create profile), so it
+   * also serves an imported key, which never gets a profile on its own.
    */
   const ensureProfile = async (username?: string) => {
     const signer = await getSigner()
@@ -353,6 +358,7 @@ const useNostrProfile = () => {
       signer,
       { username: username ?? dataAuthed?.me?.username, npub: dataAuthed?.me?.npub },
       lnDomain,
+      { userRequested: true },
     )
   }
 
@@ -386,13 +392,9 @@ const useNostrProfile = () => {
 
       // Update profile with new images
       progressCallback?.("Updating profile...")
-      const updatedProfile = {
-        ...existingProfileContent,
-        picture: pictureUrl,
-        banner: bannerUrl,
-      }
-
-      await updateNostrProfile({ content: updatedProfile })
+      // Only the images: the save lays them over the profile on the relays,
+      // so unsaved or unloaded form fields never ride along.
+      await updateNostrProfile({ content: { picture: pictureUrl, banner: bannerUrl } })
 
       progressCallback?.("Images generated successfully!")
       return { picture: pictureUrl, banner: bannerUrl }
@@ -505,13 +507,17 @@ const useNostrProfile = () => {
     }
     const pubKey = await signer.getPublicKey()
     console.log(`🔑 Publishing with pubkey: ${pubKey}`)
+    // A kind 0 is replaced whole: lay the edit over the newest profile so
+    // fields written by other apps survive, and publish nothing when that
+    // profile cannot be confirmed (throws ProfileUnconfirmedError).
+    const mergedContent = await profileContentForEdit(pubKey, content)
     // A profile check still running must not follow this with a minimal one.
     markProfileKnown(pubKey)
 
     const kind0Event = {
       kind: 0,
       pubkey: pubKey,
-      content: JSON.stringify(content),
+      content: mergedContent,
       tags: [],
       created_at: Math.floor(Date.now() / 1000),
     }
