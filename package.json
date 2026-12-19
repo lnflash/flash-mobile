@@ -178,7 +178,7 @@
     "react-native-screens": "~4.8.0",
     "react-native-secure-key-store": "^2.0.9",
     "react-native-securerandom": "^1.0.1",
-    "react-native-share": "^12.2.1",
+    "react-native-share": "^12.3.1",
     "react-native-snap-carousel": "^3.9.1",
     "react-native-svg": "15.15.5",
     "react-native-swiper": "^1.6.0",
