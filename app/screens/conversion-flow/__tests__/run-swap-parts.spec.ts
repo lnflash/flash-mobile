@@ -306,7 +306,10 @@ describe("runSwapParts", () => {
     beforeEach(() => jest.useFakeTimers())
     afterEach(() => jest.useRealTimers())
 
-    const never = <T>() => new Promise<T>(() => undefined)
+    const never = <T>() =>
+      new Promise<T>(() => {
+        // Never settles.
+      })
 
     it("gives up on a part that cannot be prepared, with nothing paid", async () => {
       const payPart = paying()
