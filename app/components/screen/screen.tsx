@@ -60,7 +60,7 @@ import { KeyboardAvoidingView, ScrollView, View } from "react-native"
 import { Edge, SafeAreaView } from "react-native-safe-area-context"
 
 import { ScreenProps } from "./screen.props"
-import { isNonScrolling, offsets, presets } from "./screen.presets"
+import { isNonScrolling, offsets, presets, scrollContentStyle } from "./screen.presets"
 import { isIos } from "../../utils/helper"
 import { FocusedStatusBar } from "../themed-status-bar"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
@@ -156,7 +156,9 @@ function ScreenWithScrolling(props: ScreenProps) {
   const scroller = (
     <ScrollView
       style={[preset.outer, backgroundStyle]}
-      contentContainerStyle={[preset.inner, style]}
+      // A caller's `flex: 1` or `height` would pin the content to the viewport
+      // and leave anything below the fold unreachable; see scrollContentStyle.
+      contentContainerStyle={scrollContentStyle([preset.inner, style])}
       keyboardShouldPersistTaps={props.keyboardShouldPersistTaps}
     >
       {props.children}

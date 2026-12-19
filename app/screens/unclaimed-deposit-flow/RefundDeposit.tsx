@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react"
-import { View, ScrollView } from "react-native"
+import { View } from "react-native"
 import { makeStyles, Text, useTheme } from "@rneui/themed"
 import { StackScreenProps } from "@react-navigation/stack"
 
@@ -156,74 +156,72 @@ const RefundDeposit: React.FC<Props> = ({ navigation, route }) => {
   })
 
   return (
-    <Screen preset="scroll" style={styles.screenStyle} backgroundColor={sg.color.page}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Destination */}
-        <View style={styles.section}>
-          <DestinationField
-            destination={destination}
-            status={destinationStatus}
-            validateDestination={validateDestination}
-            handleChangeText={handleChangeText}
-            setDestination={setDestination}
-            navigateToScanning={navigateToScanning}
-          />
-        </View>
-
-        {/* Amount */}
-        <View style={styles.section}>
-          <Text style={styles.label}>{LL.SendBitcoinScreen.amount()}</Text>
-          <Surface look={sg.list.surface} contentStyle={styles.amountContainer}>
-            <Text style={styles.amountText}>{formattedAmount}</Text>
-          </Surface>
-        </View>
-
-        {/* Fee Selection */}
-        <View style={styles.section}>
-          <Fees
-            wrapperStyle={styles.feesWrapper}
-            selectedFeeType={selectedFeeType}
-            onSelectFee={setSelectedFeeType}
-          />
-        </View>
-
-        {/* Fee Breakdown */}
-        <Surface
-          look={sg.list.surface}
-          style={styles.feeBreakdown}
-          contentStyle={styles.feeBreakdownContent}
-        >
-          <View style={styles.feeRow}>
-            <Text style={styles.feeRowLabel}>{LL.SendBitcoinScreen.amount()}</Text>
-            <Text style={styles.feeRowValue}>{formattedAmount}</Text>
-          </View>
-          <View style={styles.feeRow}>
-            <Text style={styles.feeRowLabel}>
-              {LL.RefundFlow.estimatedFee({ feeRate: String(selectedFeeRate) })}
-            </Text>
-            <Text style={styles.feeRowValue}>~{formattedFee}</Text>
-          </View>
-          <View style={[styles.feeRow, styles.totalRow]}>
-            <Text style={styles.feeRowLabelBold}>{LL.RefundFlow.estimatedReceive()}</Text>
-            <Text style={styles.feeRowValueBold}>~{formattedReceivable}</Text>
-          </View>
-        </Surface>
-
-        <Text style={styles.disclaimerText}>{LL.RefundFlow.feeEstimateDisclaimer()}</Text>
-
-        <PrimaryBtn
-          label={LL.RefundFlow.confirmRefund()}
-          onPress={handleRefund}
-          loading={isProcessing}
-          disabled={isProcessing}
+    <Screen preset="scroll" style={styles.scrollContent} backgroundColor={sg.color.page}>
+      {/* Destination */}
+      <View style={styles.section}>
+        <DestinationField
+          destination={destination}
+          status={destinationStatus}
+          validateDestination={validateDestination}
+          handleChangeText={handleChangeText}
+          setDestination={setDestination}
+          navigateToScanning={navigateToScanning}
         />
+      </View>
 
-        {!!error && (
-          <View style={styles.errorBox}>
-            <Text style={styles.errorText}>{error}</Text>
-          </View>
-        )}
-      </ScrollView>
+      {/* Amount */}
+      <View style={styles.section}>
+        <Text style={styles.label}>{LL.SendBitcoinScreen.amount()}</Text>
+        <Surface look={sg.list.surface} contentStyle={styles.amountContainer}>
+          <Text style={styles.amountText}>{formattedAmount}</Text>
+        </Surface>
+      </View>
+
+      {/* Fee Selection */}
+      <View style={styles.section}>
+        <Fees
+          wrapperStyle={styles.feesWrapper}
+          selectedFeeType={selectedFeeType}
+          onSelectFee={setSelectedFeeType}
+        />
+      </View>
+
+      {/* Fee Breakdown */}
+      <Surface
+        look={sg.list.surface}
+        style={styles.feeBreakdown}
+        contentStyle={styles.feeBreakdownContent}
+      >
+        <View style={styles.feeRow}>
+          <Text style={styles.feeRowLabel}>{LL.SendBitcoinScreen.amount()}</Text>
+          <Text style={styles.feeRowValue}>{formattedAmount}</Text>
+        </View>
+        <View style={styles.feeRow}>
+          <Text style={styles.feeRowLabel}>
+            {LL.RefundFlow.estimatedFee({ feeRate: String(selectedFeeRate) })}
+          </Text>
+          <Text style={styles.feeRowValue}>~{formattedFee}</Text>
+        </View>
+        <View style={[styles.feeRow, styles.totalRow]}>
+          <Text style={styles.feeRowLabelBold}>{LL.RefundFlow.estimatedReceive()}</Text>
+          <Text style={styles.feeRowValueBold}>~{formattedReceivable}</Text>
+        </View>
+      </Surface>
+
+      <Text style={styles.disclaimerText}>{LL.RefundFlow.feeEstimateDisclaimer()}</Text>
+
+      <PrimaryBtn
+        label={LL.RefundFlow.confirmRefund()}
+        onPress={handleRefund}
+        loading={isProcessing}
+        disabled={isProcessing}
+      />
+
+      {Boolean(error) && (
+        <View style={styles.errorBox}>
+          <Text style={styles.errorText}>{error}</Text>
+        </View>
+      )}
 
       <SuccessModal
         txId={refundTxId}
@@ -237,10 +235,6 @@ const RefundDeposit: React.FC<Props> = ({ navigation, route }) => {
 export default RefundDeposit
 
 const useStyles = makeStyles(({ colors }, sg: ReturnType<typeof useStyleGuide>) => ({
-  screenStyle: {
-    flex: 1,
-    backgroundColor: sg.color.page,
-  },
   scrollContent: {
     padding: sg.space.page,
     flexGrow: 1,
