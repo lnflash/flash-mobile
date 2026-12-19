@@ -823,8 +823,9 @@ export default SendBitcoinDetailsScreen
 const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   screenStyle: {
     padding: sg.space.page,
+    // Grow, never `flex: 1`: this is the scroll content, and pinning it to the
+    // viewport hid the Next button below the fold with nothing to scroll.
     flexGrow: 1,
-    flex: 1,
   },
   buttonContainer: {
     flex: 1,

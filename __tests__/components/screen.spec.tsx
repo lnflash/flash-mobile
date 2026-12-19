@@ -116,6 +116,23 @@ describe("Screen safe-area wrapper (ENG-605)", () => {
     expect(screen.UNSAFE_getByType(ScrollView)).toBeTruthy()
   })
 
+  it("never pins the scroll content to the viewport, whatever style it is given", () => {
+    // `flex: 1` on scroll content caps it at one viewport, so taller content
+    // has nothing to scroll and the button at its end is unreachable. That
+    // hid Next on Send Bitcoin. The preset translates it to `flexGrow`.
+    const screen = renderScreen(EDGE_TO_EDGE, {
+      preset: "scroll",
+      style: { flex: 1, height: "100%", padding: 16 },
+    })
+
+    const content = StyleSheet.flatten(
+      screen.UNSAFE_getByType(ScrollView).props.contentContainerStyle,
+    )
+    expect(content).toMatchObject({ flexGrow: 1, minHeight: "100%", padding: 16 })
+    expect(content).not.toHaveProperty("flex")
+    expect(content).not.toHaveProperty("height")
+  })
+
   it("is a no-op when the window is not edge-to-edge (all insets 0)", () => {
     const { getByTestId } = renderScreen(NOT_EDGE_TO_EDGE)
 
