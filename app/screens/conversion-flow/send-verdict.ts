@@ -1,4 +1,5 @@
-import { ApolloClient, gql } from "@apollo/client"
+import { gql } from "@apollo/client"
+import { print } from "graphql"
 
 import {
   LnInvoicePaymentSendStatusDocument,
@@ -25,6 +26,12 @@ import type { SendVerdict } from "./run-swap-parts"
  * sent to a server that has the field. Anything but a clear answer is
  * "unknown", which the swap treats exactly as it did before this lookup
  * existed.
+ *
+ * The query itself goes around Apollo too. It is asked every few seconds
+ * while a swap waits, often on a poor connection, and through the shared
+ * client every failed read would retry five times, raise the global "network
+ * error" toast, and could sign the user out on a 401. A status read that
+ * fails must do none of that: it is simply "unknown".
  */
 
 gql`
@@ -41,6 +48,13 @@ gql`
 export const SEND_STATUS_FIELD = "lnInvoicePaymentSendStatus"
 const PROBE_QUERY = 'query SendStatusProbe { __type(name: "Query") { fields { name } } }'
 const PROBE_TIMEOUT_MS = 4000
+const READ_TIMEOUT_MS = 8000
+/**
+ * How long a "this server has no such field" answer is believed. A server
+ * upgraded while the app is open is then noticed without a restart. A "yes"
+ * is kept for the app run: fields are not taken away again.
+ */
+export const SEND_STATUS_NO_ANSWER_TTL_MS = 60_000
 
 /** true or false is the schema's answer; undefined means the probe could not tell. */
 export type SendStatusProbe = (uri: string) => Promise<boolean | undefined>
@@ -69,52 +83,73 @@ export const probeSendStatusField: SendStatusProbe = async (uri) => {
   }
 }
 
-// The schema's answer is kept per endpoint for this app run. A probe that
-// could not tell is not kept, so the next read asks again.
-const known = new Map<string, Promise<boolean | undefined>>()
+// The schema's answer is kept per endpoint. A probe that could not tell is
+// not kept, so the next read asks again, and a "no" is kept only briefly.
+const known = new Map<string, { answer: Promise<boolean | undefined>; at: number }>()
 export const serverReportsSendStatus = async (
   uri: string,
   probe: SendStatusProbe = probeSendStatusField,
+  now: () => number = Date.now,
 ): Promise<boolean> => {
-  let answer = known.get(uri)
-  if (!answer) {
-    answer = probe(uri).catch(() => undefined)
-    known.set(uri, answer)
+  let entry = known.get(uri)
+  if (entry && now() - entry.at >= SEND_STATUS_NO_ANSWER_TTL_MS) {
+    // Old enough that a "no" would have expired. A "yes" is kept.
+    const settled = await entry.answer
+    if (settled !== true && known.get(uri) === entry) {
+      known.delete(uri)
+      entry = undefined
+    }
   }
-  const result = await answer
-  if (result === undefined && known.get(uri) === answer) known.delete(uri)
+  if (!entry) {
+    entry = { answer: probe(uri).catch(() => undefined), at: now() }
+    known.set(uri, entry)
+  }
+  const result = await entry.answer
+  if (result === undefined && known.get(uri) === entry) known.delete(uri)
   return result === true
 }
 
 /** Tests only. */
 export const forgetSendStatusSupport = () => known.clear()
 
+type StatusResponse = {
+  data?: LnInvoicePaymentSendStatusQuery | null
+  errors?: unknown[] | null
+}
+
 export const readSendVerdict = async ({
-  client,
   endpoint,
+  headers,
   walletId,
   paymentRequest,
   probe,
 }: {
-  client: Pick<ApolloClient<unknown>, "query">
   endpoint: string
+  /** The request's credentials, as the app's GraphQL client would send them. */
+  headers: () => Promise<Record<string, string>>
   walletId: string
   paymentRequest: string
   probe?: SendStatusProbe
 }): Promise<SendVerdict> => {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), READ_TIMEOUT_MS)
   try {
     if (!(await serverReportsSendStatus(endpoint, probe))) return "unknown"
 
-    const { data, errors } = await client.query<
-      LnInvoicePaymentSendStatusQuery,
-      LnInvoicePaymentSendStatusQueryVariables
-    >({
-      query: LnInvoicePaymentSendStatusDocument,
-      variables: { input: { walletId, paymentRequest } },
-      // Every read must be the server's answer of that moment.
-      fetchPolicy: "no-cache",
-      errorPolicy: "all",
+    const variables: LnInvoicePaymentSendStatusQueryVariables = {
+      input: { walletId, paymentRequest },
+    }
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { ...(await headers()), "content-type": "application/json" },
+      body: JSON.stringify({
+        query: print(LnInvoicePaymentSendStatusDocument),
+        variables,
+      }),
+      signal: controller.signal,
     })
+    if (!response.ok) return "unknown"
+    const { data, errors } = (await response.json()) as StatusResponse
     const payload = data?.lnInvoicePaymentSendStatus
     if (errors?.length || payload?.errors?.length) return "unknown"
 
@@ -132,5 +167,7 @@ export const readSendVerdict = async ({
     }
   } catch {
     return "unknown"
+  } finally {
+    clearTimeout(timer)
   }
 }

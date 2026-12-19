@@ -44,15 +44,17 @@ jest.mock("@app/graphql/generated", () => ({
   }),
 }))
 
-const mockClientQuery = jest.fn()
-jest.mock("@apollo/client", () => ({
-  ...jest.requireActual("@apollo/client"),
-  useApolloClient: () => ({ query: (...args: unknown[]) => mockClientQuery(...args) }),
+const mockGetAppCheckToken = jest.fn()
+jest.mock("@app/screens/get-started-screen/use-device-token", () => ({
+  getAppCheckToken: () => mockGetAppCheckToken(),
 }))
 
 jest.mock("../use-app-config", () => ({
   useAppConfig: () => ({
-    appConfig: { galoyInstance: { graphqlUri: "https://api.test/graphql" } },
+    appConfig: {
+      token: "app-token",
+      galoyInstance: { graphqlUri: "https://api.test/graphql" },
+    },
   }),
 }))
 
@@ -533,6 +535,7 @@ describe("useSwap: readUsdToBtcSendVerdict()", () => {
 
   it("asks the server about the invoice, for the Cash wallet, at the app's endpoint", async () => {
     mockReadSendVerdict.mockResolvedValue("failed")
+    mockGetAppCheckToken.mockResolvedValue("app-check-token")
     const { result } = renderHook(() => useSwap())
 
     await expect(result.current.readUsdToBtcSendVerdict("lnbc1invoice")).resolves.toBe(
@@ -545,6 +548,15 @@ describe("useSwap: readUsdToBtcSendVerdict()", () => {
         paymentRequest: "lnbc1invoice",
       }),
     )
+    // The same credentials the app's GraphQL client sends.
+    await expect(mockReadSendVerdict.mock.calls[0][0].headers()).resolves.toEqual({
+      authorization: "Bearer app-token",
+      Appcheck: "app-check-token",
+    })
+    mockGetAppCheckToken.mockRejectedValue(new Error("no app check"))
+    await expect(mockReadSendVerdict.mock.calls[0][0].headers()).resolves.toEqual({
+      authorization: "Bearer app-token",
+    })
   })
 
   it("is unknown for an empty invoice, without asking", async () => {

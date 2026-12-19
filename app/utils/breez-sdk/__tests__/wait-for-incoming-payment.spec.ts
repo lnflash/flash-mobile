@@ -244,4 +244,38 @@ describe("waitForIncomingPayment", () => {
 
     await expect(wait).resolves.toBe("timeout")
   })
+
+  it("ends at once, releasing its listener and timers, when the caller aborts", async () => {
+    const controller = new AbortController()
+    const wait = waitForIncomingPayment({
+      paymentRequest: INVOICE,
+      timeoutMs: 60_000,
+      pollMs: 1_000,
+      signal: controller.signal,
+    })
+    await jest.advanceTimersByTimeAsync(1_500)
+    const reads = mockListPayments.mock.calls.length
+    controller.abort()
+
+    await expect(wait).resolves.toBe("timeout")
+    expect(mockRemoveEventListener).toHaveBeenCalledTimes(1)
+    expect(jest.getTimerCount()).toBe(0)
+    await jest.advanceTimersByTimeAsync(60_000)
+    expect(mockListPayments).toHaveBeenCalledTimes(reads)
+  })
+
+  it("does not start watching for a caller that has already aborted", async () => {
+    const controller = new AbortController()
+    controller.abort()
+    await expect(
+      waitForIncomingPayment({
+        paymentRequest: INVOICE,
+        timeoutMs: 60_000,
+        signal: controller.signal,
+      }),
+    ).resolves.toBe("timeout")
+    expect(mockAddEventListener).not.toHaveBeenCalled()
+    expect(mockListPayments).not.toHaveBeenCalled()
+    expect(jest.getTimerCount()).toBe(0)
+  })
 })

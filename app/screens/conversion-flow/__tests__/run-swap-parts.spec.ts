@@ -532,14 +532,48 @@ describe("runSwapParts: the server's verdict on a sent part", () => {
     expect(jest.getTimerCount()).toBe(0)
   })
 
-  it("counts the part as converted when the server says it settled", async () => {
-    const { waitForArrival } = pendingArrival()
-    const running = run({ waitForArrival, readSendVerdict: reading("success") })
-    await jest.advanceTimersByTimeAsync(5_000)
+  it("waits for the wallet, and stops asking, after the server says it settled", async () => {
+    const { waitForArrival, end } = pendingArrival()
+    const readSendVerdict = reading("success")
+    const running = run({ waitForArrival, readSendVerdict })
+
+    await jest.advanceTimersByTimeAsync(20_000)
+    expect(readSendVerdict).toHaveBeenCalledTimes(1)
+    end("arrived")
 
     const result = await running
     expect(result.stop).toBeNull()
     expect(result.convertedCents).toBe(100)
+  })
+
+  it("is unconfirmed when the server says settled but the wallet never shows it", async () => {
+    const { waitForArrival, end } = pendingArrival()
+    const readSendVerdict = reading("success")
+    const running = run({ waitForArrival, readSendVerdict })
+
+    await jest.advanceTimersByTimeAsync(5_000)
+    end("timeout")
+
+    const result = await running
+    expect(result.stop).toEqual({ kind: "unconfirmed" })
+    expect(result.convertedCents).toBe(0)
+    expect(readSendVerdict).toHaveBeenCalledTimes(1)
+  })
+
+  it("ends the wallet watch when the server's answer ends the wait", async () => {
+    let seen: AbortSignal | undefined
+    const waitForArrival: Wait = (_invoice, signal) => {
+      seen = signal
+      return new Promise(() => {
+        // never arrives
+      })
+    }
+    const running = run({ waitForArrival, readSendVerdict: reading("failed") })
+    await jest.advanceTimersByTimeAsync(1_000)
+    expect(seen?.aborted).toBe(false)
+    await jest.advanceTimersByTimeAsync(4_000)
+    await running
+    expect(seen?.aborted).toBe(true)
   })
 
   it("keeps waiting through pending, unknown and failing reads", async () => {
@@ -558,7 +592,7 @@ describe("runSwapParts: the server's verdict on a sent part", () => {
 
   const lastAnswers: [SendVerdict, unknown][] = [
     ["failed", { kind: "not-delivered" }],
-    ["success", null],
+    ["success", { kind: "unconfirmed" }],
     ["pending", { kind: "unconfirmed" }],
     ["unknown", { kind: "unconfirmed" }],
   ]

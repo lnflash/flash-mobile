@@ -1,7 +1,10 @@
+import { print } from "graphql"
+
 import { LnInvoicePaymentSendStatusDocument } from "@app/graphql/generated"
 
 import {
   SEND_STATUS_FIELD,
+  SEND_STATUS_NO_ANSWER_TTL_MS,
   forgetSendStatusSupport,
   probeSendStatusField,
   readSendVerdict,
@@ -10,20 +13,37 @@ import {
 
 const ENDPOINT = "https://api.test/graphql"
 
+const realFetch = global.fetch
+afterEach(() => {
+  global.fetch = realFetch
+})
+
+const install = (fetchMock: jest.Mock) => {
+  global.fetch = fetchMock as unknown as typeof fetch
+  return fetchMock
+}
+
 const answering = (status: string | null, extra: Record<string, unknown> = {}) =>
   jest.fn().mockResolvedValue({
-    data: { lnInvoicePaymentSendStatus: { errors: [], status } },
-    ...extra,
+    ok: true,
+    json: async () => ({
+      data: { lnInvoicePaymentSendStatus: { errors: [], status } },
+      ...extra,
+    }),
   })
 
-const read = (query: jest.Mock, probe = jest.fn().mockResolvedValue(true)) =>
-  readSendVerdict({
-    client: { query },
+const headers = async () => ({ authorization: "Bearer app-token" })
+
+const read = (fetchMock: jest.Mock, probe = jest.fn().mockResolvedValue(true)) => {
+  install(fetchMock)
+  return readSendVerdict({
     endpoint: ENDPOINT,
+    headers,
     walletId: "usd-wallet-id",
     paymentRequest: "lnbc1invoice",
     probe,
   })
+}
 
 beforeEach(() => forgetSendStatusSupport())
 
@@ -41,18 +61,22 @@ describe("readSendVerdict", () => {
     })
   })
 
-  it("asks for the wallet and invoice, never from the cache", async () => {
-    const query = answering("PENDING")
-    await read(query)
-    expect(query).toHaveBeenCalledWith(
-      expect.objectContaining({
-        query: LnInvoicePaymentSendStatusDocument,
-        variables: {
-          input: { walletId: "usd-wallet-id", paymentRequest: "lnbc1invoice" },
-        },
-        fetchPolicy: "no-cache",
-      }),
-    )
+  it("asks the app's endpoint for the wallet and invoice, with the app's credentials", async () => {
+    const fetchMock = answering("PENDING")
+    await read(fetchMock)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [uri, init] = fetchMock.mock.calls[0]
+    expect(uri).toBe(ENDPOINT)
+    expect(init.method).toBe("POST")
+    expect(init.headers).toEqual({
+      "authorization": "Bearer app-token",
+      "content-type": "application/json",
+    })
+    const body = JSON.parse(init.body)
+    expect(body.query).toBe(print(LnInvoicePaymentSendStatusDocument))
+    expect(body.variables).toEqual({
+      input: { walletId: "usd-wallet-id", paymentRequest: "lnbc1invoice" },
+    })
   })
 
   const closed: [string, boolean | undefined][] = [
@@ -61,11 +85,11 @@ describe("readSendVerdict", () => {
   ]
   closed.forEach(([why, probed]) => {
     it(`is unknown and sends no query when ${why}`, async () => {
-      const query = answering("FAILURE")
-      await expect(read(query, jest.fn().mockResolvedValue(probed))).resolves.toBe(
+      const fetchMock = answering("FAILURE")
+      await expect(read(fetchMock, jest.fn().mockResolvedValue(probed))).resolves.toBe(
         "unknown",
       )
-      expect(query).not.toHaveBeenCalled()
+      expect(fetchMock).not.toHaveBeenCalled()
     })
   })
 
@@ -74,18 +98,34 @@ describe("readSendVerdict", () => {
       read(answering("FAILURE", { errors: [{ message: "IBEX is down" }] })),
     ).resolves.toBe("unknown")
     const payloadError = jest.fn().mockResolvedValue({
-      data: {
-        lnInvoicePaymentSendStatus: { errors: [{ message: "x" }], status: "FAILURE" },
-      },
+      ok: true,
+      json: async () => ({
+        data: {
+          lnInvoicePaymentSendStatus: { errors: [{ message: "x" }], status: "FAILURE" },
+        },
+      }),
     })
     await expect(read(payloadError)).resolves.toBe("unknown")
   })
 
-  it("is unknown when the query or the probe throws, or nothing comes back", async () => {
+  it("is unknown for a refused request, whatever its body says", async () => {
+    const refused = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 401,
+      json: async () => ({
+        data: { lnInvoicePaymentSendStatus: { errors: [], status: "FAILURE" } },
+      }),
+    })
+    await expect(read(refused)).resolves.toBe("unknown")
+  })
+
+  it("is unknown when the request or the probe throws, or nothing comes back", async () => {
     await expect(read(jest.fn().mockRejectedValue(new Error("offline")))).resolves.toBe(
       "unknown",
     )
-    await expect(read(jest.fn().mockResolvedValue({}))).resolves.toBe("unknown")
+    await expect(
+      read(jest.fn().mockResolvedValue({ ok: true, json: async () => ({}) })),
+    ).resolves.toBe("unknown")
     forgetSendStatusSupport()
     await expect(
       read(answering("FAILURE"), jest.fn().mockRejectedValue(new Error("boom"))),
@@ -108,6 +148,24 @@ describe("serverReportsSendStatus", () => {
     expect(other).toHaveBeenCalledTimes(1)
   })
 
+  it("believes a no only briefly, and a yes for the app run", async () => {
+    let clock = 1_000
+    const now = () => clock
+    const probe = jest.fn().mockResolvedValueOnce(false).mockResolvedValue(true)
+    await expect(serverReportsSendStatus(ENDPOINT, probe, now)).resolves.toBe(false)
+    clock += SEND_STATUS_NO_ANSWER_TTL_MS - 1
+    await expect(serverReportsSendStatus(ENDPOINT, probe, now)).resolves.toBe(false)
+    expect(probe).toHaveBeenCalledTimes(1)
+
+    clock += 1
+    await expect(serverReportsSendStatus(ENDPOINT, probe, now)).resolves.toBe(true)
+    expect(probe).toHaveBeenCalledTimes(2)
+
+    clock += 10 * SEND_STATUS_NO_ANSWER_TTL_MS
+    await expect(serverReportsSendStatus(ENDPOINT, probe, now)).resolves.toBe(true)
+    expect(probe).toHaveBeenCalledTimes(2)
+  })
+
   it("asks again after a probe that could not tell", async () => {
     const probe = jest.fn().mockResolvedValueOnce(undefined).mockResolvedValue(true)
     await expect(serverReportsSendStatus(ENDPOINT, probe)).resolves.toBe(false)
@@ -117,11 +175,6 @@ describe("serverReportsSendStatus", () => {
 })
 
 describe("probeSendStatusField", () => {
-  const realFetch = global.fetch
-  afterEach(() => {
-    global.fetch = realFetch
-  })
-
   const fetching = (response: unknown) => {
     const fetchMock = jest.fn().mockResolvedValue(response)
     global.fetch = fetchMock as unknown as typeof fetch

@@ -128,6 +128,7 @@ describe("ConversionProgressScreen", () => {
     expect(mockWaitForIncomingPayment).toHaveBeenCalledWith({
       paymentRequest: "lnbc-reviewed",
       timeoutMs: 180_000,
+      signal: expect.anything(),
     })
     const routes = dispatchedRoutes(dispatch)
     expect(routes.map((r) => r.name)).toEqual(["Primary", "conversionSuccess"])

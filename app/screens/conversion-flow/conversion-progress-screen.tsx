@@ -87,8 +87,8 @@ export const ConversionProgressScreen: React.FC<Props> = ({ navigation, route })
         startingBalanceCents: usdBalanceCents,
         preparePart: (args) => prepareRef.current(args),
         payPart: (lnInvoice) => payRef.current(lnInvoice),
-        waitForArrival: (lnInvoice) =>
-          waitForIncomingPayment({ paymentRequest: lnInvoice, timeoutMs }),
+        waitForArrival: (lnInvoice, signal) =>
+          waitForIncomingPayment({ paymentRequest: lnInvoice, timeoutMs, signal }),
         readSendVerdict: (lnInvoice) => verdictRef.current(lnInvoice),
         onProgress: (next) => {
           if (!unmounted.current) setProgress(next)

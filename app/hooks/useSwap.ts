@@ -10,7 +10,7 @@ import {
 import { getCashWallet } from "@app/graphql/wallets-utils"
 import { useBreez } from "./useBreez"
 import { useAppConfig } from "./use-app-config"
-import { useApolloClient } from "@apollo/client"
+import { getAppCheckToken } from "@app/screens/get-started-screen/use-device-token"
 import { readSendVerdict } from "@app/screens/conversion-flow/send-verdict"
 import type { SendVerdict } from "@app/screens/conversion-flow/run-swap-parts"
 import { usePriceConversion } from "./use-price-conversion"
@@ -66,7 +66,6 @@ export type UsdToBtcPayOutcome =
 export const useSwap = () => {
   const { LL } = useI18nContext()
   const { btcWallet } = useBreez()
-  const client = useApolloClient()
   const { appConfig } = useAppConfig()
 
   const { convertMoneyAmount } = usePriceConversion()
@@ -420,7 +419,13 @@ export const useSwap = () => {
   const readUsdToBtcSendVerdict = async (lnInvoice: string): Promise<SendVerdict> => {
     if (!lnInvoice || !usdWallet) return "unknown"
     return readSendVerdict({
-      client,
+      headers: async () => {
+        const appCheckToken = await getAppCheckToken().catch(() => undefined)
+        return {
+          ...(appConfig.token ? { authorization: `Bearer ${appConfig.token}` } : {}),
+          ...(appCheckToken ? { Appcheck: appCheckToken } : {}),
+        }
+      },
       endpoint: appConfig.galoyInstance.graphqlUri,
       walletId: usdWallet.id,
       paymentRequest: lnInvoice,
