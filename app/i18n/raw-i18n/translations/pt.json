@@ -1916,7 +1916,10 @@
       "copy": "Copy Copy",
       "copied": "Copiado",
       "goToSettings": "Vá para as configurações"
-    }
+    },
+    "profileNotSavedTitle": "Profile not saved",
+    "profileNotSavedUnconfirmed": "Could not load your current profile from the relays, so nothing was changed. Check your connection and try again.",
+    "profileNotSavedFailed": "Could not publish your profile. Check your connection and try again."
   },
   "AccountUpgrade": {
     "personalInfo": "Informações pessoais",
