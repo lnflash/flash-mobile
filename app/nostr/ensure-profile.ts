@@ -92,6 +92,18 @@ export const queryRelayForProfile = async (
 const emptyAnswersAreConclusive = (empty: string[]) =>
   empty.length >= MIN_EMPTY_ANSWERS && empty.some(isCore) && empty.some((r) => !isCore(r))
 
+const PUBLIC_CHECK_RELAYS = PROFILE_CHECK_RELAYS.filter((r) => !isCore(r))
+
+/**
+ * True when enough relays answered for their newest kind 0 to be taken as the
+ * newest there is: at least half of the public relays. A profile made in
+ * another app lives on the public relays, so an answer from a core relay
+ * alone, or from one public relay that never held it, proves nothing and
+ * would leave an older copy on the phone looking current.
+ */
+const answersCoverPublicRelays = (answered: string[]) =>
+  answered.filter((r) => !isCore(r)).length >= Math.ceil(PUBLIC_CHECK_RELAYS.length / 2)
+
 export type ProfileCheck = "exists" | "missing" | "unknown"
 
 /**
@@ -146,9 +158,11 @@ const isProfileEvent = (value: unknown, pubkey: string): value is Event => {
  * what is there now or the fields other apps wrote are lost.
  *
  *  - "found": the newest of what the relays, the runtime store and the chat
- *    cache hold, and at least one relay gave a real answer just now. A copy
- *    held only on the phone may be older than the profile on the relays.
- *  - "none": the same proof `checkProfile` wants for "missing".
+ *    cache hold, and at least half of the public relays gave a real answer
+ *    just now. A copy held only on the phone may be older than the profile
+ *    on the relays.
+ *  - "none": the same proof `checkProfile` wants for "missing", from at least
+ *    half of the public relays.
  *  - "unknown": anything less. The caller must not publish.
  */
 export const lookupProfile = async (
@@ -174,8 +188,8 @@ export const lookupProfile = async (
   answers.forEach((a) => {
     if (a.event) known.push(a.event)
   })
-  const answered = answers.filter((a) => a.answer !== "failed")
-  if (answered.length === 0) return { status: "unknown" }
+  const answered = answers.filter((a) => a.answer !== "failed").map((a) => a.relay)
+  if (!answersCoverPublicRelays(answered)) return { status: "unknown" }
   if (known.length > 0) {
     const newest = known.reduce((a, b) => (b.created_at > a.created_at ? b : a))
     return { status: "found", event: newest }
@@ -222,12 +236,15 @@ export class ProfileUnconfirmedError extends Error {
  * The content to publish for an edit of this key's profile: the changes laid
  * over the newest profile. Throws `ProfileUnconfirmedError` when the current
  * profile cannot be confirmed, so an edit made offline or against silent
- * relays never replaces a profile it could not see.
+ * relays never replaces a profile it could not see. The automatic minimal
+ * profile is held off first, so it can neither be missed by the lookup nor
+ * follow the edit.
  */
 export const profileContentForEdit = async (
   pubkey: string,
   changes: Record<string, unknown>,
 ): Promise<string> => {
+  await holdAutomaticProfile(pubkey)
   const current = await lookupProfile(pubkey)
   if (current.status === "unknown") throw new ProfileUnconfirmedError()
   return mergeProfileContent(
@@ -259,6 +276,16 @@ const inFlight = new Map<string, Promise<EnsureProfileResult>>()
  * newer, would replace the one the user just saved.
  */
 export const markProfileKnown = (pubkey: string) => {
+  knownProfiles.add(pubkey)
+}
+
+/**
+ * For a publisher that reads the current profile before it writes: lets a
+ * check-and-publish already running finish, so its minimal profile is on the
+ * relays before the read, and stops a new one starting for this process.
+ */
+export const holdAutomaticProfile = async (pubkey: string): Promise<void> => {
+  await inFlight.get(pubkey)?.catch(() => undefined)
   knownProfiles.add(pubkey)
 }
 

@@ -4,8 +4,8 @@ import { Pressable, ActivityIndicator, Alert, StyleSheet } from "react-native"
 import { Text } from "@rneui/themed"
 import Ionicons from "react-native-vector-icons/Ionicons"
 import {
+  holdAutomaticProfile,
   lookupProfile,
-  markProfileKnown,
   mergeProfileContent,
 } from "@app/nostr/ensure-profile"
 import { getSigner } from "@app/nostr/signer"
@@ -64,6 +64,7 @@ export const ManualRepublishButton: React.FC<ManualRepublishButtonProps> = ({
       // and fill only what is blank: a name, NIP-05 or Lightning address the
       // owner set elsewhere is theirs to keep. Nothing is published when the
       // current profile cannot be confirmed.
+      await holdAutomaticProfile(pubKey)
       const current = await lookupProfile(pubKey)
       if (current.status === "unknown") {
         Alert.alert("Error", "Could not load your current profile. Nothing was changed.")
@@ -88,7 +89,6 @@ export const ManualRepublishButton: React.FC<ManualRepublishButtonProps> = ({
       // Nostr profile field name, read by other clients; must stay snake_case.
       // eslint-disable-next-line camelcase
       fill.flash_username = username
-      markProfileKnown(pubKey)
 
       // Create kind-0 event
       const kind0Event = {

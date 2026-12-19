@@ -391,7 +391,7 @@ export const NostrSettingsScreen = () => {
                   const signer = await getSigner()
                   await setPreferredRelay(signer)
                   // A text-only profile: no picture service can block it.
-                  const result = await ensureProfile()
+                  const result = await ensureProfile(undefined, { userRequested: true })
                   const problem = profileProblemMessage(LL, result)
                   if (problem) Alert.alert(LL.Nostr.profileNotCreatedTitle(), problem)
                 } catch {

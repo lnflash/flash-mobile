@@ -376,6 +376,15 @@ describe("lookupProfile", () => {
     expect(await ep.lookupProfile(PK)).toEqual({ status: "unknown" })
   })
 
+  it("is unknown when only the core relays answer: the phone's copy may be stale", async () => {
+    allRelays("fail")
+    behaviour[FLASH] = "empty"
+    behaviour[ISLAND] = "found"
+    relayEvents[ISLAND] = profileEvent(120, { name: "core" })
+    mockGetEvent.mockReturnValue(profileEvent(100, { name: "runtime" }))
+    expect(await ep.lookupProfile(PK)).toEqual({ status: "unknown" })
+  })
+
   it("is none only on the same proof as a missing profile", async () => {
     expect(await ep.lookupProfile(PK)).toEqual({ status: "none" })
     allRelays("fail")
@@ -458,5 +467,25 @@ describe("profileContentForEdit", () => {
     expect(JSON.parse(await ep.profileContentForEdit(PK, { name: "m" }))).toEqual({
       name: "m",
     })
+  })
+})
+
+describe("holdAutomaticProfile", () => {
+  it("lets a running check finish, then stops new ones", async () => {
+    const running = ensure()
+    // Let the check get past its key-origin read and register as running.
+    for (let i = 0; i < 20; i += 1) await Promise.resolve()
+    await ep.holdAutomaticProfile(PK)
+    expect(await running).toBe("published")
+    expect(mockPublish).toHaveBeenCalledTimes(1)
+    mockSubscribeMany.mockClear()
+    expect(await ensure()).toBe("exists")
+    expect(mockSubscribeMany).not.toHaveBeenCalled()
+  })
+
+  it("stops the automatic profile before an edit reads the relays", async () => {
+    await ep.profileContentForEdit(PK, { name: "m" })
+    expect(await ensure()).toBe("exists")
+    expect(mockPublish).not.toHaveBeenCalled()
   })
 })

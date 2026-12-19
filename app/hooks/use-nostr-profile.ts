@@ -349,16 +349,20 @@ const useNostrProfile = () => {
   /**
    * Publishes a minimal profile for this device's key when the account has a
    * username, the key is linked to it, and no profile exists. Throws only when
-   * there is no local key. This is the owner asking (Create profile), so it
-   * also serves an imported key, which never gets a profile on its own.
+   * there is no local key. An imported key never gets a profile on its own,
+   * so only the Create profile button passes `userRequested`; a side effect
+   * of another action (choosing a Lightning address) must not.
    */
-  const ensureProfile = async (username?: string) => {
+  const ensureProfile = async (
+    username?: string,
+    options?: { userRequested?: boolean },
+  ) => {
     const signer = await getSigner()
     return ensureProfileExists(
       signer,
       { username: username ?? dataAuthed?.me?.username, npub: dataAuthed?.me?.npub },
       lnDomain,
-      { userRequested: true },
+      { userRequested: options?.userRequested === true },
     )
   }
 
@@ -510,9 +514,8 @@ const useNostrProfile = () => {
     // A kind 0 is replaced whole: lay the edit over the newest profile so
     // fields written by other apps survive, and publish nothing when that
     // profile cannot be confirmed (throws ProfileUnconfirmedError).
+    // It also holds off the automatic minimal profile while it looks.
     const mergedContent = await profileContentForEdit(pubKey, content)
-    // A profile check still running must not follow this with a minimal one.
-    markProfileKnown(pubKey)
 
     const kind0Event = {
       kind: 0,
