@@ -41,6 +41,7 @@ import { useI18nContext } from "@app/i18n/i18n-react"
 import {
   ConversionConfirmationScreen,
   ConversionDetailsScreen,
+  ConversionProgressScreen,
   ConversionSuccessScreen,
 } from "@app/screens/conversion-flow"
 import {
@@ -352,6 +353,16 @@ export const RootStack = () => {
         component={ConversionConfirmationScreen}
         options={{
           title: LL.ConversionConfirmationScreen.title(),
+        }}
+      />
+      <RootNavigator.Screen
+        name="conversionProgress"
+        component={ConversionProgressScreen}
+        options={{
+          headerShown: false,
+          // A swipe back would leave a payment in flight with no screen.
+          gestureEnabled: false,
+          title: LL.ConversionProgressScreen.title(),
         }}
       />
       <RootNavigator.Screen

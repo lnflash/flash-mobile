@@ -87,6 +87,13 @@ export type RootStackParamList = {
     fromWalletCurrency: WalletCurrency
   }
   conversionSuccess: { pending?: boolean } | undefined
+  /** A Cash-to-Bitcoin swap being run, in one payment or several. */
+  conversionProgress: {
+    /** Part amounts in Cash wallet cents (planSwapParts). */
+    parts: number[]
+    /** The invoice the review screen prepared, paid as is by a one-part swap. */
+    prepared?: { lnInvoice: string; cents: number; feeCents: number }
+  }
   sendBitcoinSuccess: {
     unitOfAccountAmount: MoneyAmount<WalletOrDisplayCurrency>
     walletCurrency: WalletCurrency

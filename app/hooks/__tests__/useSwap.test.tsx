@@ -4,6 +4,7 @@ import { loadAllLocales } from "../../i18n/i18n-util.sync"
 import { useSwap } from "../useSwap"
 import { payLightningBreez, receivePaymentBreez } from "@app/utils/breez-sdk"
 import { PaymentStatus } from "@breeztech/breez-sdk-spark-react-native"
+import { ApolloError } from "@apollo/client"
 import { CHECK_TRANSACTION_HISTORY_MESSAGE } from "@app/screens/send-bitcoin-screen/payment-details/idempotency-support"
 
 loadAllLocales()
@@ -297,5 +298,170 @@ describe("useSwap — prepareUsdToBtc() fee probe", () => {
 
     expect(res.err).toBeNull()
     expect(res.data).toMatchObject({ lnInvoice: "lnbc-breez-invoice" })
+  })
+})
+
+const probeResult = (amount: number | null, errors: { message: string }[] = []) => ({
+  data: { lnUsdInvoiceFeeProbe: { errors, amount } },
+})
+
+describe("useSwap: prepareUsdToBtcPart()", () => {
+  beforeEach(() => {
+    let n = 0
+    mockReceivePaymentBreez.mockImplementation(async () => {
+      n += 1
+      return { paymentRequest: `lnbc-part-${n}`, fee: 0 }
+    })
+  })
+
+  it("makes an invoice for the part and returns it with IBEX's fee", async () => {
+    mockLnUsdInvoiceFeeProbe.mockResolvedValue(probeResult(3))
+
+    const { current } = renderUseSwap()
+    const res = await current.prepareUsdToBtcPart({ cents: 9_500 })
+
+    // The price mock converts one for one, so 9,500 cents is 9,500 sats.
+    expect(mockReceivePaymentBreez).toHaveBeenCalledWith(9_500, "Swap USD to BTC")
+    expect(mockLnUsdInvoiceFeeProbe).toHaveBeenCalledWith({
+      variables: { input: { paymentRequest: "lnbc-part-1", walletId: "usd-wallet-id" } },
+    })
+    expect(res).toEqual({
+      data: { lnInvoice: "lnbc-part-1", cents: 9_500, feeCents: 3, sats: 9_500 },
+      err: null,
+    })
+  })
+
+  it("keeps the part as planned when it and its fee fit what is left", async () => {
+    mockLnUsdInvoiceFeeProbe.mockResolvedValue(probeResult(3))
+
+    const { current } = renderUseSwap()
+    const res = await current.prepareUsdToBtcPart({ cents: 100, availableCents: 103 })
+
+    expect(res.data).toMatchObject({ lnInvoice: "lnbc-part-1", cents: 100 })
+    expect(mockReceivePaymentBreez).toHaveBeenCalledTimes(1)
+  })
+
+  it("makes the part again for what fits when the fee would take it past what is left", async () => {
+    // The last part of a convert-it-all swap: 100 cents left, 3 of them fee.
+    mockLnUsdInvoiceFeeProbe.mockResolvedValue(probeResult(3))
+
+    const { current } = renderUseSwap()
+    const res = await current.prepareUsdToBtcPart({ cents: 100, availableCents: 100 })
+
+    expect(mockReceivePaymentBreez).toHaveBeenLastCalledWith(97, "Swap USD to BTC")
+    expect(res).toEqual({
+      data: { lnInvoice: "lnbc-part-2", cents: 97, feeCents: 3, sats: 97 },
+      err: null,
+    })
+  })
+
+  it("refuses the part when nothing would be left to convert after the fee", async () => {
+    mockLnUsdInvoiceFeeProbe.mockResolvedValue(probeResult(5))
+
+    const { current } = renderUseSwap()
+    const res = await current.prepareUsdToBtcPart({ cents: 100, availableCents: 4 })
+
+    expect(res.data).toBeNull()
+    expect(res.err).toContain("(amount + fee)")
+    expect(mockReceivePaymentBreez).toHaveBeenCalledTimes(1)
+  })
+
+  it("refuses the part when the smaller one still does not fit", async () => {
+    mockLnUsdInvoiceFeeProbe
+      .mockResolvedValueOnce(probeResult(3))
+      .mockResolvedValueOnce(probeResult(9))
+
+    const { current } = renderUseSwap()
+    const res = await current.prepareUsdToBtcPart({ cents: 100, availableCents: 100 })
+
+    expect(res.data).toBeNull()
+    expect(res.err).toContain("(amount + fee)")
+  })
+
+  it("returns the fee probe's error and a missing fee as errors, never as fee 0", async () => {
+    mockLnUsdInvoiceFeeProbe.mockResolvedValueOnce(
+      probeResult(null, [{ message: "Fee not found." }]),
+    )
+    const { current } = renderUseSwap()
+    await expect(current.prepareUsdToBtcPart({ cents: 100 })).resolves.toEqual({
+      data: null,
+      err: "Fee not found.",
+    })
+
+    mockLnUsdInvoiceFeeProbe.mockResolvedValueOnce(probeResult(null))
+    await expect(current.prepareUsdToBtcPart({ cents: 100 })).resolves.toEqual({
+      data: null,
+      err: i18nObject("en").errors.generic(),
+    })
+  })
+
+  it("returns an error when the Bitcoin wallet gives no invoice", async () => {
+    mockReceivePaymentBreez.mockResolvedValue({ paymentRequest: "" })
+
+    const { current } = renderUseSwap()
+    const res = await current.prepareUsdToBtcPart({ cents: 100 })
+
+    expect(res).toEqual({ data: null, err: i18nObject("en").errors.generic() })
+    expect(mockLnUsdInvoiceFeeProbe).not.toHaveBeenCalled()
+  })
+})
+
+describe("useSwap: payUsdToBtcPart()", () => {
+  it("pays the invoice from the Cash wallet and reports a paid part as settled", async () => {
+    mockLnInvoicePaymentSend.mockResolvedValue(sendResult(PaymentSendResult.Success))
+
+    const { current } = renderUseSwap()
+    await expect(current.payUsdToBtcPart("lnbc-part-1")).resolves.toEqual({
+      outcome: "settled",
+    })
+    expect(mockLnInvoicePaymentSend).toHaveBeenCalledWith({
+      variables: {
+        input: {
+          walletId: "usd-wallet-id",
+          paymentRequest: "lnbc-part-1",
+          memo: "Swap USD to BTC",
+        },
+      },
+    })
+    expect(mockPayLightningBreez).not.toHaveBeenCalled()
+  })
+
+  it("reports an accepted, unsettled part as sent", async () => {
+    mockLnInvoicePaymentSend.mockResolvedValue(sendResult(PaymentSendResult.Pending))
+
+    const { current } = renderUseSwap()
+    await expect(current.payUsdToBtcPart("lnbc-part-1")).resolves.toEqual({
+      outcome: "sent",
+    })
+  })
+
+  it("reports a refusal in the server's payload as rejected, with its message", async () => {
+    mockLnInvoicePaymentSend.mockResolvedValue(
+      sendResult(PaymentSendResult.Failure, [{ message: "Insufficient balance" }]),
+    )
+
+    const { current } = renderUseSwap()
+    await expect(current.payUsdToBtcPart("lnbc-part-1")).resolves.toEqual({
+      outcome: "rejected",
+      message: "Insufficient balance",
+    })
+  })
+
+  it("reports a lost request as unknown, not as a failure that could be retried", async () => {
+    mockLnInvoicePaymentSend.mockRejectedValue(
+      new ApolloError({ networkError: new Error("Network request failed") }),
+    )
+
+    const { current } = renderUseSwap()
+    await expect(current.payUsdToBtcPart("lnbc-part-1")).resolves.toEqual({
+      outcome: "unknown",
+    })
+  })
+})
+
+describe("useSwap: usdBalanceCents", () => {
+  it("is the Cash wallet's raw balance", () => {
+    const { current } = renderUseSwap()
+    expect(current.usdBalanceCents).toBe(541)
   })
 })

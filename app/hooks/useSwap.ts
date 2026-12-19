@@ -29,11 +29,36 @@ import { useI18nContext } from "@app/i18n/i18n-react"
 import { useDisplayCurrency } from "./use-display-currency"
 import { useFormatSats } from "./use-format-sats"
 import { PaymentType } from "@galoymoney/client"
+import { ApolloError } from "@apollo/client"
 import { PaymentStatus } from "@breeztech/breez-sdk-spark-react-native"
 
 // A swap that reached the network but has not settled is NOT a success — the
 // screens render the two differently.
 export type SwapResult = { status: "success" | "pending" }
+
+/** One prepared part of a Cash-to-Bitcoin swap: an invoice ready to be paid. */
+export type UsdToBtcPart = {
+  lnInvoice: string
+  /** What this part takes from the Cash wallet, before the fee, in cents. */
+  cents: number
+  /** IBEX's fee estimate for paying the invoice, in cents. */
+  feeCents: number
+  /** The invoice's amount: what the Bitcoin wallet receives. */
+  sats: number
+}
+
+/**
+ * What became of one part's payment from the Cash wallet.
+ *
+ * - `settled`: the server reports it paid.
+ * - `sent`: the server accepted it and it is in flight. It can still fail.
+ * - `rejected`: the server refused it, so nothing left the Cash wallet.
+ * - `unknown`: the request itself failed, so the payment may or may not have
+ *   been made. Never retried, never reported as failed.
+ */
+export type UsdToBtcPayOutcome =
+  | { outcome: "settled" | "sent" | "unknown" }
+  | { outcome: "rejected"; message: string }
 
 export const useSwap = () => {
   const { LL } = useI18nContext()
@@ -269,5 +294,108 @@ export const useSwap = () => {
     return { status: settled ? "success" : "pending" }
   }
 
-  return { prepareBtcToUsd, prepareUsdToBtc, swap }
+  /**
+   * Prepares one part of a Cash-to-Bitcoin swap run: a fresh Bitcoin wallet
+   * invoice for `cents` at the current price, and IBEX's fee for paying it.
+   *
+   * `availableCents` is what the run believes is left in the Cash wallet. When
+   * the part plus its fee would not fit, the part is made once more for what
+   * does fit: per-part fees round up, so the last part of a "convert it all"
+   * swap would otherwise always come up a few cents short. Throws what the
+   * Breez invoice call and the fee probe throw; the run catches it.
+   */
+  const prepareUsdToBtcPart = async ({
+    cents,
+    availableCents,
+  }: {
+    cents: number
+    availableCents?: number
+  }): Promise<{ data: UsdToBtcPart; err: null } | { data: null; err: string }> => {
+    if (!usdWallet || !btcWallet || !convertMoneyAmount) {
+      return { data: null, err: LL.errors.generic() }
+    }
+
+    const attempt = async (
+      amountCents: number,
+    ): Promise<{ data: UsdToBtcPart; err: null } | { data: null; err: string }> => {
+      const sats = convertMoneyAmount(toUsdMoneyAmount(amountCents), "BTC").amount
+      if (!(sats > 0)) return { data: null, err: LL.errors.generic() }
+
+      const invoiceRes = await receivePaymentBreez(sats, "Swap USD to BTC")
+      if (!invoiceRes.paymentRequest) return { data: null, err: LL.errors.generic() }
+
+      const feeRes = await lnUsdInvoiceFeeProbe({
+        variables: {
+          input: { paymentRequest: invoiceRes.paymentRequest, walletId: usdWallet.id },
+        },
+      })
+      const probeError = feeRes.data?.lnUsdInvoiceFeeProbe.errors?.[0]?.message
+      if (probeError) return { data: null, err: probeError }
+      const feeCents = feeRes.data?.lnUsdInvoiceFeeProbe.amount
+      if (feeCents === null || feeCents === undefined) {
+        return { data: null, err: LL.errors.generic() }
+      }
+
+      return {
+        data: {
+          lnInvoice: invoiceRes.paymentRequest,
+          cents: amountCents,
+          feeCents,
+          sats,
+        },
+        err: null,
+      }
+    }
+
+    const tooMuch = {
+      data: null,
+      err:
+        LL.SendBitcoinScreen.amountExceed({ balance: formattedUsdBalance }) +
+        " (amount + fee)",
+    }
+
+    const first = await attempt(cents)
+    if (!first.data || availableCents === undefined) return first
+    if (first.data.cents + first.data.feeCents <= availableCents) return first
+
+    const fitting = Math.floor(availableCents - first.data.feeCents)
+    if (fitting <= 0) return tooMuch
+    const second = await attempt(fitting)
+    if (!second.data) return second
+    if (second.data.cents + second.data.feeCents > availableCents) return tooMuch
+    return second
+  }
+
+  /**
+   * Pays one prepared part from the Cash wallet and says what is known about
+   * it. Never throws: a run has to tell "refused, nothing moved" from "the
+   * request died and the payment may have been made" to know whether it can
+   * report a failure.
+   */
+  const payUsdToBtcPart = async (lnInvoice: string): Promise<UsdToBtcPayOutcome> => {
+    try {
+      const res = await swap(lnInvoice, WalletCurrency.Usd, 0)
+      return { outcome: res.status === "success" ? "settled" : "sent" }
+    } catch (err) {
+      // Apollo rejects with an ApolloError when the request or its response
+      // was lost, or the server answered with a top-level error: none of those
+      // says whether IBEX was asked to pay. Everything else swap() throws is a
+      // refusal the server put in the payload.
+      if (err instanceof ApolloError) return { outcome: "unknown" }
+      return {
+        outcome: "rejected",
+        message: err instanceof Error ? err.message : LL.errors.generic(),
+      }
+    }
+  }
+
+  return {
+    prepareBtcToUsd,
+    prepareUsdToBtc,
+    prepareUsdToBtcPart,
+    payUsdToBtcPart,
+    swap,
+    /** The Cash wallet's balance in cents, NaN until it has loaded. */
+    usdBalanceCents: usdBalance.amount,
+  }
 }

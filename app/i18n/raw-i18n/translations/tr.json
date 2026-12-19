@@ -438,11 +438,28 @@
     "youreConverting": "Çeviriliyor",
     "sendingAccount": "Gönderme hesabı",
     "receivingAccount": "Alınacak miktar",
-    "conversionFee": "Değişiklik Ödemesi Ödülü"
+    "conversionFee": "Değişiklik Ödemesi Ödülü",
+    "splitNotice": "This conversion will be sent in {count:number} parts."
   },
   "ConversionSuccessScreen": {
     "title": "Çevirme başarısı",
     "message": "Çevirme başarılı"
+  },
+  "ConversionProgressScreen": {
+    "title": "Converting",
+    "converting": "Converting to Bitcoin",
+    "partOf": "Part {current:number} of {total:number}",
+    "waiting": "Waiting for your Bitcoin wallet to receive it",
+    "convertedSoFar": "{amount:string} converted so far",
+    "keepOpen": "Keep Flash open until this finishes.",
+    "failedTitle": "Conversion failed",
+    "nothingConverted": "Nothing was converted. Your money is still in your Cash wallet.",
+    "partialTitle": "Conversion partly completed",
+    "convertedOf": "Converted {converted:string} of {total:string}.",
+    "remainingInCash": "The remaining {amount:string} is still in your Cash wallet.",
+    "unconfirmedTitle": "Conversion not confirmed",
+    "unconfirmed": "{amount:string} was sent but has not arrived in your Bitcoin wallet yet. If it does not arrive, it stays in your Cash wallet. Check your transaction history before converting again.",
+    "reason": "Reason: {message:string}"
   },
   "EarnScreen": {
     "earnSats": "Kazan {formattedNumber|sats}",
