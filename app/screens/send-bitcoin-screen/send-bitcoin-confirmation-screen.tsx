@@ -181,8 +181,10 @@ const SendBitcoinConfirmationScreen: React.FC<Props> = ({ route, navigation }) =
       }
 
       const hexPubkey = nip19.decode(destinationNpub).data as string
-      // With no list loaded the helper asks the relays first, and starts a
-      // new list only when they have none either.
+      // Never replaces an existing list: the helper builds on the newest
+      // one, and starts a new list only when the relays positively have
+      // none. If it cannot tell, it publishes nothing and the paid-before
+      // record alone keeps the warning away (known-recipients.ts).
       const updatedContacts = await addToContactList({
         signer,
         hexPubKeyToAdd: hexPubkey,

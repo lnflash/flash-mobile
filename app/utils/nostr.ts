@@ -222,31 +222,111 @@ const CONTACT_LIST_RELAYS = [
   "wss://nos.lol",
 ]
 
-/** The newest contact list the relays hold for this key, if any. */
-const fetchLatestContactList = async (pubkey: string): Promise<Event | undefined> => {
-  const events = await pool.querySync(
-    CONTACT_LIST_RELAYS,
-    { kinds: [3], authors: [pubkey] },
-    { maxWait: 4000 },
+// Asked, never written to: purplepag.es indexes profiles and contact lists
+// from across the network, so it knows of lists our own relays may not hold.
+const CONTACT_LIST_LOOKUP_RELAYS = [...CONTACT_LIST_RELAYS, "wss://purplepag.es"]
+
+/** How many relays must say "no list" before we believe there is none. */
+const MIN_RELAYS_TO_CONFIRM_NO_LIST = 3
+const CONTACT_LIST_LOOKUP_MS = 5000
+
+/**
+ * What the relays say about a key's contact list.
+ *
+ * - `found`: at least one relay holds a list; `event` is the newest.
+ * - `none`: enough relays answered in full and none holds a list.
+ * - `unknown`: too few relays answered to tell. This is NOT "none": a list
+ *   may well exist, and publishing a fresh one would replace it for good.
+ */
+export type ContactListLookup =
+  | { status: "found"; event: Event }
+  | { status: "none" }
+  | { status: "unknown" }
+
+/** One relay's answer: its lists, and whether it finished answering. */
+const askRelayForContactList = async (
+  url: string,
+  pubkey: string,
+): Promise<{ answered: boolean; events: Event[] }> => {
+  const events: Event[] = []
+  try {
+    const relay = await pool.ensureRelay(url, {
+      connectionTimeout: CONTACT_LIST_LOOKUP_MS,
+    })
+    const answered = await new Promise<boolean>((resolve) => {
+      // Our own deadline, deliberately shorter than the subscription's: the
+      // library reports end-of-stored-events when ITS timer runs out too, and
+      // a relay that merely went quiet must not count as "has no list".
+      const live: { sub?: { close: () => void } } = {}
+      const deadline = setTimeout(() => {
+        live.sub?.close()
+        resolve(false)
+      }, CONTACT_LIST_LOOKUP_MS)
+      live.sub = relay.subscribe([{ kinds: [3], authors: [pubkey] }], {
+        eoseTimeout: CONTACT_LIST_LOOKUP_MS * 3,
+        onevent: (event: Event) => {
+          if (event.kind === 3 && event.pubkey === pubkey) events.push(event)
+        },
+        oneose: () => {
+          clearTimeout(deadline)
+          resolve(true)
+          live.sub?.close()
+        },
+        onclose: () => {
+          clearTimeout(deadline)
+          resolve(false)
+        },
+      })
+    })
+    return { answered, events }
+  } catch {
+    return { answered: false, events }
+  }
+}
+
+/**
+ * Looks for a key's contact list on the relays. Never reports `none` on a
+ * failed, partial or timed-out lookup; see ContactListLookup.
+ */
+export const lookupContactList = async (pubkey: string): Promise<ContactListLookup> => {
+  const answers = await Promise.all(
+    CONTACT_LIST_LOOKUP_RELAYS.map((url) => askRelayForContactList(url, pubkey)),
   )
-  return events.reduce<Event | undefined>(
-    (latest, event) => (!latest || event.created_at > latest.created_at ? event : latest),
-    undefined,
-  )
+  const newest = answers
+    .flatMap((answer) => answer.events)
+    .reduce<Event | undefined>(
+      (latest, event) =>
+        !latest || event.created_at > latest.created_at ? event : latest,
+      undefined,
+    )
+  if (newest) return { status: "found", event: newest }
+
+  const answeredCount = answers.filter((answer) => answer.answered).length
+  return answeredCount >= MIN_RELAYS_TO_CONFIRM_NO_LIST
+    ? { status: "none" }
+    : { status: "unknown" }
 }
 
 /**
  * Adds a pubkey to the user's contact list and returns the signed list, or
- * undefined when nothing changed (already a contact, or the caller declined).
+ * undefined when nothing was published (already a contact, the caller
+ * declined, or it was not safe to publish).
+ *
+ * A contact list is replaced whole on every update, so publishing one that
+ * lacks the user's existing contacts destroys them. The rules that follow
+ * from that:
+ *
+ * - The new list is always the newest known list plus one contact. "Newest
+ *   known" is the later of the list this device has loaded and the one the
+ *   relays hold, so contacts added from another app are kept.
+ * - A list is created from nothing only after the relays have positively
+ *   answered that none exists (lookupContactList `none`) and
+ *   `confirmOverwrite` agrees.
+ * - With no list loaded and no clear answer from the relays, nothing is
+ *   published at all.
  *
  * The caller should put the returned event into its own state and cache: the
- * relays echo it back only if they accepted it, and the app has to know about
- * the new contact either way.
- *
- * When no list is loaded (`contactsEvent` undefined) the relays are asked
- * first, so a list this device has simply not received yet is extended rather
- * than replaced. `confirmOverwrite` is consulted only when the relays have no
- * list either and a new one is about to be created.
+ * relays echo it back only if they accepted it.
  */
 export const addToContactList = async ({
   signer,
@@ -261,20 +341,28 @@ export const addToContactList = async ({
 }): Promise<Event | undefined> => {
   const userPubkey = await signer.getPublicKey()
 
+  const lookup = await lookupContactList(userPubkey).catch(
+    (): ContactListLookup => ({ status: "unknown" }),
+  )
+  const onRelays = lookup.status === "found" ? lookup.event : undefined
+
   let base = contactsEvent
+  if (onRelays && (!base || onRelays.created_at > base.created_at)) {
+    base = onRelays
+  }
+
   if (!base) {
-    base = await fetchLatestContactList(userPubkey).catch(() => undefined)
-    if (!base) {
-      const confirmed = await confirmOverwrite()
-      if (!confirmed) return undefined
-    }
+    // No list on this device. Only a definite "none" permits a new one.
+    if (lookup.status !== "none") return undefined
+    const confirmed = await confirmOverwrite()
+    if (!confirmed) return undefined
   }
 
   const existingContacts = base ? getContactsFromEvent(base) : []
   if (existingContacts.some((p: NostrProfile) => p.pubkey === hexPubKeyToAdd)) {
-    // Already a contact on the relays; hand the list back when it is news to
-    // the caller so its state catches up.
-    return contactsEvent ? undefined : base
+    // Already a contact; hand the list back when it is newer than what the
+    // caller holds, so its state catches up.
+    return base && base !== contactsEvent ? base : undefined
   }
 
   const newEvent: UnsignedEvent = {
@@ -543,8 +631,10 @@ export const createContactListEvent = async (signer: NostrSigner) => {
  *
  * Check order:
  *   1. nostrRuntime in-memory cache (instant)
- *   2. live relay query via nostrRuntime subscription + EOSE (5 s timeout)
- *   3. If nothing found, publish a fresh kind-3 with self as the only contact.
+ *   2. live relay query (lookupContactList)
+ *   3. Only if enough relays positively answer that none exists, publish a
+ *      fresh kind-3 with self as the only contact. An unclear answer creates
+ *      nothing.
  */
 export const ensureContactListExists = async (signer: NostrSigner) => {
   const selfPublicKey = await signer.getPublicKey()
@@ -561,33 +651,13 @@ export const ensureContactListExists = async (signer: NostrSigner) => {
     return
   }
 
-  // 2. Ask relays — wait for EOSE or a 5 s timeout
-  const exists = await new Promise<boolean>((resolve) => {
-    let found = false
-    const subKey = `ensure-contact-list:${selfPublicKey}`
-
-    const timeout = setTimeout(() => {
-      nostrRuntime.releaseSubscription(subKey)
-      resolve(found)
-    }, 5000)
-
-    nostrRuntime.ensureSubscription(
-      subKey,
-      { kinds: [3], authors: [selfPublicKey] },
-      () => {
-        found = true
-      },
-      () => {
-        clearTimeout(timeout)
-        nostrRuntime.releaseSubscription(subKey)
-        resolve(found)
-      },
-      relays,
-    )
-  })
-
-  if (exists) {
-    console.log("Contact list already exists on relays, skipping creation")
+  // 2. Ask relays. A lookup that failed or timed out is not proof that no
+  // list exists, and creating one then would replace the user's real list.
+  const lookup = await lookupContactList(selfPublicKey).catch(
+    (): ContactListLookup => ({ status: "unknown" }),
+  )
+  if (lookup.status !== "none") {
+    console.log(`Contact list lookup: ${lookup.status}, skipping creation`)
     return
   }
 
