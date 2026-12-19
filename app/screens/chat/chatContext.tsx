@@ -10,12 +10,14 @@ import { useAppConfig } from "@app/hooks"
 
 import {
   Rumor,
+  extraInboxRelays,
   getDmInboxRelays,
   getRumorFromWrap,
   fetchSecretFromLocalStorage,
 } from "@app/utils/nostr"
 import {
   loadDmCache,
+  loadLegacyDecrypted,
   loadLegacyGiftwraps,
   removeLegacyDmStores,
   saveDmCache,
@@ -127,6 +129,8 @@ export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) =
   // The key whose cache is loaded; null until it is, and during a reset.
   const activePubkey = useRef<string | null>(null)
   const cacheLoad = useRef<{ pubkey: string; done: Promise<void> } | null>(null)
+  // Gift wraps being opened right now.
+  const opening = useRef<Set<string>>(new Set())
   const incoming = useRef<Rumor[]>([])
   const ingestTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const persistTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -138,6 +142,8 @@ export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) =
   } = useAppConfig()
 
   const persistNow = async () => {
+    // First, so a gift wrap is never saved as handled without its message.
+    flushIncoming()
     if (persistTimer.current) clearTimeout(persistTimer.current)
     persistTimer.current = null
     const pubkey = activePubkey.current
@@ -200,18 +206,24 @@ export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) =
   // Helper: open one gift wrap with the given key
   // ------------------------
   const openGiftWrap = async (event: Event, signer: NostrSigner, pubkey: string) => {
-    if (activePubkey.current !== pubkey || wrapIds.current.has(event.id)) return
-    wrapIds.current.add(event.id)
-    let rumor: Rumor
+    if (activePubkey.current !== pubkey) return
+    if (wrapIds.current.has(event.id) || opening.current.has(event.id)) return
+    opening.current.add(event.id)
+    let rumor: Rumor | null = null
     try {
       rumor = await getRumorFromWrap(event, signer)
     } catch {
-      // Not for this key, or it failed the sender check. Remembered as
-      // handled, so it is not tried again on every launch.
+      // Not for this key, or it failed the sender check.
+    }
+    opening.current.delete(event.id)
+    if (activePubkey.current !== pubkey) return
+    // Only now is it handled: together with its message, or as unreadable so
+    // it is not tried again on every launch.
+    wrapIds.current.add(event.id)
+    if (!rumor) {
       schedulePersist()
       return
     }
-    if (activePubkey.current !== pubkey) return
     incoming.current.push(rumor)
     if (!ingestTimer.current) {
       ingestTimer.current = setTimeout(flushIncoming, INGEST_BATCH_MS)
@@ -233,11 +245,21 @@ export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) =
     // One time after updating: re-open the gift wraps the old shared store
     // holds, under the sender check, then drop that store.
     const legacyWraps = await loadLegacyGiftwraps<Event>()
-    if (legacyWraps.length > 0) {
+    if (legacyWraps) {
       await Promise.all(legacyWraps.map((wrap) => openGiftWrap(wrap, signer, publicKey)))
-      flushIncoming()
-      await persistNow()
+    } else {
+      // The old gift wrap row is unreadable. Keep the history by taking the
+      // messages the old stores had already decrypted.
+      const legacy = await loadLegacyDecrypted()
+      if (cacheLoad.current?.pubkey !== publicKey) return
+      setRumors((prev) => mergeRumors(prev, legacy.rumors))
+      setReactions(
+        new Map([...Object.entries(legacy.reactions), ...reactionsRef.current]),
+      )
     }
+    if (cacheLoad.current?.pubkey !== publicKey) return
+    // The old stores go only once their contents are safely in the new one.
+    await persistNow()
     await removeLegacyDmStores()
   }
 
@@ -287,6 +309,25 @@ export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) =
       // Not the runtime's default relays: direct messages are delivered to
       // the inbox relays, and those are a different set.
       getDmInboxRelays(relayUrl),
+    )
+
+    // A key brought in from another app may name inbox relays of its own
+    // (kind 10050). Listen on the ones the fixed set does not cover.
+    nostrRuntime.ensureSubscription(
+      `dmRelays:${publicKey}`,
+      { kinds: [10050], authors: [publicKey] },
+      (relayList) => {
+        if (relayList.kind !== 10050 || relayList.pubkey !== publicKey) return
+        const extra = extraInboxRelays(relayList, getDmInboxRelays(relayUrl))
+        if (extra.length === 0) return
+        nostrRuntime.ensureSubscription(
+          `giftwraps:${publicKey}:${[...extra].sort().join(",")}`,
+          { "kinds": [1059], "#p": [publicKey], "limit": 150 },
+          (event) => openGiftWrap(event, signer, publicKey),
+          undefined,
+          extra,
+        )
+      },
     )
 
     // Load cached contacts event so the contact list is available immediately
@@ -389,6 +430,7 @@ export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) =
     cacheLoad.current = null
     clearSigner()
     incoming.current = []
+    opening.current = new Set()
     wrapIds.current = new Set()
     rumorsRef.current = []
     reactionsRef.current = new Map()

@@ -17,6 +17,7 @@ import {
   createRumor,
   createSeal,
   createWrap,
+  extraInboxRelays,
   getDmInboxRelays,
   getRumorFromWrap,
   DEFAULT_DM_RELAYS,
@@ -133,6 +134,31 @@ describe("getDmInboxRelays", () => {
     DEFAULT_DM_RELAYS.forEach((url) => expect(inbox).toContain(url))
     expect(inbox).toContain("wss://relay.test.flashapp.me")
     expect(inbox).toContain("wss://relay.primal.net")
+    // Read before this list existed; dropping it would lose messages.
+    expect(inbox).toContain("wss://relay.snort.social")
     expect(new Set(inbox).size).toBe(inbox.length)
+  })
+})
+
+describe("extraInboxRelays", () => {
+  const relayList = (...urls: string[]) =>
+    finalizeEvent(
+      { kind: 10050, content: "", created_at: 1, tags: urls.map((u) => ["relay", u]) },
+      aliceKey,
+    )
+
+  it("adds the user's own inbox relays the fixed set does not cover", () => {
+    const known = getDmInboxRelays()
+    const extra = extraInboxRelays(
+      relayList("wss://relay.damus.io/", "wss://inbox.example.com", "ws://plain.example"),
+      known,
+    )
+    expect(extra).toEqual(["wss://inbox.example.com/"])
+  })
+
+  it("ignores junk and caps how many it takes", () => {
+    const many = Array.from({ length: 12 }, (_, i) => `wss://r${i}.example.com`)
+    const extra = extraInboxRelays(relayList("wss://", "not a url", ...many), [])
+    expect(extra).toHaveLength(5)
   })
 })

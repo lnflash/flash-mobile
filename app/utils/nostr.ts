@@ -9,6 +9,7 @@ import {
   nip19,
   nip44,
   Filter,
+  SimplePool,
 } from "nostr-tools"
 import { SubCloser } from "nostr-tools/abstract-pool"
 import { AbstractRelay } from "nostr-tools/abstract-relay"
@@ -38,6 +39,13 @@ export const DEFAULT_DM_RELAYS = [
   "wss://nostr.oxtr.dev",
 ]
 
+/** Relays the inbox read before it had a list of its own; still listened on. */
+const EARLIER_INBOX_RELAYS = [
+  "wss://relay.damus.io",
+  "wss://relay.primal.net",
+  "wss://relay.snort.social",
+]
+
 /** The inbox relays this app advertises for its users (kind 10050). */
 const ADVERTISED_DM_RELAYS = [
   "wss://relay.flashapp.me",
@@ -53,11 +61,43 @@ const ADVERTISED_DM_RELAYS = [
 export const getDmInboxRelays = (instanceRelayUrl?: string) =>
   Array.from(
     new Set(
-      [instanceRelayUrl, ...ADVERTISED_DM_RELAYS, ...DEFAULT_DM_RELAYS].filter(
-        (url): url is string => Boolean(url),
-      ),
+      [
+        instanceRelayUrl,
+        ...ADVERTISED_DM_RELAYS,
+        ...DEFAULT_DM_RELAYS,
+        ...EARLIER_INBOX_RELAYS,
+      ].filter((url): url is string => Boolean(url)),
     ),
   )
+
+/** At most this many of a user's own inbox relays are added to the fixed set. */
+const MAX_OWN_INBOX_RELAYS = 5
+
+/**
+ * The relays a user's own kind-10050 event names that `known` does not cover.
+ * Other apps deliver to those, so a key brought in from elsewhere needs them.
+ */
+export const extraInboxRelays = (relayListEvent: Event, known: string[]): string[] => {
+  const covered = new Set(known.map((url) => safeNormalizeURL(url)))
+  const extra: string[] = []
+  relayListEvent.tags.forEach((tag) => {
+    if (tag[0] !== "relay" || typeof tag[1] !== "string") return
+    if (!tag[1].startsWith("wss://")) return
+    const url = safeNormalizeURL(tag[1])
+    if (!url || covered.has(url)) return
+    covered.add(url)
+    extra.push(url)
+  })
+  return extra.slice(0, MAX_OWN_INBOX_RELAYS)
+}
+
+const safeNormalizeURL = (url: string) => {
+  try {
+    return normalizeURL(url)
+  } catch {
+    return ""
+  }
+}
 
 const KEYCHAIN_NOSTRCREDS_KEY = "nostr_creds_key"
 
@@ -392,8 +432,18 @@ export async function sendReaction(
  */
 const PUBLISH_TIMEOUT_MS = 5000
 
+// A pool of its own for direct messages: one socket per relay, reused. Not the
+// shared `pool`, which other code closes relays on. Ping makes a socket that
+// died without saying so (a network change) close itself, and the pool then
+// opens a new one on the next send.
+const dmPool = new SimplePool({ enablePing: true })
+
+/**
+ * A connection to the relay from the direct message pool. Opening a new one
+ * per publish, as before, left every socket open for the life of the app.
+ */
 export const ensureRelay = (url: string): Promise<AbstractRelay> =>
-  pool.ensureRelay(normalizeURL(url), { connectionTimeout: PUBLISH_TIMEOUT_MS })
+  dmPool.ensureRelay(normalizeURL(url), { connectionTimeout: PUBLISH_TIMEOUT_MS })
 
 export const customPublish = (
   relays: string[],
@@ -410,7 +460,7 @@ export const customPublish = (
     if (arr.indexOf(url) !== i) {
       return Promise.reject("duplicate url")
     }
-    return Promise.race([
+    const published = Promise.race([
       (async () => {
         let r = await ensureRelay(url)
         return r.publish(event).then(
@@ -426,6 +476,10 @@ export const customPublish = (
       })(),
       timeoutPromise(url),
     ])
+    // A relay that did not answer in time may be a dead socket still held by
+    // the pool. Let go of it, so the next send opens a new one.
+    published.catch(() => dmPool.close([url]))
+    return published
   })
 }
 

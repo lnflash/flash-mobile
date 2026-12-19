@@ -76,6 +76,8 @@ const useNostrProfile = () => {
   const deleteNostrKeys = async () => {
     await Keychain.resetInternetCredentials({ server: KEYCHAIN_NOSTRCREDS_KEY })
     await clearNostrKeyOwners()
+    // With the key gone, its decrypted direct messages go too.
+    await clearAllDmCaches()
   }
 
   const deleteNostrData = async () => {
@@ -83,8 +85,6 @@ const useNostrProfile = () => {
     const keys = await AsyncStorage.getAllKeys()
     const lastSeenKeys = keys.filter((key) => key.startsWith("lastSeen_"))
     AsyncStorage.multiRemove(lastSeenKeys)
-    // The decrypted direct messages of every key that was on this device.
-    await clearAllDmCaches()
   }
 
   const saveNewNostrKey = async (

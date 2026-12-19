@@ -10,6 +10,7 @@ import { Rumor } from "@app/utils/nostr"
 import {
   clearAllDmCaches,
   loadDmCache,
+  loadLegacyDecrypted,
   loadLegacyGiftwraps,
   removeLegacyDmStores,
   saveDmCache,
@@ -84,6 +85,31 @@ describe("dm cache", () => {
 
     expect(await loadLegacyGiftwraps()).toEqual([])
     expect(await AsyncStorage.getAllKeys()).toEqual([])
+  })
+})
+
+describe("old stores that cannot be read", () => {
+  it("reports an unreadable gift wrap row as null, not as empty", async () => {
+    await AsyncStorage.setItem("giftwraps", "[{broken")
+    expect(await loadLegacyGiftwraps()).toBeNull()
+  })
+
+  it("falls back to the messages the old stores had already decrypted", async () => {
+    await AsyncStorage.setItem("rumors_cache", JSON.stringify([rumor("r1")]))
+    await AsyncStorage.setItem(
+      "reactions_cache",
+      JSON.stringify({ r1: [{ emoji: "👍", reactor: BOB }] }),
+    )
+
+    const legacy = await loadLegacyDecrypted()
+
+    expect(legacy.rumors.map((r) => r.id)).toEqual(["r1"])
+    expect(legacy.reactions).toEqual({ r1: [{ emoji: "👍", reactor: BOB }] })
+  })
+
+  it("gives nothing when those are unreadable too", async () => {
+    await AsyncStorage.setItem("rumors_cache", "{broken")
+    expect(await loadLegacyDecrypted()).toEqual({ rumors: [], reactions: {} })
   })
 })
 

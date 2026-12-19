@@ -69,15 +69,42 @@ export const saveDmCache = async (pubkey: string, cache: DmCache) => {
 
 /**
  * The gift wraps the old, shared store holds, for a one-time re-open under the
- * new checks. Returns [] once the old stores are gone.
+ * new checks. [] when there are none (or the old stores are gone); null when
+ * the row is there but cannot be read, which happens on Android once it has
+ * grown past what one read can return.
  */
-export const loadLegacyGiftwraps = async <T>(): Promise<T[]> => {
+export const loadLegacyGiftwraps = async <T>(): Promise<T[] | null> => {
   try {
     const raw = await AsyncStorage.getItem(LEGACY_WRAPS_KEY)
-    const parsed = raw ? JSON.parse(raw) : []
-    return Array.isArray(parsed) ? parsed : []
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed : null
   } catch {
-    return []
+    return null
+  }
+}
+
+/**
+ * The already-decrypted messages and reactions of the old stores. Only for
+ * when the gift wraps themselves cannot be read: these were stored without
+ * the sender check, so they are the fallback, not the first choice.
+ */
+export const loadLegacyDecrypted = async (): Promise<
+  Pick<DmCache, "rumors" | "reactions">
+> => {
+  const read = async (key: string) => {
+    try {
+      const raw = await AsyncStorage.getItem(key)
+      return raw ? JSON.parse(raw) : null
+    } catch {
+      return null
+    }
+  }
+  const rumors = await read("rumors_cache")
+  const reactions = await read("reactions_cache")
+  return {
+    rumors: Array.isArray(rumors) ? rumors : [],
+    reactions: reactions && typeof reactions === "object" ? reactions : {},
   }
 }
 
