@@ -19,6 +19,8 @@ import {
   HeroSurface,
   PillButton,
   PromptPill,
+  RecipientCard,
+  RecipientRow,
   RoundButton,
   SgIcon,
   Surface,
@@ -149,6 +151,29 @@ const Gallery: React.FC<{ mode: "light" | "dark" }> = ({ mode }) => {
             onDismiss={noop}
             dismissLabel="Hide this"
           />
+        </Part>
+        <Part name="Recipient card and rows" mode={mode}>
+          <RecipientCard title="Paid before" count={3}>
+            <RecipientRow
+              first
+              title="tanya"
+              subtitle="Flash"
+              route="flash"
+              onPress={noop}
+            />
+            <RecipientRow
+              title="marcias_shop"
+              subtitle="Flash"
+              route="flash"
+              onPress={noop}
+            />
+            <RecipientRow
+              title="devon@example.com"
+              subtitle="Lightning"
+              route="lightning"
+              onPress={noop}
+            />
+          </RecipientCard>
         </Part>
         <Part name="Activity card and rows" mode={mode}>
           <ActivityCard title="Recent activity" seeAllLabel="See all" onSeeAll={noop}>
