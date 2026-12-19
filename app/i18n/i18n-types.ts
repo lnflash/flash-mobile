@@ -2301,6 +2301,10 @@ type RootTranslation = {
 		 */
 		feeTooHigh: string
 		/**
+		 * T​h​e​ ​p​a​y​m​e​n​t​ ​c​o​u​l​d​ ​n​o​t​ ​b​e​ ​d​e​l​i​v​e​r​e​d​ ​t​o​ ​y​o​u​r​ ​B​i​t​c​o​i​n​ ​w​a​l​l​e​t​,​ ​s​o​ ​t​h​i​s​ ​a​m​o​u​n​t​ ​w​a​s​ ​n​o​t​ ​c​o​n​v​e​r​t​e​d​.
+		 */
+		notDelivered: string
+		/**
 		 * C​o​n​v​e​r​s​i​o​n​ ​n​o​t​ ​c​o​n​f​i​r​m​e​d
 		 */
 		unconfirmedTitle: string
@@ -12509,6 +12513,10 @@ export type TranslationFunctions = {
 		 * The fee for the next part was higher than expected, so the conversion stopped there.
 		 */
 		feeTooHigh: () => LocalizedString
+		/**
+		 * The payment could not be delivered to your Bitcoin wallet, so this amount was not converted.
+		 */
+		notDelivered: () => LocalizedString
 		/**
 		 * Conversion not confirmed
 		 */

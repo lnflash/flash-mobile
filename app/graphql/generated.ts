@@ -1353,6 +1353,11 @@ export type LnInvoicePaymentInput = {
   readonly walletId: Scalars['WalletId']['input'];
 };
 
+export type LnInvoicePaymentSendStatusInput = {
+  readonly paymentRequest: Scalars['LnPaymentRequest']['input'];
+  readonly walletId: Scalars['WalletId']['input'];
+};
+
 export type LnInvoicePaymentStatusInput = {
   readonly paymentRequest: Scalars['LnPaymentRequest']['input'];
 };
@@ -2554,6 +2559,7 @@ export type Query = {
   readonly invitePreview?: Maybe<InvitePreview>;
   readonly isFlashNpub?: Maybe<IsFlashNpubPayload>;
   readonly latestAccountUpgradeRequest: AccountUpgradeRequestPayload;
+  readonly lnInvoicePaymentSendStatus: PaymentSendPayload;
   readonly lnInvoicePaymentStatus: LnInvoicePaymentStatusPayload;
   readonly me?: Maybe<User>;
   readonly mobileVersions?: Maybe<ReadonlyArray<Maybe<MobileVersions>>>;
@@ -2619,6 +2625,11 @@ export type QueryInvitePreviewArgs = {
 
 export type QueryIsFlashNpubArgs = {
   input: IsFlashNpubInput;
+};
+
+
+export type QueryLnInvoicePaymentSendStatusArgs = {
+  input: LnInvoicePaymentSendStatusInput;
 };
 
 
@@ -4443,6 +4454,13 @@ export type ContactsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
 export type ContactsQuery = { readonly __typename: 'Query', readonly me?: { readonly __typename: 'User', readonly id: string, readonly contacts: ReadonlyArray<{ readonly __typename: 'UserContact', readonly id: string, readonly username: string, readonly alias?: string | null, readonly transactionsCount: number }> } | null };
+
+export type LnInvoicePaymentSendStatusQueryVariables = Exact<{
+  input: LnInvoicePaymentSendStatusInput;
+}>;
+
+
+export type LnInvoicePaymentSendStatusQuery = { readonly __typename: 'Query', readonly lnInvoicePaymentSendStatus: { readonly __typename: 'PaymentSendPayload', readonly status?: PaymentSendResult | null, readonly errors: ReadonlyArray<{ readonly __typename: 'GraphQLApplicationError', readonly message: string }> } };
 
 export type QuizSatsQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -9658,6 +9676,44 @@ export function useContactsLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<C
 export type ContactsQueryHookResult = ReturnType<typeof useContactsQuery>;
 export type ContactsLazyQueryHookResult = ReturnType<typeof useContactsLazyQuery>;
 export type ContactsQueryResult = Apollo.QueryResult<ContactsQuery, ContactsQueryVariables>;
+export const LnInvoicePaymentSendStatusDocument = gql`
+    query lnInvoicePaymentSendStatus($input: LnInvoicePaymentSendStatusInput!) {
+  lnInvoicePaymentSendStatus(input: $input) {
+    errors {
+      message
+    }
+    status
+  }
+}
+    `;
+
+/**
+ * __useLnInvoicePaymentSendStatusQuery__
+ *
+ * To run a query within a React component, call `useLnInvoicePaymentSendStatusQuery` and pass it any options that fit your needs.
+ * When your component renders, `useLnInvoicePaymentSendStatusQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useLnInvoicePaymentSendStatusQuery({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useLnInvoicePaymentSendStatusQuery(baseOptions: Apollo.QueryHookOptions<LnInvoicePaymentSendStatusQuery, LnInvoicePaymentSendStatusQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<LnInvoicePaymentSendStatusQuery, LnInvoicePaymentSendStatusQueryVariables>(LnInvoicePaymentSendStatusDocument, options);
+      }
+export function useLnInvoicePaymentSendStatusLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<LnInvoicePaymentSendStatusQuery, LnInvoicePaymentSendStatusQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<LnInvoicePaymentSendStatusQuery, LnInvoicePaymentSendStatusQueryVariables>(LnInvoicePaymentSendStatusDocument, options);
+        }
+export type LnInvoicePaymentSendStatusQueryHookResult = ReturnType<typeof useLnInvoicePaymentSendStatusQuery>;
+export type LnInvoicePaymentSendStatusLazyQueryHookResult = ReturnType<typeof useLnInvoicePaymentSendStatusLazyQuery>;
+export type LnInvoicePaymentSendStatusQueryResult = Apollo.QueryResult<LnInvoicePaymentSendStatusQuery, LnInvoicePaymentSendStatusQueryVariables>;
 export const QuizSatsDocument = gql`
     query quizSats {
   quizQuestions {

@@ -9,6 +9,10 @@ import {
 } from "@app/graphql/generated"
 import { getCashWallet } from "@app/graphql/wallets-utils"
 import { useBreez } from "./useBreez"
+import { useAppConfig } from "./use-app-config"
+import { useApolloClient } from "@apollo/client"
+import { readSendVerdict } from "@app/screens/conversion-flow/send-verdict"
+import type { SendVerdict } from "@app/screens/conversion-flow/run-swap-parts"
 import { usePriceConversion } from "./use-price-conversion"
 import {
   DisplayCurrency,
@@ -62,6 +66,8 @@ export type UsdToBtcPayOutcome =
 export const useSwap = () => {
   const { LL } = useI18nContext()
   const { btcWallet } = useBreez()
+  const client = useApolloClient()
+  const { appConfig } = useAppConfig()
 
   const { convertMoneyAmount } = usePriceConversion()
   const { formatDisplayAndWalletAmount } = useDisplayCurrency()
@@ -407,11 +413,26 @@ export const useSwap = () => {
     return { outcome: "unknown" }
   }
 
+  /**
+   * What the server says became of a Cash-to-Bitcoin payment it accepted:
+   * see send-verdict.ts. "unknown" whenever it cannot be read.
+   */
+  const readUsdToBtcSendVerdict = async (lnInvoice: string): Promise<SendVerdict> => {
+    if (!lnInvoice || !usdWallet) return "unknown"
+    return readSendVerdict({
+      client,
+      endpoint: appConfig.galoyInstance.graphqlUri,
+      walletId: usdWallet.id,
+      paymentRequest: lnInvoice,
+    })
+  }
+
   return {
     prepareBtcToUsd,
     prepareUsdToBtc,
     prepareUsdToBtcPart,
     payUsdToBtcPart,
+    readUsdToBtcSendVerdict,
     swap,
     /** The Cash wallet's balance in cents, NaN until it has loaded. */
     usdBalanceCents: usdBalance.amount,

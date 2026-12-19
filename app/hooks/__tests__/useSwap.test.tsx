@@ -44,6 +44,23 @@ jest.mock("@app/graphql/generated", () => ({
   }),
 }))
 
+const mockClientQuery = jest.fn()
+jest.mock("@apollo/client", () => ({
+  ...jest.requireActual("@apollo/client"),
+  useApolloClient: () => ({ query: (...args: unknown[]) => mockClientQuery(...args) }),
+}))
+
+jest.mock("../use-app-config", () => ({
+  useAppConfig: () => ({
+    appConfig: { galoyInstance: { graphqlUri: "https://api.test/graphql" } },
+  }),
+}))
+
+const mockReadSendVerdict = jest.fn()
+jest.mock("@app/screens/conversion-flow/send-verdict", () => ({
+  readSendVerdict: (...args: unknown[]) => mockReadSendVerdict(...args),
+}))
+
 jest.mock("@app/graphql/wallets-utils", () => ({
   getCashWallet: (wallets: { id: string }[] | undefined) => wallets?.[0],
 }))
@@ -508,5 +525,31 @@ describe("useSwap: usdBalanceCents", () => {
   it("is the Cash wallet's raw balance", () => {
     const { current } = renderUseSwap()
     expect(current.usdBalanceCents).toBe(541)
+  })
+})
+
+describe("useSwap: readUsdToBtcSendVerdict()", () => {
+  beforeEach(() => jest.clearAllMocks())
+
+  it("asks the server about the invoice, for the Cash wallet, at the app's endpoint", async () => {
+    mockReadSendVerdict.mockResolvedValue("failed")
+    const { result } = renderHook(() => useSwap())
+
+    await expect(result.current.readUsdToBtcSendVerdict("lnbc1invoice")).resolves.toBe(
+      "failed",
+    )
+    expect(mockReadSendVerdict).toHaveBeenCalledWith(
+      expect.objectContaining({
+        endpoint: "https://api.test/graphql",
+        walletId: "usd-wallet-id",
+        paymentRequest: "lnbc1invoice",
+      }),
+    )
+  })
+
+  it("is unknown for an empty invoice, without asking", async () => {
+    const { result } = renderHook(() => useSwap())
+    await expect(result.current.readUsdToBtcSendVerdict("")).resolves.toBe("unknown")
+    expect(mockReadSendVerdict).not.toHaveBeenCalled()
   })
 })

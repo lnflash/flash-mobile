@@ -19,11 +19,13 @@ jest.mock("@app/i18n/i18n-react", () => ({
 
 const mockPreparePart = jest.fn()
 const mockPayPart = jest.fn()
+const mockReadVerdict = jest.fn()
 
 jest.mock("@app/hooks", () => ({
   useSwap: () => ({
     prepareUsdToBtcPart: (...args: unknown[]) => mockPreparePart(...args),
     payUsdToBtcPart: (...args: unknown[]) => mockPayPart(...args),
+    readUsdToBtcSendVerdict: (...args: unknown[]) => mockReadVerdict(...args),
     usdBalanceCents: 50_000,
   }),
   // Cents as plain dollars, so the copy under test shows real figures.
@@ -114,6 +116,7 @@ beforeEach(() => {
   })
   mockPayPart.mockResolvedValue({ outcome: "sent" })
   mockWaitForIncomingPayment.mockResolvedValue("arrived")
+  mockReadVerdict.mockResolvedValue("unknown")
 })
 
 describe("ConversionProgressScreen", () => {
@@ -243,6 +246,38 @@ describe("ConversionProgressScreen", () => {
       getByText(LL.ConversionProgressScreen.reason({ message: "no route" })),
     ).toBeTruthy()
     expect(mockPayPart).toHaveBeenCalledTimes(3)
+  })
+
+  it("says a part the server reports failed was not delivered, and does not call it unconfirmed", async () => {
+    mockWaitForIncomingPayment
+      .mockResolvedValueOnce("arrived")
+      .mockResolvedValueOnce("timeout")
+    mockReadVerdict.mockResolvedValue("failed")
+
+    const { getByText, queryByText } = renderScreen({ parts: FIVE })
+    await settle()
+
+    expect(getByText(LL.ConversionProgressScreen.partialTitle())).toBeTruthy()
+    expect(getByText(LL.ConversionProgressScreen.notDelivered())).toBeTruthy()
+    // 475 less the 95 that arrived: the failed part is not "in flight".
+    expect(
+      getByText(LL.ConversionProgressScreen.notConverted({ amount: "$380.00" })),
+    ).toBeTruthy()
+    expect(queryByText(LL.ConversionProgressScreen.unconfirmedTitle())).toBeNull()
+    expect(mockReadVerdict).toHaveBeenCalledWith("lnbc-part-2")
+    expect(mockPayPart).toHaveBeenCalledTimes(2)
+  })
+
+  it("says a single swap the server reports failed did not go through", async () => {
+    mockWaitForIncomingPayment.mockResolvedValue("timeout")
+    mockReadVerdict.mockResolvedValue("failed")
+
+    const { getByText } = renderScreen({ parts: [47_500] })
+    await settle()
+
+    expect(getByText(LL.ConversionProgressScreen.failedTitle())).toBeTruthy()
+    expect(getByText(LL.ConversionProgressScreen.nothingConverted())).toBeTruthy()
+    expect(getByText(LL.ConversionProgressScreen.notDelivered())).toBeTruthy()
   })
 
   it("keeps a part that was sent but not seen out of the amount it says is still in the Cash wallet", async () => {
