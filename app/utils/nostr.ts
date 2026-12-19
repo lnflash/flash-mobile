@@ -248,12 +248,17 @@ const fetchLatestContactList = async (pubkey: string): Promise<Event | undefined
  * than replaced. `confirmOverwrite` is consulted only when the relays have no
  * list either and a new one is about to be created.
  */
-export const addToContactList = async (
-  signer: NostrSigner,
-  hexPubKeyToAdd: string,
-  confirmOverwrite: () => Promise<boolean>,
-  contactsEvent?: Event,
-): Promise<Event | undefined> => {
+export const addToContactList = async ({
+  signer,
+  hexPubKeyToAdd,
+  confirmOverwrite,
+  contactsEvent,
+}: {
+  signer: NostrSigner
+  hexPubKeyToAdd: string
+  confirmOverwrite: () => Promise<boolean>
+  contactsEvent?: Event
+}): Promise<Event | undefined> => {
   const userPubkey = await signer.getPublicKey()
 
   let base = contactsEvent
@@ -276,6 +281,7 @@ export const addToContactList = async (
     kind: 3,
     pubkey: userPubkey,
     content: base?.content || "",
+    // eslint-disable-next-line camelcase
     created_at: Math.max(Math.floor(Date.now() / 1000), (base?.created_at ?? 0) + 1),
     // A copy: `base` may be the event held in React state.
     tags: [...(base?.tags ?? []), ["p", hexPubKeyToAdd]],

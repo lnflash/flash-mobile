@@ -183,12 +183,12 @@ const SendBitcoinConfirmationScreen: React.FC<Props> = ({ route, navigation }) =
       const hexPubkey = nip19.decode(destinationNpub).data as string
       // With no list loaded the helper asks the relays first, and starts a
       // new list only when they have none either.
-      const updatedContacts = await addToContactList(
+      const updatedContacts = await addToContactList({
         signer,
-        hexPubkey,
-        () => Promise.resolve(true),
+        hexPubKeyToAdd: hexPubkey,
+        confirmOverwrite: () => Promise.resolve(true),
         contactsEvent,
-      )
+      })
       if (updatedContacts) {
         // Do not wait for a relay to echo the list back: one that dropped the
         // update would leave this person a stranger on the next send.

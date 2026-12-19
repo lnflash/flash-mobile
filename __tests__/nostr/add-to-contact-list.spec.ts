@@ -18,7 +18,13 @@ jest.mock("@app/utils/nostr/pool", () => ({
 jest.mock("@app/nostr/runtime/NostrRuntime", () => ({ nostrRuntime: {} }))
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { addToContactList } = require("@app/utils/nostr")
+const nostr = require("@app/utils/nostr")
+
+const add = (
+  hexPubKeyToAdd: string,
+  confirmOverwrite: () => Promise<boolean>,
+  contactsEvent?: Event,
+) => nostr.addToContactList({ signer, hexPubKeyToAdd, confirmOverwrite, contactsEvent })
 
 const ME = "a".repeat(64)
 const FRIEND = "b".repeat(64)
@@ -52,7 +58,7 @@ describe("addToContactList", () => {
 
   it("returns a new list with the contact added, leaving the loaded one untouched", async () => {
     const loaded = list([["p", FRIEND]])
-    const result = await addToContactList(signer, NEW, yes, loaded)
+    const result = await add(NEW, yes, loaded)
 
     expect(result.tags).toEqual([
       ["p", FRIEND],
@@ -67,12 +73,12 @@ describe("addToContactList", () => {
 
   it("still returns the new list when every relay refuses it", async () => {
     mockPublish.mockReturnValue([Promise.reject(new Error("blocked"))])
-    const result = await addToContactList(signer, NEW, yes, list([["p", FRIEND]]))
+    const result = await add(NEW, yes, list([["p", FRIEND]]))
     expect(result.tags).toContainEqual(["p", NEW])
   })
 
   it("does nothing for someone already on the loaded list", async () => {
-    const result = await addToContactList(signer, FRIEND, yes, list([["p", FRIEND]]))
+    const result = await add(FRIEND, yes, list([["p", FRIEND]]))
     expect(result).toBeUndefined()
     expect(signer.signEvent).not.toHaveBeenCalled()
     expect(mockPublish).not.toHaveBeenCalled()
@@ -89,7 +95,7 @@ describe("addToContactList", () => {
         900,
       ),
     ])
-    const result = await addToContactList(signer, NEW, no)
+    const result = await add(NEW, no)
 
     expect(no).not.toHaveBeenCalled()
     expect(result.tags).toEqual([
@@ -102,27 +108,27 @@ describe("addToContactList", () => {
   it("hands back the relays' list when the contact is already on it", async () => {
     const onRelays = list([["p", NEW]])
     mockQuerySync.mockResolvedValue([onRelays])
-    const result = await addToContactList(signer, NEW, no)
+    const result = await add(NEW, no)
 
     expect(result).toBe(onRelays)
     expect(mockPublish).not.toHaveBeenCalled()
   })
 
   it("starts a new list when there is none anywhere and the caller agrees", async () => {
-    const result = await addToContactList(signer, NEW, yes)
+    const result = await add(NEW, yes)
     expect(yes).toHaveBeenCalledTimes(1)
     expect(result.tags).toEqual([["p", NEW]])
   })
 
   it("creates nothing when the caller declines a new list", async () => {
-    const result = await addToContactList(signer, NEW, no)
+    const result = await add(NEW, no)
     expect(result).toBeUndefined()
     expect(mockPublish).not.toHaveBeenCalled()
   })
 
   it("treats a failed relay lookup as no list found", async () => {
     mockQuerySync.mockRejectedValue(new Error("offline"))
-    const result = await addToContactList(signer, NEW, yes)
+    const result = await add(NEW, yes)
     expect(result.tags).toEqual([["p", NEW]])
   })
 })

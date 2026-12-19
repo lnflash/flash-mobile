@@ -52,12 +52,12 @@ export const SearchListItem: React.FC<SearchListItemProps> = ({ item }) => {
     try {
       setIsLoading(true)
       const signer = await getSigner()
-      const updatedContacts = await addToContactList(
+      const updatedContacts = await addToContactList({
         signer,
-        item.id,
-        () => Promise.resolve(true),
+        hexPubKeyToAdd: item.id,
+        confirmOverwrite: () => Promise.resolve(true),
         contactsEvent,
-      )
+      })
       if (updatedContacts) setContactsEvent(updatedContacts)
     } catch (error) {
       console.error("Error adding contact:", error)
