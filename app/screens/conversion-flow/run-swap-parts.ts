@@ -213,10 +213,7 @@ const awaitSentPart = async ({
 
   const watching = new AbortController()
   try {
-    const first = await Promise.race([
-      waitForArrival(lnInvoice, watching.signal),
-      failed,
-    ])
+    const first = await Promise.race([waitForArrival(lnInvoice, watching.signal), failed])
     if (first !== "timeout") return first
   } finally {
     stopAsking()
