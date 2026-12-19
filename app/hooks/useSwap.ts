@@ -10,7 +10,6 @@ import {
 import { getCashWallet } from "@app/graphql/wallets-utils"
 import { useBreez } from "./useBreez"
 import { useAppConfig } from "./use-app-config"
-import { getAppCheckToken } from "@app/screens/get-started-screen/use-device-token"
 import { readSendVerdict } from "@app/screens/conversion-flow/send-verdict"
 import type { SendVerdict } from "@app/screens/conversion-flow/run-swap-parts"
 import { usePriceConversion } from "./use-price-conversion"
@@ -62,6 +61,20 @@ export type UsdToBtcPart = {
 export type UsdToBtcPayOutcome =
   | { outcome: "settled" | "sent" | "unknown" }
   | { outcome: "rejected"; message: string }
+
+// App Check loads a native Firebase module when its file is first read.
+// useSwap is reached from the hooks index, and so from most of the app, so the
+// file is only read when a swap actually asks for the token.
+const readAppCheckToken = async (): Promise<string | undefined> => {
+  try {
+    const { getAppCheckToken } =
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      require("@app/screens/get-started-screen/use-device-token") as typeof import("@app/screens/get-started-screen/use-device-token")
+    return await getAppCheckToken()
+  } catch {
+    return undefined
+  }
+}
 
 export const useSwap = () => {
   const { LL } = useI18nContext()
@@ -420,7 +433,7 @@ export const useSwap = () => {
     if (!lnInvoice || !usdWallet) return "unknown"
     return readSendVerdict({
       headers: async () => {
-        const appCheckToken = await getAppCheckToken().catch(() => undefined)
+        const appCheckToken = await readAppCheckToken()
         return {
           ...(appConfig.token ? { authorization: `Bearer ${appConfig.token}` } : {}),
           ...(appCheckToken ? { Appcheck: appCheckToken } : {}),
