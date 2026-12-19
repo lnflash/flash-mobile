@@ -90,9 +90,7 @@ export const queryRelayForProfile = async (
 
 /** True when these "nothing here" answers are enough to believe it. */
 const emptyAnswersAreConclusive = (empty: string[]) =>
-  empty.length >= MIN_EMPTY_ANSWERS &&
-  empty.some(isCore) &&
-  empty.some((r) => !isCore(r))
+  empty.length >= MIN_EMPTY_ANSWERS && empty.some(isCore) && empty.some((r) => !isCore(r))
 
 export type ProfileCheck = "exists" | "missing" | "unknown"
 

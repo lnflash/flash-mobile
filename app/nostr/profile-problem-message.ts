@@ -11,9 +11,9 @@ export const profileProblemMessage = (
   result: EnsureProfileResult,
 ): string | null => {
   switch (result) {
+    // "imported" is never returned for Create profile, the owner's own request.
     case "exists":
     case "published":
-    // Never returned for Create profile, which is the owner's own request.
     case "imported":
       return null
     case "no-username":
