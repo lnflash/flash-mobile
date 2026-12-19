@@ -113,6 +113,7 @@ jest.mock("@app/i18n/i18n-react", () => ({
         loading: () => "Opening",
         error: () => "We could not open the order page.",
         retry: () => "Try again",
+        myOrders: () => "My card orders",
       },
     },
   }),
@@ -152,6 +153,7 @@ const makeNavigation = () => {
   const listeners: Record<string, Array<() => void>> = {}
   return {
     goBack: jest.fn(),
+    navigate: jest.fn(),
     setOptions: jest.fn(),
     setParams: jest.fn(),
     isFocused: jest.fn(() => true),
@@ -170,7 +172,7 @@ const makeNavigation = () => {
 
 type Navigation = ReturnType<typeof makeNavigation>
 
-const renderScreen = (params?: { checkOrder?: boolean }) => {
+const renderScreen = (params?: { checkOrder?: boolean; orderId?: string }) => {
   const navigation = makeNavigation()
   const view = render(
     <ThemeProvider
@@ -522,7 +524,7 @@ describe("CardOrderScreen: prefill from the app (option A)", () => {
     loaded()
     fire("onLoadEnd", {})
     expect(mockWebViewHandle.injectJavaScript).toHaveBeenCalledWith(
-      'window.fcEmbed&&window.fcEmbed.prefill&&window.fcEmbed.prefill({"email":"sample@example.com","country":"JM"});true;',
+      'window.fcEmbed&&window.fcEmbed.prefill&&window.fcEmbed.prefill({"email":"sample@example.com","country":"JM","savesOrders":true});true;',
     )
   })
 
@@ -536,11 +538,13 @@ describe("CardOrderScreen: prefill from the app (option A)", () => {
     expect(mockWebViewHandle.injectJavaScript).toHaveBeenCalledTimes(3)
   })
 
-  it("injects nothing when the app knows nothing to hand over", () => {
+  it("with nothing else to hand over, still tells the page that the app saves its orders", () => {
     renderScreen()
     loaded()
     fire("onLoadEnd", {})
-    expect(mockWebViewHandle.injectJavaScript).not.toHaveBeenCalled()
+    expect(mockWebViewHandle.injectJavaScript).toHaveBeenCalledWith(
+      'window.fcEmbed&&window.fcEmbed.prefill&&window.fcEmbed.prefill({"savesOrders":true});true;',
+    )
   })
 
   it("injects nothing while the WebView is not on the order page", () => {
@@ -548,5 +552,53 @@ describe("CardOrderScreen: prefill from the app (option A)", () => {
     renderScreen()
     fire("onLoadEnd", {})
     expect(mockWebViewHandle.injectJavaScript).not.toHaveBeenCalled()
+  })
+})
+
+describe("CardOrderScreen: orders saved on the phone", () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const AsyncStorage = require("@react-native-async-storage/async-storage")
+  const lastOptions = (navigation: Navigation) => {
+    const calls = navigation.setOptions.mock.calls as unknown as Array<
+      [{ headerRight?: () => React.ReactElement }]
+    >
+    return calls[calls.length - 1][0]
+  }
+  const flush = () =>
+    act(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0)
+      })
+    })
+
+  beforeEach(async () => {
+    await AsyncStorage.clear()
+  })
+
+  it("saves a new order on the phone and then offers My card orders", async () => {
+    const { navigation } = renderScreen()
+    await flush()
+    expect(lastOptions(navigation).headerRight).toBeUndefined()
+    loaded()
+    message({ type: "order", orderId: ORDER_ID })
+    await flush()
+    const saved = JSON.parse(await AsyncStorage.getItem("cardOrders/v1"))
+    expect(saved.map((o: { id: string }) => o.id)).toEqual([ORDER_ID])
+    const right = lastOptions(navigation).headerRight
+    expect(right).toBeDefined()
+    const button = (right as () => React.ReactElement)()
+    act(() => {
+      ;(button.props as { onPress: () => void }).onPress()
+    })
+    expect(navigation.navigate).toHaveBeenCalledWith("CardOrders")
+  })
+
+  it("opens a saved order's status page when it is given one", async () => {
+    const { navigation } = renderScreen({ orderId: ORDER_ID })
+    await flush()
+    expect(mockWebViewProps.current?.source).toEqual({
+      uri: buildCardOrderUrl({ theme: "light", orderId: ORDER_ID }),
+    })
+    expect(lastOptions(navigation).headerRight).toBeUndefined()
   })
 })

@@ -6,7 +6,14 @@ import React, {
   useRef,
   useState,
 } from "react"
-import { ActivityIndicator, BackHandler, Linking, Platform, View } from "react-native"
+import {
+  ActivityIndicator,
+  BackHandler,
+  Linking,
+  Platform,
+  Pressable,
+  View,
+} from "react-native"
 import { useFocusEffect } from "@react-navigation/native"
 import { StackScreenProps } from "@react-navigation/stack"
 import { HeaderBackButton, HeaderBackButtonProps } from "@react-navigation/elements"
@@ -36,6 +43,7 @@ import {
   parseCardOrderMessage,
 } from "./card-order-bridge"
 import { cardOrderPrefill, prefillScript } from "./card-order-checks"
+import { readSavedOrders, saveOrder } from "./card-order-history"
 import { readStagingLogin, StagingLogin } from "./staging-login"
 import { applyPaymentReturn, useCardOrderPay } from "./use-card-order-pay"
 
@@ -75,10 +83,14 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState(false)
   const [canGoBack, setCanGoBack] = useState(false)
-  const [orderId, setOrderId] = useState<string | undefined>(undefined)
+  // Opened from My card orders: that order's status page instead of the start page.
+  const statusOrderId = route.params?.orderId
+  const [orderId, setOrderId] = useState<string | undefined>(statusOrderId)
   const [pageUrl, setPageUrl] = useState<string>(() =>
-    buildCardOrderUrl({ theme: themeMode }),
+    buildCardOrderUrl({ theme: themeMode, orderId: statusOrderId }),
   )
+  // Whether this phone has any saved order, for the My orders button.
+  const [hasSavedOrders, setHasSavedOrders] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [stagingLogin, setStagingLogin] = useState<StagingLogin | undefined>(undefined)
   const [stagingLoginRead, setStagingLoginRead] = useState(!stagingInstance)
@@ -133,8 +145,8 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
   })
   const prefill = useMemo(
     () =>
-      prefillScript(
-        cardOrderPrefill({
+      prefillScript({
+        ...cardOrderPrefill({
           email: authData?.me?.email?.address,
           country: (() => {
             try {
@@ -144,7 +156,9 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
             }
           })(),
         }),
-      ),
+        // This build keeps each order on the phone (My card orders).
+        savesOrders: true,
+      }),
     [authData?.me?.email?.address],
   )
   const injectPrefill = useCallback(() => {
@@ -193,6 +207,8 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
           break
         case "order":
           setOrderId(message.orderId)
+          // Kept on this phone so the buyer can find the order again (My card orders).
+          saveOrder(message.orderId).then((list) => setHasSavedOrders(list.length > 0))
           break
         case "pay":
           // The send flow or another screen is on top: not this page's turn.
@@ -226,14 +242,48 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
     }, BACK_ANSWER_MS)
   }, [error, canGoBack, clearBackTimer, safeGoBack])
 
+  useFocusEffect(
+    useCallback(() => {
+      if (statusOrderId) return undefined
+      let cancelled = false
+      readSavedOrders().then((list) => {
+        if (!cancelled) setHasSavedOrders(list.length > 0)
+      })
+      return () => {
+        cancelled = true
+      }
+    }, [statusOrderId]),
+  )
+
+  const openMyOrders = useCallback(() => {
+    if (!navigation.isFocused()) return
+    navigation.navigate("CardOrders")
+  }, [navigation])
+
+  const showMyOrders = hasSavedOrders && !statusOrderId
   useLayoutEffect(() => {
     navigation.setOptions({
       gestureEnabled: error || !canGoBack,
       headerLeft: (props: HeaderBackButtonProps) => (
         <HeaderBackButton {...props} onPress={onBack} />
       ),
+      headerRight: showMyOrders
+        ? () => (
+            <Pressable
+              accessibilityRole="button"
+              onPress={openMyOrders}
+              hitSlop={8}
+              style={styles.headerAction}
+              testID="card-order-my-orders"
+            >
+              <Text type="p2" style={styles.headerActionText}>
+                {LL.CardOrderScreen.myOrders()}
+              </Text>
+            </Pressable>
+          )
+        : undefined,
     })
-  }, [navigation, canGoBack, error, onBack])
+  }, [navigation, canGoBack, error, onBack, showMyOrders, openMyOrders, styles, LL])
 
   useFocusEffect(
     useCallback(() => {
@@ -409,6 +459,8 @@ const useStyles = makeStyles(({ mode }) => {
     errorText: { textAlign: "center", fontFamily: sg.font.bold },
     retryButton: { marginTop: sg.space.page + sg.space.xs },
     webView: { flex: 1 },
+    headerAction: { paddingHorizontal: sg.space.page },
+    headerActionText: { color: sg.list.seeAll.color, fontFamily: sg.font.medium },
   }
 })
 

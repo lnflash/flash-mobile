@@ -4166,6 +4166,55 @@ type RootTranslation = {
 		 * T​h​i​s​ ​i​n​v​o​i​c​e​ ​c​a​n​n​o​t​ ​b​e​ ​p​a​i​d​ ​h​e​r​e​.
 		 */
 		cannotPay: string
+		/**
+		 * M​y​ ​c​a​r​d​ ​o​r​d​e​r​s
+		 */
+		myOrders: string
+		/**
+		 * O​r​d​e​r​s​ ​y​o​u​ ​p​l​a​c​e​ ​i​n​ ​F​l​a​s​h​ ​s​h​o​w​ ​u​p​ ​h​e​r​e​.
+		 */
+		noOrders: string
+		/**
+		 * S​a​v​e​d​ ​o​n​ ​t​h​i​s​ ​p​h​o​n​e​ ​o​n​l​y​.
+		 */
+		ordersOnThisPhone: string
+		/**
+		 * O​p​e​n​s​ ​t​h​e​ ​o​r​d​e​r​'​s​ ​t​r​a​c​k​i​n​g​ ​p​a​g​e
+		 */
+		openOrder: string
+		/**
+		 * W​a​i​t​i​n​g​ ​f​o​r​ ​p​a​y​m​e​n​t
+		 */
+		statusAwaitingPayment: string
+		/**
+		 * P​a​i​d​.​ ​B​e​i​n​g​ ​m​a​d​e​.
+		 */
+		statusPaid: string
+		/**
+		 * S​h​i​p​p​e​d
+		 */
+		statusShipped: string
+		/**
+		 * D​e​l​i​v​e​r​e​d
+		 */
+		statusDelivered: string
+		/**
+		 * T​a​p​ ​t​o​ ​s​e​e​ ​t​h​i​s​ ​o​r​d​e​r
+		 */
+		statusUnknown: string
+		/**
+		 * C​h​e​c​k​i​n​g
+		 */
+		statusChecking: string
+		/**
+		 * 1​ ​c​a​r​d
+		 */
+		oneCard: string
+		/**
+		 * {​c​o​u​n​t​}​ ​c​a​r​d​s
+		 * @param {number} count
+		 */
+		cardCount: RequiredParams<'count'>
 	}
 	BankTransfer: {
 		/**
@@ -14243,6 +14292,54 @@ export type TranslationFunctions = {
 		 * This invoice cannot be paid here.
 		 */
 		cannotPay: () => LocalizedString
+		/**
+		 * My card orders
+		 */
+		myOrders: () => LocalizedString
+		/**
+		 * Orders you place in Flash show up here.
+		 */
+		noOrders: () => LocalizedString
+		/**
+		 * Saved on this phone only.
+		 */
+		ordersOnThisPhone: () => LocalizedString
+		/**
+		 * Opens the order's tracking page
+		 */
+		openOrder: () => LocalizedString
+		/**
+		 * Waiting for payment
+		 */
+		statusAwaitingPayment: () => LocalizedString
+		/**
+		 * Paid. Being made.
+		 */
+		statusPaid: () => LocalizedString
+		/**
+		 * Shipped
+		 */
+		statusShipped: () => LocalizedString
+		/**
+		 * Delivered
+		 */
+		statusDelivered: () => LocalizedString
+		/**
+		 * Tap to see this order
+		 */
+		statusUnknown: () => LocalizedString
+		/**
+		 * Checking
+		 */
+		statusChecking: () => LocalizedString
+		/**
+		 * 1 card
+		 */
+		oneCard: () => LocalizedString
+		/**
+		 * {count} cards
+		 */
+		cardCount: (arg: { count: number }) => LocalizedString
 	}
 	BankTransfer: {
 		/**
