@@ -23,9 +23,23 @@ const LOADED = {
   me: { defaultAccount: { wallets: [{ id: "btc-wallet" }, { id: "usd-wallet" }] } },
   globals: { network: "mainnet" },
 }
+const mockConfirmData: { current: unknown } = { current: undefined }
 jest.mock("@app/graphql/generated", () => ({
   useAccountDefaultWalletLazyQuery: () => [mockLazyQuery],
   useScanningQrCodeScreenQuery: () => ({ data: mockQueryData.current }),
+  useSendBitcoinConfirmationScreenQuery: () => ({ data: mockConfirmData.current }),
+}))
+jest.mock("@app/graphql/wallets-utils", () => ({
+  getCashWallet: (wallets?: Array<{ walletCurrency: string }>) =>
+    wallets?.find((w) => w.walletCurrency === "USD"),
+}))
+const mockConvert = jest.fn()
+jest.mock("@app/hooks/use-price-conversion", () => ({
+  usePriceConversion: () => ({ convertMoneyAmount: mockConvert }),
+}))
+const mockMatches = jest.fn()
+jest.mock("../card-order-checks", () => ({
+  orderInvoiceMatches: (args: unknown) => mockMatches(args),
 }))
 
 jest.mock("@app/graphql/is-authed-context", () => ({ useIsAuthed: () => true }))
@@ -98,6 +112,8 @@ beforeEach(() => {
   jest.clearAllMocks()
   mockQueryData.current = LOADED
   parseMock.mockResolvedValue(payable())
+  mockConfirmData.current = undefined
+  mockMatches.mockResolvedValue(true)
   alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined)
 })
 
@@ -332,5 +348,104 @@ describe("useCardOrderPay: one payment per order (second review, finding 6)", ()
     await act(() => hook.result.current.onPay(OTHER_INVOICE, OTHER_ORDER))
     // ORDER (backed out) went through again; OTHER_ORDER (paid) did not.
     expect(navigation.navigate).toHaveBeenCalledTimes(3)
+  })
+})
+
+describe("useCardOrderPay: the order check and the straight-to-confirm path (option A)", () => {
+  const ORDER = "ord_AB-12"
+  const CASH = {
+    me: {
+      defaultAccount: {
+        wallets: [{ id: "usd-wallet", walletCurrency: "USD", balance: 5000 }],
+      },
+    },
+  }
+  const detail = (settlementCents: number) => ({
+    sendPaymentMutation: jest.fn(),
+    settlementAmount: { amount: settlementCents, currency: "USD", currencyCode: "USD" },
+  })
+
+  it("asks the order service about the order's invoice before anything opens", async () => {
+    const { hook } = setup()
+    await act(() => hook.result.current.onPay(INVOICE, ORDER))
+    expect(mockMatches).toHaveBeenCalledWith({
+      orderId: ORDER,
+      invoice: INVOICE,
+      basicAuth: undefined,
+    })
+  })
+
+  it("refuses an invoice the order service does not know as the order's, and allows a later try", async () => {
+    mockMatches.mockResolvedValue(false)
+    const { navigation, hook } = setup()
+    await act(() => hook.result.current.onPay(INVOICE, ORDER))
+    expect(navigation.navigate).not.toHaveBeenCalled()
+    expect(alertSpy).toHaveBeenCalledWith("This invoice cannot be paid here.")
+    mockMatches.mockResolvedValue(true)
+    await act(() => hook.result.current.onPay(INVOICE, ORDER))
+    expect(navigation.navigate).toHaveBeenCalledTimes(1)
+  })
+
+  it("does not open anything when the person left while the order was checked", async () => {
+    const { navigation, hook } = setup()
+    mockMatches.mockImplementation(async () => {
+      navigation.isFocused.mockReturnValue(false)
+      return true
+    })
+    await act(() => hook.result.current.onPay(INVOICE, ORDER))
+    expect(navigation.navigate).not.toHaveBeenCalled()
+  })
+
+  it("goes straight to the confirm screen, paid from Cash, when Cash covers it", async () => {
+    mockConfirmData.current = CASH
+    const dest = payable()
+    const made = detail(1700)
+    ;(
+      dest as unknown as { createPaymentDetail: jest.Mock }
+    ).createPaymentDetail.mockReturnValue(made)
+    parseMock.mockResolvedValue(dest)
+    const { navigation, hook } = setup()
+    await act(() => hook.result.current.onPay(INVOICE, ORDER))
+    expect(
+      (dest as unknown as { createPaymentDetail: jest.Mock }).createPaymentDetail,
+    ).toHaveBeenCalledWith({
+      convertMoneyAmount: mockConvert,
+      sendingWalletDescriptor: { id: "usd-wallet", currency: "USD" },
+    })
+    expect(navigation.navigate).toHaveBeenCalledWith("sendBitcoinConfirmation", {
+      paymentDetail: made,
+      cardOrderHandOff: true,
+    })
+  })
+
+  it("opens the details screen, where a wallet can be chosen, when Cash does not cover it", async () => {
+    mockConfirmData.current = CASH
+    const dest = payable()
+    ;(
+      dest as unknown as { createPaymentDetail: jest.Mock }
+    ).createPaymentDetail.mockReturnValue(detail(9000))
+    parseMock.mockResolvedValue(dest)
+    const { navigation, hook } = setup()
+    await act(() => hook.result.current.onPay(INVOICE, ORDER))
+    expect(navigation.navigate).toHaveBeenCalledWith("sendBitcoinDetails", {
+      paymentDestination: dest,
+      cardOrderHandOff: true,
+    })
+  })
+
+  it("never skips the details screen for an invoice with no order to check", async () => {
+    mockConfirmData.current = CASH
+    const dest = payable()
+    ;(
+      dest as unknown as { createPaymentDetail: jest.Mock }
+    ).createPaymentDetail.mockReturnValue(detail(1700))
+    parseMock.mockResolvedValue(dest)
+    const { navigation, hook } = setup()
+    await act(() => hook.result.current.onPay(INVOICE))
+    expect(mockMatches).not.toHaveBeenCalled()
+    expect(navigation.navigate).toHaveBeenCalledWith("sendBitcoinDetails", {
+      paymentDestination: dest,
+      cardOrderHandOff: true,
+    })
   })
 })

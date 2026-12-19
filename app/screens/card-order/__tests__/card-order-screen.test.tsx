@@ -118,6 +118,17 @@ jest.mock("@app/i18n/i18n-react", () => ({
   }),
 }))
 
+const mockAuth: { email: string | undefined } = { email: undefined }
+const mockCountry: { code: string | undefined } = { code: undefined }
+jest.mock("@app/graphql/generated", () => ({
+  ...jest.requireActual("@app/graphql/generated"),
+  useAuthQuery: () => ({
+    data: mockAuth.email ? { me: { email: { address: mockAuth.email } } } : undefined,
+  }),
+}))
+jest.mock("@app/graphql/is-authed-context", () => ({ useIsAuthed: () => true }))
+jest.mock("react-native-localize", () => ({ getCountry: () => mockCountry.code }))
+
 jest.mock("../use-card-order-pay", () => ({
   ...jest.requireActual("../use-card-order-pay"),
   useCardOrderPay: () => ({ onPay: mockOnPay, markHandOffPaid: mockMarkHandOffPaid }),
@@ -495,5 +506,47 @@ describe("CardOrderScreen: keyboard and bottom inset (finding 5)", () => {
     renderScreen()
     const container = screen.UNSAFE_getByType(Animated.View)
     expect(StyleSheet.flatten(container.props.style).paddingBottom).toBe(300)
+  })
+})
+
+describe("CardOrderScreen: prefill from the app (option A)", () => {
+  afterEach(() => {
+    mockAuth.email = undefined
+    mockCountry.code = undefined
+  })
+
+  it("hands the page the account email and the phone region once the order page has loaded", () => {
+    mockAuth.email = "sample@example.com"
+    mockCountry.code = "jm"
+    renderScreen()
+    loaded()
+    fire("onLoadEnd", {})
+    expect(mockWebViewHandle.injectJavaScript).toHaveBeenCalledWith(
+      'window.fcEmbed&&window.fcEmbed.prefill&&window.fcEmbed.prefill({"email":"sample@example.com","country":"JM"});true;',
+    )
+  })
+
+  it("hands it over again after a later full load of the order page", () => {
+    mockAuth.email = "sample@example.com"
+    renderScreen()
+    loaded()
+    fire("onLoadEnd", {})
+    loaded(PAGE + "?again=1")
+    fire("onLoadEnd", {})
+    expect(mockWebViewHandle.injectJavaScript).toHaveBeenCalledTimes(3)
+  })
+
+  it("injects nothing when the app knows nothing to hand over", () => {
+    renderScreen()
+    loaded()
+    fire("onLoadEnd", {})
+    expect(mockWebViewHandle.injectJavaScript).not.toHaveBeenCalled()
+  })
+
+  it("injects nothing while the WebView is not on the order page", () => {
+    mockAuth.email = "sample@example.com"
+    renderScreen()
+    fire("onLoadEnd", {})
+    expect(mockWebViewHandle.injectJavaScript).not.toHaveBeenCalled()
   })
 })

@@ -13,10 +13,13 @@ import { HeaderBackButton, HeaderBackButtonProps } from "@react-navigation/eleme
 import { Text, makeStyles, useTheme } from "@rneui/themed"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { WebView, WebViewMessageEvent, WebViewNavigation } from "react-native-webview"
+import * as RNLocalize from "react-native-localize"
 
 import { PrimaryBtn } from "@app/components/buttons"
 import { Screen } from "@app/components/screen"
 import { Surface } from "@app/components/style-guide"
+import { useAuthQuery } from "@app/graphql/generated"
+import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { useAppConfig } from "@app/hooks/use-app-config"
 import { Animated, useKeyboardPaddingStyle } from "@app/hooks/use-keyboard-padding"
 import { useI18nContext } from "@app/i18n/i18n-react"
@@ -29,8 +32,10 @@ import {
   buildCardOrderUrl,
   cardOrderRoutingProps,
   isAllowedPageUrl,
+  isOrderPageUrl,
   parseCardOrderMessage,
 } from "./card-order-bridge"
+import { cardOrderPrefill, prefillScript } from "./card-order-checks"
 import { readStagingLogin, StagingLogin } from "./staging-login"
 import { applyPaymentReturn, useCardOrderPay } from "./use-card-order-pay"
 
@@ -116,7 +121,41 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
   )
 
   // "Pay" hands the invoice to the app's own send flow; nothing is paid here.
-  const { onPay, markHandOffPaid } = useCardOrderPay(navigation)
+  const { onPay, markHandOffPaid } = useCardOrderPay(navigation, {
+    basicAuth: stagingLogin,
+  })
+
+  // What the app already knows, so the page does not ask for it again: the
+  // account's email and the phone's region. The page fills only empty fields.
+  const { data: authData } = useAuthQuery({
+    skip: !useIsAuthed(),
+    fetchPolicy: "cache-first",
+  })
+  const prefill = useMemo(
+    () =>
+      prefillScript(
+        cardOrderPrefill({
+          email: authData?.me?.email?.address,
+          country: (() => {
+            try {
+              return RNLocalize.getCountry()
+            } catch {
+              return undefined
+            }
+          })(),
+        }),
+      ),
+    [authData?.me?.email?.address],
+  )
+  const injectPrefill = useCallback(() => {
+    if (prefill && isOrderPageUrl(currentUrl.current)) {
+      webViewRef.current?.injectJavaScript(prefill)
+    }
+  }, [prefill])
+  // The email can arrive after the page: hand it over then too.
+  useEffect(() => {
+    if (!isLoading) injectPrefill()
+  }, [injectPrefill, isLoading])
 
   // Back from this screen's own payment: Done on the success screen navigated
   // here with { checkOrder: true }. The page stays as it was and is asked to
@@ -317,6 +356,8 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
             startInLoadingState
             onLoadEnd={() => {
               setIsLoading(false)
+              // Every finished load of the order page is a fresh document: hand it the prefill again.
+              if (!loadFailed.current) injectPrefill()
               // onError runs first for a failed load; keep its error state.
               if (!loadFailed.current) setError(false)
             }}
