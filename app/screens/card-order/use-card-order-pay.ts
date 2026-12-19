@@ -7,7 +7,10 @@ import { LNURL_DOMAINS } from "@app/config"
 import {
   useAccountDefaultWalletLazyQuery,
   useScanningQrCodeScreenQuery,
+  useSendBitcoinConfirmationScreenQuery,
 } from "@app/graphql/generated"
+import { getCashWallet } from "@app/graphql/wallets-utils"
+import { usePriceConversion } from "@app/hooks/use-price-conversion"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
@@ -20,6 +23,7 @@ import {
 } from "@app/screens/send-bitcoin-screen/payment-destination/index.types"
 
 import { isInvoice } from "./card-order-bridge"
+import { orderInvoiceMatches } from "./card-order-checks"
 
 type CardOrderNavigation = StackNavigationProp<RootStackParamList, "CardOrder">
 
@@ -76,12 +80,20 @@ export const applyPaymentReturn = ({
 // shows no paid state of its own; only the page, from the order service, does.
 // An order whose hand-off was backed out of, or failed, can still be paid.
 // It also stops a second hand-off while one is in flight.
-export const useCardOrderPay = (navigation: CardOrderNavigation) => {
+export const useCardOrderPay = (
+  navigation: CardOrderNavigation,
+  { basicAuth }: { basicAuth?: { username: string; password: string } } = {},
+) => {
   const { LL } = useI18nContext()
   const [accountDefaultWalletQuery] = useAccountDefaultWalletLazyQuery({
     fetchPolicy: "no-cache",
   })
-  const { data } = useScanningQrCodeScreenQuery({ skip: !useIsAuthed() })
+  const isAuthed = useIsAuthed()
+  const { data } = useScanningQrCodeScreenQuery({ skip: !isAuthed })
+  // The Cash wallet and its balance, for paying straight from the confirm screen.
+  const { data: confirmData } = useSendBitcoinConfirmationScreenQuery({ skip: !isAuthed })
+  const { convertMoneyAmount } = usePriceConversion()
+  const cashWallet = getCashWallet(confirmData?.me?.defaultAccount?.wallets)
   const wallets = data?.me?.defaultAccount.wallets
   const bitcoinNetwork = data?.globals?.network
 
@@ -152,7 +164,46 @@ export const useCardOrderPay = (navigation: CardOrderNavigation) => {
           releaseHandOff()
           return
         }
+        // An order's invoice is paid only once the order service, asked over
+        // the app's own connection, says it is that order's open invoice.
+        if (orderId !== undefined) {
+          const matches = await orderInvoiceMatches({ orderId, invoice, basicAuth })
+          if (!matches) {
+            releaseHandOff()
+            cannotPay()
+            return
+          }
+          if (!navigation.isFocused()) {
+            releaseHandOff()
+            return
+          }
+        }
         handOffOrder.current = orderId
+        // A checked order with enough in the Cash wallet goes straight to the
+        // confirm screen, paid from Cash. The amount there is the invoice's own.
+        // Without a checked order, a Cash wallet, a price or enough balance,
+        // the details screen opens as before, where a wallet can be chosen.
+        if (orderId !== undefined && cashWallet && convertMoneyAmount) {
+          const paymentDetail = destination.createPaymentDetail({
+            convertMoneyAmount,
+            sendingWalletDescriptor: {
+              id: cashWallet.id,
+              currency: cashWallet.walletCurrency,
+            },
+          })
+          if (
+            paymentDetail.sendPaymentMutation &&
+            paymentDetail.settlementAmount.amount > 0 &&
+            typeof cashWallet.balance === "number" &&
+            paymentDetail.settlementAmount.amount <= cashWallet.balance
+          ) {
+            navigation.navigate("sendBitcoinConfirmation", {
+              paymentDetail,
+              cardOrderHandOff: true,
+            })
+            return
+          }
+        }
         // The marker rides through details, confirmation and success, so only
         // this payment's Done comes back here (sendDoneTarget).
         navigation.navigate("sendBitcoinDetails", {
@@ -183,6 +234,9 @@ export const useCardOrderPay = (navigation: CardOrderNavigation) => {
       cannotPay,
       navigation,
       wallets,
+      cashWallet,
+      convertMoneyAmount,
+      basicAuth,
     ],
   )
 

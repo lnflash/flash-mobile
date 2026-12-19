@@ -6,17 +6,27 @@ import React, {
   useRef,
   useState,
 } from "react"
-import { ActivityIndicator, BackHandler, Linking, Platform, View } from "react-native"
+import {
+  ActivityIndicator,
+  BackHandler,
+  Linking,
+  Platform,
+  Pressable,
+  View,
+} from "react-native"
 import { useFocusEffect } from "@react-navigation/native"
 import { StackScreenProps } from "@react-navigation/stack"
 import { HeaderBackButton, HeaderBackButtonProps } from "@react-navigation/elements"
 import { Text, makeStyles, useTheme } from "@rneui/themed"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { WebView, WebViewMessageEvent, WebViewNavigation } from "react-native-webview"
+import * as RNLocalize from "react-native-localize"
 
 import { PrimaryBtn } from "@app/components/buttons"
 import { Screen } from "@app/components/screen"
 import { Surface } from "@app/components/style-guide"
+import { useAuthQuery } from "@app/graphql/generated"
+import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { useAppConfig } from "@app/hooks/use-app-config"
 import { Animated, useKeyboardPaddingStyle } from "@app/hooks/use-keyboard-padding"
 import { useI18nContext } from "@app/i18n/i18n-react"
@@ -29,8 +39,11 @@ import {
   buildCardOrderUrl,
   cardOrderRoutingProps,
   isAllowedPageUrl,
+  isOrderPageUrl,
   parseCardOrderMessage,
 } from "./card-order-bridge"
+import { cardOrderPrefill, prefillScript } from "./card-order-checks"
+import { readSavedOrders, saveOrder } from "./card-order-history"
 import { readStagingLogin, StagingLogin } from "./staging-login"
 import { applyPaymentReturn, useCardOrderPay } from "./use-card-order-pay"
 
@@ -70,10 +83,14 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState(false)
   const [canGoBack, setCanGoBack] = useState(false)
-  const [orderId, setOrderId] = useState<string | undefined>(undefined)
+  // Opened from My card orders: that order's status page instead of the start page.
+  const statusOrderId = route.params?.orderId
+  const [orderId, setOrderId] = useState<string | undefined>(statusOrderId)
   const [pageUrl, setPageUrl] = useState<string>(() =>
-    buildCardOrderUrl({ theme: themeMode }),
+    buildCardOrderUrl({ theme: themeMode, orderId: statusOrderId }),
   )
+  // Whether this phone has any saved order, for the My orders button.
+  const [hasSavedOrders, setHasSavedOrders] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [stagingLogin, setStagingLogin] = useState<StagingLogin | undefined>(undefined)
   const [stagingLoginRead, setStagingLoginRead] = useState(!stagingInstance)
@@ -116,7 +133,44 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
   )
 
   // "Pay" hands the invoice to the app's own send flow; nothing is paid here.
-  const { onPay, markHandOffPaid } = useCardOrderPay(navigation)
+  const { onPay, markHandOffPaid } = useCardOrderPay(navigation, {
+    basicAuth: stagingLogin,
+  })
+
+  // What the app already knows, so the page does not ask for it again: the
+  // account's email and the phone's region. The page fills only empty fields.
+  const { data: authData } = useAuthQuery({
+    skip: !useIsAuthed(),
+    fetchPolicy: "cache-first",
+  })
+  const prefill = useMemo(
+    () =>
+      prefillScript({
+        ...cardOrderPrefill({
+          // Only a verified email: the receipt and the order link go there.
+          email: authData?.me?.email?.verified ? authData.me.email.address : undefined,
+          country: (() => {
+            try {
+              return RNLocalize.getCountry()
+            } catch {
+              return undefined
+            }
+          })(),
+        }),
+        // This build keeps each order on the phone (My card orders).
+        savesOrders: true,
+      }),
+    [authData?.me?.email?.address, authData?.me?.email?.verified],
+  )
+  const injectPrefill = useCallback(() => {
+    if (prefill && isOrderPageUrl(currentUrl.current)) {
+      webViewRef.current?.injectJavaScript(prefill)
+    }
+  }, [prefill])
+  // The email can arrive after the page: hand it over then too.
+  useEffect(() => {
+    if (!isLoading) injectPrefill()
+  }, [injectPrefill, isLoading])
 
   // Back from this screen's own payment: Done on the success screen navigated
   // here with { checkOrder: true }. The page stays as it was and is asked to
@@ -154,10 +208,13 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
           break
         case "order":
           setOrderId(message.orderId)
+          // Kept on this phone so the buyer can find the order again (My card orders).
+          saveOrder(message.orderId).then((list) => setHasSavedOrders(list.length > 0))
           break
         case "pay":
-          // The send flow or another screen is on top: not this page's turn.
-          if (!navigation.isFocused()) return
+          // The send flow or another screen is on top, or the buyer is leaving this
+          // screen: not this page's turn.
+          if (!navigation.isFocused() || isNavigating.current) return
           clearBackTimer()
           onPay(message.invoice, message.orderId)
           break
@@ -187,14 +244,48 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
     }, BACK_ANSWER_MS)
   }, [error, canGoBack, clearBackTimer, safeGoBack])
 
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false
+      readSavedOrders().then((list) => {
+        if (!cancelled) setHasSavedOrders(list.length > 0)
+      })
+      return () => {
+        cancelled = true
+      }
+    }, []),
+  )
+
+  const openMyOrders = useCallback(() => {
+    if (!navigation.isFocused()) return
+    navigation.navigate("CardOrders")
+  }, [navigation])
+
+  // Also on an order's own page (and its Pay now invoice): the list is one tap back.
+  const showMyOrders = hasSavedOrders
   useLayoutEffect(() => {
     navigation.setOptions({
       gestureEnabled: error || !canGoBack,
       headerLeft: (props: HeaderBackButtonProps) => (
         <HeaderBackButton {...props} onPress={onBack} />
       ),
+      headerRight: showMyOrders
+        ? () => (
+            <Pressable
+              accessibilityRole="button"
+              onPress={openMyOrders}
+              hitSlop={8}
+              style={styles.headerAction}
+              testID="card-order-my-orders"
+            >
+              <Text type="p2" style={styles.headerActionText}>
+                {LL.CardOrderScreen.myOrders()}
+              </Text>
+            </Pressable>
+          )
+        : undefined,
     })
-  }, [navigation, canGoBack, error, onBack])
+  }, [navigation, canGoBack, error, onBack, showMyOrders, openMyOrders, styles, LL])
 
   useFocusEffect(
     useCallback(() => {
@@ -317,6 +408,8 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
             startInLoadingState
             onLoadEnd={() => {
               setIsLoading(false)
+              // Every finished load of the order page is a fresh document: hand it the prefill again.
+              if (!loadFailed.current) injectPrefill()
               // onError runs first for a failed load; keep its error state.
               if (!loadFailed.current) setError(false)
             }}
@@ -368,6 +461,8 @@ const useStyles = makeStyles(({ mode }) => {
     errorText: { textAlign: "center", fontFamily: sg.font.bold },
     retryButton: { marginTop: sg.space.page + sg.space.xs },
     webView: { flex: 1 },
+    headerAction: { paddingHorizontal: sg.space.page },
+    headerActionText: { color: sg.list.seeAll.color, fontFamily: sg.font.medium },
   }
 })
 
