@@ -1124,7 +1124,8 @@
       "externalWarning": "Anda akan menghantar wang kepada seseorang yang bukan akaun {bankName: string}. Adakah anda pasti ini adalah alamat yang anda berniat untuk menghantar?",
       "externalCheckBox": "Saya mengesahkan menghantar ke {address: string}."
     },
-    "clipboardError": "Ada kesalahan ketika nak dapatkan nilai daripada clipboard"
+    "clipboardError": "Ada kesalahan ketika nak dapatkan nilai daripada clipboard",
+    "paidBefore": "Pernah dibayar"
   },
   "SendBitcoinScreen": {
     "onchainSmallPaymentHint": "For smaller payments, ask the recipient for a Lightning invoice.",

@@ -1124,7 +1124,8 @@
       "externalWarning": "Ha pénzt akarsz küldeni valakinek, aki nem egy {bankName: string} számla, biztos vagy benne, hogy ez a cím, ahová akarsz küldeni?",
       "externalCheckBox": "Megerősítem a {address: string} küldetését."
     },
-    "clipboardError": "Hiba a vágólap tartalmának lekérésekor"
+    "clipboardError": "Hiba a vágólap tartalmának lekérésekor",
+    "paidBefore": "Korábban fizetve"
   },
   "SendBitcoinScreen": {
     "onchainSmallPaymentHint": "For smaller payments, ask the recipient for a Lightning invoice.",

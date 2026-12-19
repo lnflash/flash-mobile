@@ -1124,7 +1124,8 @@
       "externalWarning": "Vous êtes sur le point d'envoyer de l'argent à quelqu'un qui n'est pas un compte {bankName: string}. Êtes-vous sûr que c'est l'adresse à laquelle vous avez l'intention d'envoyer?",
       "externalCheckBox": "Je confirme l'envoi à {address: string}."
     },
-    "clipboardError": "Erreur pour obtenir de la valeur depuis le presse-papier"
+    "clipboardError": "Erreur pour obtenir de la valeur depuis le presse-papier",
+    "paidBefore": "Déjà payés"
   },
   "SendBitcoinScreen": {
     "onchainSmallPaymentHint": "For smaller payments, ask the recipient for a Lightning invoice.",

@@ -59,9 +59,12 @@ import { ethereumSendAddress } from "../usdt-send/ethereum-destination"
 import { resolveUsdtSend } from "../usdt-send/usdt-send-access"
 import {
   isKnownFlashRecipient,
+  listPaidRecipients,
   loadKnownRecipients,
+  PaidRecipient,
   recipientKey,
 } from "./known-recipients"
+import { PaidBeforeList } from "./paid-before-list"
 
 export const defaultDestinationState: SendBitcoinDestinationState = {
   unparsedDestination: "",
@@ -86,6 +89,7 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
   )
   const [goToNextScreenWhenValid, setGoToNextScreenWhenValid] = useState(false)
   const [flashUserAddress, setFlashUserAddress] = useState<string>()
+  const [paidRecipientKeys, setPaidRecipientKeys] = useState<string[]>([])
 
   const [lnUsdInvoiceAmount] = useLnUsdInvoiceAmountMutation()
   const [accountDefaultWalletQuery] = useAccountDefaultWalletLazyQuery({
@@ -118,6 +122,25 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
     markSendFlowOpened()
     return clearSendFlowOpened
   }, [])
+
+  // The paid-before list under the destination field. Read again whenever
+  // the screen regains focus, so a payment just made is on it.
+  useEffect(() => {
+    let cancelled = false
+    const load = () => {
+      loadKnownRecipients(accountId)
+        .then((keys) => {
+          if (!cancelled) setPaidRecipientKeys(keys)
+        })
+        .catch(() => undefined)
+    }
+    load()
+    const unsubscribe = navigation.addListener?.("focus", load)
+    return () => {
+      cancelled = true
+      unsubscribe?.()
+    }
+  }, [accountId, navigation])
 
   useEffect(() => {
     handleNavigation()
@@ -378,6 +401,30 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
     serverContacts,
   ])
 
+  // Shown while the user is still choosing; once a destination is being
+  // checked or has an answer, the screen is about that destination.
+  const paidRecipients = useMemo(
+    () =>
+      destinationState.destinationState === DestinationState.Entering
+        ? listPaidRecipients(paidRecipientKeys, destinationState.unparsedDestination)
+        : [],
+    [
+      paidRecipientKeys,
+      destinationState.destinationState,
+      destinationState.unparsedDestination,
+    ],
+  )
+
+  // Fills the field and checks the destination, as pasting it would. The
+  // user still presses Next.
+  const selectPaidRecipient = useCallback(
+    (recipient: PaidRecipient) => {
+      handleChangeText(recipient.destination)
+      validateDestination?.(recipient.destination)
+    },
+    [handleChangeText, validateDestination],
+  )
+
   const initiateGoToNextScreen =
     validateDestination &&
     (async () => {
@@ -405,6 +452,7 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
           dispatchDestinationStateAction={dispatchDestinationStateAction}
         />
         <DestinationInformation destinationState={destinationState} />
+        <PaidBeforeList recipients={paidRecipients} onSelect={selectPaidRecipient} />
         <View style={styles.buttonContainer}>
           <PrimaryBtn
             label={

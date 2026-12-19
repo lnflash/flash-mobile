@@ -1124,7 +1124,8 @@
       "externalWarning": "Uskoro ćete poslati novac nekome tko nije {bankName: string} račun.",
       "externalCheckBox": "Potvrdim slanje na {address: string}."
     },
-    "clipboardError": "Pogreška prilikom preuzimanja vrijednosti iz međuspremnika"
+    "clipboardError": "Pogreška prilikom preuzimanja vrijednosti iz međuspremnika",
+    "paidBefore": "Prethodno plaćeno"
   },
   "SendBitcoinScreen": {
     "onchainSmallPaymentHint": "For smaller payments, ask the recipient for a Lightning invoice.",

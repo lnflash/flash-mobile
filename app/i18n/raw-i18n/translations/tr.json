@@ -1124,7 +1124,8 @@
       "externalWarning": "{bankName: string} hesabı olmayan birine para göndermek üzere olduğunuzda, göndermek istediğiniz adresin bu olduğundan emin misiniz?",
       "externalCheckBox": "{address: string}'e gönderilmesini onaylıyorum."
     },
-    "clipboardError": "Panodan değeri alırken sorun yaşandı"
+    "clipboardError": "Panodan değeri alırken sorun yaşandı",
+    "paidBefore": "Daha önce ödenenler"
   },
   "SendBitcoinScreen": {
     "onchainSmallPaymentHint": "For smaller payments, ask the recipient for a Lightning invoice.",

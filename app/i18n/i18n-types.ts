@@ -5168,6 +5168,10 @@ type RootTranslation = {
 		 * E​r​r​o​r​ ​g​e​t​t​i​n​g​ ​v​a​l​u​e​ ​f​r​o​m​ ​c​l​i​p​b​o​a​r​d
 		 */
 		clipboardError: string
+		/**
+		 * P​a​i​d​ ​b​e​f​o​r​e
+		 */
+		paidBefore: string
 	}
 	SendBitcoinScreen: {
 		/**
@@ -15321,6 +15325,10 @@ export type TranslationFunctions = {
 		 * Error getting value from clipboard
 		 */
 		clipboardError: () => LocalizedString
+		/**
+		 * Paid before
+		 */
+		paidBefore: () => LocalizedString
 	}
 	SendBitcoinScreen: {
 		/**

@@ -1124,7 +1124,8 @@
       "externalWarning": "Bạn sắp gửi tiền cho ai đó không phải là tài khoản {bankName: string}. Bạn có chắc rằng đây là địa chỉ mà bạn có ý định gửi?",
       "externalCheckBox": "Tôi xác nhận gửi đến {address: string}."
     },
-    "clipboardError": "Lỗi lấy giá trị từ bộ nhớ tạm"
+    "clipboardError": "Lỗi lấy giá trị từ bộ nhớ tạm",
+    "paidBefore": "Đã từng thanh toán"
   },
   "SendBitcoinScreen": {
     "onchainSmallPaymentHint": "For smaller payments, ask the recipient for a Lightning invoice.",
