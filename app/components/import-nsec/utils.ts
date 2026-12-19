@@ -1,6 +1,7 @@
 import * as Keychain from "react-native-keychain"
 import { getPublicKey, nip19 } from "nostr-tools"
 import { clearNostrKeyOwner, setNostrKeyOwner } from "@app/nostr/key-owner"
+import { clearNostrKeyGeneratedHere } from "@app/nostr/key-origin"
 
 export const KEYCHAIN_NOSTRCREDS_KEY = "nostr_creds_key"
 
@@ -73,6 +74,11 @@ export const importNsec = async (
         console.warn("[importNsec] could not clear replaced key owner:", e),
       )
     }
+    // A key brought in by hand is an imported key from here on, even if this
+    // app first generated it: it may have gained a contact list elsewhere.
+    await clearNostrKeyGeneratedHere(npub).catch((e) =>
+      console.warn("[importNsec] could not clear key origin:", e),
+    )
     if (accountId) {
       await setNostrKeyOwner(npub, accountId).catch((e) =>
         console.warn("[importNsec] could not record key owner:", e),

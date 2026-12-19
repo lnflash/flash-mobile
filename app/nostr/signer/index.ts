@@ -2,6 +2,7 @@ import { nip19, generateSecretKey, getPublicKey } from "nostr-tools"
 import * as Keychain from "react-native-keychain"
 import { fetchSecretFromLocalStorage } from "@app/utils/nostr"
 import { setNostrKeyOwner } from "@app/nostr/key-owner"
+import { markNostrKeyGeneratedHere } from "@app/nostr/key-origin"
 import { LocalSigner } from "./localSigner"
 import { NostrSigner } from "./types"
 
@@ -56,6 +57,8 @@ export async function generateAndStoreKey(ownerAccountId?: string): Promise<stri
   clearSigner()
   const npub = nip19.npubEncode(getPublicKey(secretKey))
   if (ownerAccountId) await setNostrKeyOwner(npub, ownerAccountId)
+  // Lets session start give this key its first contact list (key-origin.ts).
+  await markNostrKeyGeneratedHere(npub).catch(() => undefined)
   return npub
 }
 
