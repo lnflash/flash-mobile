@@ -1106,7 +1106,8 @@
       "externalWarning": "Você está prestes a enviar dinheiro para alguém que não é uma conta {bankName: string}. Você tem certeza de que este é o endereço para o qual pretende enviar?",
       "externalCheckBox": "Eu confirmo o envio para {address: string}."
     },
-    "clipboardError": "Erro ao receber conteúdo do clipboard"
+    "clipboardError": "Erro ao receber conteúdo do clipboard",
+    "paidBefore": "Pagos anteriormente"
   },
   "SendBitcoinScreen": {
     "onchainSmallPaymentHint": "For smaller payments, ask the recipient for a Lightning invoice.",

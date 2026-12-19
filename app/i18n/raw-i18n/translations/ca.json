@@ -1106,7 +1106,8 @@
       "externalWarning": "Estàs a punt d'enviar diners a algú que no és un compte {bankName: string}. Estàs segur que aquesta és l'adreça a la qual vols enviar?",
       "externalCheckBox": "Confirmo l'enviament a {address: string}."
     },
-    "clipboardError": "S'ha produït un error en obtenir un valor del porta-retalls"
+    "clipboardError": "S'ha produït un error en obtenir un valor del porta-retalls",
+    "paidBefore": "Pagats abans"
   },
   "SendBitcoinScreen": {
     "onchainSmallPaymentHint": "For smaller payments, ask the recipient for a Lightning invoice.",

@@ -1106,7 +1106,8 @@
       "externalWarning": "Uza kuthumela imali kumntu ongenguye i-akhawunti ye-{bankName: string}.Ngaba uqinisekile ukuba le yiadresi ocinga ukuyithumela kuyo?",
       "externalCheckBox": "Ndiqinisekisa ukuthumela kwi-{address: string}."
     },
-    "clipboardError": "Impazamo ekufumaneni ixabiso kwibhodi eqhotyoshwayo"
+    "clipboardError": "Impazamo ekufumaneni ixabiso kwibhodi eqhotyoshwayo",
+    "paidBefore": "Abahlawulwe ngaphambili"
   },
   "SendBitcoinScreen": {
     "onchainSmallPaymentHint": "For smaller payments, ask the recipient for a Lightning invoice.",

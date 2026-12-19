@@ -73,8 +73,50 @@ export const rememberRecipient = async (
 ): Promise<void> => {
   if (!accountId || !key) return
   const known = await loadKnownRecipients(accountId)
-  if (known.includes(key)) return
-  await saveJson(storageKey(accountId), [...known, key].slice(-MAX_KNOWN_RECIPIENTS))
+  // Already the most recent: nothing to write.
+  if (known[known.length - 1] === key) return
+  // Kept oldest first, so a repeat payment moves the recipient to the end.
+  const next = [...known.filter((entry) => entry !== key), key]
+  await saveJson(storageKey(accountId), next.slice(-MAX_KNOWN_RECIPIENTS))
+}
+
+/** A paid-before recipient as the Send screen lists it. */
+export type PaidRecipient = {
+  key: string
+  /** What the user reads, and what goes into the destination field. */
+  destination: string
+  kind: "flash" | "lightning-address"
+}
+
+/**
+ * The paid-before record as a list to pick from: most recent first, narrowed
+ * by what the user has typed.
+ *
+ * A raw LNURL is left out. It is a long opaque string nobody can recognise,
+ * and showing it would invite picking the wrong one.
+ */
+export const listPaidRecipients = (
+  keys: readonly string[],
+  filter = "",
+): PaidRecipient[] => {
+  const needle = filter.trim().toLowerCase()
+  const recipients: PaidRecipient[] = []
+  for (const key of [...keys].reverse()) {
+    let recipient: PaidRecipient | null = null
+    if (key.startsWith("flash:")) {
+      recipient = { key, destination: key.slice("flash:".length), kind: "flash" }
+    } else if (key.startsWith("lnaddr:")) {
+      recipient = {
+        key,
+        destination: key.slice("lnaddr:".length),
+        kind: "lightning-address",
+      }
+    }
+    if (recipient && recipient.destination && recipient.destination.includes(needle)) {
+      recipients.push(recipient)
+    }
+  }
+  return recipients
 }
 
 /**

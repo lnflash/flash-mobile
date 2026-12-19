@@ -1106,7 +1106,8 @@
       "externalWarning": "คุณกําลังจะส่งเงินไปยังใครบางคนที่ไม่ใช่บัญชี {bankName: string} คุณแน่ใจไหมว่านี่คือที่อยู่ที่คุณตั้งใจจะส่งไป?",
       "externalCheckBox": "ผมยืนยันการส่งไปยัง {address: string}"
     },
-    "clipboardError": "เกิดข้อผิดพลาดในการรับค่าจากคลิปบอร์ด"
+    "clipboardError": "เกิดข้อผิดพลาดในการรับค่าจากคลิปบอร์ด",
+    "paidBefore": "เคยจ่ายแล้ว"
   },
   "SendBitcoinScreen": {
     "onchainSmallPaymentHint": "For smaller payments, ask the recipient for a Lightning invoice.",

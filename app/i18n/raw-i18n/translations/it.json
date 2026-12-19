@@ -1106,7 +1106,8 @@
       "externalWarning": "Stai per inviare denaro a qualcuno che non è un conto {bankName: string}. Sei sicuro che questo sia l'indirizzo al quale intendi inviare?",
       "externalCheckBox": "Confirmo l'invio a {address: string}."
     },
-    "clipboardError": "Errore nel recupero dati dagli appunti"
+    "clipboardError": "Errore nel recupero dati dagli appunti",
+    "paidBefore": "Già pagati"
   },
   "SendBitcoinScreen": {
     "onchainSmallPaymentHint": "For smaller payments, ask the recipient for a Lightning invoice.",

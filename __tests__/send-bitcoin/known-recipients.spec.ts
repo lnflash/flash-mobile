@@ -1,5 +1,6 @@
 import {
   isKnownFlashRecipient,
+  listPaidRecipients,
   loadKnownRecipients,
   recipientKey,
   rememberRecipient,
@@ -78,6 +79,13 @@ describe("known recipients store", () => {
     await rememberRecipient("acct-1", "flash:flash")
     await rememberRecipient("acct-1", "flash:flash")
     expect(await loadKnownRecipients("acct-1")).toEqual(["flash:flash"])
+  })
+
+  it("moves a recipient paid again to the most recent place", async () => {
+    await rememberRecipient("acct-1", "flash:alice")
+    await rememberRecipient("acct-1", "flash:bob")
+    await rememberRecipient("acct-1", "flash:alice")
+    expect(await loadKnownRecipients("acct-1")).toEqual(["flash:bob", "flash:alice"])
   })
 
   it("keeps each account's recipients apart", async () => {
@@ -164,5 +172,45 @@ describe("isKnownFlashRecipient", () => {
         paidRecipients: ["flash:flash"],
       }),
     ).toBe(false)
+  })
+})
+
+describe("listPaidRecipients", () => {
+  const keys = ["flash:alice", "lnaddr:bob@example.com", "lnurl:lnurl1abc", "flash:flash"]
+
+  it("lists the most recently paid first", () => {
+    expect(listPaidRecipients(keys).map((r) => r.destination)).toEqual([
+      "flash",
+      "bob@example.com",
+      "alice",
+    ])
+  })
+
+  it("tells Flash users from outside Lightning addresses", () => {
+    expect(listPaidRecipients(keys).map((r) => r.kind)).toEqual([
+      "flash",
+      "lightning-address",
+      "flash",
+    ])
+  })
+
+  it("leaves out raw LNURLs, which nobody can recognise", () => {
+    expect(listPaidRecipients(["lnurl:lnurl1abc"])).toEqual([])
+  })
+
+  it("narrows to what has been typed, whatever the case", () => {
+    expect(listPaidRecipients(keys, " AL ").map((r) => r.destination)).toEqual(["alice"])
+    expect(listPaidRecipients(keys, "example").map((r) => r.destination)).toEqual([
+      "bob@example.com",
+    ])
+    expect(listPaidRecipients(keys, "zzz")).toEqual([])
+  })
+
+  it("ignores entries it does not understand", () => {
+    expect(listPaidRecipients(["flash:", "garbage", "other:thing"])).toEqual([])
+  })
+
+  it("is empty for an empty record", () => {
+    expect(listPaidRecipients([])).toEqual([])
   })
 })

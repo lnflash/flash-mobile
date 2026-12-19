@@ -1106,7 +1106,8 @@
       "externalWarning": "Je bent op het punt om geld te sturen naar iemand die geen {bankName: string}-account heeft.",
       "externalCheckBox": "Ik bevestig de verzending naar {address: string}."
     },
-    "clipboardError": "Fout bij ophalen waarde van klembord"
+    "clipboardError": "Fout bij ophalen waarde van klembord",
+    "paidBefore": "Eerder betaald"
   },
   "SendBitcoinScreen": {
     "onchainSmallPaymentHint": "For smaller payments, ask the recipient for a Lightning invoice.",

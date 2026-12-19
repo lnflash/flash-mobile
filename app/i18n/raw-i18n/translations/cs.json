@@ -1106,7 +1106,8 @@
       "externalWarning": "Chystáte se poslat peníze někomu, kdo není účtem {bankName: string}. Jste si jistí, že to je adresa, na kterou chcete poslat?",
       "externalCheckBox": "Potvrzuji vysílání na {address: string}."
     },
-    "clipboardError": "Chyba při získávání hodnoty ze schránky"
+    "clipboardError": "Chyba při získávání hodnoty ze schránky",
+    "paidBefore": "Dříve zaplaceno"
   },
   "SendBitcoinScreen": {
     "onchainSmallPaymentHint": "For smaller payments, ask the recipient for a Lightning invoice.",

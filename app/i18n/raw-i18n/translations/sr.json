@@ -1106,7 +1106,8 @@
       "externalWarning": "Да ли сте сигурни да је ово адреса на који планирате да пошалите новац некоме ко није {bankName: string} рачун?",
       "externalCheckBox": "Ја потврђује слање на {address: string}."
     },
-    "clipboardError": "Грешка приликом приступа копираним подацима"
+    "clipboardError": "Грешка приликом приступа копираним подацима",
+    "paidBefore": "Претходно плаћено"
   },
   "SendBitcoinScreen": {
     "onchainSmallPaymentHint": "For smaller payments, ask the recipient for a Lightning invoice.",

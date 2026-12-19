@@ -1106,7 +1106,8 @@
       "externalWarning": "Είστε έτοιμοι να στείλετε χρήματα σε κάποιον που δεν είναι λογαριασμός {bankName: string}. Είστε σίγουροι ότι αυτή είναι η διεύθυνση στην οποία σκοπεύετε να στείλετε;",
       "externalCheckBox": "Επιβεβαιώνω την αποστολή στο {address: string}."
     },
-    "clipboardError": "Σφάλμα λήψης τιμής από το πρόχειρο"
+    "clipboardError": "Σφάλμα λήψης τιμής από το πρόχειρο",
+    "paidBefore": "Προηγούμενες πληρωμές"
   },
   "SendBitcoinScreen": {
     "onchainSmallPaymentHint": "For smaller payments, ask the recipient for a Lightning invoice.",

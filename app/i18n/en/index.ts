@@ -1540,6 +1540,7 @@ const en: BaseTranslation = {
       externalCheckBox: "I confirm sending to {address: string}."
     },
     clipboardError: "Error getting value from clipboard",
+    paidBefore: "Paid before",
   },
   SendBitcoinScreen: {
     amount: "Amount",

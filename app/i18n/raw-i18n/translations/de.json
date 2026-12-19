@@ -1106,7 +1106,8 @@
       "externalWarning": "Sie wollen Geld an jemanden senden, der kein {bankName: string}-Konto hat.",
       "externalCheckBox": "Ich bestätige den Versand an {address: string}."
     },
-    "clipboardError": "Fehler beim Abrufen des Werts aus der Zwischenablage"
+    "clipboardError": "Fehler beim Abrufen des Werts aus der Zwischenablage",
+    "paidBefore": "Bereits bezahlt"
   },
   "SendBitcoinScreen": {
     "onchainSmallPaymentHint": "For smaller payments, ask the recipient for a Lightning invoice.",

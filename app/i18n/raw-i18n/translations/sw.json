@@ -718,7 +718,8 @@
       "externalCheckBox": "I confirm sending to {address: string}.",
       "externalWarning": "You are about to send money to someone that is not a {bankName: string} account. Are you sure this is the address you intend to send to?"
     },
-    "clipboardError": "Kosa, ninapata kima kwenye ubao wa kunakili."
+    "clipboardError": "Kosa, ninapata kima kwenye ubao wa kunakili.",
+    "paidBefore": "Waliolipwa awali"
   },
   "SendBitcoinScreen": {
     "onchainSmallPaymentHint": "For smaller payments, ask the recipient for a Lightning invoice.",

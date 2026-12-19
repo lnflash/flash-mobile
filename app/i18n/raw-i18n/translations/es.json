@@ -1106,7 +1106,8 @@
       "externalWarning": "Estás a punto de enviar dinero a alguien que no es una cuenta {bankName: string}. ¿Estás seguro de que esta es la dirección a la que quieres enviar?",
       "externalCheckBox": "Confirmo el envío a {address: string}."
     },
-    "clipboardError": "Error al obtener el valor del portapapeles"
+    "clipboardError": "Error al obtener el valor del portapapeles",
+    "paidBefore": "Pagados antes"
   },
   "SendBitcoinScreen": {
     "onchainSmallPaymentHint": "For smaller payments, ask the recipient for a Lightning invoice.",

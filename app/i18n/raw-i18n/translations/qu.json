@@ -1106,7 +1106,8 @@
       "externalWarning": "Qamqa manam {bankName: string} qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqeta qollqetaqeta qollqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaqetaq",
       "externalCheckBox": "{address: string} sutiyuq p'anqamanqa kay qatiq p'anqakunam t'inkimun:"
     },
-    "clipboardError": "Ch'usaqiy qillqata sutichinaqinmi kawsayniyta qillqata sutichinaqinmiimpuyta mana kaniyta rikuchiy."
+    "clipboardError": "Ch'usaqiy qillqata sutichinaqinmi kawsayniyta qillqata sutichinaqinmiimpuyta mana kaniyta rikuchiy.",
+    "paidBefore": "Ñawpaqta pagasqa"
   },
   "SendBitcoinScreen": {
     "onchainSmallPaymentHint": "For smaller payments, ask the recipient for a Lightning invoice.",

@@ -1106,7 +1106,8 @@
       "externalWarning": "Du er i færd med at sende penge til nogen, der ikke er en {bankName: string}-konto. Er du sikker på, at dette er adressen, du har til hensigt at sende til?",
       "externalCheckBox": "Jeg bekræfter at sende til {address: string}."
     },
-    "clipboardError": "Fejl ved at hente værdi fra udklipsholderen."
+    "clipboardError": "Fejl ved at hente værdi fra udklipsholderen.",
+    "paidBefore": "Tidligere betalt"
   },
   "SendBitcoinScreen": {
     "onchainSmallPaymentHint": "For smaller payments, ask the recipient for a Lightning invoice.",
