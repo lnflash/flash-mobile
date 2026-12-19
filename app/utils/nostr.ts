@@ -215,41 +215,75 @@ export const setPreferredRelay = async (signer: NostrSigner) => {
   }, 5000)
 }
 
+const CONTACT_LIST_RELAYS = [
+  "wss://relay.flashapp.me",
+  "wss://relay.damus.io",
+  "wss://relay.primal.net",
+  "wss://nos.lol",
+]
+
+/** The newest contact list the relays hold for this key, if any. */
+const fetchLatestContactList = async (pubkey: string): Promise<Event | undefined> => {
+  const events = await pool.querySync(
+    CONTACT_LIST_RELAYS,
+    { kinds: [3], authors: [pubkey] },
+    { maxWait: 4000 },
+  )
+  return events.reduce<Event | undefined>(
+    (latest, event) => (!latest || event.created_at > latest.created_at ? event : latest),
+    undefined,
+  )
+}
+
+/**
+ * Adds a pubkey to the user's contact list and returns the signed list, or
+ * undefined when nothing changed (already a contact, or the caller declined).
+ *
+ * The caller should put the returned event into its own state and cache: the
+ * relays echo it back only if they accepted it, and the app has to know about
+ * the new contact either way.
+ *
+ * When no list is loaded (`contactsEvent` undefined) the relays are asked
+ * first, so a list this device has simply not received yet is extended rather
+ * than replaced. `confirmOverwrite` is consulted only when the relays have no
+ * list either and a new one is about to be created.
+ */
 export const addToContactList = async (
   signer: NostrSigner,
   hexPubKeyToAdd: string,
   confirmOverwrite: () => Promise<boolean>,
   contactsEvent?: Event,
-) => {
+): Promise<Event | undefined> => {
   const userPubkey = await signer.getPublicKey()
-  const existingContacts = contactsEvent ? getContactsFromEvent(contactsEvent) : []
-  const tags = contactsEvent?.tags || []
 
+  let base = contactsEvent
+  if (!base) {
+    base = await fetchLatestContactList(userPubkey).catch(() => undefined)
+    if (!base) {
+      const confirmed = await confirmOverwrite()
+      if (!confirmed) return undefined
+    }
+  }
+
+  const existingContacts = base ? getContactsFromEvent(base) : []
   if (existingContacts.some((p: NostrProfile) => p.pubkey === hexPubKeyToAdd)) {
-    return
+    // Already a contact on the relays; hand the list back when it is news to
+    // the caller so its state catches up.
+    return contactsEvent ? undefined : base
   }
 
-  if (!contactsEvent) {
-    const confirmed = await confirmOverwrite()
-    if (!confirmed) return
-  }
-
-  tags.push(["p", hexPubKeyToAdd])
   const newEvent: UnsignedEvent = {
     kind: 3,
     pubkey: userPubkey,
-    content: contactsEvent?.content || "",
-    created_at: Math.floor(Date.now() / 1000),
-    tags,
+    content: base?.content || "",
+    created_at: Math.max(Math.floor(Date.now() / 1000), (base?.created_at ?? 0) + 1),
+    // A copy: `base` may be the event held in React state.
+    tags: [...(base?.tags ?? []), ["p", hexPubKeyToAdd]],
   }
 
   const finalNewEvent = await signer.signEvent(newEvent)
-  await Promise.allSettled(
-    pool.publish(
-      ["wss://relay.damus.io", "wss://relay.primal.net", "wss://nos.lol"],
-      finalNewEvent,
-    ),
-  )
+  await Promise.allSettled(pool.publish(CONTACT_LIST_RELAYS, finalNewEvent))
+  return finalNewEvent
 }
 
 export async function sendNip17Message(

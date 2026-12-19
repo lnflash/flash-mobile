@@ -21,7 +21,7 @@ interface SearchListItemProps {
   item: Chat
 }
 export const SearchListItem: React.FC<SearchListItemProps> = ({ item }) => {
-  const { contactsEvent, userPublicKey } = useChatContext()
+  const { contactsEvent, setContactsEvent, userPublicKey } = useChatContext()
   const [isLoading, setIsLoading] = useState(false)
 
   const isUserAdded = () => {
@@ -52,7 +52,13 @@ export const SearchListItem: React.FC<SearchListItemProps> = ({ item }) => {
     try {
       setIsLoading(true)
       const signer = await getSigner()
-      await addToContactList(signer, item.id, () => Promise.resolve(true), contactsEvent)
+      const updatedContacts = await addToContactList(
+        signer,
+        item.id,
+        () => Promise.resolve(true),
+        contactsEvent,
+      )
+      if (updatedContacts) setContactsEvent(updatedContacts)
     } catch (error) {
       console.error("Error adding contact:", error)
     } finally {

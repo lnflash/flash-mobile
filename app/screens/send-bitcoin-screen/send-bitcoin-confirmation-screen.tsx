@@ -29,7 +29,7 @@ import {
   noteInvoiceFirstSight,
   willTransmitHeldInvoice,
 } from "./invoice-expiry"
-import { useActivityIndicator, useBreez } from "@app/hooks"
+import { useActivityIndicator, useAppConfig, useBreez } from "@app/hooks"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 
 // types
@@ -62,7 +62,8 @@ import { useChatContext } from "../chat/chatContext"
 import { addToContactList } from "@app/utils/nostr"
 import { getSigner } from "@app/nostr/signer"
 import { nip19 } from "nostr-tools"
-import { useRequireContactList } from "./require-contact-list-modal"
+import { saveJson } from "@app/utils/storage"
+import { recipientKey, rememberRecipient } from "./known-recipients"
 
 type Props = {} & StackScreenProps<RootStackParamList, "sendBitcoinConfirmation">
 
@@ -97,10 +98,9 @@ const SendBitcoinConfirmationScreen: React.FC<Props> = ({ route, navigation }) =
   const [paymentError, setPaymentError] = useState<string>()
   const [invalidAmountErr, setInvalidAmountErr] = useState<string>()
   const [fee, setFee] = useState<FeeType>({ status: "loading" })
-  const { contactsEvent } = useChatContext()
+  const { contactsEvent, setContactsEvent } = useChatContext()
   const [npubByUsernameQuery] = useNpubByUsernameLazyQuery()
-  const { promptForContactList, ModalComponent: ConfirmOverwriteModal } =
-    useRequireContactList()
+  const { appConfig } = useAppConfig()
 
   const { data } = useSendBitcoinConfirmationScreenQuery({ skip: !useIsAuthed() })
   const usdWallet = getCashWallet(data?.me?.defaultAccount?.wallets)
@@ -181,11 +181,24 @@ const SendBitcoinConfirmationScreen: React.FC<Props> = ({ route, navigation }) =
       }
 
       const hexPubkey = nip19.decode(destinationNpub).data as string
-      await addToContactList(signer, hexPubkey, promptForContactList, contactsEvent)
+      // With no list loaded the helper asks the relays first, and starts a
+      // new list only when they have none either.
+      const updatedContacts = await addToContactList(
+        signer,
+        hexPubkey,
+        () => Promise.resolve(true),
+        contactsEvent,
+      )
+      if (updatedContacts) {
+        // Do not wait for a relay to echo the list back: one that dropped the
+        // update would leave this person a stranger on the next send.
+        setContactsEvent(updatedContacts)
+        await saveJson(`contacts_event:${updatedContacts.pubkey}`, updatedContacts)
+      }
     } catch (err) {
       console.warn("Failed to auto-add flash user to contacts", err)
     }
-  }, [flashUserAddress, npubByUsernameQuery, promptForContactList, contactsEvent])
+  }, [flashUserAddress, npubByUsernameQuery, contactsEvent, setContactsEvent])
 
   // Start the clock on this invoice as soon as the screen shows it, not when
   // Confirm is tapped. Registering on tap would miss the user who simply sits
@@ -300,6 +313,19 @@ const SendBitcoinConfirmationScreen: React.FC<Props> = ({ route, navigation }) =
         })
 
         if (status === "SUCCESS" || status === "PENDING") {
+          // This recipient is no longer a first-time one: the destination
+          // screen reads this record before it warns (known-recipients.ts).
+          // Best-effort, and never allowed to disturb a payment that went out.
+          rememberRecipient(
+            data?.me?.id,
+            recipientKey(
+              {
+                paymentType: paymentDetail.paymentType,
+                destination: paymentDetail.destination,
+              },
+              appConfig.galoyInstance.lnAddressHostname,
+            ),
+          ).catch(() => undefined)
           // The classic flow's open-to-confirm time, the baseline the
           // assistant's own is compared with (ENG-687).
           const openToConfirmMs = takeSendFlowOpenToConfirmMs()
@@ -370,6 +396,8 @@ const SendBitcoinConfirmationScreen: React.FC<Props> = ({ route, navigation }) =
     heldInvoiceHasExpired,
     LL,
     cardOrderHandOff,
+    data?.me?.id,
+    appConfig.galoyInstance.lnAddressHostname,
   ])
 
   return (
@@ -407,7 +435,6 @@ const SendBitcoinConfirmationScreen: React.FC<Props> = ({ route, navigation }) =
           onPress={handleSendPayment}
         />
       </View>
-      <ConfirmOverwriteModal />
     </Screen>
   )
 }

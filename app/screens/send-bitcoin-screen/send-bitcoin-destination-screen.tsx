@@ -30,6 +30,7 @@ import { PaymentType } from "@galoymoney/client"
 import {
   DestinationDirection,
   InvalidDestinationReason,
+  ParseDestinationResult,
 } from "./payment-destination/index.types"
 
 // utils
@@ -56,6 +57,11 @@ import {
 } from "@apollo/client"
 import { ethereumSendAddress } from "../usdt-send/ethereum-destination"
 import { resolveUsdtSend } from "../usdt-send/usdt-send-access"
+import {
+  isKnownFlashRecipient,
+  loadKnownRecipients,
+  recipientKey,
+} from "./known-recipients"
 
 export const defaultDestinationState: SendBitcoinDestinationState = {
   unparsedDestination: "",
@@ -103,6 +109,8 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
 
   const wallets = data?.me?.defaultAccount.wallets
   const bitcoinNetwork = data?.globals?.network
+  const accountId = data?.me?.id
+  const serverContacts = data?.me?.contacts
 
   // The send flow opens here, for the open-to-confirm measure the
   // confirmation screen reports on a confirmed send (ENG-687).
@@ -195,6 +203,26 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
       return null
     }
 
+    // A Lightning address or LNURL this account has already paid from this
+    // device. Invoices and on-chain addresses are never remembered.
+    const hasPaidBefore = async (destination: ParseDestinationResult) => {
+      if (
+        destination.valid !== true ||
+        destination.destinationDirection !== DestinationDirection.Send ||
+        destination.validDestination.paymentType !== PaymentType.Lnurl
+      ) {
+        return false
+      }
+      const key = recipientKey(
+        {
+          paymentType: PaymentType.Lnurl,
+          destination: destination.validDestination.lnurl,
+        },
+        lnDomain,
+      )
+      return key !== null && (await loadKnownRecipients(accountId)).includes(key)
+    }
+
     return async (rawInput: string) => {
       if (destinationState.destinationState !== "entering") {
         return
@@ -282,11 +310,23 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
         const destinationNpub = queryResult.data?.npubByUsername?.npub || ""
         logParseDestinationResult(destination)
         setFlashUserAddress(destination.validDestination.handle + "@" + lnDomain)
-        let contacts = getContactPubkeys() || []
-        if (
-          destinationNpub &&
-          !contacts.includes(nip19.decode(destinationNpub).data as string)
-        ) {
+        const handle = destination.validDestination.handle
+        // Someone is a known recipient when any record says so. Asking the
+        // Nostr contact list alone repeated the warning whenever that list
+        // was missing or had not caught up (known-recipients.ts).
+        const isKnown = isKnownFlashRecipient({
+          handle,
+          lnAddressHostname: lnDomain,
+          paidRecipients: await loadKnownRecipients(accountId),
+          accountContactUsernames: (serverContacts ?? []).map(
+            (contact) => contact.username,
+          ),
+          recipientNostrPubkey: destinationNpub
+            ? (nip19.decode(destinationNpub).data as string)
+            : undefined,
+          nostrContactPubkeys: getContactPubkeys() || [],
+        })
+        if (destinationNpub && !isKnown) {
           dispatchDestinationStateAction({
             type: SendBitcoinActions.SetRequiresConfirmation,
             payload: {
@@ -300,7 +340,7 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
           })
           return
         }
-      } else {
+      } else if (!(await hasPaidBefore(destination))) {
         dispatchDestinationStateAction({
           type: SendBitcoinActions.SetRequiresConfirmation,
           payload: {
@@ -334,6 +374,8 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
     navigation,
     apolloClient,
     appConfig.galoyInstance.graphqlUri,
+    accountId,
+    serverContacts,
   ])
 
   const initiateGoToNextScreen =
