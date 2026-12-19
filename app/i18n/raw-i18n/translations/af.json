@@ -2106,7 +2106,19 @@
     "loading": "Opening",
     "error": "We could not open the order page.",
     "retry": "Try again",
-    "cannotPay": "This invoice cannot be paid here."
+    "cannotPay": "This invoice cannot be paid here.",
+    "myOrders": "My card orders",
+    "noOrders": "Orders you place in Flash show up here.",
+    "ordersOnThisPhone": "Saved on this phone only.",
+    "openOrder": "Opens the order's tracking page",
+    "statusAwaitingPayment": "Waiting for payment",
+    "statusPaid": "Paid. Being made.",
+    "statusShipped": "Shipped",
+    "statusDelivered": "Delivered",
+    "statusUnknown": "Tap to see this order",
+    "statusChecking": "Checking",
+    "oneCard": "1 card",
+    "cardCount": "{count:number} cards"
   },
   "BankTransfer": {
     "title": "Bank Transfer",
