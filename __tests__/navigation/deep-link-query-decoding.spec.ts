@@ -9,8 +9,8 @@ describe("deep link query decoding", () => {
   const paramsOf = (path: string) => getStateFromPath(path)?.routes[0].params
 
   it("decodes ordinary query values", () => {
-    expect(paramsOf("/pay?name=caf%C3%A9&note=a%20b&emoji=%F0%9F%98%80")).toEqual({
-      name: "café",
+    expect(paramsOf("/pay?accent=%C3%A9&note=a%20b&emoji=%F0%9F%98%80")).toEqual({
+      accent: "é",
       note: "a b",
       emoji: "😀",
     })
