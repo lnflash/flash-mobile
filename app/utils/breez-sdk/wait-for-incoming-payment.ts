@@ -76,15 +76,20 @@ export const isReceiptOfInvoice = (payment: Payment, paymentRequest: string): bo
  *
  * "timeout" means "not seen to arrive", never "failed": the payment may
  * still land later, and the caller's copy has to say so.
+ *
+ * Aborting `signal` ends the wait at once as "timeout", with the listener
+ * and timers released, for a caller that learned the outcome another way.
  */
 export const waitForIncomingPayment = ({
   paymentRequest,
   timeoutMs,
   pollMs = INCOMING_PAYMENT_POLL_MS,
+  signal,
 }: {
   paymentRequest: string
   timeoutMs: number
   pollMs?: number
+  signal?: AbortSignal
 }): Promise<IncomingPaymentOutcome> =>
   new Promise<IncomingPaymentOutcome>((resolve) => {
     let settled = false
@@ -100,8 +105,17 @@ export const waitForIncomingPayment = ({
       if (timers.poll) clearTimeout(timers.poll)
       if (timers.deadline) clearTimeout(timers.deadline)
       if (listenerId) removeEventListener(listenerId).catch(() => undefined)
+      signal?.removeEventListener("abort", onAbort)
       resolve(outcome)
     }
+    function onAbort() {
+      finish("timeout")
+    }
+    if (signal?.aborted) {
+      finish("timeout")
+      return
+    }
+    signal?.addEventListener("abort", onAbort)
 
     const inWallet = async (): Promise<boolean> => {
       try {

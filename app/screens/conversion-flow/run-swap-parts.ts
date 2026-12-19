@@ -36,15 +36,18 @@ export type SwapRunProgress = {
  * - `failed`: the part was refused before or at payment.
  * - `fee-too-high`: the part's fee came back far above the usual, so it was
  *   not paid.
+ * - `not-delivered`: the part was sent and the server then reported that the
+ *   payment failed, so it will not arrive.
  * - `unconfirmed`: the part was sent, or may have been, and was not seen to
  *   arrive. It can still land, or IBEX can still fail it and leave the money
- *   in the Cash wallet. The phone cannot tell which.
+ *   in the Cash wallet. Neither the phone nor the server could tell which.
  * - `cancelled`: the screen went away before a part was paid, so the run did
  *   not pay it. Nobody is left to read this result.
  */
 export type SwapRunStop =
   | { kind: "failed"; message: string | null }
   | { kind: "fee-too-high" }
+  | { kind: "not-delivered" }
   | { kind: "unconfirmed" }
   | { kind: "cancelled" }
 
@@ -59,6 +62,13 @@ export type SwapRunResult = {
   stoppedPartCents: number | null
   stop: SwapRunStop | null
 }
+
+/**
+ * What the server says became of a payment it accepted. `unknown` covers a
+ * server that cannot say, an older server without the lookup, and a failed
+ * request: it never counts as a failure.
+ */
+export type SendVerdict = "success" | "failed" | "pending" | "unknown"
 
 export type RunSwapPartsArgs = {
   /** Planned part amounts in cents, from planSwapParts. */
@@ -76,7 +86,22 @@ export type RunSwapPartsArgs = {
     availableCents?: number
   }) => Promise<{ data: SwapPart; err: null } | { data: null; err: string }>
   payPart: (lnInvoice: string) => Promise<UsdToBtcPayOutcome>
-  waitForArrival: (lnInvoice: string) => Promise<IncomingPaymentOutcome>
+  /**
+   * Resolves when the Bitcoin wallet has the payment or its own wait is over.
+   * The signal is aborted when the run stops waiting for another reason, so
+   * the watcher can let go of its listener and timers.
+   */
+  waitForArrival: (
+    lnInvoice: string,
+    signal?: AbortSignal,
+  ) => Promise<IncomingPaymentOutcome>
+  /**
+   * Asks the server what became of a payment it accepted. Optional: without
+   * it the only outcome a sent part can have is the one the phone sees.
+   */
+  readSendVerdict?: (lnInvoice: string) => Promise<SendVerdict>
+  /** How often the server is asked while a part is awaited. */
+  verdictPollMs?: number
   onProgress?: (progress: SwapRunProgress) => void
   /**
    * Asked before every part is prepared and again before it is paid. True
@@ -92,6 +117,8 @@ export type RunSwapPartsArgs = {
 
 export const SWAP_PREPARE_TIMEOUT_MS = 45_000
 export const SWAP_PAY_TIMEOUT_MS = 60_000
+export const SWAP_VERDICT_POLL_MS = 5_000
+export const SWAP_VERDICT_TIMEOUT_MS = 10_000
 
 /**
  * The most a part of a split swap may cost in fees: 1% of the part, and never
@@ -120,6 +147,83 @@ const withTimeout = <T>(work: Promise<T>, ms: number): Promise<T | typeof TIMED_
     )
   })
 
+type AwaitedOutcome = "arrived" | "not-delivered" | "timeout"
+
+/**
+ * Waits for a sent part: until the Bitcoin wallet has it, or the server says
+ * it failed, or the wait runs out. The phone seeing the payment is the only
+ * thing that counts as arrived. The server's word matters when IBEX gives up
+ * on a payment: then nothing ever arrives, and the server is the only one
+ * that knows why. When the wait runs out the server is asked one last time.
+ *
+ * A server "success" does not end the wait. It says IBEX's side settled, not
+ * that this wallet shows the money, and "converted" on screen has to mean the
+ * balance is there. So after a success the server is no longer asked and the
+ * wallet alone decides; if it never shows the payment the part is
+ * "unconfirmed", as before.
+ */
+const awaitSentPart = async ({
+  lnInvoice,
+  waitForArrival,
+  readSendVerdict,
+  verdictPollMs,
+}: {
+  lnInvoice: string
+  waitForArrival: RunSwapPartsArgs["waitForArrival"]
+  readSendVerdict?: RunSwapPartsArgs["readSendVerdict"]
+  verdictPollMs: number
+}): Promise<AwaitedOutcome> => {
+  if (!readSendVerdict) return waitForArrival(lnInvoice)
+
+  const ask = async (): Promise<SendVerdict> => {
+    // Whatever goes wrong with the question, the answer is "unknown".
+    try {
+      const verdict = await withTimeout(
+        readSendVerdict(lnInvoice),
+        SWAP_VERDICT_TIMEOUT_MS,
+      )
+      return verdict === TIMED_OUT ? "unknown" : verdict
+    } catch {
+      return "unknown"
+    }
+  }
+
+  // Asked every verdictPollMs until the server says failed or settled, or
+  // the wait ends. Only "failed" resolves this.
+  let serverSettled = false
+  let stopAsking = () => undefined as void
+  const failed = new Promise<AwaitedOutcome>((resolve) => {
+    let over = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    stopAsking = () => {
+      over = true
+      if (timer) clearTimeout(timer)
+    }
+    const askLater = () => {
+      timer = setTimeout(async () => {
+        const verdict = await ask()
+        if (over) return
+        if (verdict === "failed") resolve("not-delivered")
+        else if (verdict === "success") serverSettled = true
+        else askLater()
+      }, verdictPollMs)
+    }
+    askLater()
+  })
+
+  const watching = new AbortController()
+  try {
+    const first = await Promise.race([waitForArrival(lnInvoice, watching.signal), failed])
+    if (first !== "timeout") return first
+  } finally {
+    stopAsking()
+    // Ends the wallet watch when the server's answer won the race.
+    watching.abort()
+  }
+  if (serverSettled) return "timeout"
+  return (await ask()) === "failed" ? "not-delivered" : "timeout"
+}
+
 export const runSwapParts = async ({
   parts,
   prepared,
@@ -127,6 +231,8 @@ export const runSwapParts = async ({
   preparePart,
   payPart,
   waitForArrival,
+  readSendVerdict,
+  verdictPollMs = SWAP_VERDICT_POLL_MS,
   onProgress,
   isCancelled,
   prepareTimeoutMs = SWAP_PREPARE_TIMEOUT_MS,
@@ -215,8 +321,16 @@ export const runSwapParts = async ({
       // "sent", and "unknown" too: a payment whose answer was lost may well
       // have been made, so the wallet is watched for it either way.
       report(partIndex, "waiting", convertedCents)
-      const arrival = await waitForArrival(part.lnInvoice)
-      if (arrival !== "arrived") return result({ kind: "unconfirmed" }, part.cents)
+      const outcome = await awaitSentPart({
+        lnInvoice: part.lnInvoice,
+        waitForArrival,
+        readSendVerdict,
+        verdictPollMs,
+      })
+      if (outcome === "not-delivered") {
+        return result({ kind: "not-delivered" }, part.cents)
+      }
+      if (outcome !== "arrived") return result({ kind: "unconfirmed" }, part.cents)
     }
 
     completedParts += 1

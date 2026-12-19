@@ -2164,6 +2164,17 @@ query level {
   }
 }
 
+query lnInvoicePaymentSendStatus($input: LnInvoicePaymentSendStatusInput!) {
+  lnInvoicePaymentSendStatus(input: $input) {
+    errors {
+      message
+      __typename
+    }
+    status
+    __typename
+  }
+}
+
 query mobileUpdate {
   mobileVersions {
     platform

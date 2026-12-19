@@ -9,6 +9,9 @@ import {
 } from "@app/graphql/generated"
 import { getCashWallet } from "@app/graphql/wallets-utils"
 import { useBreez } from "./useBreez"
+import { useAppConfig } from "./use-app-config"
+import { readSendVerdict } from "@app/screens/conversion-flow/send-verdict"
+import type { SendVerdict } from "@app/screens/conversion-flow/run-swap-parts"
 import { usePriceConversion } from "./use-price-conversion"
 import {
   DisplayCurrency,
@@ -59,9 +62,24 @@ export type UsdToBtcPayOutcome =
   | { outcome: "settled" | "sent" | "unknown" }
   | { outcome: "rejected"; message: string }
 
+// App Check loads a native Firebase module when its file is first read.
+// useSwap is reached from the hooks index, and so from most of the app, so the
+// file is only read when a swap actually asks for the token.
+const readAppCheckToken = async (): Promise<string | undefined> => {
+  try {
+    const { getAppCheckToken } =
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      require("@app/screens/get-started-screen/use-device-token") as typeof import("@app/screens/get-started-screen/use-device-token")
+    return await getAppCheckToken()
+  } catch {
+    return undefined
+  }
+}
+
 export const useSwap = () => {
   const { LL } = useI18nContext()
   const { btcWallet } = useBreez()
+  const { appConfig } = useAppConfig()
 
   const { convertMoneyAmount } = usePriceConversion()
   const { formatDisplayAndWalletAmount } = useDisplayCurrency()
@@ -407,11 +425,32 @@ export const useSwap = () => {
     return { outcome: "unknown" }
   }
 
+  /**
+   * What the server says became of a Cash-to-Bitcoin payment it accepted:
+   * see send-verdict.ts. "unknown" whenever it cannot be read.
+   */
+  const readUsdToBtcSendVerdict = async (lnInvoice: string): Promise<SendVerdict> => {
+    if (!lnInvoice || !usdWallet) return "unknown"
+    return readSendVerdict({
+      headers: async () => {
+        const appCheckToken = await readAppCheckToken()
+        return {
+          ...(appConfig.token ? { authorization: `Bearer ${appConfig.token}` } : {}),
+          ...(appCheckToken ? { Appcheck: appCheckToken } : {}),
+        }
+      },
+      endpoint: appConfig.galoyInstance.graphqlUri,
+      walletId: usdWallet.id,
+      paymentRequest: lnInvoice,
+    })
+  }
+
   return {
     prepareBtcToUsd,
     prepareUsdToBtc,
     prepareUsdToBtcPart,
     payUsdToBtcPart,
+    readUsdToBtcSendVerdict,
     swap,
     /** The Cash wallet's balance in cents, NaN until it has loaded. */
     usdBalanceCents: usdBalance.amount,

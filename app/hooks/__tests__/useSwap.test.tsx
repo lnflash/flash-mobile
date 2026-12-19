@@ -44,6 +44,25 @@ jest.mock("@app/graphql/generated", () => ({
   }),
 }))
 
+const mockGetAppCheckToken = jest.fn()
+jest.mock("@app/screens/get-started-screen/use-device-token", () => ({
+  getAppCheckToken: () => mockGetAppCheckToken(),
+}))
+
+jest.mock("../use-app-config", () => ({
+  useAppConfig: () => ({
+    appConfig: {
+      token: "app-token",
+      galoyInstance: { graphqlUri: "https://api.test/graphql" },
+    },
+  }),
+}))
+
+const mockReadSendVerdict = jest.fn()
+jest.mock("@app/screens/conversion-flow/send-verdict", () => ({
+  readSendVerdict: (...args: unknown[]) => mockReadSendVerdict(...args),
+}))
+
 jest.mock("@app/graphql/wallets-utils", () => ({
   getCashWallet: (wallets: { id: string }[] | undefined) => wallets?.[0],
 }))
@@ -508,5 +527,41 @@ describe("useSwap: usdBalanceCents", () => {
   it("is the Cash wallet's raw balance", () => {
     const { current } = renderUseSwap()
     expect(current.usdBalanceCents).toBe(541)
+  })
+})
+
+describe("useSwap: readUsdToBtcSendVerdict()", () => {
+  beforeEach(() => jest.clearAllMocks())
+
+  it("asks the server about the invoice, for the Cash wallet, at the app's endpoint", async () => {
+    mockReadSendVerdict.mockResolvedValue("failed")
+    mockGetAppCheckToken.mockResolvedValue("app-check-token")
+    const { result } = renderHook(() => useSwap())
+
+    await expect(result.current.readUsdToBtcSendVerdict("lnbc1invoice")).resolves.toBe(
+      "failed",
+    )
+    expect(mockReadSendVerdict).toHaveBeenCalledWith(
+      expect.objectContaining({
+        endpoint: "https://api.test/graphql",
+        walletId: "usd-wallet-id",
+        paymentRequest: "lnbc1invoice",
+      }),
+    )
+    // The same credentials the app's GraphQL client sends.
+    await expect(mockReadSendVerdict.mock.calls[0][0].headers()).resolves.toEqual({
+      authorization: "Bearer app-token",
+      Appcheck: "app-check-token",
+    })
+    mockGetAppCheckToken.mockRejectedValue(new Error("no app check"))
+    await expect(mockReadSendVerdict.mock.calls[0][0].headers()).resolves.toEqual({
+      authorization: "Bearer app-token",
+    })
+  })
+
+  it("is unknown for an empty invoice, without asking", async () => {
+    const { result } = renderHook(() => useSwap())
+    await expect(result.current.readUsdToBtcSendVerdict("")).resolves.toBe("unknown")
+    expect(mockReadSendVerdict).not.toHaveBeenCalled()
   })
 })

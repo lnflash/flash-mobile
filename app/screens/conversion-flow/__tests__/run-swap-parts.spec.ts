@@ -2,6 +2,8 @@ import {
   maxPartFeeCents,
   runSwapParts,
   RunSwapPartsArgs,
+  SendVerdict,
+  SWAP_VERDICT_TIMEOUT_MS,
   SwapRunProgress,
 } from "../run-swap-parts"
 
@@ -468,5 +470,174 @@ describe("runSwapParts", () => {
       "1:paying:100",
       "1:waiting:100",
     ])
+  })
+})
+
+describe("runSwapParts: the server's verdict on a sent part", () => {
+  type Read = NonNullable<RunSwapPartsArgs["readSendVerdict"]>
+
+  const reading = (...verdicts: SendVerdict[]): jest.MockedFunction<Read> => {
+    const read = jest.fn<ReturnType<Read>, Parameters<Read>>()
+    verdicts.forEach((verdict) => read.mockResolvedValueOnce(verdict))
+    read.mockResolvedValue("pending")
+    return read
+  }
+
+  // A wait the test ends by hand, like a payment that has not shown up yet.
+  const pendingArrival = () => {
+    let end: (outcome: Awaited<ReturnType<Wait>>) => void = () => undefined
+    const waitForArrival: Wait = () =>
+      new Promise((resolve) => {
+        end = resolve
+      })
+    return { waitForArrival, end: (outcome: Awaited<ReturnType<Wait>>) => end(outcome) }
+  }
+
+  const run = (over: Partial<RunSwapPartsArgs>) =>
+    runSwapParts({
+      parts: [100],
+      prepared: { lnInvoice: "lnbc-one", cents: 100, feeCents: 1 },
+      preparePart: preparing(),
+      payPart: paying(),
+      waitForArrival: arriving(),
+      verdictPollMs: 5_000,
+      ...over,
+    })
+
+  beforeEach(() => jest.useFakeTimers())
+  afterEach(() => jest.useRealTimers())
+
+  it("does not ask the server when the payment arrives first", async () => {
+    const readSendVerdict = reading()
+    const result = await run({ readSendVerdict })
+    expect(result.stop).toBeNull()
+    expect(readSendVerdict).not.toHaveBeenCalled()
+    expect(jest.getTimerCount()).toBe(0)
+  })
+
+  it("stops as not delivered as soon as the server says the payment failed", async () => {
+    const { waitForArrival } = pendingArrival()
+    const readSendVerdict = reading("pending", "failed")
+    const running = run({ waitForArrival, readSendVerdict })
+
+    await jest.advanceTimersByTimeAsync(5_000)
+    expect(readSendVerdict).toHaveBeenCalledTimes(1)
+    await jest.advanceTimersByTimeAsync(5_000)
+
+    const result = await running
+    expect(result.stop).toEqual({ kind: "not-delivered" })
+    expect(result.stoppedPartCents).toBe(100)
+    expect(result.convertedCents).toBe(0)
+    expect(readSendVerdict).toHaveBeenCalledWith("lnbc-one")
+    expect(jest.getTimerCount()).toBe(0)
+  })
+
+  it("waits for the wallet, and stops asking, after the server says it settled", async () => {
+    const { waitForArrival, end } = pendingArrival()
+    const readSendVerdict = reading("success")
+    const running = run({ waitForArrival, readSendVerdict })
+
+    await jest.advanceTimersByTimeAsync(20_000)
+    expect(readSendVerdict).toHaveBeenCalledTimes(1)
+    end("arrived")
+
+    const result = await running
+    expect(result.stop).toBeNull()
+    expect(result.convertedCents).toBe(100)
+  })
+
+  it("is unconfirmed when the server says settled but the wallet never shows it", async () => {
+    const { waitForArrival, end } = pendingArrival()
+    const readSendVerdict = reading("success")
+    const running = run({ waitForArrival, readSendVerdict })
+
+    await jest.advanceTimersByTimeAsync(5_000)
+    end("timeout")
+
+    const result = await running
+    expect(result.stop).toEqual({ kind: "unconfirmed" })
+    expect(result.convertedCents).toBe(0)
+    expect(readSendVerdict).toHaveBeenCalledTimes(1)
+  })
+
+  it("ends the wallet watch when the server's answer ends the wait", async () => {
+    let seen: AbortSignal | undefined
+    const waitForArrival: Wait = (_invoice, signal) => {
+      seen = signal
+      return new Promise(() => {
+        // never arrives
+      })
+    }
+    const running = run({ waitForArrival, readSendVerdict: reading("failed") })
+    await jest.advanceTimersByTimeAsync(1_000)
+    expect(seen?.aborted).toBe(false)
+    await jest.advanceTimersByTimeAsync(4_000)
+    await running
+    expect(seen?.aborted).toBe(true)
+  })
+
+  it("keeps waiting through pending, unknown and failing reads", async () => {
+    const { waitForArrival, end } = pendingArrival()
+    const readSendVerdict = reading("pending", "unknown")
+    readSendVerdict.mockRejectedValueOnce(new Error("offline"))
+    const running = run({ waitForArrival, readSendVerdict })
+
+    await jest.advanceTimersByTimeAsync(15_000)
+    expect(readSendVerdict).toHaveBeenCalledTimes(3)
+    end("arrived")
+
+    expect((await running).stop).toBeNull()
+    expect(jest.getTimerCount()).toBe(0)
+  })
+
+  const lastAnswers: [SendVerdict, unknown][] = [
+    ["failed", { kind: "not-delivered" }],
+    ["success", { kind: "unconfirmed" }],
+    ["pending", { kind: "unconfirmed" }],
+    ["unknown", { kind: "unconfirmed" }],
+  ]
+  lastAnswers.forEach(([lastVerdict, expectedStop]) => {
+    it(`asks one last time when the wait runs out: ${lastVerdict}`, async () => {
+      const readSendVerdict = reading(lastVerdict)
+      const result = await run({
+        waitForArrival: arriving("timeout"),
+        readSendVerdict,
+      })
+      expect(readSendVerdict).toHaveBeenCalledTimes(1)
+      expect(result.stop).toEqual(expectedStop)
+    })
+  })
+
+  it("is unconfirmed when the last read throws or never answers", async () => {
+    const throwing: Read = () => {
+      throw new Error("no client")
+    }
+    const thrown = await run({
+      waitForArrival: arriving("timeout"),
+      readSendVerdict: throwing,
+    })
+    expect(thrown.stop).toEqual({ kind: "unconfirmed" })
+
+    const silent: Read = () =>
+      new Promise<SendVerdict>(() => {
+        // never answers
+      })
+    const running = run({ waitForArrival: arriving("timeout"), readSendVerdict: silent })
+    await jest.advanceTimersByTimeAsync(SWAP_VERDICT_TIMEOUT_MS)
+    expect((await running).stop).toEqual({ kind: "unconfirmed" })
+  })
+
+  it("does not pay the next part after one was not delivered", async () => {
+    const payPart = paying()
+    const result = await run({
+      parts: [100, 100, 100],
+      prepared: undefined,
+      payPart,
+      waitForArrival: arriving("arrived", "timeout"),
+      readSendVerdict: reading("failed"),
+    })
+    expect(result.stop).toEqual({ kind: "not-delivered" })
+    expect(result.completedParts).toBe(1)
+    expect(payPart).toHaveBeenCalledTimes(2)
   })
 })

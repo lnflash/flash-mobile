@@ -36,7 +36,8 @@ type Props = StackScreenProps<RootStackParamList, "conversionProgress">
  * comes minutes later, so a swap IBEX could not route simply never arrived
  * and the user was told nothing. Here the outcome is the one the phone can
  * see for itself: the payment landing in the Bitcoin wallet, or not landing
- * within the wait.
+ * within the wait. While it waits it also asks the server, which can say that
+ * IBEX failed the payment (send-verdict.ts).
  */
 export const ConversionProgressScreen: React.FC<Props> = ({ navigation, route }) => {
   const { parts, prepared } = route.params
@@ -45,7 +46,12 @@ export const ConversionProgressScreen: React.FC<Props> = ({ navigation, route })
   const styles = useStyles(sg)
   const { LL } = useI18nContext()
   const { formatMoneyAmount } = useDisplayCurrency()
-  const { prepareUsdToBtcPart, payUsdToBtcPart, usdBalanceCents } = useSwap()
+  const {
+    prepareUsdToBtcPart,
+    payUsdToBtcPart,
+    readUsdToBtcSendVerdict,
+    usdBalanceCents,
+  } = useSwap()
 
   const [progress, setProgress] = useState<SwapRunProgress>({
     partIndex: 0,
@@ -62,6 +68,8 @@ export const ConversionProgressScreen: React.FC<Props> = ({ navigation, route })
   prepareRef.current = prepareUsdToBtcPart
   const payRef = useRef(payUsdToBtcPart)
   payRef.current = payUsdToBtcPart
+  const verdictRef = useRef(readUsdToBtcSendVerdict)
+  verdictRef.current = readUsdToBtcSendVerdict
 
   // A run pays money: it must start exactly once per visit, whatever re-runs
   // the effect (a strict-mode double invoke, a fast refresh).
@@ -79,8 +87,9 @@ export const ConversionProgressScreen: React.FC<Props> = ({ navigation, route })
         startingBalanceCents: usdBalanceCents,
         preparePart: (args) => prepareRef.current(args),
         payPart: (lnInvoice) => payRef.current(lnInvoice),
-        waitForArrival: (lnInvoice) =>
-          waitForIncomingPayment({ paymentRequest: lnInvoice, timeoutMs }),
+        waitForArrival: (lnInvoice, signal) =>
+          waitForIncomingPayment({ paymentRequest: lnInvoice, timeoutMs, signal }),
+        readSendVerdict: (lnInvoice) => verdictRef.current(lnInvoice),
         onProgress: (next) => {
           if (!unmounted.current) setProgress(next)
         },
@@ -195,7 +204,10 @@ export const ConversionProgressScreen: React.FC<Props> = ({ navigation, route })
   // wallet": the phone sees what reached the Bitcoin wallet, not IBEX's books.
   const inFlightCents = stop.kind === "unconfirmed" ? stoppedPartCents ?? 0 : 0
   const remainingCents = totalCents - convertedCents - inFlightCents
-  const refused = stop.kind === "failed" || stop.kind === "fee-too-high"
+  const refused =
+    stop.kind === "failed" ||
+    stop.kind === "fee-too-high" ||
+    stop.kind === "not-delivered"
 
   let title = LL.ConversionProgressScreen.failedTitle()
   if (stop.kind === "unconfirmed") title = LL.ConversionProgressScreen.unconfirmedTitle()
@@ -246,6 +258,11 @@ export const ConversionProgressScreen: React.FC<Props> = ({ navigation, route })
           {stop.kind === "fee-too-high" && (
             <Text type="p1" style={styles.muted}>
               {LL.ConversionProgressScreen.feeTooHigh()}
+            </Text>
+          )}
+          {stop.kind === "not-delivered" && (
+            <Text type="p1" style={styles.muted}>
+              {LL.ConversionProgressScreen.notDelivered()}
             </Text>
           )}
           {stop.kind === "failed" && stop.message && (
