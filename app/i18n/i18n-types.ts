@@ -237,6 +237,79 @@ type RootTranslation = {
 		 * F​r​o​m​ ​p​e​o​p​l​e​ ​y​o​u​ ​h​a​v​e​ ​n​o​t​ ​a​d​d​e​d​ ​o​r​ ​r​e​p​l​i​e​d​ ​t​o
 		 */
 		messageRequestsHint: string
+		/**
+		 * S​e​a​r​c​h​ ​o​r​ ​s​t​a​r​t​ ​a​ ​c​h​a​t
+		 */
+		searchPlaceholder: string
+		/**
+		 * A​l​l
+		 */
+		filterAll: string
+		/**
+		 * G​r​o​u​p​s
+		 */
+		filterGroups: string
+		/**
+		 * R​e​q​u​e​s​t​s
+		 */
+		filterRequests: string
+		/**
+		 * R​e​q​u​e​s​t​s​ ​·​ ​{​c​o​u​n​t​}
+		 * @param {number} count
+		 */
+		filterRequestsCount: RequiredParams<'count'>
+		/**
+		 * P​i​n​n​e​d
+		 */
+		pinned: string
+		/**
+		 * A​d​m​i​n
+		 */
+		groupAdmin: string
+		/**
+		 * M​e​m​b​e​r
+		 */
+		groupMember: string
+		/**
+		 * N​e​w​ ​g​r​o​u​p
+		 */
+		newGroup: string
+		/**
+		 * N​e​w​ ​c​h​a​t
+		 */
+		newChat: string
+		/**
+		 * M​y​ ​p​r​o​f​i​l​e
+		 */
+		myProfile: string
+		/**
+		 * Y​o​u​r​ ​c​o​n​t​a​c​t​s
+		 */
+		yourContacts: string
+		/**
+		 * P​e​o​p​l​e​ ​y​o​u​ ​m​e​s​s​a​g​e​ ​o​r​ ​p​a​y​ ​w​i​l​l​ ​s​h​o​w​ ​u​p​ ​h​e​r​e​.
+		 */
+		noContactsYet: string
+		/**
+		 * N​o​ ​m​e​s​s​a​g​e​ ​r​e​q​u​e​s​t​s
+		 */
+		noRequests: string
+		/**
+		 * S​e​a​r​c​h​ ​f​o​r​ ​a​ ​F​l​a​s​h​ ​u​s​e​r​n​a​m​e​ ​t​o​ ​s​t​a​r​t​ ​a​ ​c​h​a​t​.
+		 */
+		startHint: string
+		/**
+		 * N​o​t​e​ ​t​o​ ​s​e​l​f
+		 */
+		noteToSelf: string
+		/**
+		 * F​l​a​s​h​ ​S​u​p​p​o​r​t
+		 */
+		supportGroupName: string
+		/**
+		 * G​e​t​t​i​n​g​ ​y​o​u​r​ ​c​h​a​t​ ​r​e​a​d​y​.​.​.
+		 */
+		loadingChat: string
 	}
 	ChatDetailsScreen: {
 		/**
@@ -10538,6 +10611,78 @@ export type TranslationFunctions = {
 		 * From people you have not added or replied to
 		 */
 		messageRequestsHint: () => LocalizedString
+		/**
+		 * Search or start a chat
+		 */
+		searchPlaceholder: () => LocalizedString
+		/**
+		 * All
+		 */
+		filterAll: () => LocalizedString
+		/**
+		 * Groups
+		 */
+		filterGroups: () => LocalizedString
+		/**
+		 * Requests
+		 */
+		filterRequests: () => LocalizedString
+		/**
+		 * Requests · {count}
+		 */
+		filterRequestsCount: (arg: { count: number }) => LocalizedString
+		/**
+		 * Pinned
+		 */
+		pinned: () => LocalizedString
+		/**
+		 * Admin
+		 */
+		groupAdmin: () => LocalizedString
+		/**
+		 * Member
+		 */
+		groupMember: () => LocalizedString
+		/**
+		 * New group
+		 */
+		newGroup: () => LocalizedString
+		/**
+		 * New chat
+		 */
+		newChat: () => LocalizedString
+		/**
+		 * My profile
+		 */
+		myProfile: () => LocalizedString
+		/**
+		 * Your contacts
+		 */
+		yourContacts: () => LocalizedString
+		/**
+		 * People you message or pay will show up here.
+		 */
+		noContactsYet: () => LocalizedString
+		/**
+		 * No message requests
+		 */
+		noRequests: () => LocalizedString
+		/**
+		 * Search for a Flash username to start a chat.
+		 */
+		startHint: () => LocalizedString
+		/**
+		 * Note to self
+		 */
+		noteToSelf: () => LocalizedString
+		/**
+		 * Flash Support
+		 */
+		supportGroupName: () => LocalizedString
+		/**
+		 * Getting your chat ready...
+		 */
+		loadingChat: () => LocalizedString
 	}
 	ChatDetailsScreen: {
 		/**
