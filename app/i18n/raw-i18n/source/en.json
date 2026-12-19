@@ -70,6 +70,7 @@
         "myProfile": "My profile",
         "yourContacts": "Your contacts",
         "noContactsYet": "People you message or pay will show up here.",
+        "noOneFound": "No one found for \"{query: string}\". Try their full username or npub.",
         "noRequests": "No message requests",
         "startHint": "Search for a Flash username to start a chat.",
         "noteToSelf": "Note to self",

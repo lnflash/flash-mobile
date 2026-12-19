@@ -97,9 +97,9 @@ describe("buildInbox", () => {
 
 describe("participantsOf", () => {
   it("lists everyone but the user once", () => {
-    expect(participantsOf([`${ME},${FRIEND}`, `${FRIEND},${ME},${STRANGER}`], ME)).toEqual(
-      [FRIEND, STRANGER],
-    )
+    expect(
+      participantsOf([`${ME},${FRIEND}`, `${FRIEND},${ME},${STRANGER}`], ME),
+    ).toEqual([FRIEND, STRANGER])
   })
 })
 

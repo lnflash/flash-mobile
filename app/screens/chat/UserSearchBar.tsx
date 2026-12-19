@@ -1,7 +1,7 @@
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { SearchBar } from "@rneui/themed"
 import { Event, nip05, nip19 } from "nostr-tools"
-import { forwardRef, useCallback, useImperativeHandle, useRef, useState } from "react"
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react"
 import { useChatContext } from "./chatContext"
 import { fetchNostrUsers, getGroupId } from "@app/utils/nostr"
 import { useStyles } from "./style"
@@ -17,14 +17,23 @@ interface UserSearchBarProps {
   onFocusChange?: (focused: boolean) => void
   /** Told what is typed, as typed. */
   onTextChange?: (text: string) => void
+  /** Told where the lookup for the typed text stands. */
+  onSearchStateChange?: (state: UserSearchState) => void
   placeholder?: string
 }
+
+/** "none": the lookup finished and found nobody. */
+export type UserSearchState = "idle" | "searching" | "found" | "none"
+
+const ALIAS_PATTERN = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/
+/** How long typing must pause before a lookup goes to the network. */
+const SEARCH_DELAY_MS = 350
 
 export type UserSearchBarHandle = { focus: () => void; clear: () => void }
 
 export const UserSearchBar = forwardRef<UserSearchBarHandle, UserSearchBarProps>(
   function UserSearchBar(
-    { setSearchedUsers, onFocusChange, onTextChange, placeholder },
+    { setSearchedUsers, onFocusChange, onTextChange, onSearchStateChange, placeholder },
     ref,
   ) {
     const [searchText, setSearchText] = useState("")
@@ -34,12 +43,31 @@ export const UserSearchBar = forwardRef<UserSearchBarHandle, UserSearchBarProps>
     const styles = useStyles()
     const { appConfig } = useAppConfig()
 
-    const reset = useCallback(() => {
+    // Every keystroke starts a newer search; an older one's answer is dropped.
+    const searchRun = useRef(0)
+    const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+    const report = (state: UserSearchState) => {
+      setRefreshing(state === "searching")
+      onSearchStateChange?.(state)
+    }
+
+    const reset = () => {
+      searchRun.current += 1
+      if (searchTimer.current) clearTimeout(searchTimer.current)
       setSearchText("")
       onTextChange?.("")
       setSearchedUsers([])
-      setRefreshing(false)
-    }, [])
+      report("idle")
+    }
+
+    useEffect(
+      () => () => {
+        searchRun.current += 1
+        if (searchTimer.current) clearTimeout(searchTimer.current)
+      },
+      [],
+    )
 
     useImperativeHandle(ref, () => ({
       focus: () => inputRef.current?.focus(),
@@ -51,67 +79,75 @@ export const UserSearchBar = forwardRef<UserSearchBarHandle, UserSearchBarProps>
 
     const { LL } = useI18nContext()
 
-    const searchedUsersHandler = (event: Event, closer: SubCloser) => {
-      let nostrProfile = JSON.parse(event.content)
-      addEventToProfiles(event)
-      let participants = [event.pubkey, userPublicKey!].filter(Boolean)
-      setSearchedUsers([
-        { ...nostrProfile, id: event.pubkey, groupId: getGroupId(participants) },
-      ])
+    const groupIdWith = (pubkey: string) =>
+      getGroupId([pubkey, userPublicKey].filter((p): p is string => Boolean(p)))
+
+    const showProfileOf = (run: number) => (event: Event, closer: SubCloser) => {
       closer.close()
+      if (run !== searchRun.current) return
+      addEventToProfiles(event)
+      try {
+        const nostrProfile = JSON.parse(event.content)
+        setSearchedUsers([
+          { ...nostrProfile, id: event.pubkey, groupId: groupIdWith(event.pubkey) },
+        ])
+      } catch {
+        // A profile that is not JSON: the bare result already shown stays.
+      }
     }
 
-    const updateSearchResults = useCallback(
-      async (newSearchText: string) => {
-        if (newSearchText === "") reset()
-        const nip05Matching = async (alias: string) => {
-          let nostrUser = await nip05.queryProfile(alias.toLocaleLowerCase())
-          if (nostrUser) {
-            let nostrProfile = profileMap?.get(nostrUser.pubkey)
-            let participants = [nostrUser.pubkey, userPublicKey!].filter(Boolean)
-            setSearchedUsers([
-              {
-                id: nostrUser.pubkey,
-                username: alias,
-                ...nostrProfile,
-                groupId: getGroupId(participants),
-              },
-            ])
-            if (!nostrProfile) fetchNostrUsers([nostrUser.pubkey], searchedUsersHandler)
-            return true
-          }
+    /** Looks one person up by npub or by name@domain. True when found. */
+    const findUser = async (text: string, run: number): Promise<boolean> => {
+      if (text.startsWith("npub1")) {
+        let hexPubkey: string
+        try {
+          hexPubkey = nip19.decode(text).data as string
+        } catch {
           return false
         }
-        const aliasPattern = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/
-        if (!newSearchText) {
-          setRefreshing(false)
-        }
-        setRefreshing(true)
-        setSearchText(newSearchText)
-        onTextChange?.(newSearchText)
-        if (newSearchText.startsWith("npub1") && newSearchText.length == 63) {
-          let hexPubkey = nip19.decode(newSearchText).data as string
-          let participants = [hexPubkey, userPublicKey!].filter(Boolean)
-          setSearchedUsers([{ id: hexPubkey, groupId: getGroupId(participants) }])
-          fetchNostrUsers([hexPubkey], searchedUsersHandler)
-          setRefreshing(false)
-          return
-        } else if (newSearchText.match(aliasPattern)) {
-          if (await nip05Matching(newSearchText)) {
-            setRefreshing(false)
-            return
-          }
-        } else if (!newSearchText.includes("@")) {
-          let modifiedSearchText =
-            newSearchText + "@" + appConfig.galoyInstance.lnAddressHostname
-          if (await nip05Matching(modifiedSearchText)) {
-            setRefreshing(false)
-            return
-          }
-        }
-      },
-      [userPublicKey],
-    )
+        if (run !== searchRun.current) return true
+        setSearchedUsers([{ id: hexPubkey, groupId: groupIdWith(hexPubkey) }])
+        fetchNostrUsers([hexPubkey], showProfileOf(run))
+        return true
+      }
+      const alias = (
+        text.includes("@") ? text : `${text}@${appConfig.galoyInstance.lnAddressHostname}`
+      ).toLocaleLowerCase()
+      if (!ALIAS_PATTERN.test(alias)) return false
+      const nostrUser = await nip05.queryProfile(alias).catch(() => null)
+      if (run !== searchRun.current) return true
+      if (!nostrUser) return false
+      const nostrProfile = profileMap?.get(nostrUser.pubkey)
+      setSearchedUsers([
+        {
+          id: nostrUser.pubkey,
+          username: alias,
+          ...nostrProfile,
+          groupId: groupIdWith(nostrUser.pubkey),
+        },
+      ])
+      if (!nostrProfile) fetchNostrUsers([nostrUser.pubkey], showProfileOf(run))
+      return true
+    }
+
+    const updateSearchResults = (newSearchText: string) => {
+      if (newSearchText === "") {
+        reset()
+        return
+      }
+      searchRun.current += 1
+      const run = searchRun.current
+      if (searchTimer.current) clearTimeout(searchTimer.current)
+      setSearchText(newSearchText)
+      onTextChange?.(newSearchText)
+      setSearchedUsers([])
+      report("searching")
+      // Wait for a pause in typing before asking the network.
+      searchTimer.current = setTimeout(async () => {
+        const found = await findUser(newSearchText.trim(), run).catch(() => false)
+        if (run === searchRun.current) report(found ? "found" : "none")
+      }, SEARCH_DELAY_MS)
+    }
 
     return userPublicKey ? (
       <SearchBar
@@ -124,7 +160,7 @@ export const UserSearchBar = forwardRef<UserSearchBarHandle, UserSearchBarProps>
         onChangeText={updateSearchResults}
         platform="default"
         round
-        showLoading={refreshing && !!searchText}
+        showLoading={refreshing && Boolean(searchText)}
         containerStyle={styles.searchBarContainer}
         inputContainerStyle={styles.searchBarInputContainerStyle}
         inputStyle={styles.searchBarText}

@@ -291,6 +291,11 @@ type RootTranslation = {
 		 */
 		noContactsYet: string
 		/**
+		 * N​o​ ​o​n​e​ ​f​o​u​n​d​ ​f​o​r​ ​"​{​q​u​e​r​y​}​"​.​ ​T​r​y​ ​t​h​e​i​r​ ​f​u​l​l​ ​u​s​e​r​n​a​m​e​ ​o​r​ ​n​p​u​b​.
+		 * @param {string} query
+		 */
+		noOneFound: RequiredParams<'query'>
+		/**
 		 * N​o​ ​m​e​s​s​a​g​e​ ​r​e​q​u​e​s​t​s
 		 */
 		noRequests: string
@@ -10663,6 +10668,10 @@ export type TranslationFunctions = {
 		 * People you message or pay will show up here.
 		 */
 		noContactsYet: () => LocalizedString
+		/**
+		 * No one found for "{query}". Try their full username or npub.
+		 */
+		noOneFound: (arg: { query: string }) => LocalizedString
 		/**
 		 * No message requests
 		 */

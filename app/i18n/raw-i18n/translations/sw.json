@@ -1820,7 +1820,8 @@
     "startHint": "Search for a Flash username to start a chat.",
     "noteToSelf": "Note to self",
     "supportGroupName": "Flash Support",
-    "loadingChat": "Getting your chat ready..."
+    "loadingChat": "Getting your chat ready...",
+    "noOneFound": "No one found for \"{query: string}\". Try their full username or npub."
   },
   "CopySecretComponent": {
     "button": "Copy secret",

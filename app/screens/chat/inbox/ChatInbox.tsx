@@ -20,7 +20,7 @@ import { NIP29_DEFAULT_GROUP_ID } from "../GroupChat/constants"
 import { useNip29GroupMetadata, useNip29Groups } from "../GroupChat/useNip29Groups"
 import { HistoryListItem } from "../historyListItem"
 import { SearchListItem } from "../searchListItem"
-import { UserSearchBar, UserSearchBarHandle } from "../UserSearchBar"
+import { UserSearchBar, UserSearchBarHandle, UserSearchState } from "../UserSearchBar"
 import { ChatAvatar } from "./ChatAvatar"
 import {
   InboxFilter,
@@ -58,6 +58,7 @@ export const ChatInbox: React.FC = () => {
   const [searchedUsers, setSearchedUsers] = useState<Chat[]>([])
   const [searchFocused, setSearchFocused] = useState(false)
   const [searchText, setSearchText] = useState("")
+  const [searchState, setSearchState] = useState<UserSearchState>("idle")
   const [showCreateGroup, setShowCreateGroup] = useState(false)
   // profileMap is a plain Map that does not re-render anything by itself.
   const [profilesSeen, setProfilesSeen] = useState(0)
@@ -239,6 +240,14 @@ export const ChatInbox: React.FC = () => {
     (row) => row.kind === "conversation" || row.kind === "request",
   )
 
+  // With nothing typed this is the contact list; with text it is a search.
+  let emptySearchText: string = LL.ChatScreen.noContactsYet()
+  if (searchText.trim()) {
+    emptySearchText =
+      searchState === "none" ? LL.ChatScreen.noOneFound({ query: searchText.trim() }) : ""
+    if (searchedUsers.length > 0) emptySearchText = ""
+  }
+
   const me = userPublicKey
     ? (profileMap.get(userPublicKey) as NostrProfile | undefined)
     : undefined
@@ -268,6 +277,7 @@ export const ChatInbox: React.FC = () => {
         setSearchedUsers={setSearchedUsers}
         onFocusChange={setSearchFocused}
         onTextChange={setSearchText}
+        onSearchStateChange={setSearchState}
         placeholder={LL.ChatScreen.searchPlaceholder()}
       />
 
@@ -290,7 +300,9 @@ export const ChatInbox: React.FC = () => {
             </>
           }
           ListEmptyComponent={
-            <Text style={styles.hint}>{LL.ChatScreen.noContactsYet()}</Text>
+            <Text style={styles.hint} testID="inbox-search-empty">
+              {emptySearchText}
+            </Text>
           }
           renderItem={({ item }) => (
             <Pressable
