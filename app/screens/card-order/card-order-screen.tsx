@@ -211,8 +211,9 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
           saveOrder(message.orderId).then((list) => setHasSavedOrders(list.length > 0))
           break
         case "pay":
-          // The send flow or another screen is on top: not this page's turn.
-          if (!navigation.isFocused()) return
+          // The send flow or another screen is on top, or the buyer is leaving this
+          // screen: not this page's turn.
+          if (!navigation.isFocused() || isNavigating.current) return
           clearBackTimer()
           onPay(message.invoice, message.orderId)
           break

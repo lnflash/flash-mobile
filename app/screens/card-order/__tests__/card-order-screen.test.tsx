@@ -472,6 +472,15 @@ describe("CardOrderScreen: messages while another screen is on top (finding 7)",
     expect(mockWebViewHandle.injectJavaScript).toHaveBeenCalledWith(INJECT_BACK)
   })
 
+  it("ignores a pay that arrives after the buyer closed the screen", () => {
+    const { navigation } = renderScreen()
+    loaded()
+    message({ type: "close" })
+    message({ type: "pay", orderId: ORDER_ID, invoice: INVOICE })
+    expect(navigation.goBack).toHaveBeenCalledTimes(1)
+    expect(mockOnPay).not.toHaveBeenCalled()
+  })
+
   it("acts on close and pay while focused", () => {
     const { navigation } = renderScreen()
     loaded()
