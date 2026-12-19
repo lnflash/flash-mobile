@@ -29,7 +29,7 @@ import {
   noteInvoiceFirstSight,
   willTransmitHeldInvoice,
 } from "./invoice-expiry"
-import { useActivityIndicator, useBreez } from "@app/hooks"
+import { useActivityIndicator, useAppConfig, useBreez } from "@app/hooks"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 
 // types
@@ -62,7 +62,9 @@ import { useChatContext } from "../chat/chatContext"
 import { addToContactList } from "@app/utils/nostr"
 import { getSigner } from "@app/nostr/signer"
 import { nip19 } from "nostr-tools"
-import { useRequireContactList } from "./require-contact-list-modal"
+import { saveJson } from "@app/utils/storage"
+import { recipientKey, rememberRecipient } from "./known-recipients"
+import { markContactsSynced, queueContactForSync } from "@app/nostr/contact-sync"
 
 type Props = {} & StackScreenProps<RootStackParamList, "sendBitcoinConfirmation">
 
@@ -97,10 +99,9 @@ const SendBitcoinConfirmationScreen: React.FC<Props> = ({ route, navigation }) =
   const [paymentError, setPaymentError] = useState<string>()
   const [invalidAmountErr, setInvalidAmountErr] = useState<string>()
   const [fee, setFee] = useState<FeeType>({ status: "loading" })
-  const { contactsEvent } = useChatContext()
+  const { contactsEvent, setContactsEvent } = useChatContext()
   const [npubByUsernameQuery] = useNpubByUsernameLazyQuery()
-  const { promptForContactList, ModalComponent: ConfirmOverwriteModal } =
-    useRequireContactList()
+  const { appConfig } = useAppConfig()
 
   const { data } = useSendBitcoinConfirmationScreenQuery({ skip: !useIsAuthed() })
   const usdWallet = getCashWallet(data?.me?.defaultAccount?.wallets)
@@ -181,11 +182,34 @@ const SendBitcoinConfirmationScreen: React.FC<Props> = ({ route, navigation }) =
       }
 
       const hexPubkey = nip19.decode(destinationNpub).data as string
-      await addToContactList(signer, hexPubkey, promptForContactList, contactsEvent)
+      // The paid-before record (known-recipients.ts) is what keeps the
+      // warning away; the Nostr list is only brought in step with it. A
+      // payment never creates a list and never publishes on an unclear
+      // answer from the relays, so this recipient joins a queue and goes out
+      // with any earlier ones once the existing list can be confirmed.
+      const accountId = data?.me?.id
+      const pending = await queueContactForSync(accountId, hexPubkey)
+      const updatedContacts = await addToContactList({
+        signer,
+        hexPubKeysToAdd: pending,
+        contactsEvent,
+      })
+      if (updatedContacts) {
+        // Do not wait for a relay to echo the list back.
+        setContactsEvent(updatedContacts)
+        await saveJson(`contacts_event:${updatedContacts.pubkey}`, updatedContacts)
+        await markContactsSynced(accountId, pending)
+      }
     } catch (err) {
       console.warn("Failed to auto-add flash user to contacts", err)
     }
-  }, [flashUserAddress, npubByUsernameQuery, promptForContactList, contactsEvent])
+  }, [
+    flashUserAddress,
+    npubByUsernameQuery,
+    contactsEvent,
+    setContactsEvent,
+    data?.me?.id,
+  ])
 
   // Start the clock on this invoice as soon as the screen shows it, not when
   // Confirm is tapped. Registering on tap would miss the user who simply sits
@@ -300,6 +324,19 @@ const SendBitcoinConfirmationScreen: React.FC<Props> = ({ route, navigation }) =
         })
 
         if (status === "SUCCESS" || status === "PENDING") {
+          // This recipient is no longer a first-time one: the destination
+          // screen reads this record before it warns (known-recipients.ts).
+          // Best-effort, and never allowed to disturb a payment that went out.
+          rememberRecipient(
+            data?.me?.id,
+            recipientKey(
+              {
+                paymentType: paymentDetail.paymentType,
+                destination: paymentDetail.destination,
+              },
+              appConfig.galoyInstance.lnAddressHostname,
+            ),
+          ).catch(() => undefined)
           // The classic flow's open-to-confirm time, the baseline the
           // assistant's own is compared with (ENG-687).
           const openToConfirmMs = takeSendFlowOpenToConfirmMs()
@@ -370,6 +407,8 @@ const SendBitcoinConfirmationScreen: React.FC<Props> = ({ route, navigation }) =
     heldInvoiceHasExpired,
     LL,
     cardOrderHandOff,
+    data?.me?.id,
+    appConfig.galoyInstance.lnAddressHostname,
   ])
 
   return (
@@ -407,7 +446,6 @@ const SendBitcoinConfirmationScreen: React.FC<Props> = ({ route, navigation }) =
           onPress={handleSendPayment}
         />
       </View>
-      <ConfirmOverwriteModal />
     </Screen>
   )
 }

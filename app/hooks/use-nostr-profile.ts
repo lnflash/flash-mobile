@@ -13,6 +13,10 @@ import {
   setNostrKeyOwner,
 } from "@app/nostr/key-owner"
 import {
+  markNostrKeyGeneratedHere,
+  wasNostrKeyGeneratedHere,
+} from "@app/nostr/key-origin"
+import {
   getSigner,
   createSignerFromKey,
   clearSigner,
@@ -143,7 +147,15 @@ const useNostrProfile = () => {
         // one; the ensurer retries the relink on the next session start.
         console.error("Failed to relink local npub with backend:", e)
       }
-      await ensureContactListExists(existingSigner)
+      // Only a key this app generated gets a first contact list on its own.
+      // An imported key may have a list we cannot see, and creating one would
+      // replace it (key-origin.ts).
+      // If the key cannot be read, nothing is created.
+      const generatedHere = await existingSigner
+        .getPublicKey()
+        .then((pubkey) => wasNostrKeyGeneratedHere(nip19.npubEncode(pubkey)))
+        .catch(() => false)
+      if (generatedHere) await ensureContactListExists(existingSigner)
       // Signup created this key without a profile; publish one if none exists.
       if (registeredNpub) {
         const result = await ensureProfileExists(
@@ -185,6 +197,7 @@ const useNostrProfile = () => {
       nostrSecret,
     )
     if (dataAuthed?.me?.id) await setNostrKeyOwner(newNpub, dataAuthed.me.id)
+    await markNostrKeyGeneratedHere(newNpub).catch(() => undefined)
     // Clear the signer singleton so it reloads the newly stored key
     clearSigner()
     const signer = createSignerFromKey(secretKey)

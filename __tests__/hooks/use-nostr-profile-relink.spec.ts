@@ -19,6 +19,10 @@ import * as Keychain from "react-native-keychain"
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import { nip19, getPublicKey } from "nostr-tools"
 import { getNostrKeyOwner, setNostrKeyOwner } from "@app/nostr/key-owner"
+import {
+  clearNostrKeyGeneratedHere,
+  markNostrKeyGeneratedHere,
+} from "@app/nostr/key-origin"
 
 const LOCAL_HEX = "a".repeat(64)
 const LOCAL_NPUB = nip19.npubEncode(LOCAL_HEX)
@@ -114,12 +118,33 @@ describe("useNostrProfile.saveNewNostrKey with an existing local key", () => {
     jest.clearAllMocks()
     await AsyncStorage.clear()
     mockData = undefined
+    // The local key is one this app generated, unless a test says otherwise.
+    await markNostrKeyGeneratedHere(LOCAL_NPUB)
     mockGetSigner.mockResolvedValue(existingSigner)
     mockEnsureContactListExists.mockResolvedValue(undefined)
     mockEnsureProfile.mockResolvedValue("published")
     jest.spyOn(console, "log").mockImplementation(() => {})
     jest.spyOn(console, "warn").mockImplementation(() => {})
     jest.spyOn(console, "error").mockImplementation(() => {})
+  })
+
+  it("never creates a contact list for a key this app did not generate", async () => {
+    // An imported key, or one from before the origin record existed: it may
+    // have a contact list elsewhere, and a new list would replace it.
+    await clearNostrKeyGeneratedHere(LOCAL_NPUB)
+    loaded({ id: ACCOUNT_A, npub: LOCAL_NPUB })
+
+    await saveNewNostrKey()
+
+    expect(mockEnsureContactListExists).not.toHaveBeenCalled()
+  })
+
+  it("gives a key this app generated its first contact list", async () => {
+    loaded({ id: ACCOUNT_A, npub: LOCAL_NPUB })
+
+    await saveNewNostrKey()
+
+    expect(mockEnsureContactListExists).toHaveBeenCalledWith(existingSigner)
   })
 
   it("registers the local key when the backend has none, without touching the keychain", async () => {
