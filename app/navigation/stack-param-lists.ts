@@ -85,8 +85,22 @@ export type RootStackParamList = {
     receivingFee: number
     lnInvoice: string
     fromWalletCurrency: WalletCurrency
+    /**
+     * Part amounts in Cash wallet cents when the details screen planned a
+     * split Cash-to-Bitcoin swap. The fees above are then an estimate from the
+     * first part, and `lnInvoice` is that part's invoice, which the run does
+     * not pay: every part of a split gets a fresh one.
+     */
+    parts?: number[]
   }
   conversionSuccess: { pending?: boolean } | undefined
+  /** A Cash-to-Bitcoin swap being run, in one payment or several. */
+  conversionProgress: {
+    /** Part amounts in Cash wallet cents (planSwapParts). */
+    parts: number[]
+    /** The invoice the review screen prepared, paid as is by a one-part swap. */
+    prepared?: { lnInvoice: string; cents: number; feeCents: number }
+  }
   sendBitcoinSuccess: {
     unitOfAccountAmount: MoneyAmount<WalletOrDisplayCurrency>
     walletCurrency: WalletCurrency

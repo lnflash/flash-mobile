@@ -47,6 +47,11 @@ jest.mock("@app/graphql/wallets-utils", () => ({
 
 jest.mock("@app/utils/toast", () => ({ toastShow: jest.fn() }))
 
+const mockReadSwapSplitSettings = jest.fn()
+jest.mock("@app/config/swap-split-config", () => ({
+  readSwapSplitSettings: () => mockReadSwapSplitSettings(),
+}))
+
 const mockRecordError = jest.fn()
 jest.mock("@react-native-firebase/crashlytics", () => ({
   getCrashlytics: () => ({
@@ -70,7 +75,14 @@ jest.mock("react-native-safe-area-context", () => {
 
 const mockToastShow = toastShow as jest.Mock
 
-const renderScreen = (overrides: { lnInvoice?: string } = {}) => {
+const renderScreen = (
+  overrides: {
+    lnInvoice?: string
+    fromWalletCurrency?: string
+    moneyAmount?: { amount: number; currency: string; currencyCode: string }
+    parts?: number[]
+  } = {},
+) => {
   const dispatch = jest.fn()
   const navigation = { dispatch } as never
   const route = {
@@ -81,7 +93,9 @@ const renderScreen = (overrides: { lnInvoice?: string } = {}) => {
       sendingFee: 1,
       receivingFee: 0,
       lnInvoice: "lnbc-invoice",
-      fromWalletCurrency: "USD",
+      // Bitcoin to Cash is the direction this screen still pays itself. Cash
+      // to Bitcoin hands over to the progress screen (see the last describe).
+      fromWalletCurrency: "BTC",
       ...overrides,
     },
   } as never
@@ -98,7 +112,7 @@ const renderScreen = (overrides: { lnInvoice?: string } = {}) => {
 // screen actually asks for.
 const dispatchedRoutes = (dispatch: jest.Mock) => {
   const reducer = dispatch.mock.calls[0][0] as (state: unknown) => {
-    payload: { routes: { name: string; params?: { pending?: boolean } }[] }
+    payload: { routes: { name: string; params?: Record<string, unknown> }[] }
   }
   return reducer({ routes: [], index: 0 }).payload.routes
 }
@@ -109,7 +123,14 @@ const pressConvert = async (getByText: (text: string) => unknown) => {
   })
 }
 
-beforeEach(() => jest.clearAllMocks())
+beforeEach(() => {
+  jest.clearAllMocks()
+  mockReadSwapSplitSettings.mockReturnValue({
+    enabled: false,
+    partCents: 10_000,
+    maxParts: 10,
+  })
+})
 
 describe("ConversionConfirmationScreen", () => {
   it("routes a settled conversion to the success screen with pending false", async () => {
@@ -225,6 +246,112 @@ describe("ConversionConfirmationScreen", () => {
     await pressConvert(getByText)
 
     expect(mockSwap).toHaveBeenCalledTimes(1)
+    expect(mockToastShow).toHaveBeenCalledWith(
+      expect.objectContaining({ message: LL.errors.generic() }),
+    )
+  })
+})
+
+describe("ConversionConfirmationScreen: Cash to Bitcoin", () => {
+  const cash = (amount: number) => ({
+    fromWalletCurrency: "USD",
+    moneyAmount: { amount, currency: "USD", currencyCode: "USD" },
+  })
+
+  it("hands a one-payment swap to the progress screen with the reviewed invoice, and pays nothing itself", async () => {
+    const { getByText, queryByText, dispatch } = renderScreen(cash(47_500))
+    expect(
+      queryByText(LL.ConversionConfirmationScreen.splitNotice({ count: 5 })),
+    ).toBeNull()
+
+    await pressConvert(getByText)
+
+    expect(mockSwap).not.toHaveBeenCalled()
+    const routes = dispatchedRoutes(dispatch)
+    expect(routes.map((r) => r.name)).toEqual(["Primary", "conversionProgress"])
+    expect(routes[1].params).toEqual({
+      parts: [47_500],
+      prepared: { lnInvoice: "lnbc-invoice", cents: 47_500, feeCents: 0 },
+    })
+  })
+
+  it("says how many parts a split swap will be sent in, and runs exactly that plan", async () => {
+    mockReadSwapSplitSettings.mockReturnValue({
+      enabled: true,
+      partCents: 10_000,
+      maxParts: 10,
+    })
+
+    const { getByText, dispatch } = renderScreen(cash(47_500))
+    expect(
+      getByText(LL.ConversionConfirmationScreen.splitNotice({ count: 5 })),
+    ).toBeTruthy()
+
+    await pressConvert(getByText)
+
+    const routes = dispatchedRoutes(dispatch)
+    expect(routes[1].params?.parts).toEqual([9_500, 9_500, 9_500, 9_500, 9_500])
+  })
+
+  it("runs the plan the details screen made, not a new one", async () => {
+    // The details screen quoted the fee for this plan. Settings that changed
+    // since must not swap a different plan in under the fee the user saw.
+    const { getByText, dispatch } = renderScreen({
+      ...cash(47_500),
+      parts: [23_750, 23_750],
+    })
+    expect(
+      getByText(LL.ConversionConfirmationScreen.splitNotice({ count: 2 })),
+    ).toBeTruthy()
+
+    await pressConvert(getByText)
+
+    expect(dispatchedRoutes(dispatch)[1].params?.parts).toEqual([23_750, 23_750])
+    expect(mockReadSwapSplitSettings).not.toHaveBeenCalled()
+  })
+
+  it("hands the swap over once, however fast Convert is tapped again", async () => {
+    const { getByText, dispatch } = renderScreen(cash(2_800))
+    await pressConvert(getByText)
+    await pressConvert(getByText)
+
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(mockSwap).not.toHaveBeenCalled()
+  })
+
+  it("plans a USDT Cash wallet's swap the same way", async () => {
+    const { getByText, dispatch } = renderScreen({
+      ...cash(2_800),
+      fromWalletCurrency: "USDT",
+    })
+    await pressConvert(getByText)
+
+    expect(dispatchedRoutes(dispatch)[1].name).toBe("conversionProgress")
+  })
+
+  it("never splits a Bitcoin to Cash swap, whatever the settings", async () => {
+    mockReadSwapSplitSettings.mockReturnValue({
+      enabled: true,
+      partCents: 10,
+      maxParts: 10,
+    })
+    mockSwap.mockResolvedValue({ status: "success" })
+
+    const { getByText, queryByText, dispatch } = renderScreen()
+    expect(queryByText(/will be sent in/)).toBeNull()
+    await pressConvert(getByText)
+
+    expect(mockSwap).toHaveBeenCalledTimes(1)
+    expect(dispatchedRoutes(dispatch)[1].name).toBe("conversionSuccess")
+  })
+
+  it("is still not a silent dead tap when the reviewed invoice is empty", async () => {
+    mockSwap.mockRejectedValue(new Error(LL.errors.generic()))
+
+    const { getByText, dispatch } = renderScreen({ ...cash(2_800), lnInvoice: "" })
+    await pressConvert(getByText)
+
+    expect(dispatch).not.toHaveBeenCalled()
     expect(mockToastShow).toHaveBeenCalledWith(
       expect.objectContaining({ message: LL.errors.generic() }),
     )

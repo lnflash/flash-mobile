@@ -35,6 +35,30 @@ import { PaymentStatus } from "@breeztech/breez-sdk-spark-react-native"
 // screens render the two differently.
 export type SwapResult = { status: "success" | "pending" }
 
+/** One prepared part of a Cash-to-Bitcoin swap: an invoice ready to be paid. */
+export type UsdToBtcPart = {
+  lnInvoice: string
+  /** What this part takes from the Cash wallet, before the fee, in cents. */
+  cents: number
+  /** IBEX's fee estimate for paying the invoice, in cents. */
+  feeCents: number
+  /** The invoice's amount: what the Bitcoin wallet receives. */
+  sats: number
+}
+
+/**
+ * What became of one part's payment from the Cash wallet.
+ *
+ * - `settled`: the server reports it paid.
+ * - `sent`: the server accepted it and it is in flight. It can still fail.
+ * - `rejected`: the server answered FAILURE.
+ * - `unknown`: anything else, so the payment may or may not have been made.
+ *   Never retried, never reported as failed.
+ */
+export type UsdToBtcPayOutcome =
+  | { outcome: "settled" | "sent" | "unknown" }
+  | { outcome: "rejected"; message: string }
+
 export const useSwap = () => {
   const { LL } = useI18nContext()
   const { btcWallet } = useBreez()
@@ -269,5 +293,127 @@ export const useSwap = () => {
     return { status: settled ? "success" : "pending" }
   }
 
-  return { prepareBtcToUsd, prepareUsdToBtc, swap }
+  /**
+   * Prepares one part of a Cash-to-Bitcoin swap run: a fresh Bitcoin wallet
+   * invoice for `cents` at the current price, and IBEX's fee for paying it.
+   *
+   * `availableCents` is what the run believes is left in the Cash wallet. When
+   * the part plus its fee would not fit, the part is made once more for what
+   * does fit: per-part fees round up, so the last part of a "convert it all"
+   * swap would otherwise always come up a few cents short. Throws what the
+   * Breez invoice call and the fee probe throw; the run catches it.
+   */
+  const prepareUsdToBtcPart = async ({
+    cents,
+    availableCents,
+  }: {
+    cents: number
+    availableCents?: number
+  }): Promise<{ data: UsdToBtcPart; err: null } | { data: null; err: string }> => {
+    if (!usdWallet || !btcWallet || !convertMoneyAmount) {
+      return { data: null, err: LL.errors.generic() }
+    }
+
+    const attempt = async (
+      amountCents: number,
+    ): Promise<{ data: UsdToBtcPart; err: null } | { data: null; err: string }> => {
+      const sats = convertMoneyAmount(toUsdMoneyAmount(amountCents), "BTC").amount
+      if (!(sats > 0)) return { data: null, err: LL.errors.generic() }
+
+      const invoiceRes = await receivePaymentBreez(sats, "Swap USD to BTC")
+      if (!invoiceRes.paymentRequest) return { data: null, err: LL.errors.generic() }
+
+      const feeRes = await lnUsdInvoiceFeeProbe({
+        variables: {
+          input: { paymentRequest: invoiceRes.paymentRequest, walletId: usdWallet.id },
+        },
+      })
+      const probeError = feeRes.data?.lnUsdInvoiceFeeProbe.errors?.[0]?.message
+      if (probeError) return { data: null, err: probeError }
+      const feeCents = feeRes.data?.lnUsdInvoiceFeeProbe.amount
+      if (feeCents === null || feeCents === undefined) {
+        return { data: null, err: LL.errors.generic() }
+      }
+
+      return {
+        data: {
+          lnInvoice: invoiceRes.paymentRequest,
+          cents: amountCents,
+          feeCents,
+          sats,
+        },
+        err: null,
+      }
+    }
+
+    const tooMuch = {
+      data: null,
+      err:
+        LL.SendBitcoinScreen.amountExceed({ balance: formattedUsdBalance }) +
+        " (amount + fee)",
+    }
+
+    const first = await attempt(cents)
+    if (!first.data || availableCents === undefined) return first
+    if (first.data.cents + first.data.feeCents <= availableCents) return first
+
+    const fitting = Math.floor(availableCents - first.data.feeCents)
+    if (fitting <= 0) return tooMuch
+    const second = await attempt(fitting)
+    if (!second.data) return second
+    if (second.data.cents + second.data.feeCents > availableCents) return tooMuch
+    return second
+  }
+
+  /**
+   * Pays one prepared part from the Cash wallet and says what is known about
+   * it. Never throws: a run has to tell "refused" from "may have been paid"
+   * to know what it can claim.
+   *
+   * Only the server's own FAILURE counts as `rejected`. Everything the phone
+   * cannot read as a plain refusal is `unknown`: a lost request or response,
+   * a top-level error, a missing or unrecognised status, an error riding on a
+   * non-failed status, and ALREADY_PAID, which for an invoice made seconds
+   * ago can only mean an earlier request for it got through.
+   */
+  const payUsdToBtcPart = async (lnInvoice: string): Promise<UsdToBtcPayOutcome> => {
+    if (!lnInvoice || !usdWallet) {
+      return { outcome: "rejected", message: LL.errors.generic() }
+    }
+
+    let payload
+    try {
+      const res = await lnInvoicePaymentSend({
+        variables: {
+          input: {
+            walletId: usdWallet.id,
+            paymentRequest: lnInvoice,
+            memo: "Swap USD to BTC",
+          },
+        },
+      })
+      payload = res.data?.lnInvoicePaymentSend
+    } catch {
+      return { outcome: "unknown" }
+    }
+
+    const errorMessage = payload?.errors?.[0]?.message
+    if (payload?.status === PaymentSendResult.Failure) {
+      return { outcome: "rejected", message: errorMessage || LL.errors.generic() }
+    }
+    if (errorMessage) return { outcome: "unknown" }
+    if (payload?.status === PaymentSendResult.Success) return { outcome: "settled" }
+    if (payload?.status === PaymentSendResult.Pending) return { outcome: "sent" }
+    return { outcome: "unknown" }
+  }
+
+  return {
+    prepareBtcToUsd,
+    prepareUsdToBtc,
+    prepareUsdToBtcPart,
+    payUsdToBtcPart,
+    swap,
+    /** The Cash wallet's balance in cents, NaN until it has loaded. */
+    usdBalanceCents: usdBalance.amount,
+  }
 }

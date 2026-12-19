@@ -38,6 +38,8 @@ import {
 } from "@app/types/amounts"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { getCashWallet } from "@app/graphql/wallets-utils"
+import { readSwapSplitSettings } from "@app/config/swap-split-config"
+import { planSwapParts } from "@app/utils/swap-split"
 
 // gql
 import {
@@ -58,7 +60,7 @@ export const ConversionDetailsScreen: React.FC<Props> = ({ navigation }) => {
   const { convertMoneyAmount } = usePriceConversion()
   const { formatDisplayAndWalletAmount } = useDisplayCurrency()
   const { toggleActivityIndicator } = useActivityIndicator()
-  const { prepareBtcToUsd, prepareUsdToBtc } = useSwap()
+  const { prepareBtcToUsd, prepareUsdToBtc, prepareUsdToBtcPart } = useSwap()
 
   const [errorMsg, setErrorMsg] = useState<string>()
   // Kept separate from `errorMsg`: only the amount-validation error may gate the
@@ -139,10 +141,38 @@ export const ConversionDetailsScreen: React.FC<Props> = ({ navigation }) => {
     setSubmitErrorMsg(undefined)
     toggleActivityIndicator(true)
     try {
-      const { data, err } =
-        fromWalletCurrency === "USD" || fromWalletCurrency === "USDT"
-          ? await prepareUsdToBtc(settlementSendAmount)
-          : await prepareBtcToUsd(settlementSendAmount)
+      const fromCash = fromWalletCurrency === "USD" || fromWalletCurrency === "USDT"
+      const parts = fromCash
+        ? planSwapParts(settlementSendAmount.amount, readSwapSplitSettings())
+        : []
+
+      if (parts.length > 1) {
+        // A split swap never pays a whole-amount invoice, so it must not
+        // depend on IBEX quoting one: the amounts that get split are the ones
+        // IBEX has trouble routing. The first part is quoted instead and its
+        // fee, times the number of parts, is the estimate the review shows.
+        const first = await prepareUsdToBtcPart({ cents: parts[0] })
+        if (first.data) {
+          navigation.navigate("conversionConfirmation", {
+            moneyAmount: settlementSendAmount,
+            sendingFee: convertMoneyAmount(
+              toUsdMoneyAmount(first.data.feeCents * parts.length),
+              WalletCurrency.Btc,
+            ).amount,
+            receivingFee: 0,
+            lnInvoice: first.data.lnInvoice,
+            fromWalletCurrency,
+            parts,
+          })
+        } else {
+          setSubmitErrorMsg(first.err || LL.errors.generic())
+        }
+        return
+      }
+
+      const { data, err } = fromCash
+        ? await prepareUsdToBtc(settlementSendAmount)
+        : await prepareBtcToUsd(settlementSendAmount)
 
       if (data) {
         navigation.navigate("conversionConfirmation", {

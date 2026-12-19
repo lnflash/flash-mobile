@@ -438,11 +438,29 @@
     "youreConverting": "Você está convertendo",
     "sendingAccount": "Conta de envio",
     "receivingAccount": "Conta de Recebimento",
-    "conversionFee": "Taxa de conversão"
+    "conversionFee": "Taxa de conversão",
+    "splitNotice": "This conversion will be sent in {count:number} parts. The fee shown is an estimate: each part pays its own fee."
   },
   "ConversionSuccessScreen": {
     "title": "Sucesso na Conversão",
     "message": "Conversão Sucedida"
+  },
+  "ConversionProgressScreen": {
+    "title": "Converting",
+    "converting": "Converting to Bitcoin",
+    "partOf": "Part {current:number} of {total:number}",
+    "waiting": "Waiting for your Bitcoin wallet to receive it",
+    "convertedSoFar": "{amount:string} converted so far",
+    "keepOpen": "Keep Flash open until this finishes.",
+    "failedTitle": "Conversion failed",
+    "nothingConverted": "This conversion did not go through. Check your Cash wallet and transaction history before trying again.",
+    "partialTitle": "Conversion partly completed",
+    "convertedOf": "Converted {converted:string} of {total:string}.",
+    "notConverted": "The remaining {amount:string} was not converted.",
+    "feeTooHigh": "The fee for the next part was higher than expected, so the conversion stopped there.",
+    "unconfirmedTitle": "Conversion not confirmed",
+    "unconfirmed": "{amount:string} may have been sent but has not arrived in your Bitcoin wallet yet. If it does not arrive, it stays in your Cash wallet. Check your transaction history before converting again.",
+    "reason": "Reason: {message:string}"
   },
   "EarnScreen": {
     "earnSats": "Ganhe {formattedNumber|sats}",

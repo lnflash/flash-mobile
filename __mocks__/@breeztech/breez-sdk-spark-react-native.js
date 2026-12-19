@@ -47,6 +47,16 @@ const PaymentRequest = {
   instanceOf: (obj) => Boolean(obj && obj.tag && obj.inner),
 }
 
+// generated: PaymentDetails_Tags, a string enum whose values are its own
+// member names (verified against the 0.22.3 generated source).
+const PaymentDetails_Tags = {
+  Spark: "Spark",
+  Token: "Token",
+  Lightning: "Lightning",
+  Withdraw: "Withdraw",
+  Deposit: "Deposit",
+}
+
 // generated: PaymentType   — Send = 0, Receive = 1
 const PaymentType = {
   Send: 0,
@@ -108,6 +118,7 @@ module.exports = {
   BitcoinAddress,
   Bolt11Invoice,
   OnchainConfirmationSpeed,
+  PaymentDetails_Tags,
   PaymentStatus,
   PaymentMethod: {
     Lightning: 0,
