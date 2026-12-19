@@ -1,19 +1,25 @@
-import React, { createContext, useContext, useState, useRef } from "react"
-import { PropsWithChildren } from "react"
+import React, {
+  PropsWithChildren,
+  createContext,
+  useContext,
+  useState,
+  useRef,
+} from "react"
 import { Event } from "nostr-tools"
 import { useAppConfig } from "@app/hooks"
 
 import {
   Rumor,
+  getDmInboxRelays,
   getRumorFromWrap,
-  loadGiftwrapsFromStorage,
-  saveGiftwrapsToStorage,
-  loadRumorsFromStorage,
-  saveRumorsToStorage,
-  loadReactionsFromStorage,
-  saveReactionsToStorage,
   fetchSecretFromLocalStorage,
 } from "@app/utils/nostr"
+import {
+  loadDmCache,
+  loadLegacyGiftwraps,
+  removeLegacyDmStores,
+  saveDmCache,
+} from "@app/utils/nostr/dm-cache"
 import { nostrRuntime } from "@app/nostr/runtime/NostrRuntime"
 import { getSigner, clearSigner, NostrSigner } from "@app/nostr/signer"
 import { loadJson, saveJson } from "@app/utils/storage"
@@ -21,14 +27,57 @@ import { loadJson, saveJson } from "@app/utils/storage"
 const contactsEventCacheKey = (pubkey: string) => `contacts_event:${pubkey}`
 const profileEventCacheKey = (pubkey: string) => `user_profile_event:${pubkey}`
 
+/** How long incoming messages are gathered before one screen update. */
+const INGEST_BATCH_MS = 100
+/** How long after the last change the cache is written to the device. */
+const PERSIST_DELAY_MS = 750
+
 export type ReactionEntry = { emoji: string; reactor: string; pending?: boolean }
+export type ReactionMap = Map<string, ReactionEntry[]>
+
+/**
+ * Adds kind-7 reaction rumors to the map. A reaction that matches one shown
+ * optimistically confirms it; one already confirmed changes nothing. Returns
+ * the same map when nothing changed.
+ */
+export const applyReactions = (current: ReactionMap, incoming: Rumor[]): ReactionMap => {
+  let next: ReactionMap | null = null
+  for (const rumor of incoming) {
+    const originalId = rumor.tags.find((t) => t[0] === "e")?.[1]
+    if (originalId) {
+      const existing = (next ?? current).get(originalId) || []
+      const idx = existing.findIndex(
+        (r) => r.reactor === rumor.pubkey && r.emoji === rumor.content,
+      )
+      if (idx < 0 || existing[idx].pending) {
+        const confirmed = { emoji: rumor.content, reactor: rumor.pubkey }
+        const updated =
+          idx < 0
+            ? [...existing, confirmed]
+            : existing.map((r, i) => (i === idx ? confirmed : r))
+        if (!next) next = new Map(current)
+        next.set(originalId, updated)
+      }
+    }
+  }
+  return next ?? current
+}
+
+/** Adds the rumors not yet in the list. Returns the same list when none is new. */
+export const mergeRumors = (current: Rumor[], incoming: Rumor[]): Rumor[] => {
+  const seen = new Set(current.map((r) => r.id))
+  const fresh = incoming.filter((r) => {
+    if (seen.has(r.id)) return false
+    seen.add(r.id)
+    return true
+  })
+  return fresh.length > 0 ? [...current, ...fresh] : current
+}
 
 type ChatContextType = {
-  giftwraps: Event[]
   rumors: Rumor[]
-  setGiftWraps: React.Dispatch<React.SetStateAction<Event[]>>
   setRumors: React.Dispatch<React.SetStateAction<Rumor[]>>
-  reactions: Map<string, ReactionEntry[]>
+  reactions: ReactionMap
   addOptimisticReaction: (messageId: string, emoji: string, reactor: string) => void
   profileMap: Map<string, any>
   addEventToProfiles: (event: Event) => void
@@ -43,8 +92,6 @@ type ChatContextType = {
 }
 
 const ChatContext = createContext<ChatContextType>({
-  giftwraps: [],
-  setGiftWraps: () => {},
   rumors: [],
   setRumors: () => {},
   reactions: new Map(),
@@ -64,15 +111,25 @@ const ChatContext = createContext<ChatContextType>({
 export const useChatContext = () => useContext(ChatContext)
 
 export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) => {
-  const [giftwraps, setGiftWraps] = useState<Event[]>([])
-  const [rumors, setRumors] = useState<Rumor[]>([])
-  const [reactions, setReactions] = useState<Map<string, ReactionEntry[]>>(new Map())
+  const [rumors, setRumorsState] = useState<Rumor[]>([])
+  const [reactions, setReactionsState] = useState<ReactionMap>(new Map())
   const [userProfileEvent, setUserProfileEvent] = useState<Event | null>(null)
   const [userPublicKey, setUserPublicKey] = useState<string | null>(null)
   const [contactsEvent, setContactsEvent] = useState<Event>()
   const profileMap = useRef<Map<string, any>>(new Map())
-  const processedEventIds = useRef<Set<string>>(new Set())
-  const rumorWrapIds = useRef<Set<string>>(new Set())
+
+  // The refs hold the truth and the state mirrors it for rendering, so the
+  // cache writer and the gift wrap handler never read a stale render's copy.
+  const rumorsRef = useRef<Rumor[]>([])
+  const reactionsRef = useRef<ReactionMap>(new Map())
+  // Gift wraps already opened, or found unreadable, with the active key.
+  const wrapIds = useRef<Set<string>>(new Set())
+  // The key whose cache is loaded; null until it is, and during a reset.
+  const activePubkey = useRef<string | null>(null)
+  const cacheLoad = useRef<{ pubkey: string; done: Promise<void> } | null>(null)
+  const incoming = useRef<Rumor[]>([])
+  const ingestTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const persistTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const {
     appConfig: {
@@ -80,58 +137,108 @@ export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) =
     },
   } = useAppConfig()
 
-  // ------------------------
-  // Helper: handle new giftwrap event
-  // ------------------------
-  const handleGiftWrapEvent = async (event: Event) => {
-    if (processedEventIds.current.has(event.id)) return
-    processedEventIds.current.add(event.id)
-
-    setGiftWraps((prev) => {
-      const updated = [...prev, event].sort((a, b) => a.created_at - b.created_at)
-      saveGiftwrapsToStorage(updated)
-      return updated
+  const persistNow = async () => {
+    if (persistTimer.current) clearTimeout(persistTimer.current)
+    persistTimer.current = null
+    const pubkey = activePubkey.current
+    if (!pubkey) return
+    const confirmedReactions: Record<string, ReactionEntry[]> = {}
+    reactionsRef.current.forEach((entries, messageId) => {
+      const confirmed = entries.filter((r) => !r.pending)
+      if (confirmed.length > 0) confirmedReactions[messageId] = confirmed
     })
+    await saveDmCache(pubkey, {
+      wrapIds: Array.from(wrapIds.current),
+      rumors: rumorsRef.current,
+      reactions: confirmedReactions,
+    })
+  }
 
+  // One write after things settle, instead of the whole history per message.
+  const schedulePersist = () => {
+    if (persistTimer.current) clearTimeout(persistTimer.current)
+    persistTimer.current = setTimeout(persistNow, PERSIST_DELAY_MS)
+  }
+
+  const setRumors: React.Dispatch<React.SetStateAction<Rumor[]>> = (action) => {
+    const next = typeof action === "function" ? action(rumorsRef.current) : action
+    if (next === rumorsRef.current) return
+    rumorsRef.current = next
+    setRumorsState(next)
+    schedulePersist()
+  }
+
+  const setReactions = (next: ReactionMap, persist = true) => {
+    if (next === reactionsRef.current) return
+    reactionsRef.current = next
+    setReactionsState(next)
+    if (persist) schedulePersist()
+  }
+
+  const flushIncoming = () => {
+    if (ingestTimer.current) clearTimeout(ingestTimer.current)
+    ingestTimer.current = null
+    const batch = incoming.current
+    incoming.current = []
+    if (batch.length === 0) return
+    // NIP-25 reactions go on their message; everything else is a message.
+    setRumors((prev) =>
+      mergeRumors(
+        prev,
+        batch.filter((r) => r.kind !== 7),
+      ),
+    )
+    setReactions(
+      applyReactions(
+        reactionsRef.current,
+        batch.filter((r) => r.kind === 7),
+      ),
+    )
+  }
+
+  // ------------------------
+  // Helper: open one gift wrap with the given key
+  // ------------------------
+  const openGiftWrap = async (event: Event, signer: NostrSigner, pubkey: string) => {
+    if (activePubkey.current !== pubkey || wrapIds.current.has(event.id)) return
+    wrapIds.current.add(event.id)
+    let rumor: Rumor
     try {
-      const signer = await getSigner()
-      const rumor = await getRumorFromWrap(event, signer)
-      if (rumor.kind === 7) {
-        // NIP-25 reaction
-        const originalId = rumor.tags.find((t) => t[0] === "e")?.[1]
-        if (originalId) {
-          setReactions((prev) => {
-            const existing = prev.get(originalId) || []
-            const idx = existing.findIndex(
-              (r) => r.reactor === rumor.pubkey && r.emoji === rumor.content,
-            )
-            if (idx >= 0) {
-              // Confirm an optimistic entry, or skip if already confirmed
-              if (!existing[idx].pending) return prev
-              const next = new Map(prev)
-              const updated = [...existing]
-              updated[idx] = { emoji: rumor.content, reactor: rumor.pubkey }
-              next.set(originalId, updated)
-              saveReactionsToStorage(next)
-              return next
-            }
-            const next = new Map(prev)
-            next.set(originalId, [...existing, { emoji: rumor.content, reactor: rumor.pubkey }])
-            saveReactionsToStorage(next)
-            return next
-          })
-        }
-      } else {
-        setRumors((prev) => {
-          if (prev.some((r) => r.id === rumor.id)) return prev
-          const next = [...prev, rumor]
-          saveRumorsToStorage(next)
-          return next
-        })
-      }
+      rumor = await getRumorFromWrap(event, signer)
     } catch {
-      // giftwrap not decryptable by this key
+      // Not for this key, or it failed the sender check. Remembered as
+      // handled, so it is not tried again on every launch.
+      schedulePersist()
+      return
     }
+    if (activePubkey.current !== pubkey) return
+    incoming.current.push(rumor)
+    if (!ingestTimer.current) {
+      ingestTimer.current = setTimeout(flushIncoming, INGEST_BATCH_MS)
+    }
+  }
+
+  // ------------------------
+  // Helper: bring a key's cached messages into memory
+  // ------------------------
+  const loadCacheFor = async (publicKey: string, signer: NostrSigner) => {
+    const cache = await loadDmCache(publicKey)
+    if (cacheLoad.current?.pubkey !== publicKey) return // reset meanwhile
+    activePubkey.current = publicKey
+    wrapIds.current = new Set(cache.wrapIds)
+    rumorsRef.current = cache.rumors
+    setRumorsState(cache.rumors)
+    setReactions(new Map(Object.entries(cache.reactions)), false)
+
+    // One time after updating: re-open the gift wraps the old shared store
+    // holds, under the sender check, then drop that store.
+    const legacyWraps = await loadLegacyGiftwraps<Event>()
+    if (legacyWraps.length > 0) {
+      await Promise.all(legacyWraps.map((wrap) => openGiftWrap(wrap, signer, publicKey)))
+      flushIncoming()
+      await persistNow()
+    }
+    await removeLegacyDmStores()
   }
 
   // ------------------------
@@ -157,55 +264,13 @@ export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) =
     const publicKey = await signer.getPublicKey()
     setUserPublicKey(publicKey)
 
-    const cachedGiftwraps = await loadGiftwrapsFromStorage()
-    cachedGiftwraps.forEach((wrap) => processedEventIds.current.add(wrap.id))
-    setGiftWraps(cachedGiftwraps)
-
-    // Load pre-decrypted rumors from cache — avoids re-decrypting all giftwraps on every startup
-    const cachedRumors = await loadRumorsFromStorage()
-    const cachedRumorIds = new Set(cachedRumors.map((r) => r.id))
-
-    // Only decrypt giftwraps that aren't already in the rumors cache
-    const uncachedWraps = cachedGiftwraps.filter((wrap) => {
-      // A giftwrap can produce a rumor we haven't cached yet; we can't know the rumor id
-      // without decrypting, so decrypt wraps whose id isn't tracked yet via a separate set.
-      return !rumorWrapIds.current.has(wrap.id)
-    })
-
-    let newRumors: Rumor[] = []
-    if (uncachedWraps.length > 0) {
-      const decrypted = (
-        await Promise.all(
-          uncachedWraps.map(async (wrap) => {
-            try {
-              const r = await getRumorFromWrap(wrap, signer)
-              rumorWrapIds.current.add(wrap.id)
-              return r
-            } catch {
-              return null
-            }
-          }),
-        )
-      ).filter((r): r is Rumor => r !== null)
-
-      const seenIds = new Set(cachedRumorIds)
-      newRumors = decrypted.filter((r) => {
-        if (seenIds.has(r.id)) return false
-        seenIds.add(r.id)
-        return true
-      })
+    // One load per key, shared by every caller: a second call must not
+    // reload the cache, because the copy on the device can be older than what
+    // is in memory by then.
+    if (cacheLoad.current?.pubkey !== publicKey) {
+      cacheLoad.current = { pubkey: publicKey, done: loadCacheFor(publicKey, signer) }
     }
-
-    const allRumors = [...cachedRumors, ...newRumors]
-    setRumors(allRumors)
-    if (newRumors.length > 0) saveRumorsToStorage(allRumors)
-
-    // Restore cached reactions
-    const cachedReactions = await loadReactionsFromStorage()
-    const reactionsMap = new Map(
-      Object.entries(cachedReactions).map(([k, v]) => [k, v]),
-    )
-    if (reactionsMap.size > 0) setReactions(reactionsMap)
+    await cacheLoad.current.done
 
     // ------------------------
     // Subscribe to giftwraps via NostrRuntime
@@ -217,7 +282,11 @@ export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) =
         "#p": [publicKey],
         "limit": 150,
       },
-      (event) => handleGiftWrapEvent(event),
+      (event) => openGiftWrap(event, signer, publicKey),
+      undefined,
+      // Not the runtime's default relays: direct messages are delivered to
+      // the inbox relays, and those are a different set.
+      getDmInboxRelays(relayUrl),
     )
 
     // Load cached contacts event so the contact list is available immediately
@@ -294,13 +363,13 @@ export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) =
   }
 
   const addOptimisticReaction = (messageId: string, emoji: string, reactor: string) => {
-    setReactions((prev) => {
-      const existing = prev.get(messageId) || []
-      if (existing.some((r) => r.reactor === reactor && r.emoji === emoji)) return prev
-      const next = new Map(prev)
-      next.set(messageId, [...existing, { emoji, reactor, pending: true }])
-      return next
-    })
+    const prev = reactionsRef.current
+    const existing = prev.get(messageId) || []
+    if (existing.some((r) => r.reactor === reactor && r.emoji === emoji)) return
+    const next = new Map(prev)
+    next.set(messageId, [...existing, { emoji, reactor, pending: true }])
+    // Pending reactions are never written to the device.
+    setReactions(next, false)
   }
 
   const getContactPubkeys = () => {
@@ -312,17 +381,22 @@ export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) =
   // Reset chat (clear signer, events & resubscribe)
   // ------------------------
   const resetChat = async () => {
+    // Write the outgoing key's messages before letting go of it. Each key has
+    // its own cache, so switching back later brings its history back.
+    flushIncoming()
+    await persistNow()
+    activePubkey.current = null
+    cacheLoad.current = null
     clearSigner()
-    setGiftWraps([])
-    setRumors([])
+    incoming.current = []
+    wrapIds.current = new Set()
+    rumorsRef.current = []
+    reactionsRef.current = new Map()
+    setRumorsState([])
+    setReactionsState(new Map())
     setContactsEvent(undefined)
-    setReactions(new Map())
     setUserProfileEvent(null)
     setUserPublicKey(null)
-    processedEventIds.current.clear()
-    rumorWrapIds.current.clear()
-    saveRumorsToStorage([])
-    saveReactionsToStorage(new Map())
     nostrRuntime.getEventStore().clear()
     await initializeChat()
   }
@@ -335,8 +409,6 @@ export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) =
   return (
     <ChatContext.Provider
       value={{
-        giftwraps,
-        setGiftWraps,
         rumors,
         setRumors,
         reactions,

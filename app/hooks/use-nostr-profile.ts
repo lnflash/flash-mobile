@@ -1,5 +1,6 @@
 import * as Keychain from "react-native-keychain"
 import { nip19, generateSecretKey, getPublicKey } from "nostr-tools"
+import { clearAllDmCaches } from "@app/utils/nostr/dm-cache"
 import {
   createContactListEvent,
   ensureContactListExists,
@@ -82,7 +83,8 @@ const useNostrProfile = () => {
     const keys = await AsyncStorage.getAllKeys()
     const lastSeenKeys = keys.filter((key) => key.startsWith("lastSeen_"))
     AsyncStorage.multiRemove(lastSeenKeys)
-    AsyncStorage.removeItem("giftwraps")
+    // The decrypted direct messages of every key that was on this device.
+    await clearAllDmCaches()
   }
 
   const saveNewNostrKey = async (

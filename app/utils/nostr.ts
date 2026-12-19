@@ -8,8 +8,6 @@ import {
   Event,
   nip19,
   nip44,
-  Relay,
-  SimplePool,
   Filter,
 } from "nostr-tools"
 import { SubCloser } from "nostr-tools/abstract-pool"
@@ -30,8 +28,36 @@ export const publicRelays = [
   "wss://relay.damus.io",
   "wss://relay.primal.net",
   "wss://relay.snort.social",
-  "wss//nos.lol",
+  "wss://nos.lol",
 ]
+
+/** Where a direct message goes when the recipient has published no inbox relays. */
+export const DEFAULT_DM_RELAYS = [
+  "wss://relay.flashapp.me",
+  "wss://relay.damus.io",
+  "wss://nostr.oxtr.dev",
+]
+
+/** The inbox relays this app advertises for its users (kind 10050). */
+const ADVERTISED_DM_RELAYS = [
+  "wss://relay.flashapp.me",
+  "wss://relay.damus.io",
+  "wss://relay.primal.net",
+]
+
+/**
+ * Every relay a direct message for this user can land on: the ones we
+ * advertise, the ones Flash sends to by default, and the environment's own
+ * relay. The inbox has to listen on all of them, or messages go missing.
+ */
+export const getDmInboxRelays = (instanceRelayUrl?: string) =>
+  Array.from(
+    new Set(
+      [instanceRelayUrl, ...ADVERTISED_DM_RELAYS, ...DEFAULT_DM_RELAYS].filter(
+        (url): url is string => Boolean(url),
+      ),
+    ),
+  )
 
 const KEYCHAIN_NOSTRCREDS_KEY = "nostr_creds_key"
 
@@ -85,14 +111,44 @@ export const createWrap = (event: Event, recipientPublicKey: string) => {
   ) as Event
 }
 
+const isStringMatrix = (value: unknown): value is string[][] =>
+  Array.isArray(value) &&
+  value.every((tag) => Array.isArray(tag) && tag.every((v) => typeof v === "string"))
+
+/**
+ * Opens a gift wrap (NIP-59) and returns the message inside, or throws.
+ *
+ * Who sent it is decided by the seal alone. The seal only decrypts under the
+ * key shared between us and `seal.pubkey`, so that pubkey is proven. The rumor
+ * inside is unsigned and its `pubkey` is whatever the sender typed, so it must
+ * equal the seal's (NIP-17), or anyone could write a message that shows as
+ * coming from someone else. The id is recomputed for the same reason: a
+ * sender-chosen id could collide with, and hide, a real message.
+ */
 export const getRumorFromWrap = async (
   wrapEvent: Event,
   signer: NostrSigner,
 ): Promise<Rumor> => {
   const sealString = await signer.nip44.decrypt(wrapEvent.pubkey, wrapEvent.content)
   const seal = JSON.parse(sealString) as Event
+  if (seal?.kind !== 13 || typeof seal.pubkey !== "string") {
+    throw new Error("Gift wrap does not hold a seal")
+  }
   const rumorString = await signer.nip44.decrypt(seal.pubkey, seal.content)
-  return JSON.parse(rumorString)
+  const rumor = JSON.parse(rumorString)
+  if (
+    !rumor ||
+    typeof rumor.kind !== "number" ||
+    typeof rumor.content !== "string" ||
+    typeof rumor.created_at !== "number" ||
+    !isStringMatrix(rumor.tags)
+  ) {
+    throw new Error("Malformed rumor")
+  }
+  if (rumor.pubkey !== seal.pubkey) {
+    throw new Error("Rumor author does not match the seal")
+  }
+  return { ...rumor, id: getEventHash(rumor) }
 }
 
 export const fetchSecretFromLocalStorage = async () => {
@@ -176,34 +232,11 @@ export const sendNIP4Message = async (_message: string, _recipient: string) => {
   // TODO: implement NIP-04 via signer.nip04
 }
 
-export const fetchContactList = async (
-  userPubkey: string,
-  onEvent: (event: Event) => void,
-) => {
-  let filter = {
-    kinds: [3],
-    authors: [userPubkey],
-  }
-  pool.subscribeMany(
-    ["wss://relay.damus.io", "wss://relay.prmal.net", "wss://nos.lol"],
-    filter,
-    {
-      onevent: onEvent,
-      onclose: () => {},
-      oneose: () => {},
-    },
-  )
-}
-
 export const setPreferredRelay = async (signer: NostrSigner) => {
   const pubKey = await signer.getPublicKey()
   const relayEvent: UnsignedEvent = {
     pubkey: pubKey,
-    tags: [
-      ["relay", "wss://relay.flashapp.me"],
-      ["relay", "wss://relay.damus.io"],
-      ["relay", "wss://relay.primal.net"],
-    ],
+    tags: ADVERTISED_DM_RELAYS.map((url) => ["relay", url]),
     created_at: now(),
     kind: 10050,
     content: "",
@@ -271,13 +304,7 @@ export async function sendNip17Message(
     recipients.map(async (recipientId: string) => {
       let recipientAcceptedRelays: string[] = []
       let recipientRelays = preferredRelaysMap.get(recipientId)
-      recipientRelays = [
-        ...(recipientRelays || [
-          "wss://relay.flashapp.me",
-          "wss://relay.damus.io",
-          "wss://nostr.oxtr.dev",
-        ]),
-      ]
+      recipientRelays = [...(recipientRelays || DEFAULT_DM_RELAYS)]
       let seal = await createSeal(rumor, signer, recipientId)
       let wrap = createWrap(seal, recipientId)
       const settled = await Promise.allSettled(
@@ -350,11 +377,7 @@ export async function sendReaction(
   )
   await Promise.allSettled(
     recipients.map(async (recipientId) => {
-      const recipientRelays = preferredRelaysMap.get(recipientId) || [
-        "wss://relay.flashapp.me",
-        "wss://relay.damus.io",
-        "wss://nostr.oxtr.dev",
-      ]
+      const recipientRelays = preferredRelaysMap.get(recipientId) || DEFAULT_DM_RELAYS
       const seal = await createSeal(rumor, signer, recipientId)
       const wrap = createWrap(seal, recipientId)
       await Promise.allSettled(customPublish(recipientRelays, wrap))
@@ -362,14 +385,15 @@ export async function sendReaction(
   )
 }
 
-export const ensureRelay = async (url: string): Promise<AbstractRelay> => {
-  url = normalizeURL(url)
+/**
+ * A connection to the relay from the shared pool. The pool keeps one socket
+ * per relay and reuses it; opening a new one per publish left every socket
+ * open for the life of the app.
+ */
+const PUBLISH_TIMEOUT_MS = 5000
 
-  let relay = new Relay(url)
-  await relay.connect()
-
-  return relay
-}
+export const ensureRelay = (url: string): Promise<AbstractRelay> =>
+  pool.ensureRelay(normalizeURL(url), { connectionTimeout: PUBLISH_TIMEOUT_MS })
 
 export const customPublish = (
   relays: string[],
@@ -379,7 +403,7 @@ export const customPublish = (
 ): Promise<string>[] => {
   const timeoutPromise = (url: string): Promise<string> =>
     new Promise((_, reject) => {
-      setTimeout(() => reject(new Error(`Publish to ${url} timed out`)), 5000)
+      setTimeout(() => reject(new Error(`Publish to ${url} timed out`)), PUBLISH_TIMEOUT_MS)
     })
 
   return relays.map(normalizeURL).map(async (url, i, arr) => {
@@ -418,65 +442,6 @@ function normalizeURL(url: string) {
   p.searchParams.sort()
   p.hash = ""
   return p.toString()
-}
-
-export const loadGiftwrapsFromStorage = async () => {
-  try {
-    const savedGiftwraps = await AsyncStorage.getItem("giftwraps")
-    return savedGiftwraps ? (JSON.parse(savedGiftwraps) as Event[]) : []
-  } catch (e) {
-    console.error("Error loading giftwraps from storage:", e)
-    return []
-  }
-}
-
-export const saveGiftwrapsToStorage = async (giftwraps: Event[]) => {
-  try {
-    await AsyncStorage.setItem("giftwraps", JSON.stringify(giftwraps))
-  } catch (e) {
-    console.error("Error saving giftwraps to storage:", e)
-  }
-}
-
-export const loadRumorsFromStorage = async (): Promise<Rumor[]> => {
-  try {
-    const saved = await AsyncStorage.getItem("rumors_cache")
-    return saved ? (JSON.parse(saved) as Rumor[]) : []
-  } catch (e) {
-    console.error("Error loading rumors from storage:", e)
-    return []
-  }
-}
-
-export const saveRumorsToStorage = async (rumors: Rumor[]) => {
-  try {
-    await AsyncStorage.setItem("rumors_cache", JSON.stringify(rumors))
-  } catch (e) {
-    console.error("Error saving rumors to storage:", e)
-  }
-}
-
-export const loadReactionsFromStorage = async (): Promise<
-  Record<string, { emoji: string; reactor: string }[]>
-> => {
-  try {
-    const saved = await AsyncStorage.getItem("reactions_cache")
-    return saved ? JSON.parse(saved) : {}
-  } catch (e) {
-    console.error("Error loading reactions from storage:", e)
-    return {}
-  }
-}
-
-export const saveReactionsToStorage = async (
-  reactions: Map<string, { emoji: string; reactor: string }[]>,
-) => {
-  try {
-    const obj = Object.fromEntries(reactions)
-    await AsyncStorage.setItem("reactions_cache", JSON.stringify(obj))
-  } catch (e) {
-    console.error("Error saving reactions to storage:", e)
-  }
 }
 
 export const createContactListEvent = async (signer: NostrSigner) => {
