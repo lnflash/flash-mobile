@@ -59,7 +59,7 @@
     "apk-android": "bash scripts/ci/check-store-env.sh .env && cd android && ./gradlew app:assembleRelease && cd .."
   },
   "dependencies": {
-    "@apollo/client": "3.9.0-alpha.5",
+    "@apollo/client": "3.14.1",
     "@bitcoinerlab/secp256k1": "^1.0.5",
     "@breeztech/breez-sdk-spark-react-native": "0.22.3",
     "@cashu/cashu-ts": "4.11.0",
