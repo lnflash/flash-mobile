@@ -1949,7 +1949,9 @@
       "unfollowContact": "Unfollow Contact",
       "noListDeepLinkMessage": "Pokud chcete přidat přátele, musíte nejdříve iniciativizovat seznam kontaktů v nastaveních.",
       "manageContacts": "Manage Contacts",
-      "createContactList": "Kontaktní seznam Create Contact List"
+      "createContactList": "Kontaktní seznam Create Contact List",
+      "unfollowFailedTitle": "Contact not removed",
+      "unfollowFailedBody": "Could not confirm your contact list with the relays, so nothing was changed. Check your connection and try again."
     },
     "common": {
       "copy": "Kopírovat Kopírovat",

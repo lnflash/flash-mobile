@@ -1949,7 +1949,9 @@
       "unfollowContact": "Unfollow Contact",
       "noListDeepLinkMessage": "Da biste dodali prijatelje, prvo morate inicializirati popis kontakata u postavkama.",
       "manageContacts": "Upravljajte kontaktima",
-      "createContactList": "Kontaktni popis Create Contact List"
+      "createContactList": "Kontaktni popis Create Contact List",
+      "unfollowFailedTitle": "Contact not removed",
+      "unfollowFailedBody": "Could not confirm your contact list with the relays, so nothing was changed. Check your connection and try again."
     },
     "common": {
       "copy": "Copy Copy",

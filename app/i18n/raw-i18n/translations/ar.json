@@ -1887,7 +1887,9 @@
       "profile": "Profile",
       "sendPayment": "Send",
       "stillLoading": "Having trouble finding your contact list, have you followed anyone yet?",
-      "unfollowContact": "Unfollow Contact"
+      "unfollowContact": "Unfollow Contact",
+      "unfollowFailedTitle": "Contact not removed",
+      "unfollowFailedBody": "Could not confirm your contact list with the relays, so nothing was changed. Check your connection and try again."
     },
     "KeyModal": {
       "keyCopiedToClipboard": "Key copied to clipboard",

@@ -450,6 +450,59 @@ export const addToContactList = async ({
   return finalNewEvent
 }
 
+/**
+ * Removes pubkeys from the user's contact list, under the same rules as
+ * addToContactList: nothing is published unless the relays answered clearly,
+ * and the new list is the newest known list (this device's or the relays')
+ * minus those contacts. Every other entry is kept exactly as it was, with
+ * its relay hint and petname, in its place. Returns the list once it no
+ * longer holds them, and undefined when nothing could safely be done or no
+ * relay accepted the change.
+ */
+export const removeFromContactList = async ({
+  signer,
+  hexPubKeysToRemove,
+  contactsEvent,
+}: {
+  signer: NostrSigner
+  hexPubKeysToRemove: readonly string[]
+  contactsEvent?: Event
+}): Promise<Event | undefined> => {
+  const userPubkey = await signer.getPublicKey()
+
+  const lookup = await lookupContactList(userPubkey).catch(
+    (): ContactListLookup => ({ status: "unknown" }),
+  )
+  if (lookup.status === "unknown") return undefined
+  const onRelays = lookup.status === "found" ? lookup.event : undefined
+
+  let base = contactsEvent?.pubkey === userPubkey ? contactsEvent : undefined
+  if (onRelays && (!base || onRelays.created_at > base.created_at)) {
+    base = onRelays
+  }
+  // No list anywhere: there is nothing to remove, and none is created.
+  if (!base) return undefined
+
+  const removing = new Set(hexPubKeysToRemove)
+  const tags = base.tags.filter((tag) => !(tag[0] === "p" && removing.has(tag[1])))
+  if (tags.length === base.tags.length) return base
+
+  const newEvent: UnsignedEvent = {
+    kind: 3,
+    pubkey: userPubkey,
+    content: base.content,
+    // eslint-disable-next-line camelcase
+    created_at: Math.max(Math.floor(Date.now() / 1000), base.created_at + 1),
+    tags,
+  }
+  const finalNewEvent = await signer.signEvent(newEvent)
+  const published = await Promise.allSettled(
+    pool.publish(CONTACT_LIST_RELAYS, finalNewEvent),
+  )
+  if (!published.some((result) => result.status === "fulfilled")) return undefined
+  return finalNewEvent
+}
+
 export async function sendNip17Message(
   recipients: string[],
   message: string,

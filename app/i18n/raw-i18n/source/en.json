@@ -2230,6 +2230,8 @@
             "contactInfo": "Contact Info",
             "contactManagement": "Contact Management",
             "unfollowContact": "Unfollow Contact",
+            "unfollowFailedTitle": "Contact not removed",
+            "unfollowFailedBody": "Could not confirm your contact list with the relays, so nothing was changed. Check your connection and try again.",
             "noListDeepLinkMessage": "We couldn't find your contact list. To add friends, you need to initialize your contact list in Settings first.",
             "manageContacts": "Manage Contacts",
             "createContactList": "Create Contact List"

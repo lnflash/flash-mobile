@@ -328,3 +328,83 @@ describe("addToContactList", () => {
     })
   })
 })
+
+describe("removeFromContactList", () => {
+  const remove = (hexPubKeysToRemove: string[], contactsEvent?: Event) =>
+    settle<Event | undefined>(
+      nostr.removeFromContactList({ signer, hexPubKeysToRemove, contactsEvent }),
+    )
+
+  it("removes only that contact and keeps every other entry as it was", async () => {
+    const tags = [
+      ["p", FRIEND, "wss://hint.example", "bestie"],
+      ["t", "bitcoin"],
+      ["p", OTHER_FRIEND],
+    ]
+    relays = every({ kind: "answers", events: [list(tags)] })
+    const result = await remove([OTHER_FRIEND])
+    expect(result?.tags).toEqual(tags.slice(0, 2))
+    expect(result?.content).toBe("relay hints")
+    expect(mockPublish).toHaveBeenCalledTimes(1)
+  })
+
+  it("starts from the relays' list when it is newer than this phone's", async () => {
+    relays = every({
+      kind: "answers",
+      events: [
+        list(
+          [
+            ["p", FRIEND],
+            ["p", OTHER_FRIEND],
+            ["p", NEW],
+          ],
+          2000,
+        ),
+      ],
+    })
+    const stale = list(
+      [
+        ["p", FRIEND],
+        ["p", OTHER_FRIEND],
+      ],
+      1000,
+    )
+    const result = await remove([FRIEND], stale)
+    expect(result?.tags).toEqual([
+      ["p", OTHER_FRIEND],
+      ["p", NEW],
+    ])
+    expect(result?.created_at).toBeGreaterThan(2000)
+  })
+
+  it("publishes nothing when the relays do not answer", async () => {
+    relays = every({ kind: "unreachable" })
+    const result = await remove([FRIEND], list([["p", FRIEND]]))
+    expect(result).toBeUndefined()
+    expect(mockPublish).not.toHaveBeenCalled()
+  })
+
+  it("never creates a list when there is none", async () => {
+    expect(await remove([FRIEND])).toBeUndefined()
+    expect(mockPublish).not.toHaveBeenCalled()
+  })
+
+  it("publishes nothing when the contact is not on the list", async () => {
+    const current = list([["p", FRIEND]])
+    relays = every({ kind: "answers", events: [current] })
+    expect(await remove([NEW])).toEqual(current)
+    expect(mockPublish).not.toHaveBeenCalled()
+  })
+
+  it("ignores a loaded list that belongs to another key", async () => {
+    const foreign = { ...list([["p", FRIEND]], 5000), pubkey: "f".repeat(64) }
+    expect(await remove([FRIEND], foreign)).toBeUndefined()
+    expect(mockPublish).not.toHaveBeenCalled()
+  })
+
+  it("reports failure when no relay accepted the new list", async () => {
+    relays = every({ kind: "answers", events: [list([["p", FRIEND]])] })
+    mockPublish.mockImplementation(() => [Promise.reject(new Error("rejected"))])
+    expect(await remove([FRIEND])).toBeUndefined()
+  })
+})

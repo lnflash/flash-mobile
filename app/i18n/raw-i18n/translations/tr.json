@@ -1949,7 +1949,9 @@
       "unfollowContact": "Unfollow Contact",
       "noListDeepLinkMessage": "Arkadaşlar eklemek için öncelikle Ayarlar'da iletişim listesini initialize etmelisiniz.",
       "manageContacts": "İletişimleri Yönetin",
-      "createContactList": "İletişim Listesi Oluştur  İletişim Listesi Oluştur "
+      "createContactList": "İletişim Listesi Oluştur  İletişim Listesi Oluştur ",
+      "unfollowFailedTitle": "Contact not removed",
+      "unfollowFailedBody": "Could not confirm your contact list with the relays, so nothing was changed. Check your connection and try again."
     },
     "common": {
       "copy": "Copy Copy",

@@ -8268,6 +8268,14 @@ type RootTranslation = {
 			 */
 			unfollowContact: string
 			/**
+			 * C​o​n​t​a​c​t​ ​n​o​t​ ​r​e​m​o​v​e​d
+			 */
+			unfollowFailedTitle: string
+			/**
+			 * C​o​u​l​d​ ​n​o​t​ ​c​o​n​f​i​r​m​ ​y​o​u​r​ ​c​o​n​t​a​c​t​ ​l​i​s​t​ ​w​i​t​h​ ​t​h​e​ ​r​e​l​a​y​s​,​ ​s​o​ ​n​o​t​h​i​n​g​ ​w​a​s​ ​c​h​a​n​g​e​d​.​ ​C​h​e​c​k​ ​y​o​u​r​ ​c​o​n​n​e​c​t​i​o​n​ ​a​n​d​ ​t​r​y​ ​a​g​a​i​n​.
+			 */
+			unfollowFailedBody: string
+			/**
 			 * W​e​ ​c​o​u​l​d​n​'​t​ ​f​i​n​d​ ​y​o​u​r​ ​c​o​n​t​a​c​t​ ​l​i​s​t​.​ ​T​o​ ​a​d​d​ ​f​r​i​e​n​d​s​,​ ​y​o​u​ ​n​e​e​d​ ​t​o​ ​i​n​i​t​i​a​l​i​z​e​ ​y​o​u​r​ ​c​o​n​t​a​c​t​ ​l​i​s​t​ ​i​n​ ​S​e​t​t​i​n​g​s​ ​f​i​r​s​t​.
 			 */
 			noListDeepLinkMessage: string
@@ -18452,6 +18460,14 @@ export type TranslationFunctions = {
 			 * Unfollow Contact
 			 */
 			unfollowContact: () => LocalizedString
+			/**
+			 * Contact not removed
+			 */
+			unfollowFailedTitle: () => LocalizedString
+			/**
+			 * Could not confirm your contact list with the relays, so nothing was changed. Check your connection and try again.
+			 */
+			unfollowFailedBody: () => LocalizedString
 			/**
 			 * We couldn't find your contact list. To add friends, you need to initialize your contact list in Settings first.
 			 */

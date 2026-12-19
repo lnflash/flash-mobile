@@ -1949,7 +1949,9 @@
       "unfollowContact": "Անհետեւեք շփմանը",
       "noListDeepLinkMessage": "Ընկերներ ավելացնելու համար նախ պետք է նախապես նախաձեռնել ձեր կոնտակտների ցուցակը Սահմանումներում:",
       "manageContacts": "Կոնտակտների կառավարում",
-      "createContactList": "Հաղորդակցության ցուցակ Ստեղծեք Create Contact List"
+      "createContactList": "Հաղորդակցության ցուցակ Ստեղծեք Create Contact List",
+      "unfollowFailedTitle": "Contact not removed",
+      "unfollowFailedBody": "Could not confirm your contact list with the relays, so nothing was changed. Check your connection and try again."
     },
     "common": {
       "copy": "Կոպի Կոպի",

@@ -1949,7 +1949,9 @@
       "unfollowContact": "Unfollow Contact",
       "noListDeepLinkMessage": "Chúng tôi không thể tìm thấy danh sách liên hệ của bạn. Để thêm bạn bè, bạn cần phải khởi tạo danh sách liên hệ của mình trong Settings trước.",
       "manageContacts": "Quản lý liên lạc",
-      "createContactList": "Danh sách liên lạc Create Contact List"
+      "createContactList": "Danh sách liên lạc Create Contact List",
+      "unfollowFailedTitle": "Contact not removed",
+      "unfollowFailedBody": "Could not confirm your contact list with the relays, so nothing was changed. Check your connection and try again."
     },
     "common": {
       "copy": "Copy Copy",

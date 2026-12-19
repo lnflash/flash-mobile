@@ -1949,7 +1949,9 @@
       "unfollowContact": "Unfollow Contact",
       "noListDeepLinkMessage": "For at tilføje venner skal du først initialisere din kontaktliste i Indstillinger.",
       "manageContacts": "Manage Contacts",
-      "createContactList": "Kontaktliste  Create Contact List"
+      "createContactList": "Kontaktliste  Create Contact List",
+      "unfollowFailedTitle": "Contact not removed",
+      "unfollowFailedBody": "Could not confirm your contact list with the relays, so nothing was changed. Check your connection and try again."
     },
     "common": {
       "copy": "Copy Copy",

@@ -1949,7 +1949,9 @@
       "unfollowContact": "Непоследујте контакт",
       "noListDeepLinkMessage": "Да бисте додали пријатеље, прво ћете морати да инициализирате своју листу контаката у Постанацима.",
       "manageContacts": "Управљајте контактима",
-      "createContactList": "Листа контаката Стварите Листу контаката"
+      "createContactList": "Листа контаката Стварите Листу контаката",
+      "unfollowFailedTitle": "Contact not removed",
+      "unfollowFailedBody": "Could not confirm your contact list with the relays, so nothing was changed. Check your connection and try again."
     },
     "common": {
       "copy": "Копирање Копирање",

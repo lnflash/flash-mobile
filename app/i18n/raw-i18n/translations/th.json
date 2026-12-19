@@ -1949,7 +1949,9 @@
       "unfollowContact": "ติดต่อไม่ติดตาม",
       "noListDeepLinkMessage": "เราหารายการติดต่อของคุณไม่ได้ เพื่อเพิ่มเพื่อน คุณจําเป็นต้องเริ่มต้นรายการติดต่อของคุณใน Settings ก่อน",
       "manageContacts": "การจัดการติดต่อ",
-      "createContactList": "รายการติดต่อ  สร้าง Create Contact List"
+      "createContactList": "รายการติดต่อ  สร้าง Create Contact List",
+      "unfollowFailedTitle": "Contact not removed",
+      "unfollowFailedBody": "Could not confirm your contact list with the relays, so nothing was changed. Check your connection and try again."
     },
     "common": {
       "copy": "Copy Copy",

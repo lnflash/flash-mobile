@@ -1949,7 +1949,9 @@
       "unfollowContact": "Unfollow Contacto",
       "noListDeepLinkMessage": "Para adicionar amigos, você precisa inicializar sua lista de contatos em Configurações primeiro.",
       "manageContacts": "Gerencie Contatos",
-      "createContactList": "Lista de Contatos  Criar Lista de Contatos "
+      "createContactList": "Lista de Contatos  Criar Lista de Contatos ",
+      "unfollowFailedTitle": "Contact not removed",
+      "unfollowFailedBody": "Could not confirm your contact list with the relays, so nothing was changed. Check your connection and try again."
     },
     "common": {
       "copy": "Copy Copy",

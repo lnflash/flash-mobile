@@ -1949,7 +1949,9 @@
       "unfollowContact": "Unfollow Contact",
       "noListDeepLinkMessage": "No vam poder trobar la teva llista de contactes.Per afegir amics, primer has de inicialitzar la teva llista de contactes en Configuracions.",
       "manageContacts": "Gestionar contactes",
-      "createContactList": "La llista de contactes Create Contact List"
+      "createContactList": "La llista de contactes Create Contact List",
+      "unfollowFailedTitle": "Contact not removed",
+      "unfollowFailedBody": "Could not confirm your contact list with the relays, so nothing was changed. Check your connection and try again."
     },
     "common": {
       "copy": "Copia Copia",

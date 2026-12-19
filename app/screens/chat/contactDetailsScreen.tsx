@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
+  Alert,
   Linking,
 } from "react-native"
 import { makeStyles } from "@rneui/themed"
@@ -35,17 +36,10 @@ import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import { useChatContext } from "./chatContext"
 import { useBusinessMapMarkersQuery } from "@app/graphql/generated"
 import { nostrRuntime } from "@app/nostr/runtime/NostrRuntime"
-import { pool } from "@app/utils/nostr/pool"
+import { removeFromContactList } from "@app/utils/nostr"
 import { getSigner } from "@app/nostr/signer"
 
 type ContactDetailsRouteProp = RouteProp<ChatStackParamList, "contactDetails">
-
-const RELAYS = [
-  "wss://relay.damus.io",
-  "wss://relay.nostr.band",
-  "wss://nos.lol",
-  "wss://relay.snort.social",
-]
 
 const ContactDetailsScreen: React.FC = () => {
   const route = useRoute<ContactDetailsRouteProp>()
@@ -94,23 +88,37 @@ const ContactDetailsScreen: React.FC = () => {
   }
 
   // Actions
+  const [unfollowing, setUnfollowing] = useState(false)
   const handleUnfollow = async () => {
-    if (!contactsEvent) return
-    const signer = await getSigner()
-    const profiles = contactsEvent.tags.filter((p) => p[0] === "p").map((p) => p[1])
-    const tagsWithoutProfiles = contactsEvent.tags.filter((p) => p[0] !== "p")
-    const newProfiles = profiles.filter((p) => p !== contactPubkey)
-    const newContactsEvent = await signer.signEvent({
-      kind: 3,
-      content: contactsEvent.content,
-      created_at: Math.floor(Date.now() / 1000),
-      tags: [...tagsWithoutProfiles, ...newProfiles.map((p) => ["p", p])],
-    })
-    pool.publish(RELAYS, newContactsEvent)
-    setContactsEvent(newContactsEvent)
-    const pubkey = await signer.getPublicKey()
-    await saveJson(`contacts_event:${pubkey}`, newContactsEvent)
-    navigation.goBack()
+    if (!contactsEvent || unfollowing) return
+    setUnfollowing(true)
+    try {
+      const signer = await getSigner()
+      // Built on the newest list the relays hold, never on this phone's copy
+      // alone, and nothing is published when that list cannot be confirmed.
+      const updated = await removeFromContactList({
+        signer,
+        hexPubKeysToRemove: [contactPubkey],
+        contactsEvent,
+      })
+      if (!updated) {
+        Alert.alert(
+          LL.Nostr.Contacts.unfollowFailedTitle(),
+          LL.Nostr.Contacts.unfollowFailedBody(),
+        )
+        return
+      }
+      setContactsEvent(updated)
+      await saveJson(`contacts_event:${updated.pubkey}`, updated)
+      navigation.goBack()
+    } catch {
+      Alert.alert(
+        LL.Nostr.Contacts.unfollowFailedTitle(),
+        LL.Nostr.Contacts.unfollowFailedBody(),
+      )
+    } finally {
+      setUnfollowing(false)
+    }
   }
 
   const handleSendPayment = () => {

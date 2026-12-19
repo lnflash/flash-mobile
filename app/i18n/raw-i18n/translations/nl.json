@@ -1949,7 +1949,9 @@
       "unfollowContact": "Unfollow Contact",
       "noListDeepLinkMessage": "Om vrienden toe te voegen, moet je eerst je contactlijst initiaaliseren in Instellingen.",
       "manageContacts": "Beheer contacten",
-      "createContactList": "Contactlijst  Create Contact List "
+      "createContactList": "Contactlijst  Create Contact List ",
+      "unfollowFailedTitle": "Contact not removed",
+      "unfollowFailedBody": "Could not confirm your contact list with the relays, so nothing was changed. Check your connection and try again."
     },
     "common": {
       "copy": "Copy Copy",

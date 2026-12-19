@@ -1949,7 +1949,9 @@
       "unfollowContact": "Contactonmanta mana kasukuspa qhawariy",
       "noListDeepLinkMessage": "Amigonkunata qoyta munaspaqa, qallariypi \"Settings\" sutiyuq katiguriyapi qhawaykuykunata qallariypi qhawariy.",
       "manageContacts": "Manage Contacts  Manage Contacts  Manage Contacts  Manage Contacts  Manage Contacts  Manage Contacts  Manage Contacts  Manage Contacts  Manage Contacts  Manage Contacts  Manage Contacts  Manage Contacts  Manage Contacts  Manage Contacts  Manage Contacts  Manage Contacts  Manage Contacts  Manage Contacts  Manage Contacts  Manage Contacts  Manage Contacts  Manage Contacts  Manage Contacts  Manage Contacts  Manage Contacts  Manage Contacts  Manage Contacts",
-      "createContactList": "Contact List  Create Contact List  Contact List  Contact List  Create Contact List  Contact List  Contact List  Create Contact List  Create Contact List  Create Contact List  Contact List  Contact List  Create  Contact List  Contact List  Create  Contact List  Create  Contact List  Create  Contact List  Create  Contact List  Create  Create  Contact List "
+      "createContactList": "Contact List  Create Contact List  Contact List  Contact List  Create Contact List  Contact List  Contact List  Create Contact List  Create Contact List  Create Contact List  Contact List  Contact List  Create  Contact List  Contact List  Create  Contact List  Create  Contact List  Create  Contact List  Create  Contact List  Create  Create  Contact List ",
+      "unfollowFailedTitle": "Contact not removed",
+      "unfollowFailedBody": "Could not confirm your contact list with the relays, so nothing was changed. Check your connection and try again."
     },
     "common": {
       "copy": "Copy Copy",
