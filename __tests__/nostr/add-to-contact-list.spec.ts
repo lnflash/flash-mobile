@@ -82,9 +82,6 @@ const signer = {
   signEvent: jest.fn(async (event) => ({ ...event, id: "signed", sig: "sig" })),
 }
 
-const yes = jest.fn(async () => true)
-const no = jest.fn(async () => false)
-
 /** Runs a call to completion, letting the lookup's deadline pass if it must. */
 const settle = async <T>(promise: Promise<T>): Promise<T> => {
   await jest.advanceTimersByTimeAsync(20_000)
@@ -92,12 +89,11 @@ const settle = async <T>(promise: Promise<T>): Promise<T> => {
 }
 
 const add = (
-  hexPubKeyToAdd: string,
-  confirmOverwrite: () => Promise<boolean>,
-  contactsEvent?: Event,
+  hexPubKeysToAdd: string[],
+  options: { contactsEvent?: Event; createIfNone?: boolean } = {},
 ) =>
   settle<Event | undefined>(
-    nostr.addToContactList({ signer, hexPubKeyToAdd, confirmOverwrite, contactsEvent }),
+    nostr.addToContactList({ signer, hexPubKeysToAdd, ...options }),
   )
 
 const lookup = () =>
@@ -176,7 +172,7 @@ describe("addToContactList", () => {
   describe("with a list loaded on this device", () => {
     it("adds to it, keeping every existing contact and leaving it untouched", async () => {
       const loaded = list([["p", FRIEND]])
-      const result = await add(NEW, yes, loaded)
+      const result = await add([NEW], { contactsEvent: loaded })
 
       expect(result?.tags).toEqual([
         ["p", FRIEND],
@@ -201,7 +197,7 @@ describe("addToContactList", () => {
           ),
         ],
       }
-      const result = await add(NEW, yes, list([["p", FRIEND]], 1000))
+      const result = await add([NEW], { contactsEvent: list([["p", FRIEND]], 1000) })
 
       expect(result?.tags).toEqual([
         ["p", FRIEND],
@@ -213,33 +209,48 @@ describe("addToContactList", () => {
 
     it("keeps the loaded list when the relays hold an older one", async () => {
       relays[PRIMAL] = { kind: "answers", events: [list([["p", OTHER_FRIEND]], 10)] }
-      const result = await add(NEW, yes, list([["p", FRIEND]], 1000))
+      const result = await add([NEW], { contactsEvent: list([["p", FRIEND]], 1000) })
       expect(result?.tags).toEqual([
         ["p", FRIEND],
         ["p", NEW],
       ])
     })
 
-    it("still adds to the loaded list when the relays cannot be reached", async () => {
+    it("publishes nothing when the relays cannot be reached: the loaded copy may be stale", async () => {
       relays = every({ kind: "unreachable" })
-      const result = await add(NEW, yes, list([["p", FRIEND]]))
-      expect(result?.tags).toEqual([
-        ["p", FRIEND],
-        ["p", NEW],
-      ])
+      const result = await add([NEW], { contactsEvent: list([["p", FRIEND]]) })
+
+      expect(result).toBeUndefined()
+      expect(signer.signEvent).not.toHaveBeenCalled()
+      expect(mockPublish).not.toHaveBeenCalled()
     })
 
     it("returns the new list even when every relay refuses it", async () => {
       mockPublish.mockImplementation(() => [Promise.reject(new Error("blocked"))])
-      const result = await add(NEW, yes, list([["p", FRIEND]]))
+      const result = await add([NEW], { contactsEvent: list([["p", FRIEND]]) })
       expect(result?.tags).toContainEqual(["p", NEW])
     })
 
-    it("does nothing for someone already on it", async () => {
-      const result = await add(FRIEND, yes, list([["p", FRIEND]]))
-      expect(result).toBeUndefined()
+    it("publishes nothing for someone already on it, and confirms the list", async () => {
+      const loaded = list([["p", FRIEND]])
+      const result = await add([FRIEND], { contactsEvent: loaded })
+
+      expect(result).toBe(loaded)
       expect(signer.signEvent).not.toHaveBeenCalled()
       expect(mockPublish).not.toHaveBeenCalled()
+    })
+
+    it("adds several waiting contacts in one update, skipping repeats", async () => {
+      const result = await add([NEW, FRIEND, OTHER_FRIEND, NEW], {
+        contactsEvent: list([["p", FRIEND]]),
+      })
+
+      expect(result?.tags).toEqual([
+        ["p", FRIEND],
+        ["p", NEW],
+        ["p", OTHER_FRIEND],
+      ])
+      expect(mockPublish).toHaveBeenCalledTimes(1)
     })
   })
 
@@ -258,9 +269,8 @@ describe("addToContactList", () => {
           ),
         ],
       }
-      const result = await add(NEW, yes)
+      const result = await add([NEW])
 
-      expect(yes).not.toHaveBeenCalled()
       expect(result?.tags).toEqual([
         ["p", FRIEND],
         ["p", OTHER_FRIEND],
@@ -271,23 +281,24 @@ describe("addToContactList", () => {
     it("hands back the relays' list unchanged when the contact is already on it", async () => {
       const onRelays = list([["p", NEW]])
       relays[DAMUS] = { kind: "answers", events: [onRelays] }
-      const result = await add(NEW, yes)
+      const result = await add([NEW])
 
       expect(result).toEqual(onRelays)
       expect(mockPublish).not.toHaveBeenCalled()
     })
 
-    it("starts a new list only when the relays positively have none", async () => {
-      const result = await add(NEW, yes)
-      expect(yes).toHaveBeenCalledTimes(1)
-      expect(result?.tags).toEqual([["p", NEW]])
-      expect(mockPublish).toHaveBeenCalledTimes(1)
+    it("never creates a list by default, even when the relays positively have none", async () => {
+      const result = await add([NEW])
+
+      expect(result).toBeUndefined()
+      expect(signer.signEvent).not.toHaveBeenCalled()
+      expect(mockPublish).not.toHaveBeenCalled()
     })
 
-    it("creates nothing when the caller declines a new list", async () => {
-      const result = await add(NEW, no)
-      expect(result).toBeUndefined()
-      expect(mockPublish).not.toHaveBeenCalled()
+    it("creates one for a deliberate user action when the relays positively have none", async () => {
+      const result = await add([NEW], { createIfNone: true })
+      expect(result?.tags).toEqual([["p", NEW]])
+      expect(mockPublish).toHaveBeenCalledTimes(1)
     })
 
     const unclearAnswers: [string, RelayBehaviour][] = [
@@ -296,12 +307,11 @@ describe("addToContactList", () => {
       ["the relays close the request", { kind: "closes" }],
     ]
     unclearAnswers.forEach(([name, behaviour]) => {
-      it(`publishes nothing when ${name}`, async () => {
+      it(`publishes nothing when ${name}, even for a deliberate user action`, async () => {
         relays = every(behaviour)
-        const result = await add(NEW, yes)
+        const result = await add([NEW], { createIfNone: true })
 
         expect(result).toBeUndefined()
-        expect(yes).not.toHaveBeenCalled()
         expect(signer.signEvent).not.toHaveBeenCalled()
         expect(mockPublish).not.toHaveBeenCalled()
       })
@@ -311,7 +321,7 @@ describe("addToContactList", () => {
       relays = every({ kind: "unreachable" })
       relays[FLASH] = { kind: "answers", events: [] }
       relays[DAMUS] = { kind: "answers", events: [] }
-      const result = await add(NEW, yes)
+      const result = await add([NEW], { createIfNone: true })
 
       expect(result).toBeUndefined()
       expect(mockPublish).not.toHaveBeenCalled()

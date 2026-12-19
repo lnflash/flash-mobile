@@ -308,62 +308,59 @@ export const lookupContactList = async (pubkey: string): Promise<ContactListLook
 }
 
 /**
- * Adds a pubkey to the user's contact list and returns the signed list, or
- * undefined when nothing was published (already a contact, the caller
- * declined, or it was not safe to publish).
+ * Adds pubkeys to the user's contact list. Returns the list once it is
+ * confirmed to hold all of them (newly signed, or already complete), and
+ * undefined when nothing could safely be done; the caller may then try the
+ * same pubkeys again later.
  *
  * A contact list is replaced whole on every update, so publishing one that
  * lacks the user's existing contacts destroys them. The rules that follow
  * from that:
  *
- * - The new list is always the newest known list plus one contact. "Newest
- *   known" is the later of the list this device has loaded and the one the
- *   relays hold, so contacts added from another app are kept.
- * - A list is created from nothing only after the relays have positively
- *   answered that none exists (lookupContactList `none`) and
- *   `confirmOverwrite` agrees.
- * - With no list loaded and no clear answer from the relays, nothing is
- *   published at all.
+ * - Nothing is published unless the relays answered clearly. An unreachable
+ *   or silent relay set (lookupContactList `unknown`) publishes nothing,
+ *   even when a list is loaded on this device: that copy may be out of date.
+ * - The new list is always the newest known list plus the new contacts.
+ *   "Newest known" is the later of the list this device has loaded and the
+ *   one the relays hold, so contacts added from another app are kept.
+ * - A list is never created from nothing unless the caller passes
+ *   `createIfNone`, which only a deliberate user action should (never a
+ *   background step such as a payment), and even then only after the relays
+ *   have positively answered that none exists.
  *
  * The caller should put the returned event into its own state and cache: the
  * relays echo it back only if they accepted it.
  */
 export const addToContactList = async ({
   signer,
-  hexPubKeyToAdd,
-  confirmOverwrite,
+  hexPubKeysToAdd,
   contactsEvent,
+  createIfNone = false,
 }: {
   signer: NostrSigner
-  hexPubKeyToAdd: string
-  confirmOverwrite: () => Promise<boolean>
+  hexPubKeysToAdd: readonly string[]
   contactsEvent?: Event
+  createIfNone?: boolean
 }): Promise<Event | undefined> => {
   const userPubkey = await signer.getPublicKey()
 
   const lookup = await lookupContactList(userPubkey).catch(
     (): ContactListLookup => ({ status: "unknown" }),
   )
+  if (lookup.status === "unknown") return undefined
   const onRelays = lookup.status === "found" ? lookup.event : undefined
 
   let base = contactsEvent
   if (onRelays && (!base || onRelays.created_at > base.created_at)) {
     base = onRelays
   }
+  if (!base && !createIfNone) return undefined
 
-  if (!base) {
-    // No list on this device. Only a definite "none" permits a new one.
-    if (lookup.status !== "none") return undefined
-    const confirmed = await confirmOverwrite()
-    if (!confirmed) return undefined
-  }
-
-  const existingContacts = base ? getContactsFromEvent(base) : []
-  if (existingContacts.some((p: NostrProfile) => p.pubkey === hexPubKeyToAdd)) {
-    // Already a contact; hand the list back when it is newer than what the
-    // caller holds, so its state catches up.
-    return base && base !== contactsEvent ? base : undefined
-  }
+  const existing = new Set(
+    (base ? getContactsFromEvent(base) : []).map((p: NostrProfile) => p.pubkey),
+  )
+  const missing = [...new Set(hexPubKeysToAdd)].filter((pubkey) => !existing.has(pubkey))
+  if (missing.length === 0) return base
 
   const newEvent: UnsignedEvent = {
     kind: 3,
@@ -372,7 +369,7 @@ export const addToContactList = async ({
     // eslint-disable-next-line camelcase
     created_at: Math.max(Math.floor(Date.now() / 1000), (base?.created_at ?? 0) + 1),
     // A copy: `base` may be the event held in React state.
-    tags: [...(base?.tags ?? []), ["p", hexPubKeyToAdd]],
+    tags: [...(base?.tags ?? []), ...missing.map((pubkey) => ["p", pubkey])],
   }
 
   const finalNewEvent = await signer.signEvent(newEvent)

@@ -52,11 +52,13 @@ export const SearchListItem: React.FC<SearchListItemProps> = ({ item }) => {
     try {
       setIsLoading(true)
       const signer = await getSigner()
+      // The user tapped "add contact", so a first list may be started, but
+      // only once the relays positively answer that none exists.
       const updatedContacts = await addToContactList({
         signer,
-        hexPubKeyToAdd: item.id,
-        confirmOverwrite: () => Promise.resolve(true),
+        hexPubKeysToAdd: [item.id],
         contactsEvent,
+        createIfNone: true,
       })
       if (updatedContacts) setContactsEvent(updatedContacts)
     } catch (error) {

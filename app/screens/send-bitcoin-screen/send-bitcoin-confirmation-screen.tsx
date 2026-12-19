@@ -64,6 +64,7 @@ import { getSigner } from "@app/nostr/signer"
 import { nip19 } from "nostr-tools"
 import { saveJson } from "@app/utils/storage"
 import { recipientKey, rememberRecipient } from "./known-recipients"
+import { markContactsSynced, queueContactForSync } from "@app/nostr/contact-sync"
 
 type Props = {} & StackScreenProps<RootStackParamList, "sendBitcoinConfirmation">
 
@@ -181,26 +182,34 @@ const SendBitcoinConfirmationScreen: React.FC<Props> = ({ route, navigation }) =
       }
 
       const hexPubkey = nip19.decode(destinationNpub).data as string
-      // Never replaces an existing list: the helper builds on the newest
-      // one, and starts a new list only when the relays positively have
-      // none. If it cannot tell, it publishes nothing and the paid-before
-      // record alone keeps the warning away (known-recipients.ts).
+      // The paid-before record (known-recipients.ts) is what keeps the
+      // warning away; the Nostr list is only brought in step with it. A
+      // payment never creates a list and never publishes on an unclear
+      // answer from the relays, so this recipient joins a queue and goes out
+      // with any earlier ones once the existing list can be confirmed.
+      const accountId = data?.me?.id
+      const pending = await queueContactForSync(accountId, hexPubkey)
       const updatedContacts = await addToContactList({
         signer,
-        hexPubKeyToAdd: hexPubkey,
-        confirmOverwrite: () => Promise.resolve(true),
+        hexPubKeysToAdd: pending,
         contactsEvent,
       })
       if (updatedContacts) {
-        // Do not wait for a relay to echo the list back: one that dropped the
-        // update would leave this person a stranger on the next send.
+        // Do not wait for a relay to echo the list back.
         setContactsEvent(updatedContacts)
         await saveJson(`contacts_event:${updatedContacts.pubkey}`, updatedContacts)
+        await markContactsSynced(accountId, pending)
       }
     } catch (err) {
       console.warn("Failed to auto-add flash user to contacts", err)
     }
-  }, [flashUserAddress, npubByUsernameQuery, contactsEvent, setContactsEvent])
+  }, [
+    flashUserAddress,
+    npubByUsernameQuery,
+    contactsEvent,
+    setContactsEvent,
+    data?.me?.id,
+  ])
 
   // Start the clock on this invoice as soon as the screen shows it, not when
   // Confirm is tapped. Registering on tap would miss the user who simply sits
