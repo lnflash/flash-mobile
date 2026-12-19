@@ -119,12 +119,17 @@ jest.mock("@app/i18n/i18n-react", () => ({
   }),
 }))
 
-const mockAuth: { email: string | undefined } = { email: undefined }
+const mockAuth: { email: string | undefined; verified: boolean } = {
+  email: undefined,
+  verified: true,
+}
 const mockCountry: { code: string | undefined } = { code: undefined }
 jest.mock("@app/graphql/generated", () => ({
   ...jest.requireActual("@app/graphql/generated"),
   useAuthQuery: () => ({
-    data: mockAuth.email ? { me: { email: { address: mockAuth.email } } } : undefined,
+    data: mockAuth.email
+      ? { me: { email: { address: mockAuth.email, verified: mockAuth.verified } } }
+      : undefined,
   }),
 }))
 jest.mock("@app/graphql/is-authed-context", () => ({ useIsAuthed: () => true }))
@@ -523,7 +528,19 @@ describe("CardOrderScreen: keyboard and bottom inset (finding 5)", () => {
 describe("CardOrderScreen: prefill from the app (option A)", () => {
   afterEach(() => {
     mockAuth.email = undefined
+    mockAuth.verified = true
     mockCountry.code = undefined
+  })
+
+  it("hands over no email that the account has not verified", () => {
+    mockAuth.email = "sample@example.com"
+    mockAuth.verified = false
+    renderScreen()
+    loaded()
+    fire("onLoadEnd", {})
+    expect(mockWebViewHandle.injectJavaScript).toHaveBeenCalledWith(
+      'window.fcEmbed&&window.fcEmbed.prefill&&window.fcEmbed.prefill({"savesOrders":true});true;',
+    )
   })
 
   it("hands the page the account email and the phone region once the order page has loaded", () => {

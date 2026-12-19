@@ -147,7 +147,8 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
     () =>
       prefillScript({
         ...cardOrderPrefill({
-          email: authData?.me?.email?.address,
+          // Only a verified email: the receipt and the order link go there.
+          email: authData?.me?.email?.verified ? authData.me.email.address : undefined,
           country: (() => {
             try {
               return RNLocalize.getCountry()
@@ -159,7 +160,7 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
         // This build keeps each order on the phone (My card orders).
         savesOrders: true,
       }),
-    [authData?.me?.email?.address],
+    [authData?.me?.email?.address, authData?.me?.email?.verified],
   )
   const injectPrefill = useCallback(() => {
     if (prefill && isOrderPageUrl(currentUrl.current)) {
