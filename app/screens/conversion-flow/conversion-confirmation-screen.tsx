@@ -29,8 +29,14 @@ import { RootStackParamList } from "@app/navigation/stack-param-lists"
 type Props = StackScreenProps<RootStackParamList, "conversionConfirmation">
 
 export const ConversionConfirmationScreen: React.FC<Props> = ({ navigation, route }) => {
-  const { moneyAmount, sendingFee, receivingFee, lnInvoice, fromWalletCurrency } =
-    route.params
+  const {
+    moneyAmount,
+    sendingFee,
+    receivingFee,
+    lnInvoice,
+    fromWalletCurrency,
+    parts: plannedParts,
+  } = route.params
 
   const sg = useStyleGuide()
   const styles = useStyles(sg)
@@ -55,13 +61,15 @@ export const ConversionConfirmationScreen: React.FC<Props> = ({ navigation, rout
 
   // Cash to Bitcoin runs on its own screen, which stays until the Bitcoin
   // wallet has the money and sends a large amount in several payments when
-  // Remote Config says to. Planned once, so the count on this screen is the
-  // count that runs.
+  // Remote Config says to. The details screen's plan is the one that runs, so
+  // the fee estimate it made and the count shown here describe the same swap;
+  // planned here, once, only when a caller did not plan.
   const fromCash = fromWalletCurrency !== "BTC"
-  const parts = useMemo(
-    () => (fromCash ? planSwapParts(moneyAmount.amount, readSwapSplitSettings()) : []),
-    [fromCash, moneyAmount.amount],
-  )
+  const parts = useMemo(() => {
+    if (!fromCash) return []
+    if (plannedParts && plannedParts.length > 0) return plannedParts
+    return planSwapParts(moneyAmount.amount, readSwapSplitSettings())
+  }, [fromCash, plannedParts, moneyAmount.amount])
 
   // Set when the swap has been handed to the progress screen. A second tap
   // landing before this screen is gone would open a second run on the same

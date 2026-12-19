@@ -167,8 +167,8 @@ describe("ConversionProgressScreen", () => {
     expect(
       getByText(LL.ConversionProgressScreen.unconfirmed({ amount: "$28.00" })),
     ).toBeTruthy()
-    // Nothing is known to be back in the Cash wallet, so nothing says it is.
-    expect(queryByText(/is still in your Cash wallet/)).toBeNull()
+    // The whole amount is the part in doubt, so nothing is "the remaining".
+    expect(queryByText(/was not converted/)).toBeNull()
     expect(queryByText(LL.ConversionProgressScreen.failedTitle())).toBeNull()
     expect(mockRecordError).toHaveBeenCalledTimes(1)
   })
@@ -237,7 +237,7 @@ describe("ConversionProgressScreen", () => {
       ),
     ).toBeTruthy()
     expect(
-      getByText(LL.ConversionProgressScreen.remainingInCash({ amount: "$285.00" })),
+      getByText(LL.ConversionProgressScreen.notConverted({ amount: "$285.00" })),
     ).toBeTruthy()
     expect(
       getByText(LL.ConversionProgressScreen.reason({ message: "no route" })),
@@ -267,9 +267,53 @@ describe("ConversionProgressScreen", () => {
     ).toBeTruthy()
     // 475 - 95 arrived - 95 in flight.
     expect(
-      getByText(LL.ConversionProgressScreen.remainingInCash({ amount: "$285.00" })),
+      getByText(LL.ConversionProgressScreen.notConverted({ amount: "$285.00" })),
     ).toBeTruthy()
     expect(mockPayPart).toHaveBeenCalledTimes(2)
+  })
+
+  it("never tells the user their money is safe in the Cash wallet as a fact", async () => {
+    // The phone sees what reached the Bitcoin wallet, not IBEX's books: a
+    // refusal can ride on a payment IBEX already took.
+    mockPayPart.mockResolvedValue({ outcome: "rejected", message: "timeout" })
+
+    const { queryByText } = renderScreen({ parts: [2_800], prepared: PREPARED })
+    await settle()
+
+    expect(queryByText(/is still in your Cash wallet/)).toBeNull()
+  })
+
+  it("watches for a payment whose answer was lost, and counts it when it arrives", async () => {
+    mockPayPart.mockResolvedValue({ outcome: "unknown" })
+
+    const { dispatch } = renderScreen({ parts: [2_800], prepared: PREPARED })
+    await settle()
+
+    expect(mockWaitForIncomingPayment).toHaveBeenCalledTimes(1)
+    expect(dispatchedRoutes(dispatch)[1].name).toBe("conversionSuccess")
+  })
+
+  it("stops a split swap, unpaid, on a part whose fee is far above the usual", async () => {
+    mockPreparePart
+      .mockResolvedValueOnce({
+        data: { lnInvoice: "lnbc-part-1", cents: 9_500, feeCents: 20 },
+        err: null,
+      })
+      .mockResolvedValueOnce({
+        data: { lnInvoice: "lnbc-part-2", cents: 9_500, feeCents: 400 },
+        err: null,
+      })
+
+    const { getByText } = renderScreen({ parts: FIVE })
+    await settle()
+
+    expect(getByText(LL.ConversionProgressScreen.partialTitle())).toBeTruthy()
+    expect(getByText(LL.ConversionProgressScreen.feeTooHigh())).toBeTruthy()
+    expect(
+      getByText(LL.ConversionProgressScreen.notConverted({ amount: "$380.00" })),
+    ).toBeTruthy()
+    expect(mockPayPart).toHaveBeenCalledTimes(1)
+    expect(mockPayPart).not.toHaveBeenCalledWith("lnbc-part-2")
   })
 
   it("goes Home from a result", async () => {

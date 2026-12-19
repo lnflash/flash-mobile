@@ -447,6 +447,16 @@ describe("useSwap: payUsdToBtcPart()", () => {
     })
   })
 
+  it("reports a FAILURE with no message as rejected, with the generic copy", async () => {
+    mockLnInvoicePaymentSend.mockResolvedValue(sendResult(PaymentSendResult.Failure))
+
+    const { current } = renderUseSwap()
+    await expect(current.payUsdToBtcPart("lnbc-part-1")).resolves.toEqual({
+      outcome: "rejected",
+      message: i18nObject("en").errors.generic(),
+    })
+  })
+
   it("reports a lost request as unknown, not as a failure that could be retried", async () => {
     mockLnInvoicePaymentSend.mockRejectedValue(
       new ApolloError({ networkError: new Error("Network request failed") }),
@@ -456,6 +466,41 @@ describe("useSwap: payUsdToBtcPart()", () => {
     await expect(current.payUsdToBtcPart("lnbc-part-1")).resolves.toEqual({
       outcome: "unknown",
     })
+  })
+
+  it("reports everything it cannot read as a plain refusal as unknown", async () => {
+    const { current } = renderUseSwap()
+
+    // An invoice made seconds ago that is "already paid" was paid by an
+    // earlier request for it.
+    mockLnInvoicePaymentSend.mockResolvedValueOnce(
+      sendResult(PaymentSendResult.AlreadyPaid),
+    )
+    await expect(current.payUsdToBtcPart("lnbc")).resolves.toEqual({ outcome: "unknown" })
+
+    // A status this build does not know, or none at all.
+    mockLnInvoicePaymentSend.mockResolvedValueOnce(sendResult(null))
+    await expect(current.payUsdToBtcPart("lnbc")).resolves.toEqual({ outcome: "unknown" })
+    mockLnInvoicePaymentSend.mockResolvedValueOnce({ data: undefined })
+    await expect(current.payUsdToBtcPart("lnbc")).resolves.toEqual({ outcome: "unknown" })
+
+    // An error riding on a status that is not FAILURE.
+    mockLnInvoicePaymentSend.mockResolvedValueOnce(
+      sendResult(PaymentSendResult.Pending, [{ message: "could not confirm" }]),
+    )
+    await expect(current.payUsdToBtcPart("lnbc")).resolves.toEqual({ outcome: "unknown" })
+
+    // Anything thrown, ApolloError or not.
+    mockLnInvoicePaymentSend.mockRejectedValueOnce("not an Error")
+    await expect(current.payUsdToBtcPart("lnbc")).resolves.toEqual({ outcome: "unknown" })
+  })
+
+  it("refuses an empty invoice without asking the server to pay anything", async () => {
+    const { current } = renderUseSwap()
+    await expect(current.payUsdToBtcPart("")).resolves.toMatchObject({
+      outcome: "rejected",
+    })
+    expect(mockLnInvoicePaymentSend).not.toHaveBeenCalled()
   })
 })
 

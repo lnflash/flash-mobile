@@ -8,6 +8,8 @@ import {
   SdkEvent_Tags,
 } from "@breeztech/breez-sdk-spark-react-native"
 
+import { decode } from "bolt11"
+
 import { addEventListener, listPaymentsBreezSDK, removeEventListener } from "./spark"
 
 export type IncomingPaymentOutcome = "arrived" | "timeout"
@@ -17,17 +19,48 @@ export const INCOMING_PAYMENT_POLL_MS = 4000
 /** How many of the newest payments each check reads. */
 const POLL_PAGE = 20
 
+/** The invoice's payment hash, or undefined for a string that does not decode. */
+export const paymentHashOf = (paymentRequest: string): string | undefined => {
+  try {
+    const hash = decode(paymentRequest).tagsObject.payment_hash
+    return hash ? hash.toLowerCase() : undefined
+  } catch {
+    return undefined
+  }
+}
+
+const same = (a: string | undefined, b: string | undefined): boolean =>
+  Boolean(a) && Boolean(b) && a?.toLowerCase() === b?.toLowerCase()
+
 /**
  * True when `payment` is the completed receipt of `paymentRequest` by this
- * wallet. Matched on the bolt11 itself, which is unique to the invoice: an
+ * wallet. Matched on the invoice or its payment hash, both unique to it: an
  * unrelated payment landing during the wait must not read as the swap.
+ *
+ * The SDK records a received bolt11 as Lightning details, or as Spark details
+ * when the payer settles over Spark, and either can carry the invoice, the
+ * hash, or both, so every place they can appear is checked.
  */
 export const isReceiptOfInvoice = (payment: Payment, paymentRequest: string): boolean => {
   if (payment.paymentType !== PaymentType.Receive) return false
   if (payment.status !== PaymentStatus.Completed) return false
   const details = payment.details
-  if (!details || details.tag !== PaymentDetails_Tags.Lightning) return false
-  return details.inner.invoice.toLowerCase() === paymentRequest.toLowerCase()
+  if (!details) return false
+  const hash = paymentHashOf(paymentRequest)
+
+  if (details.tag === PaymentDetails_Tags.Lightning) {
+    return (
+      same(details.inner.invoice, paymentRequest) ||
+      same(details.inner.htlcDetails?.paymentHash, hash)
+    )
+  }
+  if (details.tag === PaymentDetails_Tags.Spark) {
+    return (
+      same(details.inner.invoiceDetails?.invoice, paymentRequest) ||
+      same(details.inner.htlcDetails?.paymentHash, hash)
+    )
+  }
+  return false
 }
 
 /**
@@ -70,22 +103,33 @@ export const waitForIncomingPayment = ({
       resolve(outcome)
     }
 
-    const poll = async () => {
-      if (settled) return
+    const inWallet = async (): Promise<boolean> => {
       try {
         const payments = await listPaymentsBreezSDK(0, POLL_PAGE)
-        if (payments.some((payment) => isReceiptOfInvoice(payment, paymentRequest))) {
-          finish("arrived")
-          return
-        }
+        return payments.some((payment) => isReceiptOfInvoice(payment, paymentRequest))
       } catch {
         // A failed read is not an outcome: keep waiting for the event, the
         // next read, or the deadline.
+        return false
+      }
+    }
+
+    const poll = async () => {
+      if (settled) return
+      if (await inWallet()) {
+        finish("arrived")
+        return
       }
       if (!settled) timers.poll = setTimeout(poll, pollMs)
     }
 
-    timers.deadline = setTimeout(() => finish("timeout"), timeoutMs)
+    // One last read before giving up. A phone that slept through the wait
+    // wakes with the deadline already past and the event long gone; without
+    // this, a payment sitting in the wallet would be called "not arrived".
+    timers.deadline = setTimeout(async () => {
+      if (settled) return
+      finish((await inWallet()) ? "arrived" : "timeout")
+    }, timeoutMs)
 
     addEventListener((event: SdkEvent) => {
       if (

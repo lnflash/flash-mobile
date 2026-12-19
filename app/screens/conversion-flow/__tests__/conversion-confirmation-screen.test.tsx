@@ -80,6 +80,7 @@ const renderScreen = (
     lnInvoice?: string
     fromWalletCurrency?: string
     moneyAmount?: { amount: number; currency: string; currencyCode: string }
+    parts?: number[]
   } = {},
 ) => {
   const dispatch = jest.fn()
@@ -290,6 +291,23 @@ describe("ConversionConfirmationScreen: Cash to Bitcoin", () => {
 
     const routes = dispatchedRoutes(dispatch)
     expect(routes[1].params?.parts).toEqual([9_500, 9_500, 9_500, 9_500, 9_500])
+  })
+
+  it("runs the plan the details screen made, not a new one", async () => {
+    // The details screen quoted the fee for this plan. Settings that changed
+    // since must not swap a different plan in under the fee the user saw.
+    const { getByText, dispatch } = renderScreen({
+      ...cash(47_500),
+      parts: [23_750, 23_750],
+    })
+    expect(
+      getByText(LL.ConversionConfirmationScreen.splitNotice({ count: 2 })),
+    ).toBeTruthy()
+
+    await pressConvert(getByText)
+
+    expect(dispatchedRoutes(dispatch)[1].params?.parts).toEqual([23_750, 23_750])
+    expect(mockReadSwapSplitSettings).not.toHaveBeenCalled()
   })
 
   it("hands the swap over once, however fast Convert is tapped again", async () => {

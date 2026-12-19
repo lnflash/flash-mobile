@@ -1,4 +1,9 @@
-import { runSwapParts, RunSwapPartsArgs, SwapRunProgress } from "../run-swap-parts"
+import {
+  maxPartFeeCents,
+  runSwapParts,
+  RunSwapPartsArgs,
+  SwapRunProgress,
+} from "../run-swap-parts"
 
 type Prepare = RunSwapPartsArgs["preparePart"]
 type Pay = RunSwapPartsArgs["payPart"]
@@ -187,19 +192,156 @@ describe("runSwapParts", () => {
     expect(payPart).toHaveBeenCalledTimes(2)
   })
 
-  it("stops as unconfirmed when the payment request itself was lost", async () => {
+  it("watches for a payment whose answer was lost, and carries on when it arrives", async () => {
     const waitForArrival = arriving()
+    const payPart = paying({ outcome: "unknown" })
 
     const result = await runSwapParts({
       parts: [100, 100],
       preparePart: preparing(),
-      payPart: paying({ outcome: "unknown" }),
+      payPart,
       waitForArrival,
+    })
+
+    expect(waitForArrival).toHaveBeenCalledWith("lnbc-part-1")
+    expect(result.stop).toBeNull()
+    expect(result.convertedCents).toBe(200)
+  })
+
+  it("stops as unconfirmed when a payment whose answer was lost is not seen to arrive", async () => {
+    const payPart = paying({ outcome: "unknown" })
+
+    const result = await runSwapParts({
+      parts: [100, 100],
+      preparePart: preparing(),
+      payPart,
+      waitForArrival: arriving("timeout"),
     })
 
     expect(result.stop).toEqual({ kind: "unconfirmed" })
     expect(result.stoppedPartCents).toBe(100)
-    expect(waitForArrival).not.toHaveBeenCalled()
+    expect(payPart).toHaveBeenCalledTimes(1)
+  })
+
+  it("treats a pay call that throws as unknown, not as a failure", async () => {
+    const payPart = jest
+      .fn<ReturnType<Pay>, Parameters<Pay>>()
+      .mockRejectedValue(new Error("boom"))
+
+    const result = await runSwapParts({
+      parts: [100],
+      preparePart: preparing(),
+      payPart,
+      waitForArrival: arriving("timeout"),
+    })
+
+    expect(result.stop).toEqual({ kind: "unconfirmed" })
+  })
+
+  it("does not pay a part when the screen went away while it was being prepared, the first part included", async () => {
+    let gone = false
+    const preparePart: Prepare = async ({ cents }) => {
+      gone = true
+      return { data: { lnInvoice: "lnbc", cents, feeCents: 0 }, err: null }
+    }
+    const payPart = paying()
+
+    const result = await runSwapParts({
+      parts: [100, 100],
+      preparePart,
+      payPart,
+      waitForArrival: arriving(),
+      isCancelled: () => gone,
+    })
+
+    expect(payPart).not.toHaveBeenCalled()
+    expect(result.stop).toEqual({ kind: "cancelled" })
+  })
+
+  it("stops a split swap before paying a part whose fee is over 1% of it", async () => {
+    const preparePart = jest
+      .fn<ReturnType<Prepare>, Parameters<Prepare>>()
+      .mockResolvedValueOnce({
+        data: { lnInvoice: "a", cents: 9_500, feeCents: 95 },
+        err: null,
+      })
+      .mockResolvedValueOnce({
+        data: { lnInvoice: "b", cents: 9_500, feeCents: 96 },
+        err: null,
+      })
+    const payPart = paying()
+
+    const result = await runSwapParts({
+      parts: [9_500, 9_500],
+      preparePart,
+      payPart,
+      waitForArrival: arriving(),
+    })
+
+    expect(payPart).toHaveBeenCalledTimes(1)
+    expect(result).toMatchObject({
+      completedParts: 1,
+      convertedCents: 9_500,
+      stoppedPartCents: 9_500,
+      stop: { kind: "fee-too-high" },
+    })
+  })
+
+  it("allows a small part's fee up to five cents, and leaves a one-part swap's reviewed fee alone", async () => {
+    expect(maxPartFeeCents(100)).toBe(5)
+    expect(maxPartFeeCents(9_500)).toBe(95)
+    expect(maxPartFeeCents(10_001)).toBe(101)
+
+    const result = await runSwapParts({
+      parts: [100],
+      prepared: { lnInvoice: "lnbc-reviewed", cents: 100, feeCents: 50 },
+      preparePart: preparing(),
+      payPart: paying(),
+      waitForArrival: arriving(),
+    })
+    expect(result.stop).toBeNull()
+  })
+
+  describe("when a step never answers", () => {
+    beforeEach(() => jest.useFakeTimers())
+    afterEach(() => jest.useRealTimers())
+
+    const never = <T>() => new Promise<T>(() => undefined)
+
+    it("gives up on a part that cannot be prepared, with nothing paid", async () => {
+      const payPart = paying()
+      const run = runSwapParts({
+        parts: [100, 100],
+        preparePart: () => never(),
+        payPart,
+        waitForArrival: arriving(),
+        prepareTimeoutMs: 45_000,
+      })
+
+      await jest.advanceTimersByTimeAsync(45_000)
+
+      await expect(run).resolves.toMatchObject({
+        stop: { kind: "failed", message: null },
+        completedParts: 0,
+      })
+      expect(payPart).not.toHaveBeenCalled()
+    })
+
+    it("treats an unanswered payment as unknown and watches the wallet for it", async () => {
+      const waitForArrival = arriving("timeout")
+      const run = runSwapParts({
+        parts: [100, 100],
+        preparePart: preparing(),
+        payPart: () => never(),
+        waitForArrival,
+        payTimeoutMs: 60_000,
+      })
+
+      await jest.advanceTimersByTimeAsync(60_000)
+
+      await expect(run).resolves.toMatchObject({ stop: { kind: "unconfirmed" } })
+      expect(waitForArrival).toHaveBeenCalledWith("lnbc-part-1")
+    })
   })
 
   it("stops as failed, with nothing paid for that part, when preparing it is refused or throws", async () => {

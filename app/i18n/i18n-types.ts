@@ -2230,7 +2230,7 @@ type RootTranslation = {
 		 */
 		conversionFee: string
 		/**
-		 * T​h​i​s​ ​c​o​n​v​e​r​s​i​o​n​ ​w​i​l​l​ ​b​e​ ​s​e​n​t​ ​i​n​ ​{​c​o​u​n​t​}​ ​p​a​r​t​s​.
+		 * T​h​i​s​ ​c​o​n​v​e​r​s​i​o​n​ ​w​i​l​l​ ​b​e​ ​s​e​n​t​ ​i​n​ ​{​c​o​u​n​t​}​ ​p​a​r​t​s​.​ ​T​h​e​ ​f​e​e​ ​s​h​o​w​n​ ​i​s​ ​a​n​ ​e​s​t​i​m​a​t​e​:​ ​e​a​c​h​ ​p​a​r​t​ ​p​a​y​s​ ​i​t​s​ ​o​w​n​ ​f​e​e​.
 		 * @param {number} count
 		 */
 		splitNotice: RequiredParams<'count'>
@@ -2278,7 +2278,7 @@ type RootTranslation = {
 		 */
 		failedTitle: string
 		/**
-		 * N​o​t​h​i​n​g​ ​w​a​s​ ​c​o​n​v​e​r​t​e​d​.​ ​Y​o​u​r​ ​m​o​n​e​y​ ​i​s​ ​s​t​i​l​l​ ​i​n​ ​y​o​u​r​ ​C​a​s​h​ ​w​a​l​l​e​t​.
+		 * T​h​i​s​ ​c​o​n​v​e​r​s​i​o​n​ ​d​i​d​ ​n​o​t​ ​g​o​ ​t​h​r​o​u​g​h​.​ ​C​h​e​c​k​ ​y​o​u​r​ ​C​a​s​h​ ​w​a​l​l​e​t​ ​a​n​d​ ​t​r​a​n​s​a​c​t​i​o​n​ ​h​i​s​t​o​r​y​ ​b​e​f​o​r​e​ ​t​r​y​i​n​g​ ​a​g​a​i​n​.
 		 */
 		nothingConverted: string
 		/**
@@ -2292,16 +2292,20 @@ type RootTranslation = {
 		 */
 		convertedOf: RequiredParams<'converted' | 'total'>
 		/**
-		 * T​h​e​ ​r​e​m​a​i​n​i​n​g​ ​{​a​m​o​u​n​t​}​ ​i​s​ ​s​t​i​l​l​ ​i​n​ ​y​o​u​r​ ​C​a​s​h​ ​w​a​l​l​e​t​.
+		 * T​h​e​ ​r​e​m​a​i​n​i​n​g​ ​{​a​m​o​u​n​t​}​ ​w​a​s​ ​n​o​t​ ​c​o​n​v​e​r​t​e​d​.
 		 * @param {string} amount
 		 */
-		remainingInCash: RequiredParams<'amount'>
+		notConverted: RequiredParams<'amount'>
+		/**
+		 * T​h​e​ ​f​e​e​ ​f​o​r​ ​t​h​e​ ​n​e​x​t​ ​p​a​r​t​ ​w​a​s​ ​h​i​g​h​e​r​ ​t​h​a​n​ ​e​x​p​e​c​t​e​d​,​ ​s​o​ ​t​h​e​ ​c​o​n​v​e​r​s​i​o​n​ ​s​t​o​p​p​e​d​ ​t​h​e​r​e​.
+		 */
+		feeTooHigh: string
 		/**
 		 * C​o​n​v​e​r​s​i​o​n​ ​n​o​t​ ​c​o​n​f​i​r​m​e​d
 		 */
 		unconfirmedTitle: string
 		/**
-		 * {​a​m​o​u​n​t​}​ ​w​a​s​ ​s​e​n​t​ ​b​u​t​ ​h​a​s​ ​n​o​t​ ​a​r​r​i​v​e​d​ ​i​n​ ​y​o​u​r​ ​B​i​t​c​o​i​n​ ​w​a​l​l​e​t​ ​y​e​t​.​ ​I​f​ ​i​t​ ​d​o​e​s​ ​n​o​t​ ​a​r​r​i​v​e​,​ ​i​t​ ​s​t​a​y​s​ ​i​n​ ​y​o​u​r​ ​C​a​s​h​ ​w​a​l​l​e​t​.​ ​C​h​e​c​k​ ​y​o​u​r​ ​t​r​a​n​s​a​c​t​i​o​n​ ​h​i​s​t​o​r​y​ ​b​e​f​o​r​e​ ​c​o​n​v​e​r​t​i​n​g​ ​a​g​a​i​n​.
+		 * {​a​m​o​u​n​t​}​ ​m​a​y​ ​h​a​v​e​ ​b​e​e​n​ ​s​e​n​t​ ​b​u​t​ ​h​a​s​ ​n​o​t​ ​a​r​r​i​v​e​d​ ​i​n​ ​y​o​u​r​ ​B​i​t​c​o​i​n​ ​w​a​l​l​e​t​ ​y​e​t​.​ ​I​f​ ​i​t​ ​d​o​e​s​ ​n​o​t​ ​a​r​r​i​v​e​,​ ​i​t​ ​s​t​a​y​s​ ​i​n​ ​y​o​u​r​ ​C​a​s​h​ ​w​a​l​l​e​t​.​ ​C​h​e​c​k​ ​y​o​u​r​ ​t​r​a​n​s​a​c​t​i​o​n​ ​h​i​s​t​o​r​y​ ​b​e​f​o​r​e​ ​c​o​n​v​e​r​t​i​n​g​ ​a​g​a​i​n​.
 		 * @param {string} amount
 		 */
 		unconfirmed: RequiredParams<'amount'>
@@ -12393,7 +12397,7 @@ export type TranslationFunctions = {
 		 */
 		conversionFee: () => LocalizedString
 		/**
-		 * This conversion will be sent in {count} parts.
+		 * This conversion will be sent in {count} parts. The fee shown is an estimate: each part pays its own fee.
 		 */
 		splitNotice: (arg: { count: number }) => LocalizedString
 	}
@@ -12437,7 +12441,7 @@ export type TranslationFunctions = {
 		 */
 		failedTitle: () => LocalizedString
 		/**
-		 * Nothing was converted. Your money is still in your Cash wallet.
+		 * This conversion did not go through. Check your Cash wallet and transaction history before trying again.
 		 */
 		nothingConverted: () => LocalizedString
 		/**
@@ -12449,15 +12453,19 @@ export type TranslationFunctions = {
 		 */
 		convertedOf: (arg: { converted: string, total: string }) => LocalizedString
 		/**
-		 * The remaining {amount} is still in your Cash wallet.
+		 * The remaining {amount} was not converted.
 		 */
-		remainingInCash: (arg: { amount: string }) => LocalizedString
+		notConverted: (arg: { amount: string }) => LocalizedString
+		/**
+		 * The fee for the next part was higher than expected, so the conversion stopped there.
+		 */
+		feeTooHigh: () => LocalizedString
 		/**
 		 * Conversion not confirmed
 		 */
 		unconfirmedTitle: () => LocalizedString
 		/**
-		 * {amount} was sent but has not arrived in your Bitcoin wallet yet. If it does not arrive, it stays in your Cash wallet. Check your transaction history before converting again.
+		 * {amount} may have been sent but has not arrived in your Bitcoin wallet yet. If it does not arrive, it stays in your Cash wallet. Check your transaction history before converting again.
 		 */
 		unconfirmed: (arg: { amount: string }) => LocalizedString
 		/**

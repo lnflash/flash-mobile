@@ -18,12 +18,19 @@ jest.mock("@app/i18n/i18n-react", () => ({
 
 const mockPrepareBtcToUsd = jest.fn()
 const mockPrepareUsdToBtc = jest.fn()
+const mockPrepareUsdToBtcPart = jest.fn()
+const mockReadSwapSplitSettings = jest.fn()
+
+jest.mock("@app/config/swap-split-config", () => ({
+  readSwapSplitSettings: () => mockReadSwapSplitSettings(),
+}))
 const mockToggleActivityIndicator = jest.fn()
 
 jest.mock("@app/hooks", () => ({
   useSwap: () => ({
     prepareBtcToUsd: (...args: unknown[]) => mockPrepareBtcToUsd(...args),
     prepareUsdToBtc: (...args: unknown[]) => mockPrepareUsdToBtc(...args),
+    prepareUsdToBtcPart: (...args: unknown[]) => mockPrepareUsdToBtcPart(...args),
   }),
   useActivityIndicator: () => ({
     toggleActivityIndicator: (...args: unknown[]) => mockToggleActivityIndicator(...args),
@@ -167,7 +174,14 @@ const pressNext = async (getByText: (t: string) => unknown) => {
   })
 }
 
-beforeEach(() => jest.clearAllMocks())
+beforeEach(() => {
+  jest.clearAllMocks()
+  mockReadSwapSplitSettings.mockReturnValue({
+    enabled: false,
+    partCents: 10_000,
+    maxParts: 10,
+  })
+})
 
 describe("ConversionDetailsScreen", () => {
   it("navigates to confirmation when the prepare step succeeds", async () => {
@@ -278,6 +292,76 @@ describe("ConversionDetailsScreen", () => {
         fromWalletCurrency: "USD",
       }),
     )
+  })
+
+  describe("a Cash to Bitcoin swap that will be split", () => {
+    // The mocked Cash wallet holds 541 cents; 200-cent parts make it three.
+    beforeEach(() => {
+      mockReadSwapSplitSettings.mockReturnValue({
+        enabled: true,
+        partCents: 200,
+        maxParts: 10,
+      })
+    })
+
+    it("quotes the first part only, never the whole amount, and passes the plan on", async () => {
+      mockPrepareUsdToBtcPart.mockResolvedValue({
+        data: { lnInvoice: "lnbc-first-part", cents: 181, feeCents: 2, sats: 181 },
+        err: null,
+      })
+
+      const { getByText, navigate } = renderScreen()
+      press(getByText, "swap-to-usd")
+      setMaxAmount(getByText)
+      await pressNext(getByText)
+
+      // IBEX is never asked to quote the amount it has trouble routing.
+      expect(mockPrepareUsdToBtc).not.toHaveBeenCalled()
+      expect(mockPrepareUsdToBtcPart).toHaveBeenCalledTimes(1)
+      expect(mockPrepareUsdToBtcPart).toHaveBeenCalledWith({ cents: 181 })
+      expect(navigate).toHaveBeenCalledWith(
+        "conversionConfirmation",
+        expect.objectContaining({
+          parts: [181, 180, 180],
+          // Three parts at the first part's 2 cents (the price mock is 1:1).
+          sendingFee: 6,
+          receivingFee: 0,
+          fromWalletCurrency: "USD",
+        }),
+      )
+    })
+
+    it("shows the first part's quote error and stays on the screen", async () => {
+      mockPrepareUsdToBtcPart.mockResolvedValue({ data: null, err: "Fee not found." })
+
+      const { getByText, navigate } = renderScreen()
+      press(getByText, "swap-to-usd")
+      setMaxAmount(getByText)
+      await pressNext(getByText)
+
+      expect(navigate).not.toHaveBeenCalled()
+      expect(getByText("Fee not found.")).toBeTruthy()
+      expect(mockToggleActivityIndicator).toHaveBeenLastCalledWith(false)
+    })
+
+    it("does not split a Bitcoin to Cash swap", async () => {
+      mockPrepareBtcToUsd.mockResolvedValue({
+        data: {
+          moneyAmount: { amount: 8453, currency: "BTC", currencyCode: "BTC" },
+          sendingFee: 1,
+          receivingFee: 0,
+          lnInvoice: "lnbc-btc-invoice",
+        },
+        err: null,
+      })
+
+      const { getByText } = renderScreen()
+      setMaxAmount(getByText)
+      await pressNext(getByText)
+
+      expect(mockPrepareBtcToUsd).toHaveBeenCalledTimes(1)
+      expect(mockPrepareUsdToBtcPart).not.toHaveBeenCalled()
+    })
   })
 
   it("still lets the amount-validation error gate the Next button", () => {

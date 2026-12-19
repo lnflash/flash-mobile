@@ -190,10 +190,12 @@ export const ConversionProgressScreen: React.FC<Props> = ({ navigation, route })
 
   const { stop, convertedCents, totalCents, stoppedPartCents } = result
   const partial = convertedCents > 0
-  // What is known to still be in the Cash wallet: everything not converted,
-  // less a part that was sent and may yet arrive.
+  // What the run did not convert, less a part that may have been sent and
+  // may yet arrive. The copy says "not converted", never "safe in your Cash
+  // wallet": the phone sees what reached the Bitcoin wallet, not IBEX's books.
   const inFlightCents = stop.kind === "unconfirmed" ? stoppedPartCents ?? 0 : 0
   const remainingCents = totalCents - convertedCents - inFlightCents
+  const refused = stop.kind === "failed" || stop.kind === "fee-too-high"
 
   let title = LL.ConversionProgressScreen.failedTitle()
   if (stop.kind === "unconfirmed") title = LL.ConversionProgressScreen.unconfirmedTitle()
@@ -229,16 +231,21 @@ export const ConversionProgressScreen: React.FC<Props> = ({ navigation, route })
               {LL.ConversionProgressScreen.unconfirmed({ amount: usd(inFlightCents) })}
             </Text>
           )}
-          {!partial && stop.kind === "failed" && (
+          {!partial && refused && (
             <Text type="p1" style={styles.body}>
               {LL.ConversionProgressScreen.nothingConverted()}
             </Text>
           )}
           {(partial || stop.kind === "unconfirmed") && remainingCents > 0 && (
             <Text type="p1" style={styles.body}>
-              {LL.ConversionProgressScreen.remainingInCash({
+              {LL.ConversionProgressScreen.notConverted({
                 amount: usd(remainingCents),
               })}
+            </Text>
+          )}
+          {stop.kind === "fee-too-high" && (
+            <Text type="p1" style={styles.muted}>
+              {LL.ConversionProgressScreen.feeTooHigh()}
             </Text>
           )}
           {stop.kind === "failed" && stop.message && (

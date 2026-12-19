@@ -6,7 +6,11 @@ import {
   SdkEvent_Tags,
 } from "@breeztech/breez-sdk-spark-react-native"
 
-import { isReceiptOfInvoice, waitForIncomingPayment } from "../wait-for-incoming-payment"
+import {
+  isReceiptOfInvoice,
+  paymentHashOf,
+  waitForIncomingPayment,
+} from "../wait-for-incoming-payment"
 import { addEventListener, listPaymentsBreezSDK, removeEventListener } from "../spark"
 
 jest.mock("../spark", () => ({
@@ -20,6 +24,11 @@ const mockRemoveEventListener = removeEventListener as jest.Mock
 const mockListPayments = listPaymentsBreezSDK as jest.Mock
 
 const INVOICE = "lnbc1swapinvoice"
+
+// A real bolt11 from the repo's fixtures, and the payment hash inside it.
+const REAL_INVOICE =
+  "lnbc1p4gwtwwpp5wwulk8jw0llvgjadwzuen6nxh7hgmddplj3evpgjc7n8l5kzqvmqdph2pshjgr5dusyvmrpwd5zq4mpd3kx2apq24ek2u36ypj8yetpv3kkz7qcqzzsxqzpusp5wane88x5twmdlpnu4cqrk4wd6g3tks7xgq798nt9zt68vmcnnp6q9qxpqysgqnszg0ycjk4255es2hdd3ajep3yquuvra6jn4k8shskhpzg80mrl9m9pgylahzq80aw9ekz6e47ycpcf558080xrxn6uljn54lc447rqpn9u06u"
+const REAL_HASH = "73b9fb1e4e7ffec44bad70b999ea66bfae8db5a1fca3960512c7a67fd2c20336"
 
 const receipt = (overrides: Record<string, unknown> = {}) =>
   ({
@@ -65,7 +74,7 @@ describe("isReceiptOfInvoice", () => {
     )
   })
 
-  it("does not match a payment with no Lightning details", () => {
+  it("does not match a payment with no details, or details that name no invoice", () => {
     expect(isReceiptOfInvoice(receipt({ details: undefined }), INVOICE)).toBe(false)
     expect(
       isReceiptOfInvoice(
@@ -73,6 +82,63 @@ describe("isReceiptOfInvoice", () => {
         INVOICE,
       ),
     ).toBe(false)
+    expect(
+      isReceiptOfInvoice(
+        receipt({ details: { tag: PaymentDetails_Tags.Deposit, inner: {} } }),
+        INVOICE,
+      ),
+    ).toBe(false)
+  })
+
+  it("reads the payment hash out of a real invoice, and nothing out of a string that is not one", () => {
+    expect(paymentHashOf(REAL_INVOICE)).toBe(REAL_HASH)
+    expect(paymentHashOf(INVOICE)).toBeUndefined()
+  })
+
+  it("matches by payment hash when the receipt carries a different spelling of the invoice", () => {
+    const byHash = receipt({
+      details: {
+        tag: PaymentDetails_Tags.Lightning,
+        inner: { invoice: "", htlcDetails: { paymentHash: REAL_HASH.toUpperCase() } },
+      },
+    })
+    expect(isReceiptOfInvoice(byHash, REAL_INVOICE)).toBe(true)
+  })
+
+  it("matches a receipt the wallet recorded as a Spark transfer, by hash or by invoice", () => {
+    const sparkByHash = receipt({
+      details: {
+        tag: PaymentDetails_Tags.Spark,
+        inner: { htlcDetails: { paymentHash: REAL_HASH }, invoiceDetails: undefined },
+      },
+    })
+    const sparkByInvoice = receipt({
+      details: {
+        tag: PaymentDetails_Tags.Spark,
+        inner: { htlcDetails: undefined, invoiceDetails: { invoice: REAL_INVOICE } },
+      },
+    })
+    const otherHash = receipt({
+      details: {
+        tag: PaymentDetails_Tags.Spark,
+        inner: { htlcDetails: { paymentHash: "00".repeat(32) } },
+      },
+    })
+
+    expect(isReceiptOfInvoice(sparkByHash, REAL_INVOICE)).toBe(true)
+    expect(isReceiptOfInvoice(sparkByInvoice, REAL_INVOICE)).toBe(true)
+    expect(isReceiptOfInvoice(otherHash, REAL_INVOICE)).toBe(false)
+  })
+
+  it("never matches two receipts with no hash on an invoice with no hash", () => {
+    // An undecodable request has no hash; a receipt with none must not match it.
+    const noHash = receipt({
+      details: {
+        tag: PaymentDetails_Tags.Spark,
+        inner: { htlcDetails: { paymentHash: undefined } },
+      },
+    })
+    expect(isReceiptOfInvoice(noHash, "not-an-invoice")).toBe(false)
   })
 })
 
@@ -139,6 +205,20 @@ describe("waitForIncomingPayment", () => {
     await jest.advanceTimersByTimeAsync(30_000)
     expect(mockListPayments.mock.calls).toHaveLength(reads)
     expect(mockRemoveEventListener).toHaveBeenCalledWith("listener-1")
+  })
+
+  it("reads the wallet one last time at the deadline, so a payment that landed while the phone slept is not called missing", async () => {
+    // Asleep through the wait: no event, and no poll ran until the deadline.
+    mockListPayments.mockResolvedValueOnce([]).mockResolvedValue([receipt()])
+
+    const wait = waitForIncomingPayment({
+      paymentRequest: INVOICE,
+      timeoutMs: 10_000,
+      pollMs: 60_000,
+    })
+    await jest.advanceTimersByTimeAsync(10_000)
+
+    await expect(wait).resolves.toBe("arrived")
   })
 
   it("keeps waiting through a payment list read that throws", async () => {

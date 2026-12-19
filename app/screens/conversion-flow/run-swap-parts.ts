@@ -33,16 +33,18 @@ export type SwapRunProgress = {
 /**
  * Why a run ended before its last part arrived.
  *
- * - `failed`: the part was refused before or at payment. Nothing left the
- *   Cash wallet for it.
+ * - `failed`: the part was refused before or at payment.
+ * - `fee-too-high`: the part's fee came back far above the usual, so it was
+ *   not paid.
  * - `unconfirmed`: the part was sent, or may have been, and was not seen to
  *   arrive. It can still land, or IBEX can still fail it and leave the money
  *   in the Cash wallet. The phone cannot tell which.
- * - `cancelled`: the screen went away between two parts, so the run did not
- *   start the next one. Nobody is left to read this result.
+ * - `cancelled`: the screen went away before a part was paid, so the run did
+ *   not pay it. Nobody is left to read this result.
  */
 export type SwapRunStop =
   | { kind: "failed"; message: string | null }
+  | { kind: "fee-too-high" }
   | { kind: "unconfirmed" }
   | { kind: "cancelled" }
 
@@ -77,12 +79,46 @@ export type RunSwapPartsArgs = {
   waitForArrival: (lnInvoice: string) => Promise<IncomingPaymentOutcome>
   onProgress?: (progress: SwapRunProgress) => void
   /**
-   * Asked before every part after the first. True stops the run there: a run
-   * outlives the screen that started it unless it is told the screen is gone,
-   * and it must not go on paying with nobody watching.
+   * Asked before every part is prepared and again before it is paid. True
+   * stops the run there: a run outlives the screen that started it unless it
+   * is told the screen is gone, and it must not pay with nobody watching.
    */
   isCancelled?: () => boolean
+  /** How long preparing a part may take before the run gives up on it. */
+  prepareTimeoutMs?: number
+  /** How long the pay request may go unanswered before it counts as unknown. */
+  payTimeoutMs?: number
 }
+
+export const SWAP_PREPARE_TIMEOUT_MS = 45_000
+export const SWAP_PAY_TIMEOUT_MS = 60_000
+
+/**
+ * The most a part of a split swap may cost in fees: 1% of the part, and never
+ * less than five cents so a small part's rounding is not mistaken for a
+ * gouge. IBEX charged 0.10% to 0.32% on the swaps of 2026-12-19.
+ */
+export const maxPartFeeCents = (partCents: number): number =>
+  Math.max(5, Math.ceil(partCents * 0.01))
+
+const TIMED_OUT = Symbol("timed out")
+
+// The network calls behind a part have no timeout of their own on Android,
+// and the progress screen cannot be left while one is pending.
+const withTimeout = <T>(work: Promise<T>, ms: number): Promise<T | typeof TIMED_OUT> =>
+  new Promise((resolve, reject) => {
+    const timer = setTimeout(() => resolve(TIMED_OUT), ms)
+    work.then(
+      (value) => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      (err) => {
+        clearTimeout(timer)
+        reject(err)
+      },
+    )
+  })
 
 export const runSwapParts = async ({
   parts,
@@ -93,6 +129,8 @@ export const runSwapParts = async ({
   waitForArrival,
   onProgress,
   isCancelled,
+  prepareTimeoutMs = SWAP_PREPARE_TIMEOUT_MS,
+  payTimeoutMs = SWAP_PAY_TIMEOUT_MS,
 }: RunSwapPartsArgs): Promise<SwapRunResult> => {
   const totalCents = parts.reduce((sum, cents) => sum + cents, 0)
   const partCount = parts.length
@@ -123,9 +161,7 @@ export const runSwapParts = async ({
 
   for (let partIndex = 0; partIndex < partCount; partIndex += 1) {
     const plannedCents = parts[partIndex]
-    if (partIndex > 0 && isCancelled?.()) {
-      return result({ kind: "cancelled" }, null)
-    }
+    if (isCancelled?.()) return result({ kind: "cancelled" }, null)
 
     report(partIndex, "preparing", convertedCents)
     let part: SwapPart
@@ -133,7 +169,13 @@ export const runSwapParts = async ({
       part = prepared
     } else {
       try {
-        const res = await preparePart({ cents: plannedCents, availableCents })
+        const res = await withTimeout(
+          preparePart({ cents: plannedCents, availableCents }),
+          prepareTimeoutMs,
+        )
+        if (res === TIMED_OUT) {
+          return result({ kind: "failed", message: null }, plannedCents)
+        }
         if (!res.data) return result({ kind: "failed", message: res.err }, plannedCents)
         part = res.data
       } catch (err) {
@@ -143,18 +185,35 @@ export const runSwapParts = async ({
           plannedCents,
         )
       }
+
+      // The review screen showed an estimate, not this part's fee, and nobody
+      // is asked again between parts. A fee far above anything IBEX has
+      // charged for a swap stops the run before it is paid.
+      if (part.feeCents > maxPartFeeCents(part.cents)) {
+        return result({ kind: "fee-too-high" }, part.cents)
+      }
     }
 
+    // Asked again here: preparing takes seconds, and the screen can go away
+    // in them. Past this line the part is paid.
+    if (isCancelled?.()) return result({ kind: "cancelled" }, null)
+
     report(partIndex, "paying", convertedCents)
-    const paid = await payPart(part.lnInvoice)
+    // A pay request that never answers is not known to have failed: the
+    // server may have it. Treated as unknown, and watched for like one.
+    const answered = await withTimeout(
+      payPart(part.lnInvoice).catch((): UsdToBtcPayOutcome => ({ outcome: "unknown" })),
+      payTimeoutMs,
+    )
+    const paid: UsdToBtcPayOutcome =
+      answered === TIMED_OUT ? { outcome: "unknown" } : answered
     if (paid.outcome === "rejected") {
       return result({ kind: "failed", message: paid.message }, part.cents)
     }
-    if (paid.outcome === "unknown") {
-      return result({ kind: "unconfirmed" }, part.cents)
-    }
 
-    if (paid.outcome === "sent") {
+    if (paid.outcome !== "settled") {
+      // "sent", and "unknown" too: a payment whose answer was lost may well
+      // have been made, so the wallet is watched for it either way.
       report(partIndex, "waiting", convertedCents)
       const arrival = await waitForArrival(part.lnInvoice)
       if (arrival !== "arrived") return result({ kind: "unconfirmed" }, part.cents)

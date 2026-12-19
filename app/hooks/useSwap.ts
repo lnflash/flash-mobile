@@ -29,7 +29,6 @@ import { useI18nContext } from "@app/i18n/i18n-react"
 import { useDisplayCurrency } from "./use-display-currency"
 import { useFormatSats } from "./use-format-sats"
 import { PaymentType } from "@galoymoney/client"
-import { ApolloError } from "@apollo/client"
 import { PaymentStatus } from "@breeztech/breez-sdk-spark-react-native"
 
 // A swap that reached the network but has not settled is NOT a success — the
@@ -52,9 +51,9 @@ export type UsdToBtcPart = {
  *
  * - `settled`: the server reports it paid.
  * - `sent`: the server accepted it and it is in flight. It can still fail.
- * - `rejected`: the server refused it, so nothing left the Cash wallet.
- * - `unknown`: the request itself failed, so the payment may or may not have
- *   been made. Never retried, never reported as failed.
+ * - `rejected`: the server answered FAILURE.
+ * - `unknown`: anything else, so the payment may or may not have been made.
+ *   Never retried, never reported as failed.
  */
 export type UsdToBtcPayOutcome =
   | { outcome: "settled" | "sent" | "unknown" }
@@ -368,25 +367,44 @@ export const useSwap = () => {
 
   /**
    * Pays one prepared part from the Cash wallet and says what is known about
-   * it. Never throws: a run has to tell "refused, nothing moved" from "the
-   * request died and the payment may have been made" to know whether it can
-   * report a failure.
+   * it. Never throws: a run has to tell "refused" from "may have been paid"
+   * to know what it can claim.
+   *
+   * Only the server's own FAILURE counts as `rejected`. Everything the phone
+   * cannot read as a plain refusal is `unknown`: a lost request or response,
+   * a top-level error, a missing or unrecognised status, an error riding on a
+   * non-failed status, and ALREADY_PAID, which for an invoice made seconds
+   * ago can only mean an earlier request for it got through.
    */
   const payUsdToBtcPart = async (lnInvoice: string): Promise<UsdToBtcPayOutcome> => {
-    try {
-      const res = await swap(lnInvoice, WalletCurrency.Usd, 0)
-      return { outcome: res.status === "success" ? "settled" : "sent" }
-    } catch (err) {
-      // Apollo rejects with an ApolloError when the request or its response
-      // was lost, or the server answered with a top-level error: none of those
-      // says whether IBEX was asked to pay. Everything else swap() throws is a
-      // refusal the server put in the payload.
-      if (err instanceof ApolloError) return { outcome: "unknown" }
-      return {
-        outcome: "rejected",
-        message: err instanceof Error ? err.message : LL.errors.generic(),
-      }
+    if (!lnInvoice || !usdWallet) {
+      return { outcome: "rejected", message: LL.errors.generic() }
     }
+
+    let payload
+    try {
+      const res = await lnInvoicePaymentSend({
+        variables: {
+          input: {
+            walletId: usdWallet.id,
+            paymentRequest: lnInvoice,
+            memo: "Swap USD to BTC",
+          },
+        },
+      })
+      payload = res.data?.lnInvoicePaymentSend
+    } catch {
+      return { outcome: "unknown" }
+    }
+
+    const errorMessage = payload?.errors?.[0]?.message
+    if (payload?.status === PaymentSendResult.Failure) {
+      return { outcome: "rejected", message: errorMessage || LL.errors.generic() }
+    }
+    if (errorMessage) return { outcome: "unknown" }
+    if (payload?.status === PaymentSendResult.Success) return { outcome: "settled" }
+    if (payload?.status === PaymentSendResult.Pending) return { outcome: "sent" }
+    return { outcome: "unknown" }
   }
 
   return {
