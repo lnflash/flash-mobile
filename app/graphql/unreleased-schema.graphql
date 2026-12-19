@@ -1,0 +1,128 @@
+# Server fields this app already uses that are NOT in a released backend yet.
+#
+# public-schema.graphql is an exact copy of the backend's public schema at the
+# release named in public-schema.version, and nobody edits it by hand. Anything
+# the app needs before the backend has released it is declared here instead,
+# as extensions, so that codegen sees both and the snapshot stays identical to
+# the server's file.
+#
+# Rules for this file:
+#   * Every field here must be gated at runtime, because production does not
+#     serve it yet. USDT Send is gated by app/screens/usdt-send/server-support.ts.
+#   * When the backend releases these fields, `yarn schema:pull` brings them
+#     into public-schema.graphql and `yarn schema:check-unreleased` (part of
+#     `yarn check-code`) fails until they are deleted from this file. When
+#     nothing is left, delete the file and its lines in codegen.yml and
+#     package.json.
+#
+# Source: USDT Send, backend pull request lnflash/flash#563.
+
+extend type Mutation {
+  usdtSendQuoteCreate(input: UsdtSendQuoteCreateInput!): UsdtSendQuotePayload!
+  usdtSendSubmit(input: UsdtSendSubmitInput!): UsdtSendPayload!
+}
+
+type UsdtSend {
+  address: String!
+  amount: String!
+  asset: String!
+  createdAt: String!
+  failureReason: String
+  fee: String!
+  id: ID!
+  network: String!
+  providerTransactionId: String
+  quoteId: ID!
+  simulated: Boolean!
+  status: UsdtSendStatus!
+  total: String!
+  txHash: String
+  updatedAt: String!
+}
+
+type UsdtSendCapability {
+  asset: String!
+  maxAmount: String
+  minAmount: String
+  mode: UsdtSendMode!
+  network: String!
+  simulated: Boolean!
+  simulatedBalance: String
+  unavailableReason: String
+  walletId: String
+}
+
+enum UsdtSendErrorCode {
+  ABOVE_MAXIMUM
+  BELOW_MINIMUM
+  FEE_QUOTE_UNAVAILABLE
+  IDEMPOTENCY_KEY_REUSED
+  INSUFFICIENT_BALANCE
+  INVALID_ADDRESS
+  INVALID_AMOUNT
+  INVALID_IDEMPOTENCY_KEY
+  NOT_FOUND
+  NOT_YOUR_WALLET
+  QUOTE_EXPIRED
+  RATE_LIMITED
+  TEMPORARILY_UNAVAILABLE
+  UNAVAILABLE
+}
+
+type UsdtSendIssue {
+  code: UsdtSendErrorCode!
+  message: String!
+}
+
+enum UsdtSendMode {
+  LIVE
+  SIMULATED
+  UNAVAILABLE
+}
+
+type UsdtSendPayload {
+  errors: [UsdtSendIssue!]!
+  send: UsdtSend
+}
+
+type UsdtSendQuote {
+  address: String!
+  amount: String!
+  asset: String!
+  expiresAt: String!
+  fee: String!
+  id: ID!
+  network: String!
+  simulated: Boolean!
+  total: String!
+}
+
+input UsdtSendQuoteCreateInput {
+  address: String!
+  amount: String!
+  walletId: WalletId!
+}
+
+type UsdtSendQuotePayload {
+  errors: [UsdtSendIssue!]!
+  quote: UsdtSendQuote
+}
+
+enum UsdtSendStatus {
+  COMPLETED
+  FAILED
+  PENDING
+  SUBMITTING
+  UNCERTAIN
+}
+
+input UsdtSendSubmitInput {
+  idempotencyKey: String!
+  quoteId: ID!
+}
+
+extend type Query {
+  usdtSend(id: ID!): UsdtSendPayload
+  usdtSendCapability: UsdtSendCapability!
+  usdtSends(first: Int): [UsdtSend!]!
+}
