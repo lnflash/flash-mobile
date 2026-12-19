@@ -217,7 +217,7 @@ const RefundDeposit: React.FC<Props> = ({ navigation, route }) => {
         disabled={isProcessing}
       />
 
-      {!!error && (
+      {Boolean(error) && (
         <View style={styles.errorBox}>
           <Text style={styles.errorText}>{error}</Text>
         </View>
