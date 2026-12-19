@@ -1,6 +1,7 @@
 overwrite: true
 schema:
   - "app/graphql/public-schema.graphql"
+  - "app/graphql/unreleased-schema.graphql"
   - "app/graphql/local-schema.gql"
 documents:
   - "app/**/*.ts"
