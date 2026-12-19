@@ -453,7 +453,10 @@ export const customPublish = (
 ): Promise<string>[] => {
   const timeoutPromise = (url: string): Promise<string> =>
     new Promise((_, reject) => {
-      setTimeout(() => reject(new Error(`Publish to ${url} timed out`)), PUBLISH_TIMEOUT_MS)
+      setTimeout(
+        () => reject(new Error(`Publish to ${url} timed out`)),
+        PUBLISH_TIMEOUT_MS,
+      )
     })
 
   return relays.map(normalizeURL).map(async (url, i, arr) => {
