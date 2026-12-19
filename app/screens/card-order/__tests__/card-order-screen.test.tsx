@@ -620,11 +620,37 @@ describe("CardOrderScreen: orders saved on the phone", () => {
   })
 
   it("opens a saved order's status page when it is given one", async () => {
-    const { navigation } = renderScreen({ orderId: ORDER_ID })
+    renderScreen({ orderId: ORDER_ID })
     await flush()
     expect(mockWebViewProps.current?.source).toEqual({
       uri: buildCardOrderUrl({ theme: "light", orderId: ORDER_ID }),
     })
-    expect(lastOptions(navigation).headerRight).toBeUndefined()
+  })
+
+  it("keeps an order the page reports just before it closes (Back during Pay)", async () => {
+    const { navigation } = renderScreen()
+    loaded()
+    message({ type: "nav", canGoBack: true })
+    pressHeaderBack(navigation)
+    expect(mockWebViewHandle.injectJavaScript).toHaveBeenCalledWith(INJECT_BACK)
+    // The page answers at once and holds Back until its order is placed.
+    message({ type: "nav", canGoBack: true })
+    message({ type: "order", orderId: ORDER_ID })
+    message({ type: "close" })
+    await flush()
+    const saved = JSON.parse(await AsyncStorage.getItem("cardOrders/v1"))
+    expect(saved.map((o: { id: string }) => o.id)).toEqual([ORDER_ID])
+    expect(navigation.goBack).toHaveBeenCalledTimes(1)
+    expect(mockOnPay).not.toHaveBeenCalled()
+  })
+
+  it("shows My card orders on a saved order's own page too", async () => {
+    await AsyncStorage.setItem(
+      "cardOrders/v1",
+      JSON.stringify([{ id: ORDER_ID, savedAt: "2026-12-19T10:00:00Z" }]),
+    )
+    const { navigation } = renderScreen({ orderId: ORDER_ID })
+    await flush()
+    expect(lastOptions(navigation).headerRight).toBeDefined()
   })
 })

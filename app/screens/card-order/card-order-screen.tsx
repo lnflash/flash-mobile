@@ -246,7 +246,6 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
 
   useFocusEffect(
     useCallback(() => {
-      if (statusOrderId) return undefined
       let cancelled = false
       readSavedOrders().then((list) => {
         if (!cancelled) setHasSavedOrders(list.length > 0)
@@ -254,7 +253,7 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
       return () => {
         cancelled = true
       }
-    }, [statusOrderId]),
+    }, []),
   )
 
   const openMyOrders = useCallback(() => {
@@ -262,7 +261,8 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
     navigation.navigate("CardOrders")
   }, [navigation])
 
-  const showMyOrders = hasSavedOrders && !statusOrderId
+  // Also on an order's own page (and its Pay now invoice): the list is one tap back.
+  const showMyOrders = hasSavedOrders
   useLayoutEffect(() => {
     navigation.setOptions({
       gestureEnabled: error || !canGoBack,
