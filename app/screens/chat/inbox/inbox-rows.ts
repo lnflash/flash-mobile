@@ -99,15 +99,15 @@ export const participantsOf = (
   const seen = new Set<string>()
   groupIds.forEach((groupId) =>
     groupId.split(",").forEach((pubkey) => {
-      if (pubkey && pubkey !== userPublicKey) seen.add(pubkey)
+      if (isHexPubkey(pubkey) && pubkey !== userPublicKey) seen.add(pubkey)
     }),
   )
   return Array.from(seen).sort()
 }
 
 /** Up to two letters to stand in for a missing picture. */
-export const initialsOf = (name: string | undefined | null): string => {
-  const words = (name || "")
+export const initialsOf = (name: unknown): string => {
+  const words = textOf(name)
     .replace(/@.*$/, "")
     .split(/[\s._-]+/)
     .filter(Boolean)
@@ -116,3 +116,13 @@ export const initialsOf = (name: string | undefined | null): string => {
     words.length === 1 ? words[0].slice(0, 2) : words[0][0] + words[words.length - 1][0]
   return letters.toUpperCase()
 }
+
+/**
+ * A profile is whatever JSON its owner published, so a field typed as text
+ * may be a number or an object. Anything that is not text reads as empty.
+ */
+export const textOf = (value: unknown): string => (typeof value === "string" ? value : "")
+
+/** A contact list can hold npubs or cut-off keys written by other apps. */
+export const isHexPubkey = (value: unknown): value is string =>
+  typeof value === "string" && /^[0-9a-f]{64}$/.test(value)

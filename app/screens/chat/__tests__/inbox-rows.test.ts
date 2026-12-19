@@ -7,7 +7,13 @@ import { Event } from "nostr-tools"
 
 import { Rumor, convertRumorsToGroups } from "@app/utils/nostr"
 
-import { buildInbox, initialsOf, participantsOf } from "../inbox/inbox-rows"
+import {
+  buildInbox,
+  initialsOf,
+  isHexPubkey,
+  participantsOf,
+  textOf,
+} from "../inbox/inbox-rows"
 
 const ME = "a".repeat(64)
 const FRIEND = "b".repeat(64)
@@ -110,5 +116,23 @@ describe("initialsOf", () => {
     expect(initialsOf("ray_cookshop")).toBe("RC")
     expect(initialsOf("")).toBe("")
     expect(initialsOf(undefined)).toBe("")
+  })
+})
+
+describe("untrusted profile and contact data", () => {
+  it("reads a profile field that is not text as empty", () => {
+    expect(textOf(42)).toBe("")
+    expect(textOf({ url: "x" })).toBe("")
+    expect(textOf("ok")).toBe("ok")
+    expect(initialsOf(42)).toBe("")
+    expect(initialsOf({ first: "a" })).toBe("")
+  })
+
+  it("accepts only full hex keys", () => {
+    expect(isHexPubkey("a".repeat(64))).toBe(true)
+    expect(isHexPubkey("npub1abc")).toBe(false)
+    expect(isHexPubkey("a".repeat(63))).toBe(false)
+    expect(isHexPubkey(undefined)).toBe(false)
+    expect(participantsOf([`${ME},npub1abc,${FRIEND}`], ME)).toEqual([FRIEND])
   })
 })

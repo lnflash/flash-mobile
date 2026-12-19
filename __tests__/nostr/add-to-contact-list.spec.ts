@@ -102,6 +102,7 @@ const lookup = () =>
 beforeEach(() => {
   jest.useFakeTimers()
   jest.clearAllMocks()
+  nostr.resetContactListWrites()
   relays = every({ kind: "answers", events: [] })
   mockPublish.mockReturnValue([Promise.resolve("ok")])
 })
@@ -225,10 +226,10 @@ describe("addToContactList", () => {
       expect(mockPublish).not.toHaveBeenCalled()
     })
 
-    it("returns the new list even when every relay refuses it", async () => {
+    it("reports nothing done when every relay refuses the new list, so the caller retries", async () => {
       mockPublish.mockImplementation(() => [Promise.reject(new Error("blocked"))])
       const result = await add([NEW], { contactsEvent: list([["p", FRIEND]]) })
-      expect(result?.tags).toContainEqual(["p", NEW])
+      expect(result).toBeUndefined()
     })
 
     it("publishes nothing for someone already on it, and confirms the list", async () => {
@@ -406,5 +407,42 @@ describe("removeFromContactList", () => {
     relays = every({ kind: "answers", events: [list([["p", FRIEND]])] })
     mockPublish.mockImplementation(() => [Promise.reject(new Error("rejected"))])
     expect(await remove([FRIEND])).toBeUndefined()
+  })
+})
+
+describe("contact list writes", () => {
+  const remove = (hexPubKeysToRemove: string[], contactsEvent?: Event) =>
+    nostr.removeFromContactList({ signer, hexPubKeysToRemove, contactsEvent })
+
+  it("treats a relay that could not be reached as not accepting", async () => {
+    relays = every({ kind: "answers", events: [list([["p", FRIEND]])] })
+    mockPublish.mockImplementation(() => [
+      Promise.resolve("connection failure: timed out"),
+      Promise.reject(new Error("rejected")),
+    ])
+    expect(await settle(remove([FRIEND]))).toBeUndefined()
+    expect(await add([NEW])).toBeUndefined()
+  })
+
+  it("runs one at a time, so neither loses the other's change", async () => {
+    const current = list([
+      ["p", FRIEND],
+      ["p", OTHER_FRIEND],
+    ])
+    relays = every({ kind: "answers", events: [current] })
+    const adding = nostr.addToContactList({
+      signer,
+      hexPubKeysToAdd: [NEW],
+      contactsEvent: current,
+    })
+    const removing = remove([FRIEND], current)
+    await jest.advanceTimersByTimeAsync(40_000)
+    await adding
+    const final = await removing
+    // The relays still hold the old list; the second write starts from the first's.
+    expect(final?.tags).toEqual([
+      ["p", OTHER_FRIEND],
+      ["p", NEW],
+    ])
   })
 })

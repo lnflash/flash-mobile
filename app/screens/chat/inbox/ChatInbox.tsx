@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react"
-import { FlatList, Pressable, Text, View } from "react-native"
+import { FlatList, Keyboard, Pressable, Text, View } from "react-native"
 import Icon from "react-native-vector-icons/Ionicons"
 import { useNavigation } from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
@@ -27,16 +27,18 @@ import {
   InboxGroup,
   InboxRow,
   buildInbox,
+  isHexPubkey,
   participantsOf,
+  textOf,
 } from "./inbox-rows"
 
 /** Profiles are asked for this many people at a time. */
 const PROFILE_BATCH = 150
 
 const profileName = (profile: NostrProfile | undefined, pubkey: string) =>
-  profile?.name ||
-  profile?.username ||
-  profile?.nip05 ||
+  textOf(profile?.name) ||
+  textOf(profile?.username) ||
+  textOf(profile?.nip05) ||
   nip19.npubEncode(pubkey).slice(0, 12) + "…"
 
 /**
@@ -58,6 +60,8 @@ export const ChatInbox: React.FC = () => {
   const [searchedUsers, setSearchedUsers] = useState<Chat[]>([])
   const [searchFocused, setSearchFocused] = useState(false)
   const [searchText, setSearchText] = useState("")
+  const searchTextRef = useRef("")
+  searchTextRef.current = searchText
   const [searchState, setSearchState] = useState<UserSearchState>("idle")
   const [showCreateGroup, setShowCreateGroup] = useState(false)
   // profileMap is a plain Map that does not re-render anything by itself.
@@ -89,7 +93,9 @@ export const ChatInbox: React.FC = () => {
         ? Array.from(
             new Set(
               contactsEvent.tags
-                .filter((t) => t[0] === "p" && t[1] && t[1] !== userPublicKey)
+                .filter(
+                  (t) => t[0] === "p" && isHexPubkey(t[1]) && t[1] !== userPublicKey,
+                )
                 .map((t) => t[1]),
             ),
           )
@@ -99,12 +105,21 @@ export const ChatInbox: React.FC = () => {
 
   const searching = searchFocused || searchText.length > 0
 
+  // Android keeps the field focused when the keyboard is closed with Back,
+  // which would leave the contact list up with no way back to the inbox.
+  useEffect(() => {
+    const sub = Keyboard.addListener("keyboardDidHide", () => {
+      if (searchTextRef.current === "") searchRef.current?.clear()
+    })
+    return () => sub.remove()
+  }, [])
+
   // One profile request for everyone in the list (and, while searching, for
   // the contacts), instead of one per row that was never closed.
   const wantedProfiles = useMemo(() => {
     const inList = participantsOf(Array.from(conversations.keys()), userPublicKey)
     const all = searching ? [...inList, ...contactPubkeys] : inList
-    return Array.from(new Set(all)).slice(0, PROFILE_BATCH * 2)
+    return Array.from(new Set(all))
   }, [conversations, userPublicKey, searching, contactPubkeys])
   const wantedKey = wantedProfiles.join(",")
 
@@ -141,8 +156,8 @@ export const ChatInbox: React.FC = () => {
         (c) =>
           !needle ||
           c.name.toLowerCase().includes(needle) ||
-          (c.profile?.nip05 || "").toLowerCase().includes(needle) ||
-          (c.profile?.lud16 || "").toLowerCase().includes(needle),
+          textOf(c.profile?.nip05).toLowerCase().includes(needle) ||
+          textOf(c.profile?.lud16).toLowerCase().includes(needle),
       )
       .slice(0, 50)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -268,7 +283,7 @@ export const ChatInbox: React.FC = () => {
           accessibilityLabel={LL.ChatScreen.myProfile()}
           testID="inbox-my-profile"
         >
-          <ChatAvatar uri={me?.picture} name={me?.name || me?.username} />
+          <ChatAvatar uri={me?.picture} name={textOf(me?.name) || textOf(me?.username)} />
         </Pressable>
       </View>
 
@@ -316,9 +331,9 @@ export const ChatInbox: React.FC = () => {
                 <Text style={styles.rowTitle} numberOfLines={1}>
                   {item.name}
                 </Text>
-                {item.profile?.nip05 ? (
+                {textOf(item.profile?.nip05) ? (
                   <Text style={styles.rowMeta} numberOfLines={1}>
-                    {item.profile.nip05}
+                    {textOf(item.profile?.nip05)}
                   </Text>
                 ) : null}
               </View>

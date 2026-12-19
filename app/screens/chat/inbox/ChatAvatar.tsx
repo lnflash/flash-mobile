@@ -5,7 +5,7 @@ import { makeStyles } from "@rneui/themed"
 
 import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
-import { initialsOf } from "./inbox-rows"
+import { initialsOf, textOf } from "./inbox-rows"
 
 type Props = {
   /** The person's or group's own picture, when they have one. */
@@ -21,14 +21,16 @@ type Props = {
  * initials, or a person symbol when there is no name either. Nothing is
  * fetched from a third-party site to fill the gap.
  */
-export const ChatAvatar: React.FC<Props> = ({ uri, name, size, testID }) => {
+export const ChatAvatar: React.FC<Props> = ({ uri: rawUri, name, size, testID }) => {
+  // Profile fields are untyped JSON; only text can be a picture address.
+  const uri = textOf(rawUri)
   const sg = useStyleGuide()
   const styles = useStyles()
   const [failedUri, setFailedUri] = useState<string | null>(null)
   const diameter = size ?? sg.size.rowAvatar
   const round = { width: diameter, height: diameter, borderRadius: diameter / 2 }
 
-  if (uri && uri.startsWith("https://") && failedUri !== uri) {
+  if (uri.startsWith("https://") && failedUri !== uri) {
     return (
       <Image
         source={{ uri }}
