@@ -562,6 +562,8 @@ export async function sendNip17Message(
   signer: NostrSigner,
   onSent?: (rumor: Rumor) => void,
   replyToId?: string,
+  /** Told the message as soon as it exists, before any relay is asked. */
+  onCreated?: (rumor: Rumor) => void,
 ): Promise<{
   outputs: { acceptedRelays: string[]; rejectedRelays: string[] }[]
   rumor: Rumor
@@ -572,6 +574,7 @@ export async function sendNip17Message(
     p_tags = [...p_tags, ["e", replyToId, "", "reply"]]
   }
   let rumor = await createRumor({ content: message, kind: 14, tags: p_tags }, signer)
+  onCreated?.(rumor)
   let outputs: { acceptedRelays: string[]; rejectedRelays: string[] }[] = []
   const allRelayResults = new Map<string, RelayDeliveryResult>()
   await Promise.allSettled(

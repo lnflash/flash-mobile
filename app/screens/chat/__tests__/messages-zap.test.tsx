@@ -24,6 +24,11 @@ import { sendZap } from "@app/utils/nostr/zap"
 import { toastShow } from "@app/utils/toast"
 import { MessagesScreen } from "../messages"
 
+jest.mock("@app/i18n/i18n-react", () => {
+  const { i18nObject } = jest.requireActual("@app/i18n/i18n-util")
+  jest.requireActual("@app/i18n/i18n-util.sync").loadLocale("en")
+  return { useI18nContext: () => ({ LL: i18nObject("en"), locale: "en" }) }
+})
 jest.mock("@app/utils/nostr/zap", () => ({ sendZap: jest.fn() }))
 jest.mock("@app/utils/toast", () => ({ toastShow: jest.fn() }))
 // The Breez wallet is behind sendZap's payInvoice, which sendZap's mock never

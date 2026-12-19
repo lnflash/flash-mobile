@@ -1,4 +1,5 @@
 import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
+import { useI18nContext } from "@app/i18n/i18n-react"
 import React, { useRef, useState } from "react"
 import {
   View,
@@ -30,6 +31,8 @@ type Props = {
   isGroupChat?: boolean
   onAdminPress?: () => void
   deliveryInfo?: DeliveryInfo
+  /** Offered on a message of the user's own that no relay took. */
+  onRetry?: () => void
 }
 
 const formatTime = (createdAt: number) =>
@@ -69,12 +72,14 @@ export const MessageBubble: React.FC<Props> = ({
   isGroupChat = false,
   onAdminPress,
   deliveryInfo,
+  onRetry,
 }) => {
   const {
     theme: { colors },
   } = useTheme()
   const styles = useStyles()
   const sg = useStyleGuide()
+  const { LL } = useI18nContext()
   const [pickerVisible, setPickerVisible] = useState(false)
   const [pickerPosition, setPickerPosition] = useState({ x: 0, y: 0 })
   const [deliveryModalVisible, setDeliveryModalVisible] = useState(false)
@@ -217,6 +222,23 @@ export const MessageBubble: React.FC<Props> = ({
                 </View>
               </View>
             </TouchableOpacity>
+
+            {isMe &&
+            (rumor as { metadata?: { errors?: boolean } }).metadata?.errors &&
+            onRetry ? (
+              <TouchableOpacity
+                onPress={onRetry}
+                hitSlop={8}
+                style={styles.retryRow}
+                accessibilityRole="button"
+                testID="message-retry"
+              >
+                <Text style={styles.retryText}>
+                  {LL.ChatScreen.notSent()}{" "}
+                  <Text style={styles.retryAction}>{LL.ChatScreen.retrySend()}</Text>
+                </Text>
+              </TouchableOpacity>
+            ) : null}
 
             {/* Reaction pills */}
             {groupedReactions.length > 0 && (
@@ -387,6 +409,20 @@ const useStyles = makeStyles((theme) => {
     bubbleRow: {
       flexDirection: "row",
       alignItems: "flex-start",
+    },
+    retryRow: {
+      alignSelf: "flex-end",
+      paddingVertical: sg.space.xs,
+      paddingHorizontal: sg.space.sm,
+    },
+    retryText: {
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.caption.size,
+      color: sg.color.textMuted,
+    },
+    retryAction: {
+      fontFamily: sg.font.semibold,
+      color: sg.color.accentText,
     },
     messageText: {
       fontFamily: sg.font.regular,
