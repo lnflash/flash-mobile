@@ -2239,12 +2239,10 @@
   dependencies:
     tslib "^2.4.0"
 
-"@formatjs/intl-getcanonicallocales@^2.3.0":
-  version "2.5.6"
-  resolved "https://registry.yarnpkg.com/@formatjs/intl-getcanonicallocales/-/intl-getcanonicallocales-2.5.6.tgz#d4a8e13dad31f83c142746b423462dcbdf839503"
-  integrity sha512-CnBbc4St61RL06gDXlCZG08Gt41uiySgsdZNBExh8/c0FBONJCrAlQ9FsyalUdq9ze0nCeknJtMmO8JnB9xHgQ==
-  dependencies:
-    tslib "^2.8.0"
+"@formatjs/intl-getcanonicallocales@^4.0.1":
+  version "4.0.1"
+  resolved "https://registry.yarnpkg.com/@formatjs/intl-getcanonicallocales/-/intl-getcanonicallocales-4.0.1.tgz#1c7f052da267d6aae9abe1eb18b71c70371afcac"
+  integrity sha512-jGDcQ1Z0zbsuZE3gWg8gK6gI6tao2p6CTuLi4GSaFnYGHxK8C8TvXHx8vTEge66x2KqKNXKwu1qenDYPN7xefg==
 
 "@formatjs/intl-locale@^3.4.3":
   version "3.4.6"

@@ -64,7 +64,7 @@
     "@breeztech/breez-sdk-spark-react-native": "0.22.3",
     "@cashu/cashu-ts": "4.11.0",
     "@flash/client": "git+https://github.com/lnflash/flash-client.git",
-    "@formatjs/intl-getcanonicallocales": "^2.3.0",
+    "@formatjs/intl-getcanonicallocales": "^4.0.1",
     "@formatjs/intl-locale": "^3.4.3",
     "@formatjs/intl-relativetimeformat": "^11.2.10",
     "@galoymoney/client": "^0.2.8",
