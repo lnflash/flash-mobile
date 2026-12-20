@@ -76,22 +76,25 @@ beforeEach(() => {
   })
 })
 
-const accountWith = (defaultWalletId: string) => ({
+const cashAccount = {
   me: {
     defaultAccount: {
-      defaultWalletId,
+      defaultWalletId: "cash-wallet-1",
       wallets: [
         { id: "btc-wallet-1", walletCurrency: "BTC", isExternal: true },
         { id: "cash-wallet-1", walletCurrency: "USDT", isExternal: false },
       ],
     },
   },
-})
+}
 
 describe("BreezProvider", () => {
-  it("puts the server default back to Cash while the Bitcoin account is off", async () => {
+  it("sets the server default to Cash once while the Bitcoin account is off", async () => {
     mockPersistentState = { isAdvanceMode: false }
-    mockDefaultWalletData = accountWith("btc-wallet-1")
+    mockDefaultWalletData = cashAccount
+    mockUpdateDefaultWalletId.mockResolvedValue({
+      data: { accountUpdateDefaultWalletId: { errors: [], account: { id: "a" } } },
+    })
 
     render(
       <BreezProvider>
@@ -100,15 +103,18 @@ describe("BreezProvider", () => {
     )
 
     await screen.findByText("ready:0:")
+    await waitFor(() => expect(mockUpdateState).toHaveBeenCalled())
     expect(mockUpdateDefaultWalletId).toHaveBeenCalledTimes(1)
     expect(mockUpdateDefaultWalletId).toHaveBeenCalledWith({
       variables: { input: { walletId: "cash-wallet-1" } },
     })
+    const saved = mockUpdateState.mock.calls.map(([update]) => update({}))
+    expect(saved).toContainEqual({ serverDefaultIsCash: true })
   })
 
-  it("leaves the server default alone when it is already Cash or the Bitcoin account is on", async () => {
-    mockPersistentState = { isAdvanceMode: false }
-    mockDefaultWalletData = accountWith("cash-wallet-1")
+  it("leaves the server default alone once it is Cash, or while the Bitcoin account is on", async () => {
+    mockPersistentState = { isAdvanceMode: false, serverDefaultIsCash: true }
+    mockDefaultWalletData = cashAccount
     const { unmount } = render(
       <BreezProvider>
         <Probe />
@@ -118,7 +124,6 @@ describe("BreezProvider", () => {
     unmount()
 
     mockPersistentState = { isAdvanceMode: true, breezBalance: 0 }
-    mockDefaultWalletData = accountWith("btc-wallet-1")
     render(
       <BreezProvider>
         <Probe />

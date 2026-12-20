@@ -87,25 +87,35 @@ export const BreezProvider = ({ children }: Props) => {
     fetchPolicy: "cache-first",
     skip: !isAuthed,
   })
-  const defaultSyncedRef = useRef<string | undefined>()
+  const resettingDefaultRef = useRef(false)
 
-  // The server follows a Bitcoin default for Lightning address payments, but
-  // the Bitcoin account is hidden while it is off. With it off the server
-  // default goes back to Cash, so payments never land in a hidden wallet.
+  // The server pays Lightning address payments into the stored default
+  // account, which can be the Bitcoin account, but that account is hidden
+  // while it is off. The server always reports Cash as the default, so the
+  // app can't see a stored Bitcoin choice: while the Bitcoin account is off,
+  // it sets Cash once, and again after each Bitcoin choice.
   useEffect(() => {
-    if (persistentState.isAdvanceMode) return
-    const account = defaultWalletData?.me?.defaultAccount
-    const cash = getCashWallet(account?.wallets)
-    if (!account || !cash?.id || account.defaultWalletId === cash.id) return
-    if (defaultSyncedRef.current === account.defaultWalletId) return
-    defaultSyncedRef.current = account.defaultWalletId
-    updateDefaultWalletId({ variables: { input: { walletId: cash.id } } }).catch(
-      (err) => {
-        defaultSyncedRef.current = undefined
-        console.warn("Could not reset the default account to Cash:", err)
-      },
-    )
-  }, [persistentState.isAdvanceMode, defaultWalletData])
+    if (persistentState.isAdvanceMode || persistentState.serverDefaultIsCash) return
+    const cash = getCashWallet(defaultWalletData?.me?.defaultAccount?.wallets)
+    if (!cash?.id || resettingDefaultRef.current) return
+    resettingDefaultRef.current = true
+    updateDefaultWalletId({ variables: { input: { walletId: cash.id } } })
+      .then(({ data }) => {
+        const saved = data?.accountUpdateDefaultWalletId
+        if (!saved?.account || saved.errors.length) return
+        updateState((state) =>
+          state ? { ...state, serverDefaultIsCash: true } : undefined,
+        )
+      })
+      .catch((err) => console.warn("Could not reset the default account to Cash:", err))
+      .finally(() => {
+        resettingDefaultRef.current = false
+      })
+  }, [
+    persistentState.isAdvanceMode,
+    persistentState.serverDefaultIsCash,
+    defaultWalletData,
+  ])
 
   const [loading, setLoading] = useState(false)
   const [btcWallet, setBtcWallet] = useState<BtcWallet>({
