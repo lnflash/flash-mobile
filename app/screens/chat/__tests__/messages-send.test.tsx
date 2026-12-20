@@ -76,13 +76,27 @@ jest.mock("@app/utils/nostr", () => ({
   getGroupId: (pubkeys: string[]) => [...pubkeys].sort().join(","),
   sendNip17Message: jest.fn(),
   sendReaction: jest.fn(),
+  withSendState: (rumor: object, state?: string) => {
+    const { metadata: _dropped, ...bare } = rumor as { metadata?: unknown }
+    if (!state) return bare
+    return {
+      ...bare,
+      metadata: state === "failed" ? { errors: true } : { pending: true },
+    }
+  },
 }))
 jest.mock("../utils", () => ({ updateLastSeen: jest.fn() }))
 jest.mock("@app/hooks/use-keyboard-padding", () => {
   const { View } = jest.requireActual("react-native")
   return { Animated: { View }, useKeyboardPaddingStyle: () => ({}) }
 })
-jest.mock("../components/MessageBubble", () => ({ MessageBubble: () => null }))
+const mockBubbleProps: { onRetry?: () => void }[] = []
+jest.mock("../components/MessageBubble", () => ({
+  MessageBubble: (props: { onRetry?: () => void }) => {
+    mockBubbleProps.push(props)
+    return null
+  },
+}))
 // The composer and the list are stood in for by two buttons: one sends
 // "hello", one retries the first failed message the screen holds.
 jest.mock("../components/MessageInput", () => ({
@@ -146,7 +160,7 @@ describe("MessagesScreen sending", () => {
     await act(async () => {
       fireEvent.press(getByTestId("send"))
     })
-    expect(mockRumors.map((r) => r.id)).toEqual(["m1"])
+    expect(mockRumors).toEqual([{ ...rumor("m1"), metadata: { pending: true } }])
     await act(async () => finish(sendResult("m1", true)))
     expect(mockRumors).toEqual([rumor("m1")])
   })
@@ -176,6 +190,25 @@ describe("MessagesScreen header", () => {
     expect(mockNavigate).toHaveBeenCalledWith("sendBitcoinDestination", {
       username: "bob@example.com",
     })
+  })
+
+  it("retries a failed message under its own id, once per tap burst", async () => {
+    mockSend.mockImplementation(async (...args) => {
+      args[6]?.(rumor("m1"))
+      return sendResult("m1", true)
+    })
+    const failed = { ...rumor("m1"), metadata: { errors: true } } as Rumor
+    mockRumors = [failed]
+    mockBubbleProps.length = 0
+    renderChat()
+    const onRetry = mockBubbleProps.at(-1)?.onRetry
+    await act(async () => {
+      onRetry?.()
+      onRetry?.()
+    })
+    expect(mockSend).toHaveBeenCalledTimes(1)
+    expect(mockSend.mock.calls[0][7]).toEqual(failed)
+    expect(mockRumors).toEqual([rumor("m1")])
   })
 
   it("offers no Pay in a group conversation", () => {

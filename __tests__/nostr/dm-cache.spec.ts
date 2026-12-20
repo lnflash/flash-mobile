@@ -5,7 +5,13 @@
 /* eslint-disable camelcase -- nostr events' own field names */
 import AsyncStorage from "@react-native-async-storage/async-storage"
 
-import { applyReactions, mergeRumors, ReactionMap } from "@app/screens/chat/chatContext"
+import {
+  applyReactions,
+  mergeRumors,
+  ReactionMap,
+  settleLoadedRumors,
+} from "@app/screens/chat/chatContext"
+import { sendStateOf, withSendState } from "@app/utils/nostr"
 import { Rumor } from "@app/utils/nostr"
 import {
   clearAllDmCaches,
@@ -152,5 +158,30 @@ describe("applyReactions", () => {
     expect(applyReactions(current, [rumor("x", { kind: 7, content: "👍" })])).toBe(
       current,
     )
+  })
+})
+
+describe("a message's send state", () => {
+  it("is carried on the message and cleared when delivered", () => {
+    const sending = withSendState(rumor("r1"), "pending")
+    expect(sendStateOf(sending)).toBe("pending")
+    expect(sendStateOf(withSendState(sending, "failed"))).toBe("failed")
+    expect(withSendState(sending, undefined)).toEqual(rumor("r1"))
+  })
+
+  it("a copy from a relay replaces one still marked sending or failed", () => {
+    const current = [rumor("r0"), withSendState(rumor("r1"), "failed")]
+    const merged = mergeRumors(current, [rumor("r1")])
+    expect(merged).toEqual([rumor("r0"), rumor("r1")])
+    expect(sendStateOf(merged[1])).toBeUndefined()
+  })
+
+  it("a message cut off while sending loads as failed, not as sent", () => {
+    const loaded = settleLoadedRumors([
+      rumor("r0"),
+      withSendState(rumor("r1"), "pending"),
+      withSendState(rumor("r2"), "failed"),
+    ])
+    expect(loaded.map(sendStateOf)).toEqual([undefined, "failed", "failed"])
   })
 })

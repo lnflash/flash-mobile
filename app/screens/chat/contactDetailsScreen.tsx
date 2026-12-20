@@ -127,6 +127,17 @@ const ContactDetailsScreen: React.FC = () => {
   }
 
   const handleStartChat = () => {
+    // Opened from this person's chat: go back to it instead of stacking a
+    // second copy of the same conversation.
+    const routes = navigation.getState()?.routes ?? []
+    const previous = routes[routes.length - 2]
+    const cameFromThisChat =
+      previous?.name === "messages" &&
+      (previous.params as { groupId?: string } | undefined)?.groupId === groupId
+    if (cameFromThisChat) {
+      navigation.goBack()
+      return
+    }
     navigation.replace("messages", { groupId })
   }
 

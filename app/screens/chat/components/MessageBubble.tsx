@@ -13,7 +13,7 @@ import {
 import { Swipeable } from "react-native-gesture-handler"
 import Icon from "react-native-vector-icons/Ionicons"
 import { nip19 } from "nostr-tools"
-import { Rumor } from "@app/utils/nostr"
+import { Rumor, sendStateOf } from "@app/utils/nostr"
 import { ReactionPicker } from "./ReactionPicker"
 import type { ReactionEntry } from "../chatContext"
 import { makeStyles, useTheme } from "@rneui/themed"
@@ -176,7 +176,7 @@ export const MessageBubble: React.FC<Props> = ({
                 ]}
               >
                 <View style={styles.bubbleRow}>
-                  {(rumor as any).metadata?.errors && (
+                  {sendStateOf(rumor) === "failed" && (
                     <GaloyIcon
                       name="warning"
                       size={16}
@@ -223,9 +223,7 @@ export const MessageBubble: React.FC<Props> = ({
               </View>
             </TouchableOpacity>
 
-            {isMe &&
-            (rumor as { metadata?: { errors?: boolean } }).metadata?.errors &&
-            onRetry ? (
+            {isMe && sendStateOf(rumor) === "failed" && onRetry ? (
               <TouchableOpacity
                 onPress={onRetry}
                 hitSlop={8}

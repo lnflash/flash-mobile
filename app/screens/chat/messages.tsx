@@ -18,8 +18,9 @@ import {
   getGroupId,
   sendNip17Message,
   sendReaction,
+  withSendState,
 } from "@app/utils/nostr"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useChatContext } from "./chatContext"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { updateLastSeen } from "./utils"
@@ -44,7 +45,7 @@ import { CHECK_TRANSACTION_HISTORY_MESSAGE } from "@app/screens/send-bitcoin-scr
 import { SUPPORT_CHAT_PUBKEY } from "@app/config"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { ChatAvatar } from "./inbox/ChatAvatar"
-import { textOf } from "./inbox/inbox-rows"
+import { isLightningAddress, textOf } from "./inbox/inbox-rows"
 
 export type DeliveryInfo = {
   pending: boolean
@@ -259,7 +260,17 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({
     return rumors.find((r) => r.id === replyTag[1]) || null
   }
 
-  const handleSend = async (text: string, replyToId?: string) => {
+  /** Puts this copy of a message in the list, in place of any earlier one. */
+  const putRumor = (rumor: Rumor) =>
+    setRumors((prev) => {
+      const at = prev.findIndex((r) => r.id === rumor.id)
+      if (at === -1) return [...prev, rumor]
+      const next = [...prev]
+      next[at] = rumor
+      return next
+    })
+
+  const handleSend = async (text: string, replyToId?: string, again?: Rumor) => {
     const signer = await getSigner()
     const result = await sendNip17Message(
       pubkeys,
@@ -269,15 +280,15 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({
       undefined,
       replyToId,
       // Show the message the moment it exists, marked as sending, instead of
-      // only after a relay has taken it.
+      // only after a relay has taken it. The mark is on the message itself,
+      // so one cut off by the app closing does not later read as sent.
       (rumor) => {
-        setRumors((prev) =>
-          prev.some((r) => r.id === rumor.id) ? prev : [...prev, rumor],
-        )
+        putRumor(withSendState(rumor, "pending"))
         setDeliveryStatus((prev) =>
           new Map(prev).set(rumor.id, { pending: true, results: [] }),
         )
       },
+      again,
     )
 
     setDeliveryStatus((prev) =>
@@ -287,18 +298,30 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({
       }),
     )
 
-    if (!result.outputs.some((o) => o.acceptedRelays.length > 0)) {
-      // No relay took it: keep it in the list, marked failed, with a retry.
-      const failed = { ...result.rumor, metadata: { errors: true } }
-      setRumors((prev) => [...prev.filter((r) => r.id !== failed.id), failed])
-    }
+    const taken = result.outputs.some((o) => o.acceptedRelays.length > 0)
+    // No relay took it: it stays in the list, marked failed, with a retry.
+    putRumor(withSendState(result.rumor, taken ? undefined : "failed"))
   }
 
-  /** Sends a failed message again as a new one and drops the failed copy. */
-  const handleRetry = (failed: Rumor) => {
-    setRumors((prev) => prev.filter((r) => r.id !== failed.id))
-    const replyTag = failed.tags.find((t) => t[0] === "e" && t[3] === "reply")
-    handleSend(failed.content, replyTag?.[1]).catch(() => undefined)
+  // Messages being sent again right now, so a second tap sends nothing more.
+  const retrying = useRef(new Set<string>())
+
+  /**
+   * Sends a failed message again under its own id: a recipient who did get
+   * the first attempt sees it once. The failed copy stays until the new
+   * attempt has an answer, so nothing is lost if this one cannot even start.
+   */
+  const handleRetry = async (failed: Rumor) => {
+    if (retrying.current.has(failed.id)) return
+    retrying.current.add(failed.id)
+    try {
+      const replyTag = failed.tags.find((t) => t[0] === "e" && t[3] === "reply")
+      await handleSend(failed.content, replyTag?.[1], failed)
+    } catch {
+      putRumor(withSendState(failed, "failed"))
+    } finally {
+      retrying.current.delete(failed.id)
+    }
   }
 
   const handleReaction = (rumor: Rumor, emoji: string) => {
@@ -325,7 +348,11 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({
   const recipientNip05 = textOf(recipientProfile?.nip05)
   // One person, not Support: their profile can be opened and they can be paid.
   const canOpenProfile = !isGroupChat && !isSupportChat && recipientPubkeys.length === 1
-  const payAddress = canOpenProfile ? textOf(recipientProfile?.lud16) : ""
+  // Only a Lightning address (name@domain) is handed to the send flow. The
+  // field is the other person's own text, and the send flow would also read a
+  // bare username, an invoice or an on-chain address as someone to pay.
+  const lud16 = textOf(recipientProfile?.lud16).trim()
+  const payAddress = canOpenProfile && isLightningAddress(lud16) ? lud16 : ""
 
   const chatBg = mode === "dark" ? "#0e1a16" : "#eef5f2"
 

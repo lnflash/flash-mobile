@@ -83,6 +83,7 @@ jest.mock("@app/utils/nostr", () => ({
   getGroupId: (pubkeys: string[]) => [...pubkeys].sort().join(","),
   sendNip17Message: jest.fn(),
   sendReaction: jest.fn(),
+  withSendState: (rumor: object) => rumor,
 }))
 jest.mock("../utils", () => ({ updateLastSeen: jest.fn() }))
 jest.mock("@app/hooks/use-keyboard-padding", () => {
