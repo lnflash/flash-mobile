@@ -96,7 +96,11 @@ const WalletReceiveTypeTabs: React.FC<Props> = ({ request }) => {
             <React.Fragment key={key}>
               {index > 0 && <View style={{ width: sg.space.sm }} />}
               <TouchableOpacity
-                style={[styles.btn, request.type === key ? styles.btnActive : {}]}
+                style={[
+                  styles.btn,
+                  styles.typeBtn,
+                  request.type === key ? styles.btnActive : {},
+                ]}
                 disabled={busy}
                 onPress={() => onChangeReceiveType(key)}
                 accessibilityRole="tab"
@@ -108,7 +112,6 @@ const WalletReceiveTypeTabs: React.FC<Props> = ({ request }) => {
                   type="bl"
                   style={[styles.label, request.type === key ? styles.labelActive : {}]}
                   numberOfLines={1}
-                  adjustsFontSizeToFit
                 >
                   {label}
                 </Text>
@@ -119,14 +122,14 @@ const WalletReceiveTypeTabs: React.FC<Props> = ({ request }) => {
             <>
               <View style={{ width: sg.space.sm }} />
               <TouchableOpacity
-                style={styles.btn}
+                style={[styles.btn, styles.typeBtn]}
                 onPress={openUsdt}
                 accessibilityLabel="Receive USDT"
                 accessibilityRole="button"
                 testID="receive-type-USDT"
               >
                 <ReceiveMethodIcon method="USDT" size={26} />
-                <Text type="bl" style={styles.label}>
+                <Text type="bl" style={styles.label} numberOfLines={1}>
                   USDT
                 </Text>
               </TouchableOpacity>
@@ -216,6 +219,14 @@ const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => (
     minWidth: 0,
     backgroundColor: sg.switchTrack.fill,
     borderColor: sg.color.divider,
+  },
+  // The type row has up to four pills: icon above the label, so each label
+  // keeps the pill's whole width instead of shrinking beside its icon.
+  typeBtn: {
+    flexDirection: "column",
+    gap: 2,
+    paddingHorizontal: sg.space.xs,
+    borderRadius: sg.space.lg,
   },
   btnActive: {
     backgroundColor: sg.switchThumb.fill,

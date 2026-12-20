@@ -59,7 +59,7 @@ export const ConfirmDestinationModal: React.FC<ConfirmDestinationModalProps> = (
     })
   }
 
-  // The stop stays: the address is shown whole, to be read, and the one button
+  // The stop stays: the address is shown to be read (a long invoice keeps its start and end, so the warning above stays on screen), and the one button
   // is the confirmation (it replaces a tick box plus the same button).
   return (
     <CustomModal
@@ -84,6 +84,8 @@ export const ConfirmDestinationModal: React.FC<ConfirmDestinationModalProps> = (
             {...testProps("confirm-destination-address")}
             type={"p2"}
             style={styles.addressText}
+            numberOfLines={3}
+            ellipsizeMode="middle"
           >
             {identifier}
           </Text>
