@@ -57,6 +57,7 @@ jest.mock("@app/screens/send-bitcoin-screen/payment-destination", () => ({
 }))
 
 const navigate = jest.fn()
+const replace = jest.fn()
 
 const renderScreen = (username = "") =>
   render(
@@ -68,7 +69,7 @@ const renderScreen = (username = "") =>
           params: { payment: "", username },
         }}
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        navigation={{ navigate, addListener: () => () => {} } as any}
+        navigation={{ navigate, replace, addListener: () => () => {} } as any}
       />
     </ContextForScreen>,
   )
@@ -85,6 +86,7 @@ const wentToDetailsFor = (handle: string) =>
 
 beforeEach(async () => {
   navigate.mockClear()
+  replace.mockClear()
   mockNpub = ""
   await rememberRecipient(
     ACCOUNT_ID,
@@ -124,11 +126,19 @@ describe("the Send screen goes on without a second press", () => {
     expect(navigate).toHaveBeenCalledTimes(1)
   })
 
-  it("goes on when another screen opens Send for someone by name", async () => {
+  it("swaps itself for the amount screen when another screen opens Send for someone by name, so Back returns there", async () => {
     renderScreen("tanya")
 
-    await waitFor(() => wentToDetailsFor("tanya"))
-    expect(navigate).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(1))
+    expect(replace).toHaveBeenCalledWith(
+      "sendBitcoinDetails",
+      expect.objectContaining({
+        paymentDestination: expect.objectContaining({
+          validDestination: expect.objectContaining({ handle: "tanya" }),
+        }),
+      }),
+    )
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   it("still stops at the first-payment warning for someone never paid", async () => {
