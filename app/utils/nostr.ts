@@ -196,7 +196,6 @@ export const fetchSecretFromLocalStorage = async () => {
   return credentials ? credentials.password : null
 }
 
-
 export const convertRumorsToGroups = (rumors: Rumor[]) => {
   let groups: Map<string, Rumor[]> = new Map()
   rumors.forEach((rumor) => {
@@ -381,10 +380,56 @@ export const lookupContactList = async (pubkey: string): Promise<ContactListLook
 }
 
 /**
+ * True when at least one relay took the event. nostr-tools resolves, not
+ * rejects, with a "connection failure: ..." string for a relay it could not
+ * reach, so a fulfilled promise alone proves nothing.
+ */
+const acceptedByAnyRelay = async (relays: string[], event: Event): Promise<boolean> => {
+  const results = await Promise.allSettled(pool.publish(relays, event))
+  return results.some(
+    (result) =>
+      result.status === "fulfilled" &&
+      !String(result.value ?? "").startsWith("connection failure"),
+  )
+}
+
+// Contact-list writes run one at a time: each reads the list, waits on the
+// relays, then publishes the whole list, so two at once would each publish a
+// list without the other's change.
+let contactListWrites: Promise<unknown> = Promise.resolve()
+const inContactListQueue = <T>(write: () => Promise<T>): Promise<T> => {
+  const run = contactListWrites.then(write, write)
+  contactListWrites = run.catch(() => undefined)
+  return run
+}
+// The last list this app published per key. Relays may not echo it back
+// before the next write starts, and that write must not start from less.
+const lastWrittenContactList = new Map<string, Event>()
+
+/** Test hook: forget the lists this process has written. */
+export const resetContactListWrites = () => {
+  lastWrittenContactList.clear()
+  contactListWrites = Promise.resolve()
+}
+
+/** The newest of the caller's list, the relays' list and our last write. */
+const newestContactList = (
+  userPubkey: string,
+  candidates: (Event | undefined)[],
+): Event | undefined =>
+  [...candidates, lastWrittenContactList.get(userPubkey)]
+    .filter((event): event is Event => Boolean(event) && event?.pubkey === userPubkey)
+    .reduce<Event | undefined>(
+      (newest, event) =>
+        !newest || event.created_at > newest.created_at ? event : newest,
+      undefined,
+    )
+
+/**
  * Adds pubkeys to the user's contact list. Returns the list once it is
- * confirmed to hold all of them (newly signed, or already complete), and
- * undefined when nothing could safely be done; the caller may then try the
- * same pubkeys again later.
+ * confirmed to hold all of them (accepted by a relay, or already complete),
+ * and undefined when nothing could safely be done or no relay took the new
+ * list; the caller may then try the same pubkeys again later.
  *
  * A contact list is replaced whole on every update, so publishing one that
  * lacks the user's existing contacts destroys them. The rules that follow
@@ -404,7 +449,14 @@ export const lookupContactList = async (pubkey: string): Promise<ContactListLook
  * The caller should put the returned event into its own state and cache: the
  * relays echo it back only if they accepted it.
  */
-export const addToContactList = async ({
+export const addToContactList = (args: {
+  signer: NostrSigner
+  hexPubKeysToAdd: readonly string[]
+  contactsEvent?: Event
+  createIfNone?: boolean
+}): Promise<Event | undefined> => inContactListQueue(() => addToContactListNow(args))
+
+const addToContactListNow = async ({
   signer,
   hexPubKeysToAdd,
   contactsEvent,
@@ -423,10 +475,7 @@ export const addToContactList = async ({
   if (lookup.status === "unknown") return undefined
   const onRelays = lookup.status === "found" ? lookup.event : undefined
 
-  let base = contactsEvent
-  if (onRelays && (!base || onRelays.created_at > base.created_at)) {
-    base = onRelays
-  }
+  const base = newestContactList(userPubkey, [contactsEvent, onRelays])
   if (!base && !createIfNone) return undefined
 
   const existing = new Set(
@@ -446,7 +495,63 @@ export const addToContactList = async ({
   }
 
   const finalNewEvent = await signer.signEvent(newEvent)
-  await Promise.allSettled(pool.publish(CONTACT_LIST_RELAYS, finalNewEvent))
+  // A list no relay took is not the user's list: the caller may try again.
+  if (!(await acceptedByAnyRelay(CONTACT_LIST_RELAYS, finalNewEvent))) return undefined
+  lastWrittenContactList.set(userPubkey, finalNewEvent)
+  return finalNewEvent
+}
+
+/**
+ * Removes pubkeys from the user's contact list, under the same rules as
+ * addToContactList: nothing is published unless the relays answered clearly,
+ * and the new list is the newest known list (this device's or the relays')
+ * minus those contacts. Every other entry is kept exactly as it was, with
+ * its relay hint and petname, in its place. Returns the list once it no
+ * longer holds them, and undefined when nothing could safely be done or no
+ * relay accepted the change.
+ */
+export const removeFromContactList = (args: {
+  signer: NostrSigner
+  hexPubKeysToRemove: readonly string[]
+  contactsEvent?: Event
+}): Promise<Event | undefined> => inContactListQueue(() => removeFromContactListNow(args))
+
+const removeFromContactListNow = async ({
+  signer,
+  hexPubKeysToRemove,
+  contactsEvent,
+}: {
+  signer: NostrSigner
+  hexPubKeysToRemove: readonly string[]
+  contactsEvent?: Event
+}): Promise<Event | undefined> => {
+  const userPubkey = await signer.getPublicKey()
+
+  const lookup = await lookupContactList(userPubkey).catch(
+    (): ContactListLookup => ({ status: "unknown" }),
+  )
+  if (lookup.status === "unknown") return undefined
+  const onRelays = lookup.status === "found" ? lookup.event : undefined
+
+  const base = newestContactList(userPubkey, [contactsEvent, onRelays])
+  // No list anywhere: there is nothing to remove, and none is created.
+  if (!base) return undefined
+
+  const removing = new Set(hexPubKeysToRemove)
+  const tags = base.tags.filter((tag) => !(tag[0] === "p" && removing.has(tag[1])))
+  if (tags.length === base.tags.length) return base
+
+  const newEvent: UnsignedEvent = {
+    kind: 3,
+    pubkey: userPubkey,
+    content: base.content,
+    // eslint-disable-next-line camelcase
+    created_at: Math.max(Math.floor(Date.now() / 1000), base.created_at + 1),
+    tags,
+  }
+  const finalNewEvent = await signer.signEvent(newEvent)
+  if (!(await acceptedByAnyRelay(CONTACT_LIST_RELAYS, finalNewEvent))) return undefined
+  lastWrittenContactList.set(userPubkey, finalNewEvent)
   return finalNewEvent
 }
 
@@ -457,7 +562,11 @@ export async function sendNip17Message(
   signer: NostrSigner,
   onSent?: (rumor: Rumor) => void,
   replyToId?: string,
-): Promise<{ outputs: { acceptedRelays: string[]; rejectedRelays: string[] }[]; rumor: Rumor; relayDetails: RelayDeliveryResult[] }> {
+): Promise<{
+  outputs: { acceptedRelays: string[]; rejectedRelays: string[] }[]
+  rumor: Rumor
+  relayDetails: RelayDeliveryResult[]
+}> {
   let p_tags = recipients.map((recipientId: string) => ["p", recipientId])
   if (replyToId) {
     p_tags = [...p_tags, ["e", replyToId, "", "reply"]]
@@ -473,21 +582,18 @@ export async function sendNip17Message(
       let seal = await createSeal(rumor, signer, recipientId)
       let wrap = createWrap(seal, recipientId)
       const settled = await Promise.allSettled(
-        customPublish(
-          recipientRelays,
-          wrap,
-          (url: string) => {
-            onSent?.(rumor)
-            recipientAcceptedRelays.push(url)
-          },
-        ),
+        customPublish(recipientRelays, wrap, (url: string) => {
+          onSent?.(rumor)
+          recipientAcceptedRelays.push(url)
+        }),
       )
 
       settled.forEach((result, i) => {
         const url = normalizeURL(recipientRelays![i] ?? "")
         if (!url) return
         // customPublish immediately rejects duplicates — skip them
-        if (result.status === "rejected" && String(result.reason) === "duplicate url") return
+        if (result.status === "rejected" && String(result.reason) === "duplicate url")
+          return
         // Don't overwrite a result we already have for this URL from another recipient
         if (allRelayResults.has(url)) {
           // Upgrade to accepted if this recipient got it accepted

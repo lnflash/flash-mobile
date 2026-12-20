@@ -15,13 +15,15 @@ import { useOpenSupportChat } from "@app/hooks/use-open-support-chat"
 import type { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { useChatContext } from "@app/screens/chat/chatContext"
 import { getSigner } from "@app/nostr/signer"
-import { fetchNostrUsers } from "@app/utils/nostr"
-import { pool } from "@app/utils/nostr/pool"
+import {
+  addToContactList,
+  fetchNostrUsers,
+  removeFromContactList,
+} from "@app/utils/nostr"
 import { saveJson } from "@app/utils/storage"
 import type { MerchantsPayload } from "../registry/projections"
 import type { ThreadEntry } from "./thread-store"
 import { parseAmount, parseDisplayAmount } from "../engine/parse-amount"
-import { contactTagsFor } from "./contact-tags"
 import { searchFlashUsernames } from "../rails/username-search"
 import { lookupFlashUsername } from "../registry/read/lookup-flash-username"
 import { verifyFlashProfile } from "../rails/verify-flash-profile"
@@ -158,13 +160,6 @@ export const CardTopUpAnswer: React.FC<{
   )
 }
 
-const RELAYS = [
-  "wss://relay.damus.io",
-  "wss://relay.nostr.band",
-  "wss://nos.lol",
-  "wss://relay.snort.social",
-]
-
 export const ContactActionAnswer: React.FC<{
   entry: Extract<ThreadEntry, { kind: "contactAction" }>
   knownUsernames: readonly string[]
@@ -265,18 +260,18 @@ export const ContactActionAnswer: React.FC<{
       const signer = await getSigner()
       if ((await signer.getPublicKey()) !== userPublicKey)
         throw new Error("Chat account changed")
-      const tags = contactTagsFor(contactsEvent.tags, entry.operation, pubkey)
-      const event = await signer.signEvent({
-        kind: 3,
-        content: contactsEvent.content,
-        // Nostr protocol field.
-        // eslint-disable-next-line camelcase
-        created_at: Math.max(Math.floor(Date.now() / 1000), contactsEvent.created_at + 1),
-        tags,
-      })
-      const published = await Promise.allSettled(pool.publish(RELAYS, event))
-      if (!published.some((result) => result.status === "fulfilled"))
-        throw new Error("No relay accepted contact update")
+      // Both go through the shared helpers: the change is laid over the
+      // newest list the relays hold, and nothing is published when that list
+      // cannot be confirmed. Adding here never creates a first list.
+      const event =
+        entry.operation === "add"
+          ? await addToContactList({ signer, hexPubKeysToAdd: [pubkey], contactsEvent })
+          : await removeFromContactList({
+              signer,
+              hexPubKeysToRemove: [pubkey],
+              contactsEvent,
+            })
+      if (!event) throw new Error("Contact list could not be confirmed")
       await saveJson(`contacts_event:${userPublicKey}`, event)
       setContactsEvent(event)
       setState("done")

@@ -1,46 +1,24 @@
 import { useTheme } from "@rneui/themed"
 import * as React from "react"
 import { useState } from "react"
-import { ActivityIndicator, Text, View, TouchableOpacity, Image } from "react-native"
-import { FlatList } from "react-native-gesture-handler"
-import Icon from "react-native-vector-icons/Ionicons"
+import { ActivityIndicator, Text, View } from "react-native"
 
 import { Screen } from "../../components/screen"
-import { Surface } from "@app/components/style-guide/surface"
 import { FocusedStatusBar } from "../../components/themed-status-bar"
-import { testProps } from "../../utils/testProps"
 
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { nip19 } from "nostr-tools"
-import { convertRumorsToGroups, fetchSecretFromLocalStorage } from "@app/utils/nostr"
+import { fetchSecretFromLocalStorage } from "@app/utils/nostr"
 import { useStyles } from "./style"
-import { MessagesSection } from "./messagesSection"
 import { useChatContext } from "./chatContext"
-import { useFocusEffect, useNavigation } from "@react-navigation/native"
-import { useAppSelector } from "@app/store/redux"
+import { useFocusEffect } from "@react-navigation/native"
 import { ImportNsecModal } from "../../components/import-nsec/import-nsec-modal"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { useHomeAuthedQuery } from "@app/graphql/generated"
-import { UserSearchBar } from "./UserSearchBar"
-import { StackNavigationProp } from "@react-navigation/stack"
-import { ChatStackParamList, RootStackParamList } from "@app/navigation/stack-param-lists"
-import { useNip29Groups, useNip29GroupMetadata } from "./GroupChat/useNip29Groups"
-import { CreateGroupModal } from "./GroupChat/CreateGroupModal"
-import { NIP29_DEFAULT_GROUP_ID } from "./GroupChat/constants"
-import { SearchListItem } from "./searchListItem"
-import Contacts from "./contacts"
-import { useStyleGuide } from "@app/rne-theme/style-guide"
-import {
-  createMaterialTopTabNavigator,
-  MaterialTopTabBar,
-} from "@react-navigation/material-top-tabs"
-import ContactDetailsScreen from "./contactDetailsScreen"
-
-const Tab = createMaterialTopTabNavigator()
+import { ChatInbox } from "./inbox/ChatInbox"
 
 export const NIP17Chat: React.FC = () => {
   const styles = useStyles()
-  const sg = useStyleGuide()
   const {
     theme: { colors },
   } = useTheme()
@@ -51,29 +29,13 @@ export const NIP17Chat: React.FC = () => {
     errorPolicy: "all",
   })
 
-  const {
-    rumors,
-    profileMap,
-    resetChat,
-    userProfileEvent,
-    userPublicKey,
-    contactsEvent,
-    setContactsEvent,
-  } = useChatContext()
+  const { resetChat, userPublicKey } = useChatContext()
 
   const [initialized, setInitialized] = useState(false)
-  const [searchedUsers, setSearchedUsers] = useState<Chat[]>([])
   const [showImportModal, setShowImportModal] = useState<boolean>(false)
-  const [skipMismatchCheck, setskipMismatchCheck] = useState<boolean>(false)
+  // Nothing sets this yet; kept so the mismatch check reads as it did.
+  const [skipMismatchCheck] = useState<boolean>(false)
   const { LL } = useI18nContext()
-  const { userData } = useAppSelector((state) => state.user)
-  const navigation = useNavigation<StackNavigationProp<ChatStackParamList, "chatList">>()
-  const RootNavigator =
-    useNavigation<StackNavigationProp<RootStackParamList, "Nip29GroupChat">>()
-  // The pinned Support group's metadata, and the list of groups the user belongs to.
-  const groupMetadata = useNip29GroupMetadata(NIP29_DEFAULT_GROUP_ID)
-  const myGroups = useNip29Groups(userPublicKey || undefined)
-  const [showCreateGroup, setShowCreateGroup] = useState(false)
 
   // ------------------------
   // Initialize on mount
@@ -122,60 +84,13 @@ export const NIP17Chat: React.FC = () => {
         }
       }
 
-      if (initialized) {
-        setSearchedUsers([])
-        checkSecretKey()
-      }
+      if (initialized) checkSecretKey()
 
       return () => {
         isMounted = false
       }
-    }, [
-      setSearchedUsers,
-      dataAuthed,
-      isAuthed,
-      skipMismatchCheck,
-      initialized,
-      userPublicKey,
-    ]),
+    }, [dataAuthed, skipMismatchCheck, initialized, userPublicKey]),
   )
-
-  // ------------------------
-  // UI helpers
-  // ------------------------
-  const SearchBarContent = <UserSearchBar setSearchedUsers={setSearchedUsers} />
-
-  const ListEmptyContent = !initialized ? (
-    <View style={styles.activityIndicatorContainer}>
-      <ActivityIndicator size="large" color={colors.primary} />
-    </View>
-  ) : (
-    <View style={styles.emptyStateContainer}>
-      <Surface look={sg.list.surface}>
-        <View style={styles.emptyCardContent}>
-          <Text
-            {...testProps(LL.ChatScreen.noChatsTitle())}
-            style={styles.emptyListTitle}
-          >
-            {LL.ChatScreen.noChatsTitle()}
-          </Text>
-          <Text style={styles.emptyListText}>{LL.ChatScreen.noChatsYet()}</Text>
-        </View>
-      </Surface>
-    </View>
-  )
-
-  // ------------------------
-  // Groups derived from rumors
-  // ------------------------
-  const groups = convertRumorsToGroups(rumors || [])
-  const groupIds = Array.from(groups.keys()).sort((a, b) => {
-    const lastARumor = groups.get(a)?.at(-1)
-    const lastBRumor = groups.get(b)?.at(-1)
-    return (lastBRumor?.created_at || 0) - (lastARumor?.created_at || 0)
-  })
-
-  const userProfile = userPublicKey ? profileMap?.get(userPublicKey) : null
 
   // ------------------------
   // Render
@@ -192,210 +107,18 @@ export const NIP17Chat: React.FC = () => {
           barStyle, which is why this pushes its own entry. */}
       <FocusedStatusBar translucent backgroundColor="transparent" />
       {userPublicKey && !showImportModal ? (
-        <View style={styles.flex}>
-          <Tab.Navigator
-            tabBar={(props) => <MaterialTopTabBar {...props} />}
-            screenOptions={({ route }) => {
-              return {
-                tabBarIcon: ({ color }) => {
-                  let iconName: string
-                  if (route.name === "Profile") iconName = "person"
-                  else if (route.name === "Chats")
-                    iconName = "chatbubble-ellipses-outline"
-                  else if (route.name === "Contacts") iconName = "people-outline"
-                  else iconName = "person-circle-outline"
-                  return <Icon name={iconName} size={24} color={color} />
-                },
-                tabBarShowLabel: false,
-                tabBarActiveTintColor: colors.primary,
-                tabBarIndicatorStyle: { backgroundColor: colors.primary },
-              }
-            }}
-            style={{ borderColor: colors.primary }}
-          >
-            <Tab.Screen name="Chats">
-              {() => (
-                <View style={styles.flex}>
-                  {SearchBarContent}
-                  {searchedUsers.length !== 0 ? (
-                    <FlatList
-                      contentContainerStyle={styles.listContainer}
-                      data={searchedUsers}
-                      ListEmptyComponent={ListEmptyContent}
-                      renderItem={({ item }) => <SearchListItem item={item} />}
-                      keyExtractor={(item) => item.id}
-                    />
-                  ) : (
-                    <View style={{ flex: 1, flexDirection: "column" }}>
-                      {/* Signed in as */}
-                      <View style={styles.usernameContainer}>
-                        <Text style={styles.usernameText}>
-                          signed in as:{" "}
-                          <Text style={{ color: colors.primary, fontWeight: "bold" }}>
-                            {userData?.username || nip19.npubEncode(userPublicKey)}
-                          </Text>
-                        </Text>
-                      </View>
-
-                      <Surface
-                        look={sg.list.surface}
-                        style={styles.groupCard}
-                        contentStyle={styles.groupCardContent}
-                      >
-                        <TouchableOpacity
-                          onPress={() =>
-                            RootNavigator.navigate("Nip29GroupChat", {
-                              groupId: NIP29_DEFAULT_GROUP_ID,
-                            })
-                          }
-                          style={styles.groupRow}
-                          accessibilityRole="button"
-                        >
-                          <Image
-                            source={
-                              groupMetadata.picture
-                                ? { uri: groupMetadata.picture }
-                                : require("../../assets/images/Flash-Mascot.png")
-                            }
-                            style={styles.communityPicture}
-                          />
-                          <View style={styles.groupText}>
-                            <View style={styles.nameRow}>
-                              <Text style={styles.groupName} numberOfLines={2}>
-                                {groupMetadata.name || "Support Group Chat"}
-                              </Text>
-                              <Icon
-                                name="checkmark-done-circle-outline"
-                                size={20}
-                                style={styles.verifiedIcon}
-                              />
-                            </View>
-                            <Text
-                              style={styles.groupMeta}
-                              numberOfLines={3}
-                              ellipsizeMode="tail"
-                            >
-                              {groupMetadata.about || "..."}
-                            </Text>
-                          </View>
-                        </TouchableOpacity>
-                      </Surface>
-
-                      {/* My NIP-29 groups (created or joined) */}
-                      <View style={styles.groupsHeaderRow}>
-                        <Text style={styles.groupsHeaderText}>
-                          {LL.ChatScreen.myGroups()}
-                        </Text>
-                        <TouchableOpacity
-                          onPress={() => setShowCreateGroup(true)}
-                          hitSlop={8}
-                          style={styles.groupsHeaderAdd}
-                          {...testProps("create-group")}
-                        >
-                          <Icon
-                            name="add-circle-outline"
-                            size={22}
-                            color={colors.primary}
-                          />
-                          <Text
-                            style={[
-                              styles.groupsHeaderAddText,
-                              { color: colors.primary },
-                            ]}
-                          >
-                            New
-                          </Text>
-                        </TouchableOpacity>
-                      </View>
-
-                      {myGroups.map((g) => (
-                        <Surface
-                          key={g.groupId}
-                          look={sg.list.surface}
-                          style={styles.groupCard}
-                          contentStyle={styles.groupCardContent}
-                        >
-                          <TouchableOpacity
-                            onPress={() =>
-                              RootNavigator.navigate("Nip29GroupChat", {
-                                groupId: g.groupId,
-                              })
-                            }
-                            style={styles.groupRow}
-                            accessibilityRole="button"
-                          >
-                            <Image
-                              source={
-                                g.picture
-                                  ? { uri: g.picture }
-                                  : require("../../assets/images/Flash-Mascot.png")
-                              }
-                              style={styles.communityPicture}
-                            />
-                            <View style={styles.groupText}>
-                              <Text style={styles.groupName} numberOfLines={1}>
-                                {g.name || g.groupId}
-                              </Text>
-                              <Text
-                                style={styles.groupMeta}
-                                numberOfLines={1}
-                                ellipsizeMode="tail"
-                              >
-                                {g.isAdmin ? "Admin" : "Member"}
-                                {g.about ? ` · ${g.about}` : ""}
-                              </Text>
-                            </View>
-                          </TouchableOpacity>
-                        </Surface>
-                      ))}
-
-                      {/* NIP-17 direct messages, with message requests from
-                          strangers folded away below them */}
-                      <MessagesSection
-                        groups={groups}
-                        groupIds={groupIds}
-                        emptyComponent={ListEmptyContent}
-                      />
-                    </View>
-                  )}
-                </View>
-              )}
-            </Tab.Screen>
-
-            <Tab.Screen
-              name={`Profile: ${userProfile?.name}`}
-              component={ContactDetailsScreen}
-              initialParams={{
-                contactPubkey: userPublicKey,
-              }}
-            />
-
-            <Tab.Screen name="Contacts">
-              {() => (
-                <View style={{ height: "100%" }}>
-                  <Contacts />
-                </View>
-              )}
-            </Tab.Screen>
-          </Tab.Navigator>
-        </View>
+        <ChatInbox />
       ) : (
-        <Text>Loading your nostr keys...</Text>
+        <View style={styles.activityIndicatorContainer}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={styles.loadingText}>{LL.ChatScreen.loadingChat()}</Text>
+        </View>
       )}
 
       <ImportNsecModal
         isActive={showImportModal}
         onCancel={() => setShowImportModal(false)}
         onSubmit={() => resetChat()}
-      />
-
-      <CreateGroupModal
-        visible={showCreateGroup}
-        onClose={() => setShowCreateGroup(false)}
-        onCreated={(groupId) => {
-          setShowCreateGroup(false)
-          RootNavigator.navigate("Nip29GroupChat", { groupId })
-        }}
       />
     </Screen>
   )

@@ -1,0 +1,502 @@
+import React, { useEffect, useMemo, useRef, useState } from "react"
+import { FlatList, Keyboard, Pressable, Text, View } from "react-native"
+import Icon from "react-native-vector-icons/Ionicons"
+import { useNavigation } from "@react-navigation/native"
+import { StackNavigationProp } from "@react-navigation/stack"
+import { makeStyles } from "@rneui/themed"
+import { Event, nip19 } from "nostr-tools"
+
+import { Surface } from "@app/components/style-guide/surface"
+import { useI18nContext } from "@app/i18n/i18n-react"
+import { ChatStackParamList, RootStackParamList } from "@app/navigation/stack-param-lists"
+import { nostrRuntime } from "@app/nostr/runtime/NostrRuntime"
+import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
+import { convertRumorsToGroups, getGroupId } from "@app/utils/nostr"
+import { testProps } from "@app/utils/testProps"
+
+import { useChatContext } from "../chatContext"
+import { CreateGroupModal } from "../GroupChat/CreateGroupModal"
+import { NIP29_DEFAULT_GROUP_ID } from "../GroupChat/constants"
+import { useNip29GroupMetadata, useNip29Groups } from "../GroupChat/useNip29Groups"
+import { HistoryListItem } from "../historyListItem"
+import { SearchListItem } from "../searchListItem"
+import { UserSearchBar, UserSearchBarHandle, UserSearchState } from "../UserSearchBar"
+import { ChatAvatar } from "./ChatAvatar"
+import {
+  InboxFilter,
+  InboxGroup,
+  InboxRow,
+  buildInbox,
+  isHexPubkey,
+  participantsOf,
+  textOf,
+} from "./inbox-rows"
+
+/** Profiles are asked for this many people at a time. */
+const PROFILE_BATCH = 150
+
+const profileName = (profile: NostrProfile | undefined, pubkey: string) =>
+  textOf(profile?.name) ||
+  textOf(profile?.username) ||
+  textOf(profile?.nip05) ||
+  nip19.npubEncode(pubkey).slice(0, 12) + "…"
+
+/**
+ * The Chat tab: one list. Flash Support is pinned first, then the user's
+ * groups, then their direct messages, with chips to narrow it to groups or to
+ * message requests. Search finds people and doubles as the contact list, and
+ * the user's own picture opens their profile.
+ */
+export const ChatInbox: React.FC = () => {
+  const styles = useStyles()
+  const sg = useStyleGuide()
+  const { LL } = useI18nContext()
+  const navigation = useNavigation<StackNavigationProp<ChatStackParamList, "chatList">>()
+  const rootNavigation = useNavigation<StackNavigationProp<RootStackParamList>>()
+  const { rumors, profileMap, addEventToProfiles, userPublicKey, contactsEvent } =
+    useChatContext()
+
+  const [filter, setFilter] = useState<InboxFilter>("all")
+  const [searchedUsers, setSearchedUsers] = useState<Chat[]>([])
+  const [searchFocused, setSearchFocused] = useState(false)
+  const [searchText, setSearchText] = useState("")
+  const searchTextRef = useRef("")
+  searchTextRef.current = searchText
+  const [searchState, setSearchState] = useState<UserSearchState>("idle")
+  const [showCreateGroup, setShowCreateGroup] = useState(false)
+  // profileMap is a plain Map that does not re-render anything by itself.
+  const [profilesSeen, setProfilesSeen] = useState(0)
+  const searchRef = useRef<UserSearchBarHandle>(null)
+
+  const supportMeta = useNip29GroupMetadata(NIP29_DEFAULT_GROUP_ID)
+  const myGroups = useNip29Groups(userPublicKey || undefined)
+
+  const conversations = useMemo(() => convertRumorsToGroups(rumors || []), [rumors])
+  const inbox = useMemo(
+    () =>
+      buildInbox(
+        {
+          conversations,
+          support: { groupId: NIP29_DEFAULT_GROUP_ID, ...supportMeta },
+          groups: myGroups,
+          userPublicKey,
+          contactsEvent,
+        },
+        filter,
+      ),
+    [conversations, supportMeta, myGroups, userPublicKey, contactsEvent, filter],
+  )
+
+  const contactPubkeys = useMemo(
+    () =>
+      contactsEvent
+        ? Array.from(
+            new Set(
+              contactsEvent.tags
+                .filter(
+                  (t) => t[0] === "p" && isHexPubkey(t[1]) && t[1] !== userPublicKey,
+                )
+                .map((t) => t[1]),
+            ),
+          )
+        : [],
+    [contactsEvent, userPublicKey],
+  )
+
+  const searching = searchFocused || searchText.length > 0
+
+  // Android keeps the field focused when the keyboard is closed with Back,
+  // which would leave the contact list up with no way back to the inbox.
+  useEffect(() => {
+    const sub = Keyboard.addListener("keyboardDidHide", () => {
+      if (searchTextRef.current === "") searchRef.current?.clear()
+    })
+    return () => sub.remove()
+  }, [])
+
+  // One profile request for everyone in the list (and, while searching, for
+  // the contacts), instead of one per row that was never closed.
+  const wantedProfiles = useMemo(() => {
+    const inList = participantsOf(Array.from(conversations.keys()), userPublicKey)
+    const all = searching ? [...inList, ...contactPubkeys] : inList
+    return Array.from(new Set(all))
+  }, [conversations, userPublicKey, searching, contactPubkeys])
+  const wantedKey = wantedProfiles.join(",")
+
+  useEffect(() => {
+    if (wantedProfiles.length === 0) return undefined
+    const take = (event: Event) => {
+      addEventToProfiles(event)
+      setProfilesSeen((n) => n + 1)
+    }
+    // What another screen already fetched never reaches the callback.
+    wantedProfiles.forEach((pubkey) => {
+      const known = nostrRuntime.getEvent(`0:${pubkey}`)
+      if (known && !profileMap.get(pubkey)) take(known)
+    })
+    const keys: string[] = []
+    for (let i = 0; i < wantedProfiles.length; i += PROFILE_BATCH) {
+      const authors = wantedProfiles.slice(i, i + PROFILE_BATCH)
+      const key = `inboxProfiles:${authors.join(",")}`
+      keys.push(key)
+      nostrRuntime.ensureSubscription(key, { kinds: [0], authors }, take)
+    }
+    return () => keys.forEach((key) => nostrRuntime.releaseSubscription(key))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantedKey])
+
+  const contactRows = useMemo(() => {
+    const needle = searchText.trim().toLowerCase()
+    return contactPubkeys
+      .map((pubkey) => {
+        const profile = profileMap.get(pubkey) as NostrProfile | undefined
+        return { pubkey, profile, name: profileName(profile, pubkey) }
+      })
+      .filter(
+        (c) =>
+          !needle ||
+          c.name.toLowerCase().includes(needle) ||
+          textOf(c.profile?.nip05).toLowerCase().includes(needle) ||
+          textOf(c.profile?.lud16).toLowerCase().includes(needle),
+      )
+      .slice(0, 50)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contactPubkeys, searchText, profilesSeen])
+
+  const openGroup = (groupId: string) =>
+    rootNavigation.navigate("Nip29GroupChat", { groupId })
+
+  const openChatWith = (pubkey: string) => {
+    if (!userPublicKey) return
+    searchRef.current?.clear()
+    navigation.navigate("messages", { groupId: getGroupId([pubkey, userPublicKey]) })
+  }
+
+  const renderGroup = (group: InboxGroup, pinned: boolean) => {
+    const name = group.name || (pinned ? LL.ChatScreen.supportGroupName() : group.groupId)
+    const role = group.isAdmin ? LL.ChatScreen.groupAdmin() : LL.ChatScreen.groupMember()
+    const meta = [pinned ? LL.ChatScreen.pinned() : role, group.about]
+      .filter(Boolean)
+      .join(" · ")
+    return (
+      <Pressable
+        onPress={() => openGroup(group.groupId)}
+        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+        accessibilityRole="button"
+        testID={pinned ? "inbox-support" : `inbox-group-${group.groupId}`}
+      >
+        <ChatAvatar uri={group.picture} name={name} />
+        <View style={styles.rowText}>
+          <Text style={styles.rowTitle} numberOfLines={1}>
+            {name}
+          </Text>
+          <Text style={styles.rowMeta} numberOfLines={1}>
+            {meta}
+          </Text>
+        </View>
+        {pinned && <Icon name="pin" size={14} color={sg.color.textMuted} />}
+      </Pressable>
+    )
+  }
+
+  const renderRow = ({ item }: { item: InboxRow }) => {
+    if (item.kind === "support") return renderGroup(item.group, true)
+    if (item.kind === "group") return renderGroup(item.group, false)
+    return (
+      <HistoryListItem
+        item={item.groupId}
+        groups={conversations}
+        isRequest={item.kind === "request"}
+      />
+    )
+  }
+
+  const chip = (value: InboxFilter, label: string) => {
+    const selected = filter === value
+    return (
+      <Pressable
+        key={value}
+        onPress={() => setFilter(value)}
+        style={[styles.chip, selected && styles.chipSelected]}
+        accessibilityRole="button"
+        accessibilityState={{ selected }}
+        testID={`inbox-filter-${value}`}
+      >
+        <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
+          {label}
+        </Text>
+      </Pressable>
+    )
+  }
+
+  const listFooter =
+    filter === "groups" ? (
+      <Pressable
+        onPress={() => setShowCreateGroup(true)}
+        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+        accessibilityRole="button"
+        {...testProps("create-group")}
+      >
+        <View style={styles.addCircle}>
+          <Icon name="add" size={22} color={sg.color.accent} />
+        </View>
+        <Text style={styles.addText}>{LL.ChatScreen.newGroup()}</Text>
+      </Pressable>
+    ) : null
+
+  const listEmpty = (
+    <Text style={styles.hint} testID="inbox-empty">
+      {filter === "requests" ? LL.ChatScreen.noRequests() : LL.ChatScreen.startHint()}
+    </Text>
+  )
+
+  // Support and groups are always there; the hint is about direct messages.
+  const hasDirectMessages = inbox.rows.some(
+    (row) => row.kind === "conversation" || row.kind === "request",
+  )
+
+  // With nothing typed this is the contact list; with text it is a search.
+  let emptySearchText: string = LL.ChatScreen.noContactsYet()
+  if (searchText.trim()) {
+    emptySearchText =
+      searchState === "none" ? LL.ChatScreen.noOneFound({ query: searchText.trim() }) : ""
+    if (searchedUsers.length > 0) emptySearchText = ""
+  }
+
+  const me = userPublicKey
+    ? (profileMap.get(userPublicKey) as NostrProfile | undefined)
+    : undefined
+
+  return (
+    <View style={styles.flex}>
+      <View style={styles.header}>
+        <Text style={styles.title} accessibilityRole="header">
+          {LL.ChatScreen.title()}
+        </Text>
+        <Pressable
+          onPress={() =>
+            userPublicKey &&
+            navigation.navigate("contactDetails", { contactPubkey: userPublicKey })
+          }
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={LL.ChatScreen.myProfile()}
+          testID="inbox-my-profile"
+        >
+          <ChatAvatar uri={me?.picture} name={textOf(me?.name) || textOf(me?.username)} />
+        </Pressable>
+      </View>
+
+      <UserSearchBar
+        ref={searchRef}
+        setSearchedUsers={setSearchedUsers}
+        onFocusChange={setSearchFocused}
+        onTextChange={setSearchText}
+        onSearchStateChange={setSearchState}
+        placeholder={LL.ChatScreen.searchPlaceholder()}
+      />
+
+      {searching ? (
+        <FlatList
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.listContent}
+          data={contactRows}
+          keyExtractor={(c) => c.pubkey}
+          ListHeaderComponent={
+            <>
+              {searchedUsers.length > 0 && (
+                <Surface look={sg.list.surface} style={styles.card}>
+                  {searchedUsers.map((user) => (
+                    <SearchListItem key={user.id} item={user} />
+                  ))}
+                </Surface>
+              )}
+              <Text style={styles.sectionLabel}>{LL.ChatScreen.yourContacts()}</Text>
+            </>
+          }
+          ListEmptyComponent={
+            <Text style={styles.hint} testID="inbox-search-empty">
+              {emptySearchText}
+            </Text>
+          }
+          renderItem={({ item }) => (
+            <Pressable
+              onPress={() => openChatWith(item.pubkey)}
+              style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+              accessibilityRole="button"
+              testID={`inbox-contact-${item.pubkey}`}
+            >
+              <ChatAvatar uri={item.profile?.picture} name={item.name} />
+              <View style={styles.rowText}>
+                <Text style={styles.rowTitle} numberOfLines={1}>
+                  {item.name}
+                </Text>
+                {textOf(item.profile?.nip05) ? (
+                  <Text style={styles.rowMeta} numberOfLines={1}>
+                    {textOf(item.profile?.nip05)}
+                  </Text>
+                ) : null}
+              </View>
+            </Pressable>
+          )}
+        />
+      ) : (
+        <>
+          <View style={styles.chips}>
+            {chip("all", LL.ChatScreen.filterAll())}
+            {chip("groups", LL.ChatScreen.filterGroups())}
+            {inbox.requestCount > 0 || filter === "requests"
+              ? chip(
+                  "requests",
+                  inbox.requestCount > 0
+                    ? LL.ChatScreen.filterRequestsCount({ count: inbox.requestCount })
+                    : LL.ChatScreen.filterRequests(),
+                )
+              : null}
+          </View>
+          <FlatList
+            contentContainerStyle={styles.listContent}
+            data={inbox.rows}
+            extraData={profilesSeen}
+            keyExtractor={(row) => row.key}
+            renderItem={renderRow}
+            ListFooterComponent={
+              <>
+                {listFooter}
+                {filter !== "groups" && !hasDirectMessages ? listEmpty : null}
+              </>
+            }
+          />
+          <Pressable
+            onPress={() => searchRef.current?.focus()}
+            style={({ pressed }) => [styles.fab, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel={LL.ChatScreen.newChat()}
+            testID="inbox-new-chat"
+          >
+            <Icon name="add" size={28} color={sg.color.accentOnFill} />
+          </Pressable>
+        </>
+      )}
+
+      <CreateGroupModal
+        visible={showCreateGroup}
+        onClose={() => setShowCreateGroup(false)}
+        onCreated={(groupId) => {
+          setShowCreateGroup(false)
+          openGroup(groupId)
+        }}
+      />
+    </View>
+  )
+}
+
+const useStyles = makeStyles((theme) => {
+  const sg = styleGuideFor(theme.mode)
+  return {
+    flex: { flex: 1 },
+    header: {
+      minHeight: sg.size.headerHeight,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: sg.space.page,
+    },
+    title: {
+      color: sg.color.text,
+      fontFamily: sg.font.bold,
+      fontSize: 24,
+    },
+    chips: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: sg.space.sm,
+      paddingHorizontal: sg.space.page,
+      paddingBottom: sg.space.sm,
+    },
+    chip: {
+      minHeight: 36,
+      justifyContent: "center",
+      paddingHorizontal: sg.space.xl,
+      borderRadius: 18,
+      backgroundColor: sg.row.avatarFill,
+    },
+    chipSelected: { backgroundColor: sg.color.accent },
+    chipText: {
+      color: sg.color.textMuted,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.rowTitle.size,
+    },
+    chipTextSelected: { color: sg.color.accentOnFill },
+    listContent: {
+      flexGrow: 1,
+      paddingHorizontal: sg.space.sm,
+      // Room for the round button over the end of the list.
+      paddingBottom: sg.size.actionHeight + sg.space.page,
+    },
+    card: { marginHorizontal: sg.space.lg, marginBottom: sg.space.sm },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: sg.space.lg,
+      minHeight: sg.size.rowHeight,
+      paddingHorizontal: sg.space.lg,
+      paddingVertical: sg.space.md,
+    },
+    rowText: { flex: 1, minWidth: 0 },
+    rowTitle: {
+      color: sg.color.text,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.rowTitle.size,
+      lineHeight: sg.type.rowTitle.lineHeight,
+    },
+    rowMeta: {
+      color: sg.color.textMuted,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.caption.size,
+      lineHeight: sg.type.caption.lineHeight,
+      marginTop: sg.space.xs,
+    },
+    sectionLabel: {
+      color: sg.color.textMuted,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.caption.size,
+      paddingHorizontal: sg.space.lg,
+      paddingVertical: sg.space.sm,
+    },
+    hint: {
+      color: sg.color.textMuted,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.rowTitle.size,
+      textAlign: "center",
+      paddingHorizontal: sg.space.page,
+      paddingVertical: sg.space.xxl,
+    },
+    addCircle: {
+      width: sg.size.rowAvatar,
+      height: sg.size.rowAvatar,
+      borderRadius: sg.size.rowAvatar / 2,
+      backgroundColor: sg.row.avatarFill,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    addText: {
+      color: sg.color.accentText,
+      fontFamily: sg.font.semibold,
+      fontSize: sg.type.rowTitle.size,
+    },
+    fab: {
+      position: "absolute",
+      right: sg.space.page,
+      bottom: sg.space.page,
+      width: sg.size.rowHeight,
+      height: sg.size.rowHeight,
+      borderRadius: sg.size.rowHeight / 2,
+      backgroundColor: sg.color.accent,
+      alignItems: "center",
+      justifyContent: "center",
+      boxShadow: "0 6px 14px rgba(0, 120, 86, 0.28)",
+    },
+    pressed: { opacity: 0.85 },
+  }
+})

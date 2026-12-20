@@ -1,15 +1,16 @@
 import { useStyles } from "./style"
-import { Image, Pressable, Text, View } from "react-native"
-import { nip19, Event } from "nostr-tools"
+import { Pressable, Text, View } from "react-native"
+import { nip19 } from "nostr-tools"
 import { useFocusEffect, useNavigation } from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
 import { ChatStackParamList } from "@app/navigation/stack-param-lists"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useState } from "react"
 import { useChatContext } from "./chatContext"
 import { Rumor } from "@app/utils/nostr"
 import { getLastSeen } from "./utils"
 import Icon from "react-native-vector-icons/Ionicons"
-import { nostrRuntime } from "@app/nostr/runtime/NostrRuntime"
+import { useI18nContext } from "@app/i18n/i18n-react"
+import { ChatAvatar } from "./inbox/ChatAvatar"
 
 interface HistoryListItemProps {
   item: string
@@ -41,9 +42,11 @@ export const HistoryListItem: React.FC<HistoryListItemProps> = ({
   groups,
   isRequest = false,
 }) => {
-  const { profileMap, addEventToProfiles, userPublicKey } = useChatContext()
+  // The profiles are fetched once for the whole list by the screen that shows
+  // it (ChatInbox), not by each row.
+  const { profileMap, userPublicKey } = useChatContext()
+  const { LL } = useI18nContext()
   const [hasUnread, setHasUnread] = useState(false)
-  const [subscribedPubkeys, setSubscribedPubkeys] = useState<Set<string>>(new Set())
 
   const userPublicKeyVal = userPublicKey || ""
   const selfNote = item.split(",").length === 1
@@ -57,24 +60,6 @@ export const HistoryListItem: React.FC<HistoryListItemProps> = ({
     (newest, r) => (!newest || r.created_at > newest.created_at ? r : newest),
     undefined,
   )
-
-  useEffect(() => {
-    const pubkeys = item
-      .split(",")
-      .filter((p) => !profileMap?.get(p) && !subscribedPubkeys.has(p))
-    if (pubkeys.length === 0) return
-
-    pubkeys.forEach((pubkey) => subscribedPubkeys.add(pubkey))
-    setSubscribedPubkeys(new Set(subscribedPubkeys))
-
-    nostrRuntime.ensureSubscription(
-      `historyProfile:${pubkeys.join(",")}`,
-      { kinds: [0], authors: pubkeys },
-      (event: Event) => {
-        addEventToProfiles(event)
-      },
-    )
-  }, [profileMap, subscribedPubkeys, item])
 
   useFocusEffect(
     useCallback(() => {
@@ -108,32 +93,22 @@ export const HistoryListItem: React.FC<HistoryListItemProps> = ({
             <Icon name="person" size={20} style={styles.requestAvatarIcon} />
           </View>
         )}
-        {/* Profile Images */}
         {!isRequest &&
           item
             .split(",")
             .filter((p) => p !== userPublicKeyVal)
-            .map((p) => (
-              <Image
-                key={p}
-                source={{
-                  uri:
-                    profileMap?.get(p)?.picture ||
-                    "https://pfp.nostr.build/520649f789e06c2a3912765c0081584951e91e3b5f3366d2ae08501162a5083b.jpg",
-                }}
-                style={styles.profilePicture}
-              />
-            ))}
-
-        {selfNote && (
-          <Image
-            key="self-note-image"
-            source={{
-              uri: "https://cdn.pixabay.com/photo/2016/07/29/21/39/school-1555899_960_720.png",
-            }}
-            style={styles.selfNotePicture}
-          />
-        )}
+            .slice(0, 3)
+            .map((p) => {
+              const profile = profileMap?.get(p)
+              return (
+                <ChatAvatar
+                  key={p}
+                  uri={profile?.picture}
+                  name={profile?.name || profile?.username || profile?.nip05}
+                />
+              )
+            })}
+        {selfNote && <ChatAvatar name={LL.ChatScreen.noteToSelf()} />}
       </View>
 
       {/* Names and last message */}
@@ -158,7 +133,7 @@ export const HistoryListItem: React.FC<HistoryListItemProps> = ({
               </Text>
               {selfNote && (
                 <>
-                  <Text style={styles.selfNoteText}>Note to Self</Text>
+                  <Text style={styles.selfNoteText}>{LL.ChatScreen.noteToSelf()}</Text>
                   <Icon
                     name="checkmark-done-circle-outline"
                     size={20}

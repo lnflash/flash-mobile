@@ -237,6 +237,84 @@ type RootTranslation = {
 		 * F​r​o​m​ ​p​e​o​p​l​e​ ​y​o​u​ ​h​a​v​e​ ​n​o​t​ ​a​d​d​e​d​ ​o​r​ ​r​e​p​l​i​e​d​ ​t​o
 		 */
 		messageRequestsHint: string
+		/**
+		 * S​e​a​r​c​h​ ​o​r​ ​s​t​a​r​t​ ​a​ ​c​h​a​t
+		 */
+		searchPlaceholder: string
+		/**
+		 * A​l​l
+		 */
+		filterAll: string
+		/**
+		 * G​r​o​u​p​s
+		 */
+		filterGroups: string
+		/**
+		 * R​e​q​u​e​s​t​s
+		 */
+		filterRequests: string
+		/**
+		 * R​e​q​u​e​s​t​s​ ​·​ ​{​c​o​u​n​t​}
+		 * @param {number} count
+		 */
+		filterRequestsCount: RequiredParams<'count'>
+		/**
+		 * P​i​n​n​e​d
+		 */
+		pinned: string
+		/**
+		 * A​d​m​i​n
+		 */
+		groupAdmin: string
+		/**
+		 * M​e​m​b​e​r
+		 */
+		groupMember: string
+		/**
+		 * N​e​w​ ​g​r​o​u​p
+		 */
+		newGroup: string
+		/**
+		 * N​e​w​ ​c​h​a​t
+		 */
+		newChat: string
+		/**
+		 * M​y​ ​p​r​o​f​i​l​e
+		 */
+		myProfile: string
+		/**
+		 * Y​o​u​r​ ​c​o​n​t​a​c​t​s
+		 */
+		yourContacts: string
+		/**
+		 * P​e​o​p​l​e​ ​y​o​u​ ​m​e​s​s​a​g​e​ ​o​r​ ​p​a​y​ ​w​i​l​l​ ​s​h​o​w​ ​u​p​ ​h​e​r​e​.
+		 */
+		noContactsYet: string
+		/**
+		 * N​o​ ​o​n​e​ ​f​o​u​n​d​ ​f​o​r​ ​"​{​q​u​e​r​y​}​"​.​ ​T​r​y​ ​t​h​e​i​r​ ​f​u​l​l​ ​u​s​e​r​n​a​m​e​ ​o​r​ ​n​p​u​b​.
+		 * @param {string} query
+		 */
+		noOneFound: RequiredParams<'query'>
+		/**
+		 * N​o​ ​m​e​s​s​a​g​e​ ​r​e​q​u​e​s​t​s
+		 */
+		noRequests: string
+		/**
+		 * S​e​a​r​c​h​ ​f​o​r​ ​a​ ​F​l​a​s​h​ ​u​s​e​r​n​a​m​e​ ​t​o​ ​s​t​a​r​t​ ​a​ ​c​h​a​t​.
+		 */
+		startHint: string
+		/**
+		 * N​o​t​e​ ​t​o​ ​s​e​l​f
+		 */
+		noteToSelf: string
+		/**
+		 * F​l​a​s​h​ ​S​u​p​p​o​r​t
+		 */
+		supportGroupName: string
+		/**
+		 * G​e​t​t​i​n​g​ ​y​o​u​r​ ​c​h​a​t​ ​r​e​a​d​y​.​.​.
+		 */
+		loadingChat: string
 	}
 	ChatDetailsScreen: {
 		/**
@@ -8190,6 +8268,14 @@ type RootTranslation = {
 			 */
 			unfollowContact: string
 			/**
+			 * C​o​n​t​a​c​t​ ​n​o​t​ ​r​e​m​o​v​e​d
+			 */
+			unfollowFailedTitle: string
+			/**
+			 * C​o​u​l​d​ ​n​o​t​ ​c​o​n​f​i​r​m​ ​y​o​u​r​ ​c​o​n​t​a​c​t​ ​l​i​s​t​ ​w​i​t​h​ ​t​h​e​ ​r​e​l​a​y​s​,​ ​s​o​ ​n​o​t​h​i​n​g​ ​w​a​s​ ​c​h​a​n​g​e​d​.​ ​C​h​e​c​k​ ​y​o​u​r​ ​c​o​n​n​e​c​t​i​o​n​ ​a​n​d​ ​t​r​y​ ​a​g​a​i​n​.
+			 */
+			unfollowFailedBody: string
+			/**
 			 * W​e​ ​c​o​u​l​d​n​'​t​ ​f​i​n​d​ ​y​o​u​r​ ​c​o​n​t​a​c​t​ ​l​i​s​t​.​ ​T​o​ ​a​d​d​ ​f​r​i​e​n​d​s​,​ ​y​o​u​ ​n​e​e​d​ ​t​o​ ​i​n​i​t​i​a​l​i​z​e​ ​y​o​u​r​ ​c​o​n​t​a​c​t​ ​l​i​s​t​ ​i​n​ ​S​e​t​t​i​n​g​s​ ​f​i​r​s​t​.
 			 */
 			noListDeepLinkMessage: string
@@ -10538,6 +10624,82 @@ export type TranslationFunctions = {
 		 * From people you have not added or replied to
 		 */
 		messageRequestsHint: () => LocalizedString
+		/**
+		 * Search or start a chat
+		 */
+		searchPlaceholder: () => LocalizedString
+		/**
+		 * All
+		 */
+		filterAll: () => LocalizedString
+		/**
+		 * Groups
+		 */
+		filterGroups: () => LocalizedString
+		/**
+		 * Requests
+		 */
+		filterRequests: () => LocalizedString
+		/**
+		 * Requests · {count}
+		 */
+		filterRequestsCount: (arg: { count: number }) => LocalizedString
+		/**
+		 * Pinned
+		 */
+		pinned: () => LocalizedString
+		/**
+		 * Admin
+		 */
+		groupAdmin: () => LocalizedString
+		/**
+		 * Member
+		 */
+		groupMember: () => LocalizedString
+		/**
+		 * New group
+		 */
+		newGroup: () => LocalizedString
+		/**
+		 * New chat
+		 */
+		newChat: () => LocalizedString
+		/**
+		 * My profile
+		 */
+		myProfile: () => LocalizedString
+		/**
+		 * Your contacts
+		 */
+		yourContacts: () => LocalizedString
+		/**
+		 * People you message or pay will show up here.
+		 */
+		noContactsYet: () => LocalizedString
+		/**
+		 * No one found for "{query}". Try their full username or npub.
+		 */
+		noOneFound: (arg: { query: string }) => LocalizedString
+		/**
+		 * No message requests
+		 */
+		noRequests: () => LocalizedString
+		/**
+		 * Search for a Flash username to start a chat.
+		 */
+		startHint: () => LocalizedString
+		/**
+		 * Note to self
+		 */
+		noteToSelf: () => LocalizedString
+		/**
+		 * Flash Support
+		 */
+		supportGroupName: () => LocalizedString
+		/**
+		 * Getting your chat ready...
+		 */
+		loadingChat: () => LocalizedString
 	}
 	ChatDetailsScreen: {
 		/**
@@ -18298,6 +18460,14 @@ export type TranslationFunctions = {
 			 * Unfollow Contact
 			 */
 			unfollowContact: () => LocalizedString
+			/**
+			 * Contact not removed
+			 */
+			unfollowFailedTitle: () => LocalizedString
+			/**
+			 * Could not confirm your contact list with the relays, so nothing was changed. Check your connection and try again.
+			 */
+			unfollowFailedBody: () => LocalizedString
 			/**
 			 * We couldn't find your contact list. To add friends, you need to initialize your contact list in Settings first.
 			 */

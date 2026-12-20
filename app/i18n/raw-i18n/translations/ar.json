@@ -1802,7 +1802,26 @@
     "myGroups": "My groups",
     "messagesHeading": "Messages",
     "messageRequests": "Message requests",
-    "messageRequestsHint": "From people you have not added or replied to"
+    "messageRequestsHint": "From people you have not added or replied to",
+    "searchPlaceholder": "Search or start a chat",
+    "filterAll": "All",
+    "filterGroups": "Groups",
+    "filterRequests": "Requests",
+    "filterRequestsCount": "Requests · {count: number}",
+    "pinned": "Pinned",
+    "groupAdmin": "Admin",
+    "groupMember": "Member",
+    "newGroup": "New group",
+    "newChat": "New chat",
+    "myProfile": "My profile",
+    "yourContacts": "Your contacts",
+    "noContactsYet": "People you message or pay will show up here.",
+    "noRequests": "No message requests",
+    "startHint": "Search for a Flash username to start a chat.",
+    "noteToSelf": "Note to self",
+    "supportGroupName": "Flash Support",
+    "loadingChat": "Getting your chat ready...",
+    "noOneFound": "No one found for \"{query: string}\". Try their full username or npub."
   },
   "CopySecretComponent": {
     "button": "Copy secret",
@@ -1868,7 +1887,9 @@
       "profile": "Profile",
       "sendPayment": "Send",
       "stillLoading": "Having trouble finding your contact list, have you followed anyone yet?",
-      "unfollowContact": "Unfollow Contact"
+      "unfollowContact": "Unfollow Contact",
+      "unfollowFailedTitle": "Contact not removed",
+      "unfollowFailedBody": "Could not confirm your contact list with the relays, so nothing was changed. Check your connection and try again."
     },
     "KeyModal": {
       "keyCopiedToClipboard": "Key copied to clipboard",
