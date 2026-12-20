@@ -68,7 +68,7 @@ describe("verify-words", () => {
 })
 
 const setup = () => {
-  const navigation = { navigate: jest.fn(), replace: jest.fn() }
+  const navigation = { navigate: jest.fn(), replace: jest.fn(), goBack: jest.fn() }
   const screen = render(
     <ThemeProvider theme={createTheme({})}>
       <BackupVerify
@@ -123,5 +123,15 @@ describe("BackupVerify", () => {
       /^Tap word number/,
     )
     expect(screen.queryByText(en.BackupVerify.tryAgain())).toBeNull()
+  })
+})
+
+describe("BackupVerify without a phrase", () => {
+  it("leaves the check when the keychain has none", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const keychain = require("react-native-keychain")
+    keychain.getInternetCredentials.mockResolvedValueOnce(false)
+    const { navigation } = setup()
+    await waitFor(() => expect(navigation.goBack).toHaveBeenCalledTimes(1))
   })
 })

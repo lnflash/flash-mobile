@@ -51,7 +51,7 @@ export const LanguageScreen: React.FC = () => {
   const [newLanguage, setNewLanguage] = React.useState("")
 
   const handleUpdateLanguage = async (language: string) => {
-    if (loading) return
+    if (loading) return false
     const { data: result } = await updateLanguage({ variables: { input: { language } } })
     const saved = result?.userUpdateLanguage
     if (!saved?.user || saved.errors.length)

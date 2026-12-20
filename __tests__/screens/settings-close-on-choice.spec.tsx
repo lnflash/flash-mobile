@@ -48,3 +48,8 @@ it("does not go back when there is nowhere to go", async () => {
   await closing()(jest.fn().mockResolvedValue(undefined))("en")
   expect(mockNavigation.goBack).not.toHaveBeenCalled()
 })
+
+it("stays open when the save says it did nothing", async () => {
+  await closing()(jest.fn().mockResolvedValue(false))("es")
+  expect(mockNavigation.goBack).not.toHaveBeenCalled()
+})

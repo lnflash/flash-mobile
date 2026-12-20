@@ -108,7 +108,7 @@ export const DefaultWalletScreen: React.FC = () => {
       defaultWallet = btcWallet
     }
 
-    if (!defaultWallet?.id) return
+    if (!defaultWallet?.id) return false
     const { data: result } = await updateDefaultWalletId({
       variables: { input: { walletId: defaultWallet.id } },
     })

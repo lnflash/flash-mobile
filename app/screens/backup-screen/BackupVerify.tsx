@@ -51,12 +51,18 @@ const BackupVerify: React.FC<Props> = ({ navigation }) => {
 
   useEffect(() => {
     let left = false
-    Keychain.getInternetCredentials("mnemonic_key").then((credentials) => {
-      if (left || !credentials) return
-      const words = credentials.password.split(" ")
-      setPhrase(words)
-      deal(words)
-    })
+    Keychain.getInternetCredentials("mnemonic_key")
+      .then((credentials) => {
+        if (left) return
+        // No phrase to check: there is nothing to show, so leave the check.
+        if (!credentials) return navigation.goBack()
+        const words = credentials.password.split(" ")
+        setPhrase(words)
+        return deal(words)
+      })
+      .catch(() => {
+        if (!left) navigation.goBack()
+      })
     return () => {
       left = true
     }
