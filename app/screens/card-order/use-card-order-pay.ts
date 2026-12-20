@@ -11,6 +11,7 @@ import {
   WalletCurrency,
 } from "@app/graphql/generated"
 import { getCashWallet } from "@app/graphql/wallets-utils"
+import { MoneyAmount, toUsdMoneyAmount } from "@app/types/amounts"
 import { usePriceConversion } from "@app/hooks/use-price-conversion"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { useI18nContext } from "@app/i18n/i18n-react"
@@ -24,7 +25,7 @@ import {
 } from "@app/screens/send-bitcoin-screen/payment-destination/index.types"
 
 import { isInvoice } from "./card-order-bridge"
-import { orderInvoiceMatches } from "./card-order-checks"
+import { checkOrderInvoice } from "./card-order-checks"
 
 type CardOrderNavigation = StackNavigationProp<RootStackParamList, "CardOrder">
 
@@ -173,9 +174,12 @@ export const useCardOrderPay = (
         }
         // An order's invoice is paid only once the order service, asked over
         // the app's own connection, says it is that order's open invoice.
+        // The order's own dollar total, shown on the confirm screen for a
+        // Cash payment instead of the invoice's sats converted at the app's price.
+        let orderTotal: MoneyAmount<WalletCurrency> | undefined
         if (orderId !== undefined) {
-          const matches = await orderInvoiceMatches({ orderId, invoice, basicAuth })
-          if (!matches) {
+          const checked = await checkOrderInvoice({ orderId, invoice, basicAuth })
+          if (!checked) {
             releaseHandOff()
             cannotPay()
             return
@@ -183,6 +187,11 @@ export const useCardOrderPay = (
           if (!navigation.isFocused()) {
             releaseHandOff()
             return
+          }
+          if (checked.totalCents !== undefined) {
+            orderTotal = toUsdMoneyAmount(
+              checked.totalCents,
+            ) as MoneyAmount<WalletCurrency>
           }
         }
         // A checked order with enough in the Cash wallet goes straight to the
@@ -219,6 +228,7 @@ export const useCardOrderPay = (
             handOffOrder.current = orderId
             navigation.navigate("sendBitcoinConfirmation", {
               paymentDetail: fromCash,
+              ...(orderTotal ? { invoiceAmount: orderTotal } : {}),
               cardOrderHandOff: true,
             })
             return
@@ -237,6 +247,7 @@ export const useCardOrderPay = (
         // this payment's Done comes back here (sendDoneTarget).
         navigation.navigate("sendBitcoinDetails", {
           paymentDestination: destination,
+          ...(orderTotal ? { invoiceAmount: orderTotal } : {}),
           cardOrderHandOff: true,
         })
         return

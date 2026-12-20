@@ -4,7 +4,7 @@ import {
   useConversionScreenQuery,
   useLnInvoicePaymentSendMutation,
   useLnUsdInvoiceCreateMutation,
-  useLnUsdInvoiceFeeProbeMutation,
+  useLnUsdInvoiceAmountMutation,
   WalletCurrency,
 } from "@app/graphql/generated"
 import { getCashWallet } from "@app/graphql/wallets-utils"
@@ -85,7 +85,9 @@ export const useSwap = () => {
   const { formatDisplayAndWalletAmount } = useDisplayCurrency()
   const formatSats = useFormatSats()
 
-  const [lnUsdInvoiceFeeProbe] = useLnUsdInvoiceFeeProbeMutation()
+  // The fee probe with IBEX's quote of what the Cash wallet is charged for the
+  // invoice (invoiceAmount), not only the fee.
+  const [lnUsdInvoiceFeeProbe] = useLnUsdInvoiceAmountMutation()
   const [lnUsdInvoiceCreate] = useLnUsdInvoiceCreateMutation()
   const [lnInvoicePaymentSend] = useLnInvoicePaymentSendMutation({
     refetchQueries: [HomeAuthedDocument],
@@ -214,7 +216,15 @@ export const useSwap = () => {
           return { data: null, err: LL.errors.generic() }
         }
         const sendingFee = probedFee
-        if (sendingFee + settlementSendAmount.amount > usdBalance.amount) {
+        // What IBEX takes from Cash for the invoice, which can be a cent or two
+        // more than the amount asked for: the invoice is in sats, priced at the
+        // app's rate, and IBEX converts back at its own and rounds up.
+        const quoted = feeRes.data?.lnUsdInvoiceFeeProbe.invoiceAmount
+        const chargedAmount =
+          typeof quoted === "number" && Number.isFinite(quoted) && quoted > 0
+            ? { ...settlementSendAmount, amount: quoted }
+            : settlementSendAmount
+        if (sendingFee + chargedAmount.amount > usdBalance.amount) {
           return {
             data: null,
             err:
@@ -225,7 +235,7 @@ export const useSwap = () => {
         } else {
           return {
             data: {
-              moneyAmount: settlementSendAmount, // @ts-ignore: Unreachable code error
+              moneyAmount: chargedAmount, // @ts-ignore: Unreachable code error
               sendingFee: convertMoneyAmount(toUsdMoneyAmount(sendingFee), "BTC").amount,
               receivingFee: Number(invoiceRes.fee),
               lnInvoice: invoiceRes.paymentRequest,
@@ -353,10 +363,15 @@ export const useSwap = () => {
         return { data: null, err: LL.errors.generic() }
       }
 
+      // What IBEX takes from Cash for this part (see prepareUsdToBtc).
+      const quoted = feeRes.data?.lnUsdInvoiceFeeProbe.invoiceAmount
       return {
         data: {
           lnInvoice: invoiceRes.paymentRequest,
-          cents: amountCents,
+          cents:
+            typeof quoted === "number" && Number.isFinite(quoted) && quoted > 0
+              ? quoted
+              : amountCents,
           feeCents,
           sats,
         },
@@ -375,7 +390,10 @@ export const useSwap = () => {
     if (!first.data || availableCents === undefined) return first
     if (first.data.cents + first.data.feeCents <= availableCents) return first
 
-    const fitting = Math.floor(availableCents - first.data.feeCents)
+    // Leave room for IBEX's quote coming in above the amount asked for, as the
+    // first one did.
+    const drift = Math.max(0, first.data.cents - cents)
+    const fitting = Math.floor(availableCents - first.data.feeCents - drift)
     if (fitting <= 0) return tooMuch
     const second = await attempt(fitting)
     if (!second.data) return second

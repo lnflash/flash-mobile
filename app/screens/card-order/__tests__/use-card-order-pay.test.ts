@@ -28,6 +28,7 @@ jest.mock("@app/graphql/generated", () => ({
   useAccountDefaultWalletLazyQuery: () => [mockLazyQuery],
   useScanningQrCodeScreenQuery: () => ({ data: mockQueryData.current }),
   useSendBitcoinConfirmationScreenQuery: () => ({ data: mockConfirmData.current }),
+  WalletCurrency: { Btc: "BTC", Usd: "USD", Usdt: "USDT" },
 }))
 jest.mock("@app/graphql/wallets-utils", () => ({
   getCashWallet: (wallets?: Array<{ walletCurrency: string }>) =>
@@ -39,7 +40,7 @@ jest.mock("@app/hooks/use-price-conversion", () => ({
 }))
 const mockMatches = jest.fn()
 jest.mock("../card-order-checks", () => ({
-  orderInvoiceMatches: (args: unknown) => mockMatches(args),
+  checkOrderInvoice: (args: unknown) => mockMatches(args),
 }))
 
 jest.mock("@app/graphql/is-authed-context", () => ({ useIsAuthed: () => true }))
@@ -480,6 +481,24 @@ describe("useCardOrderPay: the order check and the straight-to-confirm path (opt
     await act(() => hook.result.current.onPay(INVOICE, ORDER))
     expect(navigation.navigate).toHaveBeenCalledWith("sendBitcoinConfirmation", {
       paymentDetail: expect.anything(),
+      cardOrderHandOff: true,
+    })
+  })
+
+  it("shows the order's own dollar total, not the sats converted, on the confirm screen", async () => {
+    mockConfirmData.current = CASH
+    mockMatches.mockResolvedValue({ totalCents: 1700 })
+    const dest = payable()
+    const made = detail(1698)
+    ;(
+      dest as unknown as { createPaymentDetail: jest.Mock }
+    ).createPaymentDetail.mockReturnValue(made)
+    parseMock.mockResolvedValue(dest)
+    const { navigation, hook } = setup()
+    await act(() => hook.result.current.onPay(INVOICE, ORDER))
+    expect(navigation.navigate).toHaveBeenCalledWith("sendBitcoinConfirmation", {
+      paymentDetail: made,
+      invoiceAmount: { amount: 1700, currency: "USD", currencyCode: "USD" },
       cardOrderHandOff: true,
     })
   })

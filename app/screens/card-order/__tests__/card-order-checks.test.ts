@@ -1,5 +1,6 @@
 import {
   cardOrderPrefill,
+  checkOrderInvoice,
   orderInvoiceMatches,
   orderUrl,
   prefillScript,
@@ -89,6 +90,31 @@ describe("orderInvoiceMatches", () => {
       orderInvoiceMatches({ orderId: "../admin", invoice: INVOICE, fetchFn }),
     ).resolves.toBe(false)
     expect(fetchFn).not.toHaveBeenCalled()
+  })
+})
+
+describe("checkOrderInvoice", () => {
+  it("returns the order's own dollar total with a match", async () => {
+    const fetchFn = answer(open({ totals: { totalCents: 1700 } }))
+    await expect(
+      checkOrderInvoice({ orderId: ORDER, invoice: INVOICE, fetchFn }),
+    ).resolves.toEqual({ totalCents: 1700 })
+  })
+
+  it("leaves the total out when the order has none it can trust", async () => {
+    const fetchFn = answer(open({ totals: { totalCents: "17" } }))
+    await expect(
+      checkOrderInvoice({ orderId: ORDER, invoice: INVOICE, fetchFn }),
+    ).resolves.toEqual({ totalCents: undefined })
+  })
+
+  it("is null when the invoice is not the order's", async () => {
+    const fetchFn = answer(
+      open({ payment: { status: "pending", paymentRequest: "lnbc1other" } }),
+    )
+    await expect(
+      checkOrderInvoice({ orderId: ORDER, invoice: INVOICE, fetchFn }),
+    ).resolves.toBeNull()
   })
 })
 

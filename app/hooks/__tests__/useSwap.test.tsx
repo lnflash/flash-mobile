@@ -27,7 +27,7 @@ jest.mock("@app/graphql/generated", () => ({
   useLnInvoicePaymentSendMutation: () => [
     (...args: unknown[]) => mockLnInvoicePaymentSend(...args),
   ],
-  useLnUsdInvoiceFeeProbeMutation: () => [
+  useLnUsdInvoiceAmountMutation: () => [
     (...args: unknown[]) => mockLnUsdInvoiceFeeProbe(...args),
   ],
   useLnUsdInvoiceCreateMutation: () => [
@@ -317,6 +317,48 @@ describe("useSwap — prepareUsdToBtc() fee probe", () => {
 
     expect(res.err).toBeNull()
     expect(res.data).toMatchObject({ lnInvoice: "lnbc-breez-invoice" })
+  })
+})
+
+describe("useSwap: the Cash charge is IBEX's quote", () => {
+  beforeEach(() => {
+    mockReceivePaymentBreez.mockResolvedValue({ paymentRequest: "lnbc-q", fee: 0 })
+  })
+
+  it("prepareUsdToBtc shows what IBEX takes, not the amount asked for", async () => {
+    mockLnUsdInvoiceFeeProbe.mockResolvedValue({
+      data: { lnUsdInvoiceFeeProbe: { errors: [], amount: 0, invoiceAmount: 51 } },
+    })
+    const { current } = renderUseSwap()
+    const res = await current.prepareUsdToBtc({
+      amount: 50,
+      currency: "USD",
+      currencyCode: "USD",
+    })
+    expect(res.err).toBeNull()
+    expect(res.data.moneyAmount).toEqual({
+      amount: 51,
+      currency: "USD",
+      currencyCode: "USD",
+    })
+  })
+
+  it("prepareUsdToBtcPart counts the quoted cents as what the part takes", async () => {
+    mockLnUsdInvoiceFeeProbe.mockResolvedValue({
+      data: { lnUsdInvoiceFeeProbe: { errors: [], amount: 1, invoiceAmount: 501 } },
+    })
+    const { current } = renderUseSwap()
+    const res = await current.prepareUsdToBtcPart({ cents: 500 })
+    expect(res.data?.cents).toBe(501)
+  })
+
+  it("keeps the asked amount when IBEX gives no quote", async () => {
+    mockLnUsdInvoiceFeeProbe.mockResolvedValue({
+      data: { lnUsdInvoiceFeeProbe: { errors: [], amount: 1, invoiceAmount: null } },
+    })
+    const { current } = renderUseSwap()
+    const res = await current.prepareUsdToBtcPart({ cents: 500 })
+    expect(res.data?.cents).toBe(500)
   })
 })
 
