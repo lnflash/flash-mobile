@@ -65,6 +65,10 @@ jest.mock("@app/components/success-animation", () => {
   return {
     SuccessIconAnimation: ({ children }: { children: React.ReactNode }) =>
       react.createElement(react.Fragment, null, children),
+    FlashSuccessMark: () => {
+      const { Text: RNText } = jest.requireActual("react-native")
+      return react.createElement(RNText, null, "flash-success-mark")
+    },
     SuccessTextAnimation: ({ children }: { children: React.ReactNode }) =>
       react.createElement(react.Fragment, null, children),
   }

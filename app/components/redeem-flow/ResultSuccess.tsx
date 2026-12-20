@@ -1,7 +1,7 @@
 import React from "react"
 import { View } from "react-native"
 import { makeStyles } from "@rneui/themed"
-import { GaloyIcon } from "../atomic/galoy-icon"
+import { FlashSuccessMark } from "../success-animation"
 import { Surface } from "@app/components/style-guide/surface"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
@@ -21,7 +21,7 @@ const ResultSuccess: React.FC<Props> = ({ success }) => {
       <View style={styles.container}>
         <Surface look={sg.list.surface} contentStyle={styles.surfaceContent}>
           <View {...testProps("Success Icon")} style={styles.icon}>
-            <GaloyIcon name={"payment-success"} size={128} />
+            <FlashSuccessMark size={128} />
           </View>
         </Surface>
       </View>

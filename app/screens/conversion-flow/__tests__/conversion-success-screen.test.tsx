@@ -6,6 +6,7 @@ import theme from "@app/rne-theme/theme"
 import { i18nObject } from "../../../i18n/i18n-util"
 import { loadAllLocales } from "../../../i18n/i18n-util.sync"
 import { ConversionSuccessScreen } from "../conversion-success-screen"
+import { SUCCESS_RETURN_MS } from "@app/components/success-animation/config"
 
 // Without this, i18nObject("en") resolves every key to "" and text queries
 // match arbitrary empty text nodes.
@@ -37,6 +38,10 @@ jest.mock("@app/components/success-animation", () => {
   return {
     SuccessIconAnimation: ({ children }: { children: React.ReactNode }) =>
       react.createElement(react.Fragment, null, children),
+    FlashSuccessMark: () => {
+      const { Text: RNText } = jest.requireActual("react-native")
+      return react.createElement(RNText, null, "flash-success-mark")
+    },
     // A plain View that keeps the wrapper's style, so the layout it is given
     // can be asserted (ENG-926).
     SuccessTextAnimation: ({
@@ -105,7 +110,7 @@ describe("ConversionSuccessScreen", () => {
 
     expect(getByText(LL.ConversionSuccessScreen.message())).toBeTruthy()
     expect(queryByText(LL.SendBitcoinScreen.notConfirmed())).toBeNull()
-    expect(getByText("icon:payment-success")).toBeTruthy()
+    expect(getByText("flash-success-mark")).toBeTruthy()
   })
 
   // ENG-926: the container centres its children, so an animated wrapper with no
@@ -138,7 +143,7 @@ describe("ConversionSuccessScreen", () => {
     jest.useFakeTimers()
     try {
       const settled = renderScreen({ pending: false })
-      jest.advanceTimersByTime(2999)
+      jest.advanceTimersByTime(SUCCESS_RETURN_MS - 1)
       expect(mockPopToTop).not.toHaveBeenCalled()
       jest.advanceTimersByTime(1)
       expect(mockPopToTop).toHaveBeenCalledTimes(1)
@@ -147,9 +152,9 @@ describe("ConversionSuccessScreen", () => {
       mockPopToTop.mockClear()
 
       renderScreen({ pending: true })
-      jest.advanceTimersByTime(3000)
+      jest.advanceTimersByTime(SUCCESS_RETURN_MS)
       expect(mockPopToTop).not.toHaveBeenCalled()
-      jest.advanceTimersByTime(2000)
+      jest.advanceTimersByTime(5000 - SUCCESS_RETURN_MS)
       expect(mockPopToTop).toHaveBeenCalledTimes(1)
     } finally {
       jest.useRealTimers()

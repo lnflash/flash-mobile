@@ -17,6 +17,7 @@ import { Surface } from "@app/components/style-guide/surface"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { ResultError, ResultSuccess } from "@app/components/redeem-flow"
 import { withMyLnUpdateSub } from "../receive-bitcoin-screen/my-ln-updates-sub"
+import { SUCCESS_RETURN_MS } from "@app/components/success-animation/config"
 
 // gql
 import {
@@ -82,7 +83,7 @@ const RedeemBitcoinResultScreen: React.FC<Prop> = ({ route, navigation }) => {
       client.refetchQueries({ include: [HomeAuthedDocument] })
       const id = setTimeout(() => {
         navigation.popToTop()
-      }, 5000)
+      }, SUCCESS_RETURN_MS)
       return () => clearTimeout(id)
     }
   }, [success])
