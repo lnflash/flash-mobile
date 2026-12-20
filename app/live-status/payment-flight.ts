@@ -22,7 +22,13 @@ import {
   type FlightStage,
 } from "./flight-state"
 
-export type FlightKind = "cash-send" | "cash-receive" | "btc-send" | "btc-receive"
+export type FlightKind =
+  | "cash-send"
+  | "cash-receive"
+  | "btc-send"
+  | "btc-receive"
+  /** A Bitcoin Account deposit Flash found by itself (deposit-watcher.tsx). */
+  | "btc-deposit"
 
 /** Fixed for the life of one live status; the stage and outcome move. */
 export type FlightAttributes = {
@@ -34,6 +40,8 @@ export type FlightAttributes = {
   lines: string[]
   /** #RRGGBB: accent, failure, timeout. */
   colors: string[]
+  /** Deposits: the two choices a fee over the limit offers, "Claim now" and "Wait". */
+  choiceLabels?: string[]
 }
 
 export type Flight = FlightSnapshot & {
@@ -53,6 +61,10 @@ export type Flight = FlightSnapshot & {
   /** Bitcoin Account receive: the deposits already unclaimed when it started. */
   baseline?: string[]
   attributes: FlightAttributes
+  /** A line under the title that can change, such as the claim fee. */
+  note?: string
+  /** Show the Claim now / Wait choice. */
+  choice?: boolean
 }
 
 export type FlightPatch = Partial<Pick<Flight, "paymentId" | "depositId">>
@@ -65,6 +77,8 @@ type NativePaymentFlight = {
     attributes: FlightAttributes,
     stage: number,
     outcome: number,
+    note: string,
+    choice: boolean,
   ) => Promise<string>
   isEnabled: () => Promise<boolean>
 }
@@ -121,7 +135,14 @@ const pushToNative = async (flight: Flight): Promise<boolean> => {
   const native = nativeFlight()
   if (!native) return false
   try {
-    await native.track(flight.key, flight.attributes, flight.stage, flight.outcome)
+    await native.track(
+      flight.key,
+      flight.attributes,
+      flight.stage,
+      flight.outcome,
+      flight.outcome === FlightOutcomes.Live ? flight.note ?? "" : "",
+      flight.outcome === FlightOutcomes.Live && Boolean(flight.choice),
+    )
     return true
   } catch {
     return false
@@ -153,6 +174,10 @@ export type StartFlightInput = {
   address: string
   sats?: number
   baseline?: string[]
+  /** btc-deposit: the deposit followed, as "txid:vout". */
+  depositId?: string
+  /** btc-deposit: where the deposit already is (1 seen, 2 in a block). */
+  stage?: FlightStage
   attributes: FlightAttributes
   /** Ask for Android's notification permission (only after a tap). */
   ask: boolean
@@ -168,7 +193,12 @@ export const startFlight = (input: StartFlightInput): Promise<FollowResult> =>
     const allowed = await liveStatusAllowed(input.ask)
     if (allowed !== "following") return allowed
     const receive = input.kind === "cash-receive" || input.kind === "btc-receive"
+    const deposit = input.kind === "btc-deposit"
+    if (deposit && !input.depositId) return "unavailable"
     const flights = await readFlights()
+    // A deposit is followed once, whichever flight holds it.
+    if (deposit && flights.some((f) => f.depositId === input.depositId))
+      return "following"
     // A receive address is followed once: a second follow of the same one
     // would wait for a payment the first already holds, then time out.
     const followed = flights.some(
@@ -176,15 +206,16 @@ export const startFlight = (input: StartFlightInput): Promise<FollowResult> =>
     )
     if (receive && followed) return "following"
     const startedAt = input.now ?? Date.now()
-    const stage: FlightStage = receive ? -1 : 0
+    const stage: FlightStage = deposit ? (input.stage === 2 ? 2 : 1) : receive ? -1 : 0
     const flight: Flight = {
-      key: flightKey(input.kind, input.address, startedAt),
+      key: flightKey(input.kind, input.depositId ?? input.address, startedAt),
       kind: input.kind,
       address: input.address,
       sats: input.sats,
       startedAt,
       pushedAt: startedAt,
       baseline: input.baseline,
+      depositId: input.depositId,
       attributes: input.attributes,
       stage,
       outcome: FlightOutcomes.Live,
@@ -229,3 +260,51 @@ export const applyObservation = (
     return updated
   })
 /* eslint-enable max-params */
+
+/**
+ * Changes the line under a live flight's title and whether it offers the
+ * Claim now / Wait choice. An ended or unknown flight is left alone.
+ */
+/* eslint-disable max-params -- key, the note, the choice, and the clock */
+export const setFlightNote = (
+  key: string,
+  note: string | undefined,
+  choice: boolean,
+  now: number = Date.now(),
+): Promise<Flight | undefined> =>
+  serially(async () => {
+    const flights = await readFlights()
+    const prev = flights.find((f) => f.key === key)
+    if (!prev || prev.outcome !== FlightOutcomes.Live) return undefined
+    if ((prev.note ?? "") === (note ?? "") && Boolean(prev.choice) === choice) return prev
+    const updated: Flight = { ...prev, note, choice, pushedAt: now }
+    await pushToNative(updated)
+    await writeFlights(flights.map((f) => (f.key === key ? updated : f)))
+    return updated
+  })
+/* eslint-enable max-params */
+
+/**
+ * A receive the person follows from the receive screen, still waiting for
+ * its payment, takes a new deposit as its own, so one deposit never gets two
+ * live statuses. Returns that flight's key, or undefined if none was waiting.
+ */
+export const bindWaitingReceive = (depositId: string): Promise<string | undefined> =>
+  serially(async () => {
+    const flights = await readFlights()
+    if (flights.some((f) => f.depositId === depositId)) {
+      return flights.find((f) => f.depositId === depositId)?.key
+    }
+    const waiting = flights.find(
+      (f) =>
+        f.kind === "btc-receive" &&
+        f.outcome === FlightOutcomes.Live &&
+        !f.depositId &&
+        !(f.baseline ?? []).includes(depositId),
+    )
+    if (!waiting) return undefined
+    await writeFlights(
+      flights.map((f) => (f.key === waiting.key ? { ...f, depositId } : f)),
+    )
+    return waiting.key
+  })

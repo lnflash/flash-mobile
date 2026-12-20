@@ -123,3 +123,33 @@ export const followOnChainReceive = ({
       })
     })
     .catch((): FollowResult => "unavailable")
+
+/** "21,554 sats" */
+export const satsText = (LL: TranslationFunctions, sats: number): string =>
+  LL.LiveStatus.sats({ amount: new Intl.NumberFormat("en-US").format(sats) })
+
+/** A deposit Flash found by itself, on the Bitcoin Account. */
+export const depositAttributes = (
+  LL: TranslationFunctions,
+  sats: number,
+): FlightAttributes => {
+  const s = LL.LiveStatus
+  return {
+    direction: 1,
+    amountText: satsText(LL, sats),
+    caption: s.captionBitcoin(),
+    lines: [
+      s.depositSeen(),
+      s.depositSeen(),
+      s.depositSeen(),
+      s.depositInBlock(),
+      s.depositDone(),
+      s.depositDone(),
+      s.depositNeedsAction(),
+      s.depositTimedOut(),
+      s.stale(),
+    ],
+    colors: flightColorList(),
+    choiceLabels: [s.claimNow(), s.wait()],
+  }
+}

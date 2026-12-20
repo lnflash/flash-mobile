@@ -42,12 +42,14 @@ final class PaymentFlight: NSObject {
     }
   }
 
-  @objc(track:attributes:stage:outcome:resolver:rejecter:)
+  @objc(track:attributes:stage:outcome:note:choice:resolver:rejecter:)
   func track(
     _ key: String,
     attributes: NSDictionary,
     stage: NSNumber,
     outcome: NSNumber,
+    note: String?,
+    choice: Bool,
     resolver resolve: @escaping RCTPromiseResolveBlock,
     rejecter reject: @escaping RCTPromiseRejectBlock
   ) {
@@ -63,7 +65,10 @@ final class PaymentFlight: NSObject {
     }
     Task { @MainActor in
       do {
-        try await PaymentFlightTracker.shared.track(parsed, stage.intValue, outcome.intValue)
+        let line = (note ?? "").isEmpty ? nil : String((note ?? "").prefix(120))
+        try await PaymentFlightTracker.shared.track(
+          parsed, stage.intValue, outcome.intValue, note: line,
+          choice: choice && parsed.choiceLabels != nil)
         resolve("")
       } catch {
         reject("flight_unavailable", "Could not show the lock screen update.", error)
@@ -86,16 +91,22 @@ final class PaymentFlightTracker {
           let caption = data["caption"] as? String,
           let lines = data["lines"] as? [String], lines.count == 9,
           let colors = data["colors"] as? [String], colors.count == 3 else { return nil }
+    let choiceLabels = (data["choiceLabels"] as? [String]).flatMap { $0.count == 2 ? $0 : nil }
     return PaymentFlightAttributes(
       flightKey: key, direction: direction, amountText: amountText,
-      caption: caption, lines: lines, colors: colors)
+      caption: caption, lines: lines, colors: colors, choiceLabels: choiceLabels)
   }
 
-  func track(_ attributes: PaymentFlightAttributes, _ stage: Int, _ outcome: Int) async throws {
+  func track(
+    _ attributes: PaymentFlightAttributes, _ stage: Int, _ outcome: Int,
+    note: String? = nil, choice: Bool = false
+  ) async throws {
     guard ActivityAuthorizationInfo().areActivitiesEnabled else { throw CocoaError(.userCancelled) }
     let now = Date()
     let content = ActivityContent(
-      state: PaymentFlightAttributes.ContentState(stage: stage, outcome: outcome),
+      state: PaymentFlightAttributes.ContentState(
+        stage: stage, outcome: outcome,
+        note: outcome == 0 ? note : nil, choice: outcome == 0 && choice ? true : nil),
       staleDate: outcome == 0 ? now.addingTimeInterval(Self.staleAfter) : nil)
     if let existing = Activity<PaymentFlightAttributes>.activities.first(where: {
       $0.attributes.flightKey == attributes.flightKey
