@@ -2185,6 +2185,7 @@
     "error": "We could not open the order page.",
     "retry": "Try again",
     "cannotPay": "This invoice cannot be paid here.",
+    "notEnoughBalance": "Your balance is too low for this order. Add money to Flash, or pay the invoice on the page from another wallet with its QR code or Copy.",
     "myOrders": "My card orders",
     "noOrders": "Orders you place in Flash show up here.",
     "ordersOnThisPhone": "Saved on this phone only.",
