@@ -85,6 +85,9 @@ jest.mock("@app/graphql/generated", () => ({
   useAccountDefaultWalletLazyQuery: () => [jest.fn()],
   useRealtimePriceQuery: () => ({ data: undefined }),
   useScanningQrCodeScreenQuery: () => ({ data: undefined }),
+  // The scanner asks IBEX for the exact Cash charge (useCashInvoiceAmount).
+  useSendBitcoinConfirmationScreenQuery: () => ({ data: undefined }),
+  useLnUsdInvoiceAmountMutation: () => [jest.fn()],
 }))
 jest.mock("@app/graphql/is-authed-context", () => ({ useIsAuthed: () => true }))
 jest.mock("@app/hooks", () => ({
