@@ -17,24 +17,6 @@ jest.mock("@app/i18n/i18n-react", () => {
   jest.requireActual("@app/i18n/i18n-util.sync").loadLocale("en")
   return { useI18nContext: () => ({ LL: i18nObject("en"), locale: "en" }) }
 })
-jest.mock("@app/utils/nostr/zap", () => ({ sendZap: jest.fn() }))
-jest.mock("@app/utils/toast", () => ({ toastShow: jest.fn() }))
-// The Breez wallet is behind sendZap's payInvoice, which sendZap's mock never
-// calls.
-jest.mock("@app/utils/breez-sdk/spark", () => ({
-  breezSDKInitialized: true,
-  payLightningBreez: jest.fn(),
-}))
-jest.mock("@app/graphql/generated", () => ({
-  HomeAuthedDocument: {},
-  useHomeAuthedQuery: () => ({ data: undefined }),
-  useLnInvoicePaymentSendMutation: () => [jest.fn()],
-}))
-jest.mock("@app/hooks/use-app-config", () => ({
-  useAppConfig: () => ({
-    appConfig: { galoyInstance: { lnAddressHostname: "flashapp.me" } },
-  }),
-}))
 const mockNavigate = jest.fn()
 jest.mock("@react-navigation/native", () => ({
   useNavigation: () => ({ goBack: jest.fn(), navigate: mockNavigate }),
@@ -58,7 +40,7 @@ jest.mock("../chatContext", () => ({
     addOptimisticReaction: jest.fn(),
   }),
 }))
-// The recipient's profile, with the lightning address a zap pays.
+// The recipient's profile, with the lightning address Pay uses.
 jest.mock("@app/nostr/runtime/NostrRuntime", () => ({
   nostrRuntime: {
     getEventStore: () => ({
@@ -106,7 +88,6 @@ jest.mock("../components/MessageInput", () => ({
     </TouchableOpacity>
   ),
 }))
-jest.mock("@app/components/zaps/quick-zap-modal", () => ({ QuickZapModal: () => null }))
 
 jest.setTimeout(30000)
 
@@ -183,7 +164,9 @@ describe("MessagesScreen sending", () => {
 
 describe("MessagesScreen header", () => {
   it("opens the person's profile and offers Pay through the send flow", () => {
-    const { getByTestId } = renderChat()
+    const { getByTestId, queryByTestId } = renderChat()
+    // Pay is the one way to send money from a chat; there is no zap button.
+    expect(queryByTestId("chat-zap-button")).toBeNull()
     fireEvent.press(getByTestId("chat-header-profile"))
     expect(mockNavigate).toHaveBeenCalledWith("contactDetails", { contactPubkey: BOB })
     fireEvent.press(getByTestId("chat-pay-button"))

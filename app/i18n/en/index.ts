@@ -118,7 +118,6 @@ const en: BaseTranslation = {
     peopleYouPaid: "People you have paid",
     paidFlashUser: "Flash user",
     notOnChatYet: "{name: string} is not on chat yet.",
-    noLightningAddress: "This user has no lightning address set.",
   },
   ChatDetailsScreen: {
     title: "Chat with {username: string}",
