@@ -19,6 +19,10 @@ struct PaymentFlightAttributes: ActivityAttributes {
     let stage: Int
     /// 0 live, 1 success, 2 failure, 3 timeout.
     let outcome: Int
+    /// A line under the title that can change, such as a deposit's claim fee.
+    var note: String? = nil
+    /// Deposits: show the Claim now / Wait links.
+    var choice: Bool? = nil
   }
 
   /// A one-way key (SHA-256 hex). No address, amount or id.
@@ -31,4 +35,6 @@ struct PaymentFlightAttributes: ActivityAttributes {
   let lines: [String]
   /// #RRGGBB: accent, failure, timeout.
   let colors: [String]
+  /// Deposits: "Claim now" and "Wait", for a claim fee over the usual limit.
+  var choiceLabels: [String]? = nil
 }

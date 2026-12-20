@@ -244,3 +244,77 @@ describe("checkFlights", () => {
     expect((await readFlights()).map((f) => f.kind)).toEqual(["cash-send"])
   })
 })
+
+describe("a deposit Flash found by itself", () => {
+  const track = jest.fn(() => Promise.resolve(""))
+  beforeEach(async () => {
+    await AsyncStorage.clear()
+    track.mockClear()
+    NativeModules.PaymentFlight = { track, isEnabled: () => Promise.resolve(true) }
+  })
+
+  const view = (isMature: boolean, over: Record<string, unknown> = {}) => ({
+    id: "tx1:0",
+    txid: "tx1",
+    sats: 21_554,
+    isMature,
+    claimFailed: false,
+    ...over,
+  })
+  const lookups = (sparkLookups: SparkLookups): FlightLookups => ({
+    cash: cash([], {}),
+    spark: sparkLookups,
+  })
+
+  it("walks seen, in a block, added to wallet, and ends there", async () => {
+    await startFlight({
+      kind: "btc-deposit",
+      address: "tx1:0",
+      depositId: "tx1:0",
+      stage: 1,
+      attributes,
+      ask: false,
+      now: 0,
+    })
+    expect((await checkFlights(lookups(spark([], [view(false)])), 10))[0].stage).toBe(1)
+    expect((await checkFlights(lookups(spark([], [view(true)])), 20))[0].stage).toBe(2)
+    const done = await checkFlights(
+      lookups(spark([payment({ id: "pay", send: false, status: 0, txId: "tx1" })])),
+      30,
+    )
+    expect(done[0]).toMatchObject({ stage: 3, outcome: 1 })
+    expect(await readFlights()).toEqual([])
+  })
+
+  it("stays live while a fee over the limit waits for the person", async () => {
+    await startFlight({
+      kind: "btc-deposit",
+      address: "tx1:0",
+      depositId: "tx1:0",
+      stage: 2,
+      attributes,
+      ask: false,
+      now: 0,
+    })
+    const [next] = await checkFlights(
+      lookups(spark([], [view(true, { feeSats: 3_120 })])),
+      10,
+    )
+    expect(next).toMatchObject({ stage: 2, outcome: 0 })
+  })
+
+  it("is started once per deposit, and only with a deposit", async () => {
+    const input = {
+      kind: "btc-deposit" as const,
+      address: "tx1:0",
+      depositId: "tx1:0",
+      attributes,
+      ask: false,
+      now: 0,
+    }
+    expect(await startFlight(input)).toBe("following")
+    expect(await startFlight({ ...input, now: 5 })).toBe("following")
+    expect(await readFlights()).toHaveLength(1)
+    expect(await startFlight({ ...input, depositId: undefined })).toBe("unavailable")
+  })
+})

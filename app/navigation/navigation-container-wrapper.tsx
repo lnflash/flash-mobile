@@ -13,6 +13,7 @@ import { useRef } from "react"
 import { Linking } from "react-native"
 import { useIsAuthed } from "../graphql/is-authed-context"
 import { isDevLink } from "../utils/cashu-card-bridge"
+import { isDepositLink } from "../live-status/deposit-alerts"
 import { RootStackParamList } from "./stack-param-lists"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
@@ -122,6 +123,10 @@ export const NavigationContainerWrapper: React.FC<React.PropsWithChildren> = ({
       if (isDevLink(url)) {
         return null
       }
+      // Lock screen Claim now / Wait links are handled by DepositWatcher.
+      if (isDepositLink(url)) {
+        return null
+      }
       if (Boolean(url) && isAuthed && !isAppLocked) {
         return url
       }
@@ -138,6 +143,10 @@ export const NavigationContainerWrapper: React.FC<React.PropsWithChildren> = ({
         }
         // Dev card links are handled by useDevCardLinks (ENG-634).
         if (isDevLink(url)) {
+          return
+        }
+        // Lock screen Claim now / Wait links (DepositWatcher).
+        if (isDepositLink(url)) {
           return
         }
         listener(url)

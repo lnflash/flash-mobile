@@ -8,6 +8,7 @@ import {
   flightKey,
   MAX_FLIGHTS,
   readFlights,
+  setFlightNote,
   startFlight,
   type FlightAttributes,
 } from "@app/live-status/payment-flight"
@@ -44,7 +45,7 @@ describe("startFlight", () => {
   it("starts a send at stage 0 and stores it", async () => {
     expect(await start()).toBe("following")
     const key = flightKey("cash-send", "bc1qdest", 1_000)
-    expect(track).toHaveBeenCalledWith(key, attributes, 0, FlightOutcomes.Live)
+    expect(track).toHaveBeenCalledWith(key, attributes, 0, FlightOutcomes.Live, "", false)
     const [flight] = await readFlights()
     expect(flight).toMatchObject({ key, stage: 0, outcome: 0, startedAt: 1_000 })
   })
@@ -58,7 +59,7 @@ describe("startFlight", () => {
       ask: false,
       now: 5,
     })
-    expect(track).toHaveBeenCalledWith(expect.any(String), attributes, -1, 0)
+    expect(track).toHaveBeenCalledWith(expect.any(String), attributes, -1, 0, "", false)
     expect((await readFlights())[0].baseline).toEqual(["a:0"])
   })
 
@@ -105,7 +106,7 @@ describe("applyObservation", () => {
     await applyObservation(key, { kind: "stage", stage: 1 }, {}, 3_000)
     await applyObservation(key, { kind: "stage", stage: 0 }, {}, 4_000)
     expect(track).toHaveBeenCalledTimes(1)
-    expect(track).toHaveBeenLastCalledWith(key, attributes, 1, 0)
+    expect(track).toHaveBeenLastCalledWith(key, attributes, 1, 0, "", false)
     expect((await readFlights())[0]).toMatchObject({ stage: 1, paymentId: "tx1" })
   })
 
@@ -114,7 +115,7 @@ describe("applyObservation", () => {
     const key = flightKey("cash-send", "bc1qdest", 1_000)
     track.mockClear()
     await applyObservation(key, { kind: "none" }, {}, 1_000 + STALE_AFTER_MS / 3)
-    expect(track).toHaveBeenCalledWith(key, attributes, 0, 0)
+    expect(track).toHaveBeenCalledWith(key, attributes, 0, 0, "", false)
   })
 
   it("ends on success, drops the flight, and ignores what comes after", async () => {
@@ -122,7 +123,7 @@ describe("applyObservation", () => {
     const key = flightKey("cash-send", "bc1qdest", 1_000)
     const done = await applyObservation(key, { kind: "success" }, {}, 2_000)
     expect(done).toMatchObject({ stage: 3, outcome: FlightOutcomes.Success })
-    expect(track).toHaveBeenLastCalledWith(key, attributes, 3, 1)
+    expect(track).toHaveBeenLastCalledWith(key, attributes, 3, 1, "", false)
     expect(await readFlights()).toEqual([])
     track.mockClear()
     expect(await applyObservation(key, { kind: "failure" }, {}, 3_000)).toBeUndefined()
@@ -147,6 +148,28 @@ describe("applyObservation", () => {
     expect(
       await applyObservation(waiting, { kind: "none" }, {}, 60 * 60 * 1000),
     ).toMatchObject({ stage: -1, outcome: FlightOutcomes.Timeout })
-    expect(track).toHaveBeenLastCalledWith(waiting, attributes, -1, 3)
+    expect(track).toHaveBeenLastCalledWith(waiting, attributes, -1, 3, "", false)
+  })
+})
+
+describe("setFlightNote", () => {
+  it("tells the native side the note and the choice, and clears them at the end", async () => {
+    await start()
+    const key = flightKey("cash-send", "bc1qdest", 1_000)
+    await setFlightNote(key, "Claim fee 3,120 sats", true, 2_000)
+    expect(track).toHaveBeenLastCalledWith(
+      key,
+      attributes,
+      0,
+      0,
+      "Claim fee 3,120 sats",
+      true,
+    )
+    track.mockClear()
+    await setFlightNote(key, "Claim fee 3,120 sats", true, 3_000)
+    expect(track).not.toHaveBeenCalled()
+    await applyObservation(key, { kind: "success" }, {}, 4_000)
+    expect(track).toHaveBeenLastCalledWith(key, attributes, 3, 1, "", false)
+    expect(await setFlightNote(key, "late", true, 5_000)).toBeUndefined()
   })
 })

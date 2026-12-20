@@ -46,6 +46,8 @@ describe("followOnChainSend", () => {
       expect.objectContaining({ direction: 0, caption: "captionCash" }),
       0,
       0,
+      "",
+      false,
     )
   })
 

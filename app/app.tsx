@@ -22,6 +22,7 @@ import { PushNotificationComponent } from "./components/push-notification"
 import { startDirectoryRefresh } from "./components/map-screen/world-directory"
 import { UsdtWalletScope } from "./screens/usdt-receive/usdt-wallet-scope"
 import { PaymentFlightWatcher } from "./live-status/flight-watcher"
+import { DepositWatcher } from "./live-status/deposit-watcher"
 import { ThemedStatusBar } from "./components/themed-status-bar"
 import { GaloyClient } from "./graphql/client"
 import TypesafeI18n from "./i18n/i18n-react"
@@ -145,6 +146,7 @@ export const App = () => {
                                     <PushNotificationComponent />
                                     <MerchantDirectoryUpdates />
                                     <PaymentFlightWatcher />
+                                    <DepositWatcher />
                                     <UsdtWalletScope />
                                     <CardTopUpMinter />
                                     <BreezProvider>

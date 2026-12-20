@@ -69,6 +69,33 @@ private struct PaymentFlightCard: View {
         }
       }
       .accessibilityHidden(true)
+      if let note = state.note, !note.isEmpty, state.outcome == 0 {
+        Text(note)
+          .font(.subheadline)
+          .lineLimit(2)
+      }
+      if state.choice == true, state.outcome == 0,
+         let labels = attributes.choiceLabels, labels.count == 2,
+         let claim = PaymentFlightLook.depositLink("claim", attributes.flightKey),
+         let wait = PaymentFlightLook.depositLink("wait", attributes.flightKey) {
+        HStack(spacing: 8) {
+          Link(destination: claim) {
+            Text(labels[0])
+              .font(.subheadline.weight(.semibold))
+              .frame(maxWidth: .infinity)
+              .padding(.vertical, 6)
+              .background(Capsule().fill(tint))
+              .foregroundColor(.white)
+          }
+          Link(destination: wait) {
+            Text(labels[1])
+              .font(.subheadline.weight(.semibold))
+              .frame(maxWidth: .infinity)
+              .padding(.vertical, 6)
+              .background(Capsule().stroke(tint, lineWidth: 1.5))
+          }
+        }
+      }
       Text(context.isStale && state.outcome == 0
         ? PaymentFlightLook.line(attributes, 8)
         : attributes.caption)
@@ -81,6 +108,11 @@ private struct PaymentFlightCard: View {
 
 @available(iOS 16.2, *)
 enum PaymentFlightLook {
+  /// app/live-status/deposit-alerts.ts parseDepositLink: flash://deposit/claim?f=<key>.
+  static func depositLink(_ choice: String, _ key: String) -> URL? {
+    URL(string: "flash://deposit/\(choice)?f=\(key)")
+  }
+
   static func line(_ attributes: PaymentFlightAttributes, _ index: Int) -> String {
     attributes.lines.indices.contains(index) ? attributes.lines[index] : ""
   }

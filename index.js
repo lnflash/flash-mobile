@@ -23,6 +23,8 @@ import { TextEncoder, TextDecoder } from "@sinonjs/text-encoding"
 import { AppRegistry, LogBox, TextInput, Text } from "react-native"
 import { ReviewBoundary } from "./app/review-demo/boundary"
 import * as React from "react"
+import notifee from "@notifee/react-native"
+import { handleDepositEvent } from "./app/live-status/deposit-notifications"
 
 // Override Text scaling
 if (Text.defaultProps) {
@@ -131,5 +133,12 @@ if (__DEV__ && SHOW_STORYBOOK) {
   const { StorybookUIRoot } = require("./.storybook/index.ts")
   RootComponent = StorybookUIRoot
 }
+
+// A deposit notification's Claim now / Wait, tapped while Flash is in the
+// background: the answer is only written down, and the app acts on it once
+// it is open and unlocked (app/live-status/deposit-watcher.tsx).
+notifee.onBackgroundEvent(async (event) => {
+  await handleDepositEvent(event)
+})
 
 AppRegistry.registerComponent(APP_NAME, () => RootComponent)
