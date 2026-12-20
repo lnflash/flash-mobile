@@ -16,6 +16,8 @@ import { testProps } from "@app/utils/testProps"
 
 import { useChatContext } from "../chatContext"
 import { CreateGroupModal } from "../GroupChat/CreateGroupModal"
+// The same picture the Support chat shows in its own header.
+import SupportPicture from "@app/assets/images/Flash-Mascot.png"
 import { NIP29_DEFAULT_GROUP_ID } from "../GroupChat/constants"
 import { useNip29GroupMetadata, useNip29Groups } from "../GroupChat/useNip29Groups"
 import { HistoryListItem } from "../historyListItem"
@@ -185,7 +187,11 @@ export const ChatInbox: React.FC = () => {
         accessibilityRole="button"
         testID={pinned ? "inbox-support" : `inbox-group-${group.groupId}`}
       >
-        <ChatAvatar uri={group.picture} name={name} />
+        <ChatAvatar
+          uri={group.picture}
+          name={name}
+          fallback={pinned ? SupportPicture : undefined}
+        />
         <View style={styles.rowText}>
           <Text style={styles.rowTitle} numberOfLines={1}>
             {name}
@@ -264,6 +270,8 @@ export const ChatInbox: React.FC = () => {
     emptySearchText =
       searchState === "none" ? LL.ChatScreen.noOneFound({ query: searchText.trim() }) : ""
     if (foundUsers.length > 0) emptySearchText = ""
+    // The only match was the user's own name: say so instead of a blank list.
+    else if (searchedUsers.length > 0) emptySearchText = LL.ChatScreen.thatsYou()
   }
 
   const me = userPublicKey

@@ -2,7 +2,9 @@
  * Settings › Nostr › Advanced › Import nsec — what the form tells the user.
  *
  * Contract under test:
- *  - accepted → Success alert, the signed-in account is stamped as the owner.
+ *  - accepted → "Key imported" alert, the signed-in account is stamped as the
+ *    owner; with chat off the alert offers to turn it on and changes nothing
+ *    until that is tapped.
  *  - refused (NPUB_NOT_AVAILABLE) → never the Success alert; the error shows
  *    in the form, no owner stamp, `onSubmit` reports failure. Shared phone: B
  *    imports A's nsec, A holds it on the backend.
@@ -56,6 +58,21 @@ jest.mock("@app/graphql/generated", () => ({
   useHomeAuthedQuery: () => ({ data: { me: { id: "account-b", npub: null } } }),
 }))
 
+let mockChatEnabled = true
+const mockUpdateState = jest.fn()
+jest.mock("@app/store/persistent-state", () => ({
+  usePersistentStateContext: () => ({
+    persistentState: { chatEnabled: mockChatEnabled },
+    updateState: mockUpdateState,
+  }),
+}))
+
+jest.mock("@app/i18n/i18n-react", () => {
+  const { i18nObject } = jest.requireActual("@app/i18n/i18n-util")
+  jest.requireActual("@app/i18n/i18n-util.sync").loadLocale("en")
+  return { useI18nContext: () => ({ LL: i18nObject("en"), locale: "en" }) }
+})
+
 jest.mock("@app/graphql/is-authed-context", () => ({
   useIsAuthed: () => true,
 }))
@@ -91,6 +108,7 @@ describe("NsecInputForm", () => {
     jest.spyOn(console, "warn").mockImplementation(() => {})
     jest.spyOn(console, "error").mockImplementation(() => {})
     onSubmit = jest.fn()
+    mockChatEnabled = true
   })
 
   it("shows success and stamps the signed-in account as owner when accepted", async () => {
@@ -101,10 +119,30 @@ describe("NsecInputForm", () => {
     expect(mockUserUpdateNpub).toHaveBeenCalledWith({
       variables: { input: { npub } },
     })
-    expect(alertSpy).toHaveBeenCalledWith("Success", "nsec imported successfully!")
+    expect(alertSpy).toHaveBeenCalledWith("Key imported")
     // The owner stamp must flow through the rendered form's wiring
     // (`accountId: dataAuthed?.me?.id`), not only through the util.
     expect(await getNostrKeyOwner(npub)).toBe("account-b")
+  })
+
+  it("with chat off, says so and turns chat on only when asked", async () => {
+    mockChatEnabled = false
+    const { nsec } = newKey()
+    mockUserUpdateNpub.mockResolvedValue({ data: { userUpdateNpub: { errors: [] } } })
+    submit(nsec)
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(nsec, true))
+    expect(mockUpdateState).not.toHaveBeenCalled()
+
+    const [title, body, buttons] = alertSpy.mock.calls[0]
+    expect(title).toBe("Key imported")
+    expect(body).toContain("Chat is off")
+    expect(buttons.map((button: { text: string }) => button.text)).toEqual([
+      "Not now",
+      "Turn on chat",
+    ])
+    buttons[1].onPress()
+    const update = mockUpdateState.mock.calls[0][0]
+    expect(update({ chatEnabled: false })).toEqual({ chatEnabled: true })
   })
 
   it("never shows success when the backend refuses the key", async () => {

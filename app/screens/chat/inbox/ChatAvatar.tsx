@@ -1,5 +1,5 @@
 import React, { useState } from "react"
-import { Image, Text, View } from "react-native"
+import { Image, ImageSourcePropType, Text, View } from "react-native"
 import Icon from "react-native-vector-icons/Ionicons"
 import { makeStyles } from "@rneui/themed"
 
@@ -13,6 +13,8 @@ type Props = {
   /** Their name, for the initials shown when there is no picture. */
   name?: string | null
   size?: number
+  /** A picture shipped with the app, shown when they have none of their own. */
+  fallback?: ImageSourcePropType
   testID?: string
 }
 
@@ -21,7 +23,13 @@ type Props = {
  * initials, or a person symbol when there is no name either. Nothing is
  * fetched from a third-party site to fill the gap.
  */
-export const ChatAvatar: React.FC<Props> = ({ uri: rawUri, name, size, testID }) => {
+export const ChatAvatar: React.FC<Props> = ({
+  uri: rawUri,
+  name,
+  size,
+  fallback,
+  testID,
+}) => {
   // Profile fields are untyped JSON; only text can be a picture address.
   const uri = textOf(rawUri)
   const sg = useStyleGuide()
@@ -39,6 +47,9 @@ export const ChatAvatar: React.FC<Props> = ({ uri: rawUri, name, size, testID })
         testID={testID}
       />
     )
+  }
+  if (fallback) {
+    return <Image source={fallback} style={[styles.fill, round]} testID={testID} />
   }
   const initials = initialsOf(name)
   return (

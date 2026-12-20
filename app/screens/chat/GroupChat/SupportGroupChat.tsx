@@ -1,3 +1,4 @@
+import { useI18nContext } from "@app/i18n/i18n-react"
 import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import React, { useEffect, useRef, useState } from "react"
 import { Alert, View, Image, TouchableOpacity } from "react-native"
@@ -62,6 +63,7 @@ const InnerGroupChat: React.FC = () => {
   const {
     theme: { colors, mode },
   } = useTheme()
+  const { LL } = useI18nContext()
   const insets = useSafeAreaInsets()
   // Android: reanimated turns adjustResize off while the hook is mounted, so the
   // hook pads the composer above the keyboard; see app/hooks/use-keyboard-padding.ts.
@@ -232,7 +234,7 @@ const InnerGroupChat: React.FC = () => {
           />
           <View style={styles.headerNameCol}>
             <Text style={styles.headerName} numberOfLines={1}>
-              {groupMetadata.name || "Support Group"}
+              {groupMetadata.name || LL.ChatScreen.supportGroupName()}
             </Text>
             <Text style={styles.headerSubtitle} numberOfLines={1}>
               {knownMembers.size} members · tap for info

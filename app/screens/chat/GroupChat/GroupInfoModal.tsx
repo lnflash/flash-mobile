@@ -1,3 +1,4 @@
+import { useI18nContext } from "@app/i18n/i18n-react"
 import { styleGuideFor } from "@app/rne-theme/style-guide"
 import React, { useEffect, useState } from "react"
 import {
@@ -48,6 +49,7 @@ export const GroupInfoModal: React.FC<Props> = ({
   const {
     theme: { colors },
   } = useTheme()
+  const { LL } = useI18nContext()
   const insets = useSafeAreaInsets()
   const { editMetadata } = useNostrGroupChat()
 
@@ -127,7 +129,7 @@ export const GroupInfoModal: React.FC<Props> = ({
                 style={[styles.avatar, { borderColor: colors.primary }]}
               />
               <Text style={styles.groupName}>
-                {groupMetadata.name || "Support Group"}
+                {groupMetadata.name || LL.ChatScreen.supportGroupName()}
               </Text>
               {groupMetadata.about ? (
                 <Text style={styles.groupAbout}>{groupMetadata.about}</Text>
