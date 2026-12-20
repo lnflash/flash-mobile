@@ -46,9 +46,14 @@ jest.mock("@app/hooks/use-app-config", () => ({
 jest.mock("@app/graphql/is-authed-context", () => ({ useIsAuthed: () => true }))
 
 const mockUpdateExternalWallet = jest.fn()
+const mockUpdateDefaultWalletId = jest.fn()
+let mockDefaultWalletData: unknown = undefined
 jest.mock("@app/graphql/generated", () => ({
   useAddressScreenQuery: () => ({ data: { me: { username: "alice" } } }),
   useUpdateExternalWalletMutation: () => [mockUpdateExternalWallet],
+  useAccountUpdateDefaultWalletIdMutation: () => [mockUpdateDefaultWalletId],
+  useSetDefaultWalletScreenQuery: () => ({ data: mockDefaultWalletData }),
+  WalletCurrency: { Btc: "BTC", Usd: "USD", Usdt: "USDT" },
 }))
 
 const Probe = () => {
@@ -60,6 +65,8 @@ const Probe = () => {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  mockDefaultWalletData = undefined
+  mockUpdateDefaultWalletId.mockResolvedValue({})
   jest.spyOn(Alert, "alert").mockImplementation(() => {})
   mockInitializeBreezSDK.mockResolvedValue(true)
   mockGetInfo.mockResolvedValue({ balanceSats: 2100, tokenBalances: new Map() })
@@ -69,7 +76,58 @@ beforeEach(() => {
   })
 })
 
+const accountWith = (defaultWalletId: string) => ({
+  me: {
+    defaultAccount: {
+      defaultWalletId,
+      wallets: [
+        { id: "btc-wallet-1", walletCurrency: "BTC", isExternal: true },
+        { id: "cash-wallet-1", walletCurrency: "USDT", isExternal: false },
+      ],
+    },
+  },
+})
+
 describe("BreezProvider", () => {
+  it("puts the server default back to Cash while the Bitcoin account is off", async () => {
+    mockPersistentState = { isAdvanceMode: false }
+    mockDefaultWalletData = accountWith("btc-wallet-1")
+
+    render(
+      <BreezProvider>
+        <Probe />
+      </BreezProvider>,
+    )
+
+    await screen.findByText("ready:0:")
+    expect(mockUpdateDefaultWalletId).toHaveBeenCalledTimes(1)
+    expect(mockUpdateDefaultWalletId).toHaveBeenCalledWith({
+      variables: { input: { walletId: "cash-wallet-1" } },
+    })
+  })
+
+  it("leaves the server default alone when it is already Cash or the Bitcoin account is on", async () => {
+    mockPersistentState = { isAdvanceMode: false }
+    mockDefaultWalletData = accountWith("cash-wallet-1")
+    const { unmount } = render(
+      <BreezProvider>
+        <Probe />
+      </BreezProvider>,
+    )
+    await screen.findByText("ready:0:")
+    unmount()
+
+    mockPersistentState = { isAdvanceMode: true, breezBalance: 0 }
+    mockDefaultWalletData = accountWith("btc-wallet-1")
+    render(
+      <BreezProvider>
+        <Probe />
+      </BreezProvider>,
+    )
+    await screen.findByText("ready:2100:btc-wallet-1")
+    expect(mockUpdateDefaultWalletId).not.toHaveBeenCalled()
+  })
+
   it("starts the BTC wallet on a phone that never finished the Liquid migration, as on any other", async () => {
     // A phone that never completed the old Liquid-to-Spark migration still
     // has this flag saved. It used to send every launch through the Liquid
