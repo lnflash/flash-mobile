@@ -6,6 +6,9 @@ import { useI18nContext } from "@app/i18n/i18n-react"
 
 import { PaidRecipient } from "./known-recipients"
 
+/** Rows drawn at once; the record itself can hold hundreds. */
+const MOST_SHOWN = 30
+
 type Props = {
   recipients: readonly PaidRecipient[]
   onSelect: (recipient: PaidRecipient) => void
@@ -13,7 +16,9 @@ type Props = {
 
 /**
  * The people and Lightning addresses this account has paid before, under the
- * Send screen's destination field. Tapping one fills the field.
+ * Send screen's destination field, most recent first. Tapping one goes on to
+ * the next screen. Only the most recent are drawn; typing in the field
+ * narrows the list, so an older one is found by name.
  */
 export const PaidBeforeList: React.FC<Props> = ({ recipients, onSelect }) => {
   const { LL } = useI18nContext()
@@ -26,12 +31,11 @@ export const PaidBeforeList: React.FC<Props> = ({ recipients, onSelect }) => {
       count={recipients.length}
       testID="paid-before-list"
     >
-      {recipients.map((recipient, index) => {
+      {recipients.slice(0, MOST_SHOWN).map((recipient) => {
         const route = recipient.kind === "flash" ? "flash" : "lightning"
         return (
           <RecipientRow
             key={recipient.key}
-            first={index === 0}
             title={recipient.destination}
             subtitle={routeNames[route]}
             route={route}

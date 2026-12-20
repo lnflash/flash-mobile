@@ -22,6 +22,8 @@ type Props = {
   handleChangeText: (val: string) => void
   destinationState: any
   dispatchDestinationStateAction: any
+  /** The keyboard's submit key: check the destination and go on, as Next does. */
+  onSubmit?: () => void
 }
 
 const DestinationField: React.FC<Props> = ({
@@ -29,6 +31,7 @@ const DestinationField: React.FC<Props> = ({
   handleChangeText,
   destinationState,
   dispatchDestinationStateAction,
+  onSubmit,
 }) => {
   const sg = useStyleGuide()
   const styles = usestyles(sg)
@@ -74,10 +77,15 @@ const DestinationField: React.FC<Props> = ({
             placeholderTextColor={sg.color.textMuted}
             onChangeText={handleChangeText}
             value={destinationState.unparsedDestination}
-            onSubmitEditing={() =>
-              validateDestination &&
-              validateDestination(destinationState.unparsedDestination)
-            }
+            onSubmitEditing={() => {
+              if (!destinationState.unparsedDestination) return
+              if (onSubmit) return onSubmit()
+              return (
+                validateDestination &&
+                validateDestination(destinationState.unparsedDestination)
+              )
+            }}
+            returnKeyType="next"
             selectTextOnFocus
             autoCapitalize="none"
             autoCorrect={false}

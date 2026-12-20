@@ -46,4 +46,11 @@ export interface ScreenProps {
   keyboardOffset?: KeyboardOffsets
 
   keyboardShouldPersistTaps?: "always" | "never" | "handled"
+
+  /**
+   * Scroll preset only: pinned under the scrolling content and kept above the
+   * keyboard, for a primary action that must always be in view. It brings its
+   * own padding.
+   */
+  footer?: React.ReactNode
 }

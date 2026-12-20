@@ -754,6 +754,16 @@ const SendBitcoinDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
         backgroundColor={sg.color.page}
         keyboardOffset="navigationHeader"
         keyboardShouldPersistTaps="handled"
+        footer={
+          <View style={styles.footer}>
+            <PrimaryBtn
+              onPress={goToNextScreen || undefined}
+              loading={isLoadingLnurl}
+              disabled={isDisabled}
+              label={LL.common.next()}
+            />
+          </View>
+        }
       >
         <DetailAmountNote
           selectedFeeType={selectedFeeType}
@@ -805,14 +815,6 @@ const SendBitcoinDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
           amountStatus={amountStatus}
           currentLevel={currentLevel}
         />
-        <View style={styles.buttonContainer}>
-          <PrimaryBtn
-            onPress={goToNextScreen || undefined}
-            loading={isLoadingLnurl}
-            disabled={isDisabled}
-            label={LL.common.next()}
-          />
-        </View>
       </Screen>
     )
   }
@@ -827,9 +829,11 @@ const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => (
     // viewport hid the Next button below the fold with nothing to scroll.
     flexGrow: 1,
   },
-  buttonContainer: {
-    flex: 1,
-    justifyContent: "flex-end",
-    paddingTop: sg.space.xl,
+  // Pinned under the scrolling content, so Next stays in view with the
+  // keyboard up.
+  footer: {
+    paddingHorizontal: sg.space.page,
+    paddingTop: sg.space.lg,
+    paddingBottom: sg.space.page,
   },
 }))
