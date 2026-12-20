@@ -86,3 +86,19 @@ describe("channelForCategory", () => {
     ])
   })
 })
+
+describe("push taps reported before the app mounts", () => {
+  it("hands queued taps to the first subscriber, then live ones", () => {
+    jest.isolateModules(() => {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const taps = require("@app/components/push-notification/push-taps")
+      const seen: unknown[] = []
+      taps.recordPushTap({ type: "a" })
+      const stop = taps.subscribePushTaps((d: unknown) => seen.push(d))
+      taps.recordPushTap({ type: "b" })
+      stop()
+      taps.recordPushTap({ type: "c" })
+      expect(seen).toEqual([{ type: "a" }, { type: "b" }])
+    })
+  })
+})

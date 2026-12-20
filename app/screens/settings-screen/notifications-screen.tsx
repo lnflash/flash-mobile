@@ -198,24 +198,30 @@ export const NotificationSettingsScreen: React.FC = () => {
     enabled: boolean,
     channel: NotificationChannel,
   ) => {
-    if (enabled) {
-      await enableNotificationCategory({
-        variables: {
-          input: {
-            category,
-            channel,
+    // A server that does not know the category answers with an error; the
+    // optimistic switch then falls back to the saved value.
+    try {
+      if (enabled) {
+        await enableNotificationCategory({
+          variables: {
+            input: {
+              category,
+              channel,
+            },
           },
-        },
-      })
-    } else {
-      await disableNotificationCategory({
-        variables: {
-          input: {
-            category,
-            channel,
+        })
+      } else {
+        await disableNotificationCategory({
+          variables: {
+            input: {
+              category,
+              channel,
+            },
           },
-        },
-      })
+        })
+      }
+    } catch (err) {
+      console.error("Could not save notification category", err)
     }
   }
 

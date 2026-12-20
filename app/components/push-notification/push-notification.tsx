@@ -22,6 +22,7 @@ import {
   PushRoute,
   routeForPush,
 } from "./push-route"
+import { subscribePushTaps } from "./push-taps"
 
 const IMPORTANCE = {
   high: AndroidImportance.HIGH,
@@ -44,6 +45,7 @@ export const PushNotificationComponent = (): JSX.Element => {
   // The screen a tapped push asked for, held until the app is signed in and
   // unlocked: a tap from the lock screen must not skip the PIN.
   const [pendingRoute, setPendingRoute] = useState<PushRoute | null>(null)
+  const initialTapRead = useRef(false)
   const isAdvanceMode = useRef(persistentState.isAdvanceMode)
   isAdvanceMode.current = persistentState.isAdvanceMode
 
@@ -78,20 +80,64 @@ export const PushNotificationComponent = (): JSX.Element => {
   }, [pendingRoute, isAuthed, isAppLocked, navigation])
 
   // One Android channel per category, so a user can silence marketing in the
-  // system settings without losing payment or security alerts.
-  useEffect(() => {
-    if (Platform.OS !== "android") return
-    const names = LL.NotificationSettingsScreen.androidChannels
-    Promise.all(
-      Object.values(PushChannels).map((channel) =>
-        notifee.createChannel({
-          id: channel.id,
-          name: names[channel.id](),
-          importance: IMPORTANCE[channel.importance],
-        }),
-      ),
-    ).catch((err) => console.error("Could not create notification channels", err))
+  // system settings without losing payment or security alerts. Shared, so a
+  // push drawn right after launch waits for its channel to exist (Android 8+
+  // drops a notification on a channel it does not have).
+  const channelsReady = useRef<Promise<unknown> | null>(null)
+  const ensureChannels = useCallback(() => {
+    if (Platform.OS !== "android") return Promise.resolve()
+    if (!channelsReady.current) {
+      const names = LL.NotificationSettingsScreen.androidChannels
+      channelsReady.current = Promise.all(
+        Object.values(PushChannels).map((channel) =>
+          notifee.createChannel({
+            id: channel.id,
+            name: names[channel.id](),
+            importance: IMPORTANCE[channel.importance],
+          }),
+        ),
+      ).catch((err) => console.error("Could not create notification channels", err))
+    }
+    return channelsReady.current
   }, [LL])
+
+  useEffect(() => {
+    // A new language renames the channels.
+    channelsReady.current = null
+    ensureChannels()
+  }, [ensureChannels])
+
+  const onDisplayNotification = useCallback(
+    async (remoteMessage: FirebaseMessagingTypes.RemoteMessage) => {
+      // Request permissions (required for iOS)
+      await notifee.requestPermission()
+      await ensureChannels()
+
+      const data = remoteMessage.data
+      const channelId = PushChannels[channelForCategory(data?.NotificationCategory)].id
+      try {
+        await notifee.displayNotification({
+          title: remoteMessage.notification?.title,
+          body: remoteMessage.notification?.body,
+          data,
+          android: {
+            channelId,
+            smallIcon: "ic_notification", // optional, defaults to 'ic_launcher'.
+            color: "#f7de4a",
+            // pressAction is needed if you want the notification to open the app when pressed
+            pressAction: {
+              id: "default",
+            },
+          },
+        })
+      } catch (err) {
+        console.error("Could not display notification", err)
+      }
+    },
+    [ensureChannels],
+  )
+
+  useEffect(() => subscribePushTaps(openFromPush), [openFromPush])
 
   useEffect(() => {
     // A system-drawn push tapped while the app was in the background.
@@ -111,22 +157,26 @@ export const PushNotificationComponent = (): JSX.Element => {
     })
 
     // A tap that launched the app from a quit state: a system-drawn push, or
-    // one the app drew before it was closed.
-    getMessaging()
-      .getInitialNotification()
-      .then((remoteMessage: FirebaseMessagingTypes.RemoteMessage | null) => {
-        if (remoteMessage) openFromPush(remoteMessage.data)
+    // one the app drew before it was closed. Read once per launch, not again
+    // when this effect re-subscribes.
+    if (!initialTapRead.current) {
+      initialTapRead.current = true
+      getMessaging()
+        .getInitialNotification()
+        .then((remoteMessage: FirebaseMessagingTypes.RemoteMessage | null) => {
+          if (remoteMessage) openFromPush(remoteMessage.data)
+        })
+      notifee.getInitialNotification().then((initial) => {
+        if (initial) openFromPush(initial.notification.data)
       })
-    notifee.getInitialNotification().then((initial) => {
-      if (initial) openFromPush(initial.notification.data)
-    })
+    }
 
     return () => {
       unsubscribeInApp()
       unsubscribeBackground()
       unsubscribeNotifee()
     }
-  }, [openFromPush])
+  }, [openFromPush, onDisplayNotification])
 
   useEffect(() => {
     ;(async () => {
@@ -142,34 +192,6 @@ export const PushNotificationComponent = (): JSX.Element => {
       }
     })()
   }, [client, isAuthed])
-
-  async function onDisplayNotification(
-    remoteMessage: FirebaseMessagingTypes.RemoteMessage,
-  ) {
-    // Request permissions (required for iOS)
-    await notifee.requestPermission()
-
-    const data = remoteMessage.data
-    const channelId = PushChannels[channelForCategory(data?.NotificationCategory)].id
-    try {
-      await notifee.displayNotification({
-        title: remoteMessage.notification?.title,
-        body: remoteMessage.notification?.body,
-        data,
-        android: {
-          channelId,
-          smallIcon: "ic_notification", // optional, defaults to 'ic_launcher'.
-          color: "#f7de4a",
-          // pressAction is needed if you want the notification to open the app when pressed
-          pressAction: {
-            id: "default",
-          },
-        },
-      })
-    } catch (err) {
-      console.error("Could not display notification", err)
-    }
-  }
 
   return <></>
 }

@@ -132,4 +132,16 @@ if (__DEV__ && SHOW_STORYBOOK) {
   RootComponent = StorybookUIRoot
 }
 
+// Taps on notifications the app drew while open, reported after the app went
+// to the background. Must be registered here, outside the React tree.
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const notifee = require("@notifee/react-native").default
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { EventType } = require("@notifee/react-native")
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { recordPushTap } = require("./app/components/push-notification/push-taps")
+notifee.onBackgroundEvent(async ({ type, detail }) => {
+  if (type === EventType.PRESS) recordPushTap(detail.notification?.data)
+})
+
 AppRegistry.registerComponent(APP_NAME, () => RootComponent)
