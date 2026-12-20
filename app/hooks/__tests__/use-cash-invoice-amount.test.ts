@@ -75,7 +75,11 @@ describe("useCashInvoiceAmount", () => {
 
   it("goes on without a quote when IBEX does not answer in time", async () => {
     jest.useFakeTimers()
-    mockProbe.mockReturnValue(new Promise(() => undefined))
+    mockProbe.mockReturnValue(
+      new Promise(() => {
+        // never answers
+      }),
+    )
     const { result } = renderHook(() => useCashInvoiceAmount())
     const pending = result.current(lightning(10))
     jest.advanceTimersByTime(4000)
