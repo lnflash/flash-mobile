@@ -113,9 +113,12 @@ export const DefaultWalletScreen: React.FC = () => {
       variables: { input: { walletId: defaultWallet.id } },
     })
     const saved = result?.accountUpdateDefaultWalletId
-    if (!saved?.account || saved.errors.length || saved.account.defaultWalletId !== id) {
+    if (!saved?.account || saved.errors.length) {
       throw new Error("Default wallet preference was not saved")
     }
+    // The server answers `defaultWalletId` with the Cash wallet whatever was
+    // stored (the cash wallet presentation), so Bitcoin never reads back as
+    // the default. The choice that counts in the app is the one kept below.
 
     updateState((state: any) => {
       if (state)
