@@ -51,7 +51,10 @@ export type SparkDepositView = {
   txid: string
   sats: number
   isMature: boolean
+  /** A claim error other than a fee over the limit: the person must act. */
   claimFailed: boolean
+  /** The claim fee, in sats, when the SDK held back because it is over the limit. */
+  feeSats?: number
 }
 
 export type SparkLookups = {

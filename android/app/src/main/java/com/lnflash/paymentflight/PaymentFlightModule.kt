@@ -6,8 +6,11 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.drawable.Icon
+import android.net.Uri
 import android.os.Build
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
@@ -39,9 +42,17 @@ class PaymentFlightModule(private val app: ReactApplicationContext) :
   }
 
   @ReactMethod
-  fun track(key: String, attributes: ReadableMap, stage: Int, outcome: Int, promise: Promise) {
+  fun track(
+    key: String,
+    attributes: ReadableMap,
+    stage: Int,
+    outcome: Int,
+    note: String?,
+    choice: Boolean,
+    promise: Promise,
+  ) {
     try {
-      publish(app, key, FlightAttributes.from(attributes), stage, outcome)
+      publish(app, key, FlightAttributes.from(attributes), stage, outcome, note, choice)
       promise.resolve("")
     } catch (e: Exception) {
       promise.reject("flight_unavailable", "Lock screen updates are unavailable.", e)
@@ -54,6 +65,8 @@ class PaymentFlightModule(private val app: ReactApplicationContext) :
     val caption: String,
     val lines: List<String>,
     val colors: List<Int>,
+    /** Deposits: "Claim now" and "Wait", for a claim fee over the usual limit. */
+    val choiceLabels: List<String>? = null,
   ) {
     companion object {
       private val HEX = Regex("#[0-9A-Fa-f]{6}")
@@ -66,12 +79,17 @@ class PaymentFlightModule(private val app: ReactApplicationContext) :
         require(hexes.all { HEX.matches(it) })
         val direction = map.getInt("direction")
         require(direction == 0 || direction == 1)
+        val choices = if (map.hasKey("choiceLabels")) map.getArray("choiceLabels") else null
+        val choiceLabels = choices
+          ?.takeIf { it.size() == 2 }
+          ?.let { list -> (0 until 2).map { list.getString(it) ?: "" } }
         return FlightAttributes(
           direction = direction,
           amountText = map.getString("amountText") ?: "",
           caption = map.getString("caption") ?: "",
           lines = (0 until lines.size()).map { lines.getString(it) ?: "" },
           colors = hexes.map { Color.parseColor(it) },
+          choiceLabels = choiceLabels,
         )
       }
     }
@@ -153,7 +171,18 @@ class PaymentFlightModule(private val app: ReactApplicationContext) :
 
     @JvmStatic
     @Synchronized
-    fun publish(ctx: Context, key: String, a: FlightAttributes, stage: Int, outcome: Int) {
+    /** app/live-status/deposit-alerts.ts parseDepositLink: flash://deposit/claim?f=<key>. */
+    internal fun depositLink(choice: String, key: String): String = "flash://deposit/$choice?f=$key"
+
+    fun publish(
+      ctx: Context,
+      key: String,
+      a: FlightAttributes,
+      stage: Int,
+      outcome: Int,
+      note: String? = null,
+      choice: Boolean = false,
+    ) {
       require(KEY.matches(key) && stage in -1..3 && outcome in 0..3)
       check(enabled(ctx)) { "Notifications disabled" }
       val manager = ctx.getSystemService(NotificationManager::class.java)
@@ -179,12 +208,22 @@ class PaymentFlightModule(private val app: ReactApplicationContext) :
       val title = if (live) a.lines[stage + 1] else a.lines[4 + outcome]
       val tint = a.colors[if (outcome == 2) 1 else if (outcome == 3) 2 else 0]
       val filled = if (outcome == 1) 4 else maxOf(0, stage + 1)
+      val line = note?.take(120)?.takeIf { live && it.isNotEmpty() }
+      val labels = a.choiceLabels?.takeIf { live && choice }
+
+      fun linkIntent(which: String, code: Int): PendingIntent =
+        PendingIntent.getActivity(
+          ctx,
+          code,
+          Intent(Intent.ACTION_VIEW, Uri.parse(depositLink(which, key))).setPackage(ctx.packageName),
+          PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
 
       fun builder(withAmount: Boolean): Notification.Builder {
         val b = Notification.Builder(ctx, CHANNEL)
           .setSmallIcon(R.mipmap.ic_notification)
           .setContentTitle(title)
-          .setContentText(a.caption)
+          .setContentText(line ?: a.caption)
           .setColor(tint)
           .setShowWhen(false)
           .setOnlyAlertOnce(true)
@@ -200,6 +239,12 @@ class PaymentFlightModule(private val app: ReactApplicationContext) :
               ctx, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             ),
           )
+        }
+        if (labels != null) {
+          val code = key.take(7).toInt(16)
+          b.addAction(Notification.Action.Builder(Icon.createWithResource(ctx, R.mipmap.ic_notification), labels[0], linkIntent("claim", code)).build())
+          b.addAction(Notification.Action.Builder(Icon.createWithResource(ctx, R.mipmap.ic_notification), labels[1], linkIntent("wait", code + 1)).build())
+          if (line != null) b.setStyle(Notification.BigTextStyle().bigText(line))
         }
         if (live && Build.VERSION.SDK_INT >= 36) {
           b.extras.putBoolean(EXTRA_REQUEST_PROMOTED, true)

@@ -16,6 +16,8 @@ RCT_EXTERN_METHOD(track:(NSString *)key
                   attributes:(NSDictionary *)attributes
                   stage:(nonnull NSNumber *)stage
                   outcome:(nonnull NSNumber *)outcome
+                  note:(NSString *)note
+                  choice:(BOOL)choice
                   resolver:(RCTPromiseResolveBlock)resolve
                   rejecter:(RCTPromiseRejectBlock)reject)
 

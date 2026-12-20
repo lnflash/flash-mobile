@@ -12,7 +12,6 @@ import {
 import {
   PaymentDetails_Tags,
   PaymentType,
-  type DepositInfo,
   type Payment,
 } from "@breeztech/breez-sdk-spark-react-native"
 
@@ -28,10 +27,10 @@ import {
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { listPaymentsBreezSDK, listUnclaimedDeposits } from "@app/utils/breez-sdk"
 
+import { toDepositView } from "./deposit-view"
 import {
   checkFlights,
   type FlightLookups,
-  type SparkDepositView,
   type SparkPaymentView,
 } from "./flight-trackers"
 
@@ -55,13 +54,7 @@ const toPaymentView = (payment: Payment): SparkPaymentView => {
   }
 }
 
-export const toDepositView = (deposit: DepositInfo): SparkDepositView => ({
-  id: deposit.txid + ":" + String(deposit.vout),
-  txid: deposit.txid,
-  sats: Number(deposit.amountSats),
-  isMature: deposit.isMature,
-  claimFailed: deposit.claimError !== undefined,
-})
+export { toDepositView }
 
 export const flightLookups = (
   client: ApolloClient<NormalizedCacheObject>,

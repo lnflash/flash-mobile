@@ -946,6 +946,27 @@ export const claimDeposit = async (
   }
 }
 
+/**
+ * Tries a claim within the same fee limit the SDK claims with by itself
+ * (connectToSDK's maxDepositClaimFee). For a deposit the person chose to
+ * wait on: it goes through once fees drop, and pays no more than usual.
+ */
+export const claimDepositWithinUsualLimit = async (
+  deposit: Pick<DepositInfo, "txid" | "vout">,
+): Promise<{ success: boolean; feeExceeded?: boolean }> => {
+  try {
+    await getSDKInstance().claimDeposit({
+      txid: deposit.txid,
+      vout: deposit.vout,
+      maxFee: new MaxFee.NetworkRecommended({ leewaySatPerVbyte: BigInt(1) }),
+    })
+    return { success: true }
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error)
+    return { success: false, feeExceeded: message.includes("MaxDepositClaimFeeExceeded") }
+  }
+}
+
 export const refundDeposit = async (
   deposit: DepositInfo,
   destinationAddress: string,

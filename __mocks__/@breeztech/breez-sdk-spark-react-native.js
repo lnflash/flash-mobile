@@ -111,7 +111,16 @@ class BitcoinAddress {
   }
 }
 
+// generated: DepositClaimError_Tags, a string enum whose values are its own
+// member names (verified against the 0.22.3 generated source).
+const DepositClaimError_Tags = {
+  MaxDepositClaimFeeExceeded: "MaxDepositClaimFeeExceeded",
+  MissingUtxo: "MissingUtxo",
+  Generic: "Generic",
+}
+
 module.exports = {
+  DepositClaimError_Tags,
   PaymentRequest,
   PaymentRequest_Tags,
   __esModule: true,

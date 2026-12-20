@@ -31,5 +31,7 @@ export async function showDemoFlight(r: Entry, _hidden: boolean, ending = false)
     },
     stage,
     outcome,
+    "",
+    false,
   )
 }

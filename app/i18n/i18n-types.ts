@@ -10061,6 +10061,79 @@ type RootTranslation = {
 		 * L​i​v​e​ ​s​t​a​t​u​s​ ​i​s​ ​n​o​t​ ​a​v​a​i​l​a​b​l​e​ ​o​n​ ​t​h​i​s​ ​p​h​o​n​e​.
 		 */
 		unavailable: string
+		/**
+		 * S​e​e​n​ ​o​n​ ​t​h​e​ ​n​e​t​w​o​r​k
+		 */
+		depositSeen: string
+		/**
+		 * C​o​n​f​i​r​m​e​d​,​ ​a​d​d​i​n​g​ ​t​o​ ​w​a​l​l​e​t
+		 */
+		depositInBlock: string
+		/**
+		 * A​d​d​e​d​ ​t​o​ ​y​o​u​r​ ​w​a​l​l​e​t
+		 */
+		depositDone: string
+		/**
+		 * O​p​e​n​ ​F​l​a​s​h​ ​t​o​ ​c​l​a​i​m​ ​i​t
+		 */
+		depositNeedsAction: string
+		/**
+		 * N​o​t​ ​a​d​d​e​d​ ​y​e​t
+		 */
+		depositTimedOut: string
+		/**
+		 * C​l​a​i​m​ ​f​e​e​ ​{​f​e​e​}​ ​i​s​ ​o​v​e​r​ ​t​h​e​ ​u​s​u​a​l​ ​l​i​m​i​t
+		 * @param {unknown} fee
+		 */
+		depositFeeNote: RequiredParams<'fee'>
+		/**
+		 * W​a​i​t​i​n​g​ ​f​o​r​ ​l​o​w​e​r​ ​f​e​e​s​.​ ​F​l​a​s​h​ ​w​i​l​l​ ​a​d​d​ ​i​t​.
+		 */
+		depositWaitingNote: string
+		/**
+		 * C​l​a​i​m​i​n​g​ ​n​o​w​…
+		 */
+		depositClaimingNote: string
+		/**
+		 * C​o​u​l​d​ ​n​o​t​ ​c​l​a​i​m​ ​i​t​.​ ​O​p​e​n​ ​F​l​a​s​h​ ​t​o​ ​t​r​y​ ​a​g​a​i​n​.
+		 */
+		depositClaimFailedNote: string
+		/**
+		 * C​l​a​i​m​ ​n​o​w
+		 */
+		claimNow: string
+		/**
+		 * W​a​i​t
+		 */
+		wait: string
+		/**
+		 * B​i​t​c​o​i​n​ ​a​r​r​i​v​e​d​ ​o​n​-​c​h​a​i​n
+		 */
+		depositArrivedTitle: string
+		/**
+		 * {​a​m​o​u​n​t​}​ ​a​r​r​i​v​e​d​ ​o​n​-​c​h​a​i​n​.​ ​F​l​a​s​h​ ​w​i​l​l​ ​a​d​d​ ​t​h​e​m​ ​t​o​ ​y​o​u​r​ ​w​a​l​l​e​t​ ​a​u​t​o​m​a​t​i​c​a​l​l​y​.
+		 * @param {unknown} amount
+		 */
+		depositArrivedBody: RequiredParams<'amount'>
+		/**
+		 * C​l​a​i​m​ ​f​e​e​ ​i​s​ ​o​v​e​r​ ​t​h​e​ ​u​s​u​a​l​ ​l​i​m​i​t
+		 */
+		depositFeeTitle: string
+		/**
+		 * A​d​d​i​n​g​ ​{​a​m​o​u​n​t​}​ ​t​o​ ​y​o​u​r​ ​w​a​l​l​e​t​ ​c​o​s​t​s​ ​{​f​e​e​}​ ​i​n​ ​n​e​t​w​o​r​k​ ​f​e​e​s​ ​r​i​g​h​t​ ​n​o​w​.​ ​C​l​a​i​m​ ​n​o​w​,​ ​o​r​ ​w​a​i​t​ ​a​n​d​ ​F​l​a​s​h​ ​w​i​l​l​ ​c​l​a​i​m​ ​i​t​ ​o​n​c​e​ ​f​e​e​s​ ​d​r​o​p​.
+		 * @param {unknown} amount
+		 * @param {unknown} fee
+		 */
+		depositFeeBody: RequiredParams<'amount' | 'fee'>
+		/**
+		 * O​n​-​c​h​a​i​n​ ​d​e​p​o​s​i​t​s
+		 */
+		depositChannel: string
+		/**
+		 * {​a​m​o​u​n​t​}​ ​s​a​t​s
+		 * @param {unknown} amount
+		 */
+		sats: RequiredParams<'amount'>
 	}
 	UsdtSend: {
 		/**
@@ -20373,6 +20446,74 @@ export type TranslationFunctions = {
 		 * Live status is not available on this phone.
 		 */
 		unavailable: () => LocalizedString
+		/**
+		 * Seen on the network
+		 */
+		depositSeen: () => LocalizedString
+		/**
+		 * Confirmed, adding to wallet
+		 */
+		depositInBlock: () => LocalizedString
+		/**
+		 * Added to your wallet
+		 */
+		depositDone: () => LocalizedString
+		/**
+		 * Open Flash to claim it
+		 */
+		depositNeedsAction: () => LocalizedString
+		/**
+		 * Not added yet
+		 */
+		depositTimedOut: () => LocalizedString
+		/**
+		 * Claim fee {fee} is over the usual limit
+		 */
+		depositFeeNote: (arg: { fee: unknown }) => LocalizedString
+		/**
+		 * Waiting for lower fees. Flash will add it.
+		 */
+		depositWaitingNote: () => LocalizedString
+		/**
+		 * Claiming now…
+		 */
+		depositClaimingNote: () => LocalizedString
+		/**
+		 * Could not claim it. Open Flash to try again.
+		 */
+		depositClaimFailedNote: () => LocalizedString
+		/**
+		 * Claim now
+		 */
+		claimNow: () => LocalizedString
+		/**
+		 * Wait
+		 */
+		wait: () => LocalizedString
+		/**
+		 * Bitcoin arrived on-chain
+		 */
+		depositArrivedTitle: () => LocalizedString
+		/**
+		 * {amount} arrived on-chain. Flash will add them to your wallet automatically.
+		 */
+		depositArrivedBody: (arg: { amount: unknown }) => LocalizedString
+		/**
+		 * Claim fee is over the usual limit
+		 */
+		depositFeeTitle: () => LocalizedString
+		/**
+		 * Adding {amount} to your wallet costs {fee} in network fees right now. Claim now, or wait and Flash will claim it once fees drop.
+		 */
+		depositFeeBody: (arg: { amount: unknown, fee: unknown }) => LocalizedString
+		/**
+		 * On-chain deposits
+		 */
+		depositChannel: () => LocalizedString
+		/**
+		 * {amount} sats
+		 */
+		sats: (arg: { amount: unknown }) => LocalizedString
 	}
 	UsdtSend: {
 		/**
