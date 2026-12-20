@@ -19,6 +19,7 @@ import Svg, {
 } from "react-native-svg"
 
 import { useReduceMotion } from "@app/hooks/use-reduce-motion"
+import { useI18nContext } from "@app/i18n/i18n-react"
 
 import { MARK_MS, STRIKE_MS } from "./config"
 
@@ -50,7 +51,7 @@ const VIEW_BOX = `${BOX.x} ${BOX.y} ${BOX.size} ${BOX.size}`
 const SHADOW_OFFSET = { x: -20, y: 14 }
 const STROKE = 64
 /** The glint's centre, as a fraction of the box: the bolt's top corner. */
-const GLINT_AT = { x: 0.64, y: 0.1 }
+const GLINT_AT = { x: 0.6, y: 0.12 }
 const GLINT_SCALE = 0.22
 
 const line = { fill: "none", strokeLinecap: "round", strokeLinejoin: "round" } as const
@@ -63,16 +64,17 @@ const clamp = {
 type Props = {
   /** Width and height in points. */
   size?: number
-  /** What a screen reader says for the mark. */
+  /** What a screen reader says for the mark; "Success!" when left out. */
   accessibilityLabel?: string
   testID?: string
 }
 
 export const FlashSuccessMark: React.FC<Props> = ({
   size = 128,
-  accessibilityLabel = "Success",
+  accessibilityLabel,
   testID = "flash-success-mark",
 }) => {
+  const { LL } = useI18nContext()
   const reduceMotion = useReduceMotion()
   // Milliseconds into the celebration; MARK_MS is the finished picture.
   const t = useSharedValue(0)
@@ -188,7 +190,7 @@ export const FlashSuccessMark: React.FC<Props> = ({
       style={layer}
       accessible
       accessibilityRole="image"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={accessibilityLabel ?? LL.common.success()}
       testID={testID}
     >
       <View

@@ -87,9 +87,7 @@ export const QRView: React.FC<Props> = ({
 
   const renderSuccessView = useMemo(() => {
     if (completed) {
-      return (
-        <FlashSuccessMark size={width / 2} />
-      )
+      return <FlashSuccessMark size={width / 2} />
     }
     return null
   }, [completed, width])

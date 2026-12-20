@@ -17,6 +17,10 @@ jest.mock("react-native-haptic-feedback", () => ({
   default: { trigger: jest.fn() },
 }))
 
+jest.mock("@app/i18n/i18n-react", () => ({
+  useI18nContext: () => ({ LL: { common: { success: () => "Success!" } } }),
+}))
+
 let mockReduceMotion: boolean | null = false
 jest.mock("@app/hooks/use-reduce-motion", () => ({
   useReduceMotion: () => mockReduceMotion,
@@ -37,6 +41,12 @@ describe("FlashSuccessMark", () => {
     const mark = getByTestId("flash-success-mark")
     expect(mark.props.accessibilityRole).toBe("image")
     expect(mark.props.accessibilityLabel).toBe("Sent")
+  })
+
+  it("says Success! when no label is given", () => {
+    mockReduceMotion = false
+    const { getByTestId } = render(<FlashSuccessMark />)
+    expect(getByTestId("flash-success-mark").props.accessibilityLabel).toBe("Success!")
   })
 
   it("taps once, lightly, when the bolt strikes", () => {
