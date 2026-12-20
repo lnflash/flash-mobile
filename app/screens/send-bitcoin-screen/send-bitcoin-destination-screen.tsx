@@ -1,4 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useReducer, useState } from "react"
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react"
 import { View } from "react-native"
 import { makeStyles } from "@rneui/themed"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
@@ -163,6 +170,22 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
     }
   }, [route.params])
 
+  // The first-payment warning is the last stop: its one button goes on to the
+  // details, also for an address that was pasted or scanned (those validate
+  // without a press of Next, so nothing else armed the jump).
+  const wasAwaitingConfirmation = useRef(false)
+  useEffect(() => {
+    const awaiting =
+      destinationState.destinationState === DestinationState.RequiresConfirmation
+    if (
+      wasAwaitingConfirmation.current &&
+      destinationState.destinationState === DestinationState.Valid
+    ) {
+      setGoToNextScreenWhenValid(true)
+    }
+    wasAwaitingConfirmation.current = awaiting
+  }, [destinationState.destinationState])
+
   // Going on by itself belongs to the one destination it was armed for. A
   // destination that turns out invalid disarms it, so nothing entered
   // afterwards moves the screen without a press of Next.
@@ -178,53 +201,50 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
       !goToNextScreenWhenValid ||
       destinationState.destinationState !== DestinationState.Valid
     ) {
-      return
-    } else {
+    } else if (
+      destinationState.destination.destinationDirection === DestinationDirection.Send
+    ) {
+      // go to send bitcoin details screen
+      let invoiceAmount
       if (
-        destinationState.destination.destinationDirection === DestinationDirection.Send
+        destinationState.destination.validDestination.paymentType === "lightning" &&
+        wallets
       ) {
-        // go to send bitcoin details screen
-        let invoiceAmount
-        if (
-          destinationState.destination.validDestination.paymentType === "lightning" &&
-          wallets
-        ) {
-          toggleActivityIndicator(true)
-          const walletId = wallets[0].id
-          const paymentRequest =
-            destinationState.destination.validDestination.paymentRequest
+        toggleActivityIndicator(true)
+        const walletId = wallets[0].id
+        const paymentRequest =
+          destinationState.destination.validDestination.paymentRequest
 
-          const { data } = await lnUsdInvoiceAmount({
-            variables: {
-              input: {
-                paymentRequest,
-                walletId,
-              },
+        const { data } = await lnUsdInvoiceAmount({
+          variables: {
+            input: {
+              paymentRequest,
+              walletId,
             },
-          })
-          if (
-            data?.lnUsdInvoiceFeeProbe.invoiceAmount !== null &&
-            data?.lnUsdInvoiceFeeProbe.invoiceAmount !== undefined
-          ) {
-            invoiceAmount = toUsdMoneyAmount(data.lnUsdInvoiceFeeProbe.invoiceAmount)
-          }
-          toggleActivityIndicator(false)
+          },
+        })
+        if (
+          data?.lnUsdInvoiceFeeProbe.invoiceAmount !== null &&
+          data?.lnUsdInvoiceFeeProbe.invoiceAmount !== undefined
+        ) {
+          invoiceAmount = toUsdMoneyAmount(data.lnUsdInvoiceFeeProbe.invoiceAmount)
         }
-        setGoToNextScreenWhenValid(false)
-        navigation.navigate("sendBitcoinDetails", {
-          paymentDestination: destinationState.destination,
-          flashUserAddress,
-          invoiceAmount,
-        })
-      } else if (
-        destinationState.destination.destinationDirection === DestinationDirection.Receive
-      ) {
-        // go to redeem bitcoin screen
-        setGoToNextScreenWhenValid(false)
-        navigation.navigate("redeemBitcoinDetail", {
-          receiveDestination: destinationState.destination,
-        })
+        toggleActivityIndicator(false)
       }
+      setGoToNextScreenWhenValid(false)
+      navigation.navigate("sendBitcoinDetails", {
+        paymentDestination: destinationState.destination,
+        flashUserAddress,
+        invoiceAmount,
+      })
+    } else if (
+      destinationState.destination.destinationDirection === DestinationDirection.Receive
+    ) {
+      // go to redeem bitcoin screen
+      setGoToNextScreenWhenValid(false)
+      navigation.navigate("redeemBitcoinDetail", {
+        receiveDestination: destinationState.destination,
+      })
     }
   }
 
