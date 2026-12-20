@@ -81,6 +81,8 @@ export type RootStackParamList = {
   conversionDetails: undefined
   conversionConfirmation: {
     moneyAmount: MoneyAmount<WalletOrDisplayCurrency>
+    /** What IBEX quotes it takes from Cash (shown in place of moneyAmount). */
+    chargedAmount?: MoneyAmount<WalletOrDisplayCurrency>
     sendingFee: number
     receivingFee: number
     lnInvoice: string

@@ -336,8 +336,14 @@ describe("useSwap: the Cash charge is IBEX's quote", () => {
       currencyCode: "USD",
     })
     expect(res.err).toBeNull()
-    expect(res.data.moneyAmount).toEqual({
+    expect(res.data.chargedAmount).toEqual({
       amount: 51,
+      currency: "USD",
+      currencyCode: "USD",
+    })
+    // The plan keeps the amount asked for.
+    expect(res.data.moneyAmount).toEqual({
+      amount: 50,
       currency: "USD",
       currencyCode: "USD",
     })
@@ -349,7 +355,8 @@ describe("useSwap: the Cash charge is IBEX's quote", () => {
     })
     const { current } = renderUseSwap()
     const res = await current.prepareUsdToBtcPart({ cents: 500 })
-    expect(res.data?.cents).toBe(501)
+    expect(res.data?.cents).toBe(500)
+    expect(res.data?.chargedCents).toBe(501)
   })
 
   it("keeps the asked amount when IBEX gives no quote", async () => {
@@ -358,7 +365,7 @@ describe("useSwap: the Cash charge is IBEX's quote", () => {
     })
     const { current } = renderUseSwap()
     const res = await current.prepareUsdToBtcPart({ cents: 500 })
-    expect(res.data?.cents).toBe(500)
+    expect(res.data?.chargedCents).toBe(500)
   })
 })
 
@@ -387,7 +394,13 @@ describe("useSwap: prepareUsdToBtcPart()", () => {
       variables: { input: { paymentRequest: "lnbc-part-1", walletId: "usd-wallet-id" } },
     })
     expect(res).toEqual({
-      data: { lnInvoice: "lnbc-part-1", cents: 9_500, feeCents: 3, sats: 9_500 },
+      data: {
+        lnInvoice: "lnbc-part-1",
+        cents: 9_500,
+        chargedCents: 9_500,
+        feeCents: 3,
+        sats: 9_500,
+      },
       err: null,
     })
   })
@@ -411,7 +424,13 @@ describe("useSwap: prepareUsdToBtcPart()", () => {
 
     expect(mockReceivePaymentBreez).toHaveBeenLastCalledWith(97, "Swap USD to BTC")
     expect(res).toEqual({
-      data: { lnInvoice: "lnbc-part-2", cents: 97, feeCents: 3, sats: 97 },
+      data: {
+        lnInvoice: "lnbc-part-2",
+        cents: 97,
+        chargedCents: 97,
+        feeCents: 3,
+        sats: 97,
+      },
       err: null,
     })
   })

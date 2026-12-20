@@ -31,6 +31,7 @@ type Props = StackScreenProps<RootStackParamList, "conversionConfirmation">
 export const ConversionConfirmationScreen: React.FC<Props> = ({ navigation, route }) => {
   const {
     moneyAmount,
+    chargedAmount,
     sendingFee,
     receivingFee,
     lnInvoice,
@@ -147,7 +148,7 @@ export const ConversionConfirmationScreen: React.FC<Props> = ({ navigation, rout
         <ConfirmationDetails
           fromWallet={fromWalletCurrency === "BTC" ? btcWallet : usdWallet}
           toWallet={fromWalletCurrency === "BTC" ? usdWallet : btcWallet}
-          moneyAmount={moneyAmount}
+          moneyAmount={chargedAmount ?? moneyAmount}
           totalFee={sendingFee + receivingFee}
         />
         {parts.length > 1 && (

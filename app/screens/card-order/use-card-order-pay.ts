@@ -188,10 +188,23 @@ export const useCardOrderPay = (
             releaseHandOff()
             return
           }
-          if (checked.totalCents !== undefined) {
-            orderTotal = toUsdMoneyAmount(
-              checked.totalCents,
-            ) as MoneyAmount<WalletCurrency>
+          // Shown only when it agrees with the invoice itself (its sats at the
+          // app's price, within a few cents or 1%), so a wrong total from the
+          // order service can never hide what the invoice actually asks for.
+          if (checked.totalCents !== undefined && cashWallet && convertMoneyAmount) {
+            const estimate = destination.createPaymentDetail({
+              convertMoneyAmount,
+              sendingWalletDescriptor: {
+                id: cashWallet.id,
+                currency: cashWallet.walletCurrency,
+              },
+            }).settlementAmount.amount
+            const tolerance = Math.max(5, Math.ceil(checked.totalCents * 0.01))
+            if (estimate > 0 && Math.abs(checked.totalCents - estimate) <= tolerance) {
+              orderTotal = toUsdMoneyAmount(
+                checked.totalCents,
+              ) as MoneyAmount<WalletCurrency>
+            }
           }
         }
         // A checked order with enough in the Cash wallet goes straight to the
@@ -216,11 +229,17 @@ export const useCardOrderPay = (
                 currency: wallet.walletCurrency,
               },
             })
+            // For Cash, the larger of the estimate and the order's own total:
+            // the confirm screen shows the total, so the balance must cover it.
+            const needed =
+              wallet.id === cashWallet?.id && orderTotal
+                ? Math.max(paymentDetail.settlementAmount.amount, orderTotal.amount)
+                : paymentDetail.settlementAmount.amount
             const ok =
               Boolean(paymentDetail.sendPaymentMutation) &&
-              paymentDetail.settlementAmount.amount > 0 &&
+              needed > 0 &&
               typeof wallet.balance === "number" &&
-              paymentDetail.settlementAmount.amount <= wallet.balance
+              needed <= wallet.balance
             return ok ? paymentDetail : undefined
           }
           const fromCash = cashWallet ? covers(cashWallet) : undefined

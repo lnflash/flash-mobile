@@ -503,6 +503,51 @@ describe("useCardOrderPay: the order check and the straight-to-confirm path (opt
     })
   })
 
+  it("does not show an order total that disagrees with the invoice", async () => {
+    mockConfirmData.current = CASH
+    mockMatches.mockResolvedValue({ totalCents: 1700 })
+    const dest = payable()
+    const made = detail(17000)
+    ;(
+      dest as unknown as { createPaymentDetail: jest.Mock }
+    ).createPaymentDetail.mockReturnValue(made)
+    parseMock.mockResolvedValue(dest)
+    const { navigation, hook } = setup()
+    mockConfirmData.current = {
+      me: {
+        defaultAccount: {
+          wallets: [{ id: "usd-wallet", walletCurrency: "USD", balance: 50000 }],
+        },
+      },
+    }
+    hook.rerender({})
+    await act(() => hook.result.current.onPay(INVOICE, ORDER))
+    expect(navigation.navigate).toHaveBeenCalledWith("sendBitcoinConfirmation", {
+      paymentDetail: made,
+      cardOrderHandOff: true,
+    })
+  })
+
+  it("needs the balance to cover the order total it shows, not only the estimate", async () => {
+    mockConfirmData.current = {
+      me: {
+        defaultAccount: {
+          wallets: [{ id: "usd-wallet", walletCurrency: "USD", balance: 1699 }],
+        },
+      },
+    }
+    mockMatches.mockResolvedValue({ totalCents: 1700 })
+    const dest = payable()
+    ;(
+      dest as unknown as { createPaymentDetail: jest.Mock }
+    ).createPaymentDetail.mockReturnValue(detail(1698))
+    parseMock.mockResolvedValue(dest)
+    const { navigation, hook } = setup()
+    await act(() => hook.result.current.onPay(INVOICE, ORDER))
+    expect(navigation.navigate).not.toHaveBeenCalled()
+    expect(alertSpy).toHaveBeenCalledWith("Your balance is too low for this order.")
+  })
+
   it("never skips the details screen for an invoice with no order to check", async () => {
     mockConfirmData.current = CASH
     const dest = payable()

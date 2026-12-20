@@ -138,8 +138,18 @@ const SendBitcoinConfirmationScreen: React.FC<Props> = ({ route, navigation }) =
 
   const validateAmount = () => {
     // USD and USDT alike: both are cents of the Cash Account.
+    // A Cash payment is checked against the larger of the estimate and the
+    // exact charge shown (invoiceAmount), so Confirm never shows an amount the
+    // balance cannot cover.
+    const shownCharge =
+      (sendingWalletDescriptor.currency === "USD" ||
+        sendingWalletDescriptor.currency === "USDT") &&
+      invoiceAmount &&
+      invoiceAmount.amount > settlementAmount.amount
+        ? { ...settlementAmount, amount: invoiceAmount.amount }
+        : settlementAmount
     const check = checkAmountPlusFee({
-      settlementAmount,
+      settlementAmount: shownCharge,
       feeAmount: fee.amount,
       btcBalanceSats: btcWallet?.balance,
       cashBalanceCents: usdWallet?.balance,

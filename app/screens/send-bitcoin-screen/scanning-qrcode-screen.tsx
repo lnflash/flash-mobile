@@ -122,6 +122,8 @@ export const ScanningQRCodeScreen = () => {
               ? await cashInvoiceAmount(destination)
               : undefined
           setPending(false)
+          // The person left the scanner while the quote was asked.
+          if (!navigation.isFocused()) return
           if (destination.destinationDirection === DestinationDirection.Send) {
             navigation.navigate("sendBitcoinDetails", {
               paymentDestination: destination,

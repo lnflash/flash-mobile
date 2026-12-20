@@ -17,7 +17,8 @@ import type { IncomingPaymentOutcome } from "@app/utils/breez-sdk/wait-for-incom
  */
 
 /** What a run needs of a prepared part. */
-export type SwapPart = Pick<UsdToBtcPart, "lnInvoice" | "cents" | "feeCents">
+export type SwapPart = Pick<UsdToBtcPart, "lnInvoice" | "cents" | "feeCents"> &
+  Partial<Pick<UsdToBtcPart, "chargedCents">>
 
 export type SwapRunPhase = "preparing" | "paying" | "waiting"
 
@@ -335,7 +336,9 @@ export const runSwapParts = async ({
 
     completedParts += 1
     convertedCents += part.cents
-    if (availableCents !== undefined) availableCents -= part.cents + part.feeCents
+    if (availableCents !== undefined) {
+      availableCents -= (part.chargedCents ?? part.cents) + part.feeCents
+    }
   }
 
   return result(null, null)

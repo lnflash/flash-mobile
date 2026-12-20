@@ -26,6 +26,9 @@ import {
  * amount, when the Cash wallet is not loaded, or when the quote fails: the
  * screens then fall back to the converted estimate, as before.
  */
+/** How long a screen waits for the quote before it goes on with the estimate. */
+export const CASH_QUOTE_TIMEOUT_MS = 4000
+
 export const useCashInvoiceAmount = () => {
   const isAuthed = useIsAuthed()
   const { data } = useSendBitcoinConfirmationScreenQuery({ skip: !isAuthed })
@@ -43,11 +46,20 @@ export const useCashInvoiceAmount = () => {
       if (parsed.paymentType !== "lightning") return undefined
       if (!(typeof parsed.amount === "number" && parsed.amount > 0)) return undefined
       try {
-        const { data: res } = await lnUsdInvoiceAmount({
-          variables: {
-            input: { paymentRequest: parsed.paymentRequest, walletId: cashWallet.id },
-          },
+        let timer: ReturnType<typeof setTimeout> | undefined
+        const timedOut = new Promise<undefined>((resolve) => {
+          timer = setTimeout(() => resolve(undefined), CASH_QUOTE_TIMEOUT_MS)
         })
+        const answer = await Promise.race([
+          lnUsdInvoiceAmount({
+            variables: {
+              input: { paymentRequest: parsed.paymentRequest, walletId: cashWallet.id },
+            },
+          }),
+          timedOut,
+        ]).finally(() => clearTimeout(timer))
+        if (!answer) return undefined
+        const res = answer.data
         const cents = res?.lnUsdInvoiceFeeProbe.invoiceAmount
         if (res?.lnUsdInvoiceFeeProbe.errors?.length) return undefined
         if (typeof cents !== "number" || !Number.isFinite(cents) || cents <= 0) {

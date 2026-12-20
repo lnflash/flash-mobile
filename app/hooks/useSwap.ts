@@ -41,8 +41,13 @@ export type SwapResult = { status: "success" | "pending" }
 /** One prepared part of a Cash-to-Bitcoin swap: an invoice ready to be paid. */
 export type UsdToBtcPart = {
   lnInvoice: string
-  /** What this part takes from the Cash wallet, before the fee, in cents. */
+  /** The part's planned amount, in Cash wallet cents (progress counts this). */
   cents: number
+  /**
+   * What IBEX quotes it takes from the Cash wallet for the invoice, before the
+   * fee, in cents. Can be a cent or two above `cents`; balance checks use it.
+   */
+  chargedCents: number
   /** IBEX's fee estimate for paying the invoice, in cents. */
   feeCents: number
   /** The invoice's amount: what the Bitcoin wallet receives. */
@@ -235,7 +240,9 @@ export const useSwap = () => {
         } else {
           return {
             data: {
-              moneyAmount: chargedAmount, // @ts-ignore: Unreachable code error
+              // Shown on the review as what leaves Cash; the plan uses moneyAmount.
+              chargedAmount,
+              moneyAmount: settlementSendAmount, // @ts-ignore: Unreachable code error
               sendingFee: convertMoneyAmount(toUsdMoneyAmount(sendingFee), "BTC").amount,
               receivingFee: Number(invoiceRes.fee),
               lnInvoice: invoiceRes.paymentRequest,
@@ -368,7 +375,8 @@ export const useSwap = () => {
       return {
         data: {
           lnInvoice: invoiceRes.paymentRequest,
-          cents:
+          cents: amountCents,
+          chargedCents:
             typeof quoted === "number" && Number.isFinite(quoted) && quoted > 0
               ? quoted
               : amountCents,
@@ -388,16 +396,16 @@ export const useSwap = () => {
 
     const first = await attempt(cents)
     if (!first.data || availableCents === undefined) return first
-    if (first.data.cents + first.data.feeCents <= availableCents) return first
+    if (first.data.chargedCents + first.data.feeCents <= availableCents) return first
 
     // Leave room for IBEX's quote coming in above the amount asked for, as the
     // first one did.
-    const drift = Math.max(0, first.data.cents - cents)
+    const drift = Math.max(0, first.data.chargedCents - first.data.cents)
     const fitting = Math.floor(availableCents - first.data.feeCents - drift)
     if (fitting <= 0) return tooMuch
     const second = await attempt(fitting)
     if (!second.data) return second
-    if (second.data.cents + second.data.feeCents > availableCents) return tooMuch
+    if (second.data.chargedCents + second.data.feeCents > availableCents) return tooMuch
     return second
   }
 
