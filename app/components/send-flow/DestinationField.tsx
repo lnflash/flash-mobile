@@ -79,7 +79,12 @@ const DestinationField: React.FC<Props> = ({
             value={destinationState.unparsedDestination}
             onSubmitEditing={() => {
               if (!destinationState.unparsedDestination) return
-              if (onSubmit) return onSubmit()
+              // As the Next button: nothing while the destination is being
+              // checked, is invalid, or is waiting on the warning.
+              const canGoOn =
+                destinationState.destinationState === "entering" ||
+                destinationState.destinationState === "valid"
+              if (onSubmit) return canGoOn ? onSubmit() : undefined
               return (
                 validateDestination &&
                 validateDestination(destinationState.unparsedDestination)

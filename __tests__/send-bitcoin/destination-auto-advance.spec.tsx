@@ -151,6 +151,27 @@ describe("the Send screen goes on without a second press", () => {
     expect(screen.getByDisplayValue("nobody")).toBeTruthy()
   })
 
+  it("is disarmed by the warning's Back, so a later valid entry waits for Next", async () => {
+    mockNpub = STRANGER_NPUB
+    const screen = renderScreen("stranger")
+    await screen.findByText(/never sent money/i)
+
+    fireEvent.press(screen.getByText("Back"))
+    mockNpub = ""
+    const field = await screen.findByPlaceholderText(/./)
+    // What the paste button does: a fresh destination, then a check of it.
+    fireEvent.changeText(field, "tanya")
+    await act(async () => {
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 50)
+      })
+    })
+    expect(navigate).not.toHaveBeenCalled()
+
+    fireEvent.press(screen.getByText("Next"))
+    await waitFor(() => wentToDetailsFor("tanya"))
+  })
+
   it("does nothing on the keyboard's key while the field is empty", async () => {
     const screen = renderScreen()
     const field = await screen.findByPlaceholderText(/./)
