@@ -589,6 +589,32 @@ const SendBitcoinDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
       paymentDetail.paymentType === "onchain" &&
       !selectedFeeType)
 
+  // Two ways to reach Confirm without pressing Next. (1) The keypad that opened
+  // by itself has just set the first amount: its button is the last press.
+  // (2) A bolt11 with an amount fixed in it has nothing to edit here. Both wait
+  // for the payment detail to settle, and for Next to be usable, so every check
+  // Next makes still runs. Back from Confirm lands here without advancing again.
+  const advanceAfterAmount = useRef(false)
+  const advancedFixedInvoice = useRef(false)
+  const [amountSetCount, setAmountSetCount] = useState(0)
+  useEffect(() => {
+    if (!paymentDetail || !goToNextScreen || isDisabled) return
+    if (advanceAfterAmount.current) {
+      advanceAfterAmount.current = false
+      goToNextScreen()
+      return
+    }
+    if (
+      !advancedFixedInvoice.current &&
+      !paymentDetail.canSetAmount &&
+      paymentDetail.paymentType === "lightning"
+    ) {
+      advancedFixedInvoice.current = true
+      goToNextScreen()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paymentDetail, isDisabled, amountSetCount])
+
   // Bitcoin Account onchain: price all three speeds once the destination and a
   // valid amount are known, so each speed shows its fee and the ones the
   // balance cannot cover are dimmed. The quote waits for the amount to settle,
@@ -774,6 +800,10 @@ const SendBitcoinDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
           invoiceAmount={invoiceAmount}
           receiverLimits={receiverLimits}
           maxAmountButton={maxAmountButton}
+          onFirstAmountSet={() => {
+            advanceAfterAmount.current = true
+            setAmountSetCount((n) => n + 1)
+          }}
         />
         <DetailDestination
           flashUserAddress={flashUserAddress}

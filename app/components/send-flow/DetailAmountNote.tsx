@@ -1,4 +1,4 @@
-import React, { useEffect } from "react"
+import React, { useEffect, useRef } from "react"
 import { makeStyles, Text } from "@rneui/themed"
 import { View } from "react-native"
 import { Surface } from "@app/components/style-guide/surface"
@@ -49,6 +49,8 @@ type Props = {
   invoiceAmount?: MoneyAmount<WalletCurrency>
   receiverLimits?: LnurlLimits | null
   maxAmountButton?: MaxAmountButton
+  /** The keypad that opened by itself set the first amount: carry on to the next step. */
+  onFirstAmountSet?: () => void
 }
 
 const DetailAmountNote: React.FC<Props> = ({
@@ -60,6 +62,7 @@ const DetailAmountNote: React.FC<Props> = ({
   invoiceAmount,
   receiverLimits,
   maxAmountButton,
+  onFirstAmountSet,
 }) => {
   const sg = useStyleGuide()
   const styles = useStyles(sg)
@@ -69,6 +72,14 @@ const DetailAmountNote: React.FC<Props> = ({
   const { formatDisplayAndWalletAmount, formatMoneyAmount } = useDisplayCurrency()
 
   const { sendingWalletDescriptor } = paymentDetail
+
+  // A field with nothing in it opens the keypad as the screen appears: the
+  // amount is the one thing this screen is for. Read once, at mount.
+  const opensKeypad = useRef(
+    paymentDetail.canSetAmount &&
+      !paymentDetail.isSendingMax &&
+      !isNonZeroMoneyAmount(paymentDetail.unitOfAccountAmount),
+  )
 
   useEffect(() => {
     if (paymentDetail.isSendingMax && selectedFeeType) {
@@ -299,6 +310,12 @@ const DetailAmountNote: React.FC<Props> = ({
         cashDebitAmount={cashDebitForFixedSats(paymentDetail)}
         maxAmountButton={maxAmountButton}
         big={false}
+        initiallyOpen={opensKeypad.current}
+        onAmountSet={() => {
+          if (!opensKeypad.current) return
+          opensKeypad.current = false
+          onFirstAmountSet?.()
+        }}
       />
       {paymentDetail.canSetMemo && (
         <NoteInput
