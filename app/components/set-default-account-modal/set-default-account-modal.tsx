@@ -60,6 +60,7 @@ export const SetDefaultAccountModal = ({ isVisible, toggleModal }: Props) => {
         return {
           ...state,
           defaultWallet,
+          serverDefaultIsCash: defaultWallet?.id === usdWallet?.id,
         }
       return undefined
     })

@@ -125,6 +125,7 @@ export const DefaultWalletScreen: React.FC = () => {
         return {
           ...state,
           defaultWallet,
+          serverDefaultIsCash: defaultWallet?.id === usdWallet?.id,
         }
       return undefined
     })

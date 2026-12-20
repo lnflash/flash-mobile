@@ -69,6 +69,9 @@ type PersistentState_7 = {
   mergedTransactions?: UnifiedTransaction[]
   btcTransactions?: BreezTransaction[]
   defaultWallet?: WalletBalance
+  // True once the server's default account is known to be Cash. Cleared when
+  // Bitcoin is chosen, so turning the Bitcoin account off resets it.
+  serverDefaultIsCash?: boolean
   helpTriggered?: boolean
   isAdvanceMode?: boolean
   chatEnabled?: boolean
