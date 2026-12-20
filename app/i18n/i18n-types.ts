@@ -4450,6 +4450,10 @@ type RootTranslation = {
 		 */
 		cannotPay: string
 		/**
+		 * Y​o​u​r​ ​b​a​l​a​n​c​e​ ​i​s​ ​t​o​o​ ​l​o​w​ ​f​o​r​ ​t​h​i​s​ ​o​r​d​e​r​.​ ​A​d​d​ ​m​o​n​e​y​ ​t​o​ ​F​l​a​s​h​,​ ​o​r​ ​p​a​y​ ​t​h​e​ ​i​n​v​o​i​c​e​ ​o​n​ ​t​h​e​ ​p​a​g​e​ ​f​r​o​m​ ​a​n​o​t​h​e​r​ ​w​a​l​l​e​t​ ​w​i​t​h​ ​i​t​s​ ​Q​R​ ​c​o​d​e​ ​o​r​ ​C​o​p​y​.
+		 */
+		notEnoughBalance: string
+		/**
 		 * M​y​ ​c​a​r​d​ ​o​r​d​e​r​s
 		 */
 		myOrders: string
@@ -14885,6 +14889,10 @@ export type TranslationFunctions = {
 		 * This invoice cannot be paid here.
 		 */
 		cannotPay: () => LocalizedString
+		/**
+		 * Your balance is too low for this order. Add money to Flash, or pay the invoice on the page from another wallet with its QR code or Copy.
+		 */
+		notEnoughBalance: () => LocalizedString
 		/**
 		 * My card orders
 		 */
