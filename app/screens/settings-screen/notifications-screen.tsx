@@ -18,7 +18,7 @@ import {
 } from "@app/graphql/generated"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { useI18nContext } from "@app/i18n/i18n-react"
-import { makeStyles } from "@rneui/themed"
+import { makeStyles, Text } from "@rneui/themed"
 
 import { Screen } from "../../components/screen"
 import { SettingsSwitchRow } from "./settings-switch-row"
@@ -116,9 +116,12 @@ gql`
   }
 `
 
+// The categories the server files pushes under (flash domain/notifications).
+// Security is not here: the server sends it whatever these say.
 const NotificationCategories = {
   // Circles: "Circles",
   Payments: "Payments",
+  Account: "Account",
   Price: "Price",
   Marketing: "Marketing",
 } as const
@@ -260,6 +263,7 @@ export const NotificationSettingsScreen: React.FC = () => {
         />
         {pushNotificationsEnabled && pushNotificationSettings}
       </WalletSection>
+      <Text style={styles.note}>{LL.NotificationSettingsScreen.securityAlwaysOn()}</Text>
     </Screen>
   )
 }
@@ -275,6 +279,9 @@ const useStyles = makeStyles(({ mode }) => {
     },
     section: {
       rowGap: g.space.xs,
+    },
+    note: {
+      color: g.color.textMuted,
     },
   }
 })
