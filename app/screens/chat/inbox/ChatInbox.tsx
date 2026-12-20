@@ -7,12 +7,18 @@ import { makeStyles } from "@rneui/themed"
 import { Event, nip19 } from "nostr-tools"
 
 import { Surface } from "@app/components/style-guide/surface"
+import { useHomeAuthedQuery } from "@app/graphql/generated"
+import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { ChatStackParamList, RootStackParamList } from "@app/navigation/stack-param-lists"
 import { nostrRuntime } from "@app/nostr/runtime/NostrRuntime"
 import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import { convertRumorsToGroups, getGroupId } from "@app/utils/nostr"
 import { testProps } from "@app/utils/testProps"
+import {
+  listPaidRecipients,
+  loadKnownRecipients,
+} from "@app/screens/send-bitcoin-screen/known-recipients"
 
 import { useChatContext } from "../chatContext"
 import { CreateGroupModal } from "../GroupChat/CreateGroupModal"
@@ -33,6 +39,9 @@ import {
   participantsOf,
   textOf,
 } from "./inbox-rows"
+
+/** The most paid-before people listed under the contacts. */
+const MAX_PAID_ROWS = 30
 
 /** Profiles are asked for this many people at a time. */
 const PROFILE_BATCH = 150
@@ -106,6 +115,41 @@ export const ChatInbox: React.FC = () => {
   )
 
   const searching = searchFocused || searchText.length > 0
+
+  // The people this account has paid from this phone are contacts too. The
+  // record is the app's own and is only read here: showing it publishes
+  // nothing and never touches the user's Nostr contact list.
+  const isAuthed = useIsAuthed()
+  const { data: accountData } = useHomeAuthedQuery({
+    skip: !isAuthed,
+    fetchPolicy: "cache-first",
+    errorPolicy: "all",
+  })
+  const accountId = accountData?.me?.id
+  const [paidKeys, setPaidKeys] = useState<string[]>([])
+  // The record belongs to one account: it is dropped the moment the account
+  // changes or signs out, and when it cannot be read.
+  useEffect(() => setPaidKeys([]), [accountId])
+  useEffect(() => {
+    if (!searching || !accountId) return undefined
+    let current = true
+    loadKnownRecipients(accountId)
+      .then((keys) => current && setPaidKeys(keys))
+      .catch(() => current && setPaidKeys([]))
+    return () => {
+      current = false
+    }
+  }, [searching, accountId])
+  // Only Flash users: they are looked up by username like anyone typed into
+  // the search. An outside lightning address is somewhere to pay, not a chat
+  // name, and looking it up would only ask its provider about that person.
+  const paidRows = useMemo(
+    () =>
+      listPaidRecipients(paidKeys, searchText)
+        .filter((paid) => paid.kind === "flash")
+        .slice(0, MAX_PAID_ROWS),
+    [paidKeys, searchText],
+  )
 
   // Android keeps the field focused when the keyboard is closed with Back,
   // which would leave the contact list up with no way back to the inbox.
@@ -264,15 +308,29 @@ export const ChatInbox: React.FC = () => {
   // Looking up your own name is not a person to message or add.
   const foundUsers = searchedUsers.filter((user) => user.id !== userPublicKey)
 
-  // With nothing typed this is the contact list; with text it is a search.
-  let emptySearchText: string = LL.ChatScreen.noContactsYet()
-  if (searchText.trim()) {
-    emptySearchText =
-      searchState === "none" ? LL.ChatScreen.noOneFound({ query: searchText.trim() }) : ""
-    if (foundUsers.length > 0) emptySearchText = ""
-    // The only match was the user's own name: say so instead of a blank list.
-    else if (searchedUsers.length > 0) emptySearchText = LL.ChatScreen.thatsYou()
+  // With text typed this is a search, and its answer goes above everything
+  // else in the list so contacts or paid-before people never hide it.
+  let searchNote = ""
+  if (searchText.trim() && foundUsers.length === 0) {
+    if (searchedUsers.length > 0) {
+      // The only match was the user's own name: say so instead of nothing.
+      searchNote = LL.ChatScreen.thatsYou()
+    } else if (searchState === "none") {
+      const query = searchText.trim()
+      const paidMatch = paidRows.find((paid) => paid.destination === query.toLowerCase())
+      // Someone the account has paid who cannot be found has not set up chat.
+      if (paidMatch)
+        searchNote = LL.ChatScreen.notOnChatYet({ name: paidMatch.destination })
+      // Otherwise "no one found" would sit above the contacts or paid-before
+      // people that do match the text, so it shows only when nothing does.
+      else if (contactRows.length === 0 && paidRows.length === 0)
+        searchNote = LL.ChatScreen.noOneFound({ query })
+    }
   }
+  // With nothing typed this is the contact list, and the hint is for when
+  // there is nobody to list yet.
+  const nobodyYet =
+    !searchText.trim() && contactRows.length === 0 && paidRows.length === 0
 
   const me = userPublicKey
     ? (profileMap.get(userPublicKey) as NostrProfile | undefined)
@@ -322,15 +380,51 @@ export const ChatInbox: React.FC = () => {
                   ))}
                 </Surface>
               )}
+              {searchNote ? (
+                <Text style={styles.hint} testID="inbox-search-empty">
+                  {searchNote}
+                </Text>
+              ) : null}
               {contactRows.length > 0 ? (
                 <Text style={styles.sectionLabel}>{LL.ChatScreen.yourContacts()}</Text>
               ) : null}
             </>
           }
           ListEmptyComponent={
-            <Text style={styles.hint} testID="inbox-search-empty">
-              {emptySearchText}
-            </Text>
+            nobodyYet ? (
+              <Text style={styles.hint} testID="inbox-search-empty">
+                {LL.ChatScreen.noContactsYet()}
+              </Text>
+            ) : null
+          }
+          ListFooterComponent={
+            // Hidden once a lookup has found someone, so the result is not buried.
+            paidRows.length > 0 && foundUsers.length === 0 ? (
+              <>
+                <Text style={styles.sectionLabel}>{LL.ChatScreen.peopleYouPaid()}</Text>
+                {paidRows.map((paid) => (
+                  <Pressable
+                    key={paid.key}
+                    // Looked up like typed text: the person shows as a result
+                    // to open, or the search says they are not on chat.
+                    onPress={() => searchRef.current?.search(paid.destination)}
+                    style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+                    accessibilityRole="button"
+                    testID={`inbox-paid-${paid.destination}`}
+                  >
+                    <ChatAvatar name={paid.destination} />
+                    <View style={styles.rowText}>
+                      <Text style={styles.rowTitle} numberOfLines={1}>
+                        {paid.destination}
+                      </Text>
+                      <Text style={styles.rowMeta} numberOfLines={1}>
+                        {LL.ChatScreen.paidFlashUser()}
+                      </Text>
+                    </View>
+                  </Pressable>
+                ))}
+              </>
+            ) : null
           }
           renderItem={({ item }) => (
             <Pressable

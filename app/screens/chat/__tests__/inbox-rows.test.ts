@@ -3,7 +3,7 @@
  * filter.
  */
 /* eslint-disable camelcase -- nostr events' own field names */
-import { Event } from "nostr-tools"
+import { Event, finalizeEvent, generateSecretKey, getPublicKey } from "nostr-tools"
 
 import { Rumor, convertRumorsToGroups } from "@app/utils/nostr"
 
@@ -11,6 +11,7 @@ import {
   buildInbox,
   initialsOf,
   profileNameOf,
+  repostedEventOf,
   lightningAddressOf,
   isHexPubkey,
   isLightningAddress,
@@ -137,6 +138,42 @@ describe("profileNameOf", () => {
   it("is empty for a profile with no usable name, and never trusts nip05", () => {
     expect(profileNameOf(undefined)).toBe("")
     expect(profileNameOf({ name: 42, nip05: "support@flashapp.me" })).toBe("")
+  })
+})
+
+describe("repostedEventOf", () => {
+  const authorKey = generateSecretKey()
+  const author = getPublicKey(authorKey)
+  const inner = finalizeEvent(
+    { kind: 1, created_at: 1700000000, content: "hello", tags: [] },
+    authorKey,
+  )
+  const repostOf = (content: unknown, named = author) => ({
+    kind: 6,
+    content: typeof content === "string" ? content : JSON.stringify(content),
+    tags: [["p", named]],
+  })
+
+  it("reads the signed post a repost carries", () => {
+    expect(repostedEventOf(repostOf(inner))?.content).toBe("hello")
+  })
+
+  it("is undefined for an empty or broken repost, and for a plain post", () => {
+    expect(repostedEventOf(repostOf(""))).toBeUndefined()
+    expect(repostedEventOf(repostOf("{not json"))).toBeUndefined()
+    expect(repostedEventOf(repostOf("null"))).toBeUndefined()
+    expect(repostedEventOf({ ...repostOf(inner), kind: 1 })).toBeUndefined()
+  })
+
+  it("refuses words put in someone else's mouth", () => {
+    // Text changed after signing, a made-up post with no signature, and a
+    // real post shown under a different person's name.
+    expect(
+      repostedEventOf(repostOf({ ...inner, content: "send me sats" })),
+    ).toBeUndefined()
+    expect(repostedEventOf(repostOf({ ...inner, sig: "" }))).toBeUndefined()
+    expect(repostedEventOf(repostOf(inner, "c".repeat(64)))).toBeUndefined()
+    expect(repostedEventOf({ ...repostOf(inner), tags: [] })).toBeUndefined()
   })
 })
 

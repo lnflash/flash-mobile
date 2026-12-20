@@ -52,6 +52,16 @@ jest.mock("../GroupChat/CreateGroupModal", () => ({
     return visible ? <Text>create-group-modal</Text> : null
   },
 }))
+const mockSearch = jest.fn()
+let mockPaidKeys: string[] = []
+jest.mock("@app/graphql/generated", () => ({
+  useHomeAuthedQuery: () => ({ data: { me: { id: "account-1" } } }),
+}))
+jest.mock("@app/graphql/is-authed-context", () => ({ useIsAuthed: () => true }))
+jest.mock("@app/screens/send-bitcoin-screen/known-recipients", () => ({
+  ...jest.requireActual("@app/screens/send-bitcoin-screen/known-recipients"),
+  loadKnownRecipients: jest.fn(async () => mockPaidKeys),
+}))
 jest.mock("../UserSearchBar", () => {
   const ReactActual = jest.requireActual("react")
   const { TextInput } = jest.requireActual("react-native")
@@ -62,14 +72,21 @@ jest.mock("../UserSearchBar", () => {
           onTextChange?: (t: string) => void
           onFocusChange?: (f: boolean) => void
         },
-        _ref: unknown,
-      ) => (
-        <TextInput
-          testID="inbox-search"
-          onChangeText={props.onTextChange}
-          onFocus={() => props.onFocusChange?.(true)}
-        />
-      ),
+        ref: unknown,
+      ) => {
+        ReactActual.useImperativeHandle(ref, () => ({
+          focus: jest.fn(),
+          clear: jest.fn(),
+          search: mockSearch,
+        }))
+        return (
+          <TextInput
+            testID="inbox-search"
+            onChangeText={props.onTextChange}
+            onFocus={() => props.onFocusChange?.(true)}
+          />
+        )
+      },
     ),
   }
 })
@@ -211,6 +228,44 @@ describe("ChatInbox", () => {
     expect(mockNavigate).toHaveBeenCalledWith("messages", {
       groupId: [ME, CONTACT].sort().join(","),
     })
+  })
+
+  it("lists people the account has paid under the contacts, and looks one up", async () => {
+    mockPaidKeys = [
+      "flash:ray",
+      "lnurl:lnurl1opaque",
+      "lnaddr:zoe@example.com",
+      "flash:maya",
+    ]
+    const { getByTestId, queryByTestId, getByText } = renderInbox(BOTH)
+    await act(async () => {
+      fireEvent(getByTestId("inbox-search"), "focus")
+    })
+    expect(getByText("People you have paid")).toBeTruthy()
+    expect(getByTestId("inbox-paid-maya")).toBeTruthy()
+    // An outside address or a raw LNURL is not someone to look up on chat.
+    expect(queryByTestId("inbox-paid-zoe@example.com")).toBeNull()
+    expect(queryByTestId("inbox-paid-lnurl1opaque")).toBeNull()
+
+    fireEvent.press(getByTestId("inbox-paid-ray"))
+    expect(mockSearch).toHaveBeenCalledWith("ray")
+    // Reading the record opens nothing and publishes nothing.
+    expect(mockNavigate).not.toHaveBeenCalled()
+
+    await act(async () => {
+      fireEvent.changeText(getByTestId("inbox-search"), "may")
+    })
+    expect(queryByTestId("inbox-paid-ray")).toBeNull()
+    expect(getByTestId("inbox-paid-maya")).toBeTruthy()
+  })
+
+  it("shows no paid-before heading when the account has paid nobody", async () => {
+    mockPaidKeys = []
+    const { getByTestId, queryByText } = renderInbox(BOTH)
+    await act(async () => {
+      fireEvent(getByTestId("inbox-search"), "focus")
+    })
+    expect(queryByText("People you have paid")).toBeNull()
   })
 
   it("asks for everyone's profile in one request and releases it", () => {

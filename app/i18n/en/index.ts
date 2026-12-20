@@ -115,6 +115,10 @@ const en: BaseTranslation = {
     chatOffAfterImport: "Chat is off on this phone. Turn it on to see this key's messages.",
     turnOnChat: "Turn on chat",
     notNow: "Not now",
+    peopleYouPaid: "People you have paid",
+    paidFlashUser: "Flash user",
+    notOnChatYet: "{name: string} is not on chat yet.",
+    noLightningAddress: "This user has no lightning address set.",
   },
   ChatDetailsScreen: {
     title: "Chat with {username: string}",
