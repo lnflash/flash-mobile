@@ -1422,7 +1422,10 @@
     "correctTitle": "Perfect. Make sure to securely store your recovery phrase.",
     "title": "Tap the words in the \ncorrect order.",
     "tryAgain": "Try again",
-    "wrongTitle": "Sorry, that’s not the correct third word. Give it another try."
+    "wrongTitle": "Sorry, that’s not the correct third word. Give it another try.",
+    "tapWord": "Gusa neno namba {position: number}",
+    "wrongWord": "Hilo si neno namba {position: number}. Jaribu tena.",
+    "progress": "Neno {done: number} kati ya {total: number}"
   },
   "CardScreen": {
     "noCardsTitle": "No Cards Found",

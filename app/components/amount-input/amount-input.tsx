@@ -40,6 +40,8 @@ export type AmountInputProps = {
    * decides later mounts the field once it has decided.
    */
   initiallyOpen?: boolean
+  /** Called after the keypad's button sets an amount, with that amount. */
+  onAmountSet?: (amount: MoneyAmount<WalletOrDisplayCurrency>) => void
   /**
    * What the Cash Account will be debited for an amount fixed in sats
    * (cashDebitForFixedSats). Shown in place of the sats' value at the mid
@@ -63,6 +65,7 @@ export const AmountInput: React.FC<AmountInputProps> = ({
   big = true,
   newDesign = false,
   initiallyOpen = false,
+  onAmountSet,
   cashDebitAmount,
 }) => {
   const { LL } = useI18nContext()
@@ -74,6 +77,7 @@ export const AmountInput: React.FC<AmountInputProps> = ({
   const onSetAmount = (amount: MoneyAmount<WalletOrDisplayCurrency>) => {
     setAmount && setAmount(amount)
     setIsSettingAmount(false)
+    onAmountSet && onAmountSet(amount)
   }
 
   let formattedPrimaryAmount = undefined

@@ -6250,6 +6250,22 @@ type RootTranslation = {
 		 */
 		wrongTitle: string
 		/**
+		 * T​a​p​ ​w​o​r​d​ ​n​u​m​b​e​r​ ​{​p​o​s​i​t​i​o​n​}
+		 * @param {number} position
+		 */
+		tapWord: RequiredParams<'position'>
+		/**
+		 * T​h​a​t​ ​i​s​ ​n​o​t​ ​w​o​r​d​ ​n​u​m​b​e​r​ ​{​p​o​s​i​t​i​o​n​}​.​ ​G​i​v​e​ ​i​t​ ​a​n​o​t​h​e​r​ ​t​r​y​.
+		 * @param {number} position
+		 */
+		wrongWord: RequiredParams<'position'>
+		/**
+		 * W​o​r​d​ ​{​d​o​n​e​}​ ​o​f​ ​{​t​o​t​a​l​}
+		 * @param {number} done
+		 * @param {number} total
+		 */
+		progress: RequiredParams<'done' | 'total'>
+		/**
 		 * T​r​y​ ​a​g​a​i​n
 		 */
 		tryAgain: string
@@ -16602,6 +16618,18 @@ export type TranslationFunctions = {
 		 * Sorry, that’s not the correct third word. Give it another try.
 		 */
 		wrongTitle: () => LocalizedString
+		/**
+		 * Tap word number {position}
+		 */
+		tapWord: (arg: { position: number }) => LocalizedString
+		/**
+		 * That is not word number {position}. Give it another try.
+		 */
+		wrongWord: (arg: { position: number }) => LocalizedString
+		/**
+		 * Word {done} of {total}
+		 */
+		progress: (arg: { done: number, total: number }) => LocalizedString
 		/**
 		 * Try again
 		 */

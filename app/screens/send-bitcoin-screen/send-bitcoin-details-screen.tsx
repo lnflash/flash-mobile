@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from "react"
-import { View, Alert } from "react-native"
+import { View, Alert, ActivityIndicator } from "react-native"
 import { makeStyles } from "@rneui/themed"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { StackScreenProps } from "@react-navigation/stack"
@@ -88,6 +88,8 @@ import {
 import type { LnurlPayRequestDetails } from "@breeztech/breez-sdk-spark-react-native"
 
 type Props = StackScreenProps<RootStackParamList, "sendBitcoinDetails">
+
+const HOLD_MS = 4000
 
 const network = "mainnet" // data?.globals?.network
 
@@ -589,6 +591,73 @@ const SendBitcoinDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
       paymentDetail.paymentType === "onchain" &&
       !selectedFeeType)
 
+  // Two ways to reach Confirm without pressing Next. (1) The keypad that opened
+  // by itself has just set the first amount: its button is the last press.
+  // (2) A bolt11 with an amount fixed in it has nothing to edit here. Both wait
+  // for the payment detail to settle, and for Next to be usable, so every check
+  // Next makes still runs. Back from Confirm lands here without advancing again.
+  const advanceAfterAmount = useRef(false)
+  const [amountSetCount, setAmountSetCount] = useState(0)
+  // While one of these jumps is under way the form stays out of sight, so the
+  // person sees one spinner and then Confirm, not this screen flashing past.
+  // It never holds longer than HOLD_MS: a send that cannot go on (a balance too
+  // low, an error) must show the form and its message.
+  const [fixedInvoiceDone, setFixedInvoiceDone] = useState(false)
+  const [jumping, setJumping] = useState(false)
+  const [holdExpired, setHoldExpired] = useState(false)
+  const isFixedInvoice =
+    paymentDetail !== undefined &&
+    !paymentDetail.canSetAmount &&
+    paymentDetail.paymentType === "lightning"
+  const holdingForm = !holdExpired && (jumping || (isFixedInvoice && !fixedInvoiceDone))
+
+  const jumpToConfirm = () => {
+    if (!goToNextScreen) return
+    setJumping(true)
+    goToNextScreen()
+      .catch(() => undefined)
+      .finally(() => {
+        if (navigation.isFocused?.() ?? true) setJumping(false)
+      })
+  }
+
+  useEffect(() => {
+    if (!holdingForm) return undefined
+    const timer = setTimeout(() => setHoldExpired(true), HOLD_MS)
+    return () => clearTimeout(timer)
+  }, [holdingForm])
+
+  useEffect(() => {
+    // Back from Confirm shows the form again, to change the wallet.
+    let left = false
+    const offBlur = navigation.addListener?.("blur", () => {
+      left = true
+    })
+    const offFocus = navigation.addListener?.("focus", () => {
+      if (!left) return
+      setJumping(false)
+      setHoldExpired(true)
+    })
+    return () => {
+      offBlur?.()
+      offFocus?.()
+    }
+  }, [navigation])
+
+  useEffect(() => {
+    if (!paymentDetail || !goToNextScreen || isDisabled) return
+    if (advanceAfterAmount.current) {
+      advanceAfterAmount.current = false
+      jumpToConfirm()
+      return
+    }
+    if (isFixedInvoice && !fixedInvoiceDone) {
+      setFixedInvoiceDone(true)
+      jumpToConfirm()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paymentDetail, isDisabled, amountSetCount])
+
   // Bitcoin Account onchain: price all three speeds once the destination and a
   // valid amount are known, so each speed shows its fee and the ones the
   // balance cannot cover are dimmed. The quote waits for the amount to settle,
@@ -746,6 +815,14 @@ const SendBitcoinDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
     )
   }
 
+  if (paymentDetail && holdingForm) {
+    return (
+      <Screen preset="fixed" backgroundColor={sg.color.page}>
+        <View style={styles.holding}>{!isProcessing && <ActivityIndicator />}</View>
+      </Screen>
+    )
+  }
+
   if (paymentDetail) {
     return (
       <Screen
@@ -774,6 +851,11 @@ const SendBitcoinDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
           invoiceAmount={invoiceAmount}
           receiverLimits={receiverLimits}
           maxAmountButton={maxAmountButton}
+          onFirstAmountSet={() => {
+            advanceAfterAmount.current = true
+            setJumping(true)
+            setAmountSetCount((n) => n + 1)
+          }}
         />
         <DetailDestination
           flashUserAddress={flashUserAddress}
@@ -831,6 +913,11 @@ const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => (
   },
   // Pinned under the scrolling content, so Next stays in view with the
   // keyboard up.
+  holding: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   footer: {
     paddingHorizontal: sg.space.page,
     paddingTop: sg.space.lg,

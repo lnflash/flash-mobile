@@ -97,11 +97,8 @@ import {
   RootStackParamList,
 } from "./stack-param-lists"
 import {
-  BackupComplete,
-  BackupDoubleCheck,
   BackupSeedPhrase,
   BackupShowSeedPhrase,
-  BackupStart,
   BackupVerify,
   ImportWalletOptions,
   ImportWallet,
@@ -609,15 +606,8 @@ export const RootStack = () => {
         }}
       >
         <RootNavigator.Screen name="BackupOptions" component={BackupOptions} />
-        <RootNavigator.Screen name="BackupStart" component={BackupStart} />
         <RootNavigator.Screen name="BackupSeedPhrase" component={BackupSeedPhrase} />
-        <RootNavigator.Screen name="BackupDoubleCheck" component={BackupDoubleCheck} />
         <RootNavigator.Screen name="BackupVerify" component={BackupVerify} />
-        <RootNavigator.Screen
-          name="BackupComplete"
-          component={BackupComplete}
-          options={{ headerShown: false }}
-        />
         <RootNavigator.Screen
           name="BackupShowSeedPhrase"
           component={BackupShowSeedPhrase}

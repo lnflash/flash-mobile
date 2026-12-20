@@ -1388,6 +1388,9 @@
     "title": "Qhichwa simikunata allin ordenpi hap'iy.",
     "correctTitle": "Hatunpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin. allinpunin.",
     "wrongTitle": "Perdonaway, chayqa mana allin kaqmi, huk kutipim pruebaman churay.",
+    "tapWord": "{position: number} simita ñit'iy",
+    "wrongWord": "Mana {position: number} simichu. Huk kutita ruway.",
+    "progress": "Simi {done: number} {total: number}manta",
     "tryAgain": "Iskay kutipim pruwinsya.",
     "continue": "Qhapaq kaqmanta qhawariy → Qhapaq kaqmanta qhawariy → Qhapaq kaqmanta qhawariy → Qhapaq kaqmanta qhawariy → Qhapaq kaqmanta qhawariy → Qhapaq kaqmanta qhawariy → Qhapaq kaqmanta qhawariy → Qhapaq kaqmanta qhawariy → Qhapaq kaqmanta qhawariy → Qhapaq kaqmanta qhawariy → Qhapaq kaqmanta qhawariy → Qhapaq kaqmanta qhawariy → Qhapaq kaqmanta qhawariy → Qhapaq kaqmanta qhawariy → Qhapaq kaqmanta qhawariy → Qhapaq kaqmanta qhawariy → Qhapaq kaqmanta qhawariy → Qhapaq kaqmanta qhawariy → Qhapaq kaqmanta qhawariy → Qhapaq kaqmanta qhawariy → Qhapaq kaqmanta qhawariy →"
   },

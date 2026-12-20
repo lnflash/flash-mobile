@@ -1388,6 +1388,9 @@
     "title": "Kliknite na riječi u pravom redoslijedu.",
     "correctTitle": "Pobrinite se da sigurno čuvate frazu za oporavak.",
     "wrongTitle": "Žao mi je, ali to nije tačna treća riječ.",
+    "tapWord": "Dodirnite riječ broj {position: number}",
+    "wrongWord": "To nije riječ broj {position: number}. Pokušajte ponovno.",
+    "progress": "Riječ {done: number} od {total: number}",
     "tryAgain": "Pokušajte opet",
     "continue": " Nastavite Nastavite"
   },

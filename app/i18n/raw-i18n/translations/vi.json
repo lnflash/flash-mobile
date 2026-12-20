@@ -1388,6 +1388,9 @@
     "title": "Nhập vào các từ theo thứ tự chính xác.",
     "correctTitle": "Hãy chắc chắn lưu trữ cụm từ phục hồi của bạn một cách an toàn.",
     "wrongTitle": "Xin lỗi, đó không phải là từ thứ ba chính xác.",
+    "tapWord": "Chạm vào từ số {position: number}",
+    "wrongWord": "Đó không phải từ số {position: number}. Hãy thử lại.",
+    "progress": "Từ {done: number} trên {total: number}",
     "tryAgain": "Hãy thử một lần nữa",
     "continue": "                                                                                                                                                                                                                                                              "
   },

@@ -42,7 +42,7 @@ const BackupOptions: React.FC<Props> = ({ navigation }) => {
 
   const onBackupBTCWallet = async () => {
     if (!persistentState.backedUpBtcWallet) {
-      navigation.navigate("BackupStart")
+      navigation.navigate("BackupSeedPhrase")
     } else {
       const isPinEnabled = await KeyStoreWrapper.getIsPinEnabled()
       const isSensorAvailable = await BiometricWrapper.isSensorAvailable()

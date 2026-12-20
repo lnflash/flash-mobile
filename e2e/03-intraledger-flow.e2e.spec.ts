@@ -34,16 +34,8 @@ describe("Validate Username Flow", () => {
   })
 
   it("Confirm Username", async () => {
-    // Some kind of bug with the component
-    const selectorValue =
-      process.env.E2E_DEVICE === "ios"
-        ? `${LL.SendBitcoinDestinationScreen.confirmModal.checkBox({
-            lnAddress,
-          })} ${LL.SendBitcoinDestinationScreen.confirmModal.checkBox({ lnAddress })}`
-        : LL.SendBitcoinDestinationScreen.confirmModal.checkBox({ lnAddress })
-    const checkBoxButton = await $(selector(selectorValue, "Other"))
-    await checkBoxButton.waitForEnabled({ timeout })
-    await checkBoxButton.click()
+    // The stop shows the address and has one button: no tick box first.
+    await waitTillTextDisplayed(lnAddress)
 
     const { isContactAvailable } = await checkContact(username)
     expect(isContactAvailable).toBe(false)

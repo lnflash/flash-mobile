@@ -1388,6 +1388,9 @@
     "title": "Escriba las palabras en el orden correcto.",
     "correctTitle": "Perfecto, asegúrate de almacenar de forma segura tu frase de recuperación.",
     "wrongTitle": "Lo siento, esa no es la tercera palabra correcta.",
+    "tapWord": "Toca la palabra número {position: number}",
+    "wrongWord": "Esa no es la palabra número {position: number}. Inténtalo de nuevo.",
+    "progress": "Palabra {done: number} de {total: number}",
     "tryAgain": "Inténtalo de nuevo",
     "continue": " Continuar Continuar"
   },

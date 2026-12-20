@@ -175,6 +175,22 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
     }
   }, [route.params])
 
+  // The first-payment warning is the last stop: its one button goes on to the
+  // details, also for an address that was pasted or scanned (those validate
+  // without a press of Next, so nothing else armed the jump).
+  const wasAwaitingConfirmation = useRef(false)
+  useEffect(() => {
+    const awaiting =
+      destinationState.destinationState === DestinationState.RequiresConfirmation
+    if (
+      wasAwaitingConfirmation.current &&
+      destinationState.destinationState === DestinationState.Valid
+    ) {
+      setGoToNextScreenWhenValid(true)
+    }
+    wasAwaitingConfirmation.current = awaiting
+  }, [destinationState.destinationState])
+
   // Going on by itself belongs to the one destination it was armed for. A
   // destination that turns out invalid disarms it, so nothing entered
   // afterwards moves the screen without a press of Next.

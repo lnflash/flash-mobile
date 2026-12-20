@@ -1388,6 +1388,9 @@
     "title": "Tik op de woorden in de juiste volgorde.",
     "correctTitle": "Zorg ervoor dat je je recovery phrase veilig opslaat.",
     "wrongTitle": "Sorry, dat is niet het juiste derde woord.",
+    "tapWord": "Tik op woord nummer {position: number}",
+    "wrongWord": "Dat is niet woord nummer {position: number}. Probeer het opnieuw.",
+    "progress": "Woord {done: number} van {total: number}",
     "tryAgain": "Probeer het nog eens.",
     "continue": " Continue  Continue "
   },

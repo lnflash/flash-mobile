@@ -1388,6 +1388,9 @@
     "title": "Tapez les mots dans le bon ordre.",
     "correctTitle": "Parfait, assurez-vous de stocker en toute sécurité votre phrase de récupération.",
     "wrongTitle": "Désolé, ce n'est pas le troisième mot correct.",
+    "tapWord": "Touchez le mot numéro {position: number}",
+    "wrongWord": "Ce n'est pas le mot numéro {position: number}. Réessayez.",
+    "progress": "Mot {done: number} sur {total: number}",
     "tryAgain": "Essayez à nouveau",
     "continue": " Continuez à poursuivre."
   },

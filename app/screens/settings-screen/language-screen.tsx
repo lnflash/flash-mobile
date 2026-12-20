@@ -8,6 +8,7 @@ import * as React from "react"
 import { makeStyles } from "@rneui/themed"
 import { Screen } from "../../components/screen"
 import { MenuSelect, MenuSelectItem } from "@app/components/menu-select"
+import { useCloseOnChoice } from "./use-close-on-choice"
 import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
 gql`
@@ -45,11 +46,12 @@ export const LanguageScreen: React.FC = () => {
   const { LL } = useI18nContext()
   const sg = useStyleGuide()
   const styles = useStyles()
+  const closing = useCloseOnChoice()
 
   const [newLanguage, setNewLanguage] = React.useState("")
 
   const handleUpdateLanguage = async (language: string) => {
-    if (loading) return
+    if (loading) return false
     const { data: result } = await updateLanguage({ variables: { input: { language } } })
     const saved = result?.userUpdateLanguage
     if (!saved?.user || saved.errors.length)
@@ -65,7 +67,7 @@ export const LanguageScreen: React.FC = () => {
 
   return (
     <Screen preset="scroll" backgroundColor={sg.color.page} style={styles.container}>
-      <MenuSelect value={selection} onChange={handleUpdateLanguage}>
+      <MenuSelect value={selection} onChange={closing(handleUpdateLanguage)}>
         {choices.map((language) => {
           let languageTranslated: string
           if (language === "DEFAULT") {

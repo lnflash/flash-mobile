@@ -1388,6 +1388,9 @@
     "title": "Klepněte na slova ve správném pořadí.",
     "correctTitle": "Dokonale. Ujistěte se, že bezpečně ukládáte svou frazu obnovení.",
     "wrongTitle": "Omlouvám se, ale to není správné třetí slovo.",
+    "tapWord": "Klepněte na slovo číslo {position: number}",
+    "wrongWord": "To není slovo číslo {position: number}. Zkuste to znovu.",
+    "progress": "Slovo {done: number} z {total: number}",
     "tryAgain": "Zkuste to znovu",
     "continue": " Pokračovat  Pokračovat  Pokračovat"
   },
