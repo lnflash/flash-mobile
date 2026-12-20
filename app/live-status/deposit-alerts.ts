@@ -84,19 +84,25 @@ const feeStep = (
  * The steps for one pass over the unclaimed deposits, and the memos after
  * it. Each deposit is announced once and asked about once per fee level the
  * person has not answered; a choice is acted on, never asked again.
+ *
+ * `memos` is null on the first pass Flash ever makes: the deposits already
+ * waiting then are recorded, not announced as new, though a fee over the
+ * limit is still put to the person. A deposit stuck for another reason is
+ * never announced: Flash cannot add it by itself.
  */
 export const planDeposits = (
   deposits: DepositSeen[],
-  memos: DepositMemo[],
+  memos: DepositMemo[] | null,
   now: number,
 ): DepositPlan => {
   const steps: DepositStep[] = []
-  const byId = new Map(memos.map((m) => [m.id, m]))
+  const firstPass = memos === null
+  const byId = new Map((memos ?? []).map((m) => [m.id, m]))
   const seenIds = new Set(deposits.map((d) => d.id))
   let announced = 0
 
   const deferred = (deposit: DepositSeen, isNew: boolean): boolean => {
-    if (!isNew) return false
+    if (!isNew || firstPass || deposit.otherError) return false
     if (announced >= MAX_ANNOUNCE_PER_PASS) return true
     announced += 1
     steps.push({ kind: "announce", deposit })

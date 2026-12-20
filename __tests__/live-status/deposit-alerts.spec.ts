@@ -42,9 +42,22 @@ describe("planDeposits", () => {
     expect(again.steps).toEqual([])
   })
 
-  it("never asks about a deposit with another claim error", () => {
+  it("never announces or asks about a deposit stuck for another reason", () => {
     const stuck = deposit("a:0", { feeSats: 3_120, otherError: true })
-    expect(planDeposits([stuck], [], 1).steps.map((s) => s.kind)).toEqual(["announce"])
+    const plan = planDeposits([stuck], [], 1)
+    expect(plan.steps).toEqual([])
+    expect(plan.memos.map((m) => m.id)).toEqual(["a:0"])
+  })
+
+  it("on the very first pass, records what was waiting without announcing it", () => {
+    const waiting = deposit("a:0")
+    const over = deposit("b:0", { feeSats: 3_120 })
+    const first = planDeposits([waiting, over], null, 1)
+    // A fee over the limit is still put to the person.
+    expect(first.steps).toEqual([{ kind: "ask-fee", deposit: over, feeSats: 3_120 }])
+    expect(first.memos.map((m) => m.id)).toEqual(["a:0", "b:0"])
+    const next = planDeposits([waiting, over, deposit("c:0")], first.memos, 2)
+    expect(next.steps).toEqual([{ kind: "announce", deposit: deposit("c:0") }])
   })
 
   it("claims at the fee the person agreed to, not a newer one", () => {

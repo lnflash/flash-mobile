@@ -25,6 +25,10 @@ import { addPendingChoice } from "./deposit-store"
 
 export const DEPOSIT_CHECK_EVERY_MS = 30_000
 
+// The launch link and the launch notification stay the same for the life of
+// the process: they are applied once, not again on every sign-in.
+let launchHandled = false
+
 const DEPOSIT_EVENTS: string[] = [
   SdkEvent_Tags.NewDeposits,
   SdkEvent_Tags.UnclaimedDeposits,
@@ -100,23 +104,26 @@ export const DepositWatcher = (): null => {
     }
 
     tick()
-    Linking.getInitialURL()
-      .then(onLink)
-      .catch(() => undefined)
-    notifee
-      .getInitialNotification()
-      .then(async (initial) => {
-        if (!initial) return
-        const handled = await handleDepositEvent({
-          type: EventType.ACTION_PRESS,
-          detail: {
-            notification: initial.notification,
-            pressAction: initial.pressAction,
-          },
+    if (!launchHandled) {
+      launchHandled = true
+      Linking.getInitialURL()
+        .then(onLink)
+        .catch(() => undefined)
+      notifee
+        .getInitialNotification()
+        .then(async (initial) => {
+          if (!initial) return
+          const handled = await handleDepositEvent({
+            type: EventType.ACTION_PRESS,
+            detail: {
+              notification: initial.notification,
+              pressAction: initial.pressAction,
+            },
+          })
+          if (handled) run()
         })
-        if (handled) run()
-      })
-      .catch(() => undefined)
+        .catch(() => undefined)
+    }
     const unsubscribeNotifee = notifee.onForegroundEvent(async (event) => {
       if (await handleDepositEvent(event)) run()
     })

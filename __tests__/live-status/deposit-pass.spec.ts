@@ -60,6 +60,8 @@ const sdkDeposit = (over: Record<string, unknown> = {}) => ({
 
 beforeEach(async () => {
   await AsyncStorage.clear()
+  // Not the first pass on this phone (see the first-pass test).
+  await AsyncStorage.setItem("flash.deposits.v1", "[]")
   jest.clearAllMocks()
   NativeModules.PaymentFlight = { track, isEnabled }
   Platform.OS = "ios"
@@ -207,10 +209,42 @@ describe("checkDeposits", () => {
     expect(retry).toHaveBeenCalledWith({ txid: "tx1", vout: 0 })
   })
 
-  it("never asks about a deposit stuck for another reason", async () => {
+  it("stays quiet about a deposit stuck for another reason", async () => {
     list.mockResolvedValue([sdkDeposit({ claimError: { tag: "MissingUtxo" } })])
     await checkDeposits({ LL, unlocked: true, now: 1 })
-    expect(display.mock.calls.map((c) => c[0].title)).toEqual(["depositArrivedTitle"])
+    expect(display).not.toHaveBeenCalled()
+    expect(await readFlights()).toEqual([])
+  })
+
+  it("on the first pass after the update, does not announce old deposits", async () => {
+    await AsyncStorage.removeItem("flash.deposits.v1")
+    list.mockResolvedValue([sdkDeposit()])
+    await checkDeposits({ LL, unlocked: true, now: 1 })
+    expect(display).not.toHaveBeenCalled()
+    expect(await readFlights()).toEqual([])
+    list.mockResolvedValue([sdkDeposit(), sdkDeposit({ txid: "tx2" })])
+    await checkDeposits({ LL, unlocked: true, now: 2 })
+    expect(display).toHaveBeenCalledTimes(1)
+    expect((await readFlights())[0].depositId).toBe("tx2:0")
+  })
+
+  it("keeps an answer given while a pass runs", async () => {
+    list.mockResolvedValue([sdkDeposit({ claimError: feeError(3_120) })])
+    await checkDeposits({ LL, unlocked: true, now: 1 })
+    let release: () => void = () => undefined
+    list.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = () => resolve([sdkDeposit({ claimError: feeError(3_120) })])
+        }),
+    )
+    const running = checkDeposits({ LL, unlocked: true, now: 2 })
+    await addPendingChoice({ choice: "claim", depositId: "tx1:0" })
+    release()
+    await running
+    claim.mockResolvedValue({ success: true })
+    await checkDeposits({ LL, unlocked: true, now: 3 })
+    expect(claim).toHaveBeenCalledTimes(1)
   })
 
   it("stays quiet when notifications are off", async () => {

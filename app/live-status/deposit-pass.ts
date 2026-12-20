@@ -28,7 +28,8 @@ import {
 import {
   choiceDepositId,
   readMemos,
-  takePendingChoices,
+  dropPendingChoices,
+  peekPendingChoices,
   writeMemos,
   type PendingChoice,
 } from "./deposit-store"
@@ -55,20 +56,27 @@ const toSeen = (deposit: DepositInfo): DepositSeen => {
 type PassInput = { LL: TranslationFunctions; unlocked: boolean; now?: number }
 
 /** Applies the answers given outside the app since the last pass. */
-const applyPendingChoices = async (
-  LL: TranslationFunctions,
-  memos: DepositMemo[],
-  now: number,
-): Promise<DepositMemo[]> => {
+const applyPendingChoices = async ({
+  LL,
+  memos,
+  pending,
+  now,
+}: {
+  LL: TranslationFunctions
+  memos: DepositMemo[] | null
+  pending: PendingChoice[]
+  now: number
+}): Promise<DepositMemo[] | null> => {
+  if (memos === null) return null
   let next = memos
-  const known = (await takePendingChoices())
-    .map((pending) => ({ pending, id: choiceDepositId(pending, memos) }))
-    .filter((entry): entry is { pending: PendingChoice; id: string } => Boolean(entry.id))
-  for (const { pending, id } of known) {
-    next = recordChoice(next, id, pending.choice, now)
+  const known = pending
+    .map((choice) => ({ choice, id: choiceDepositId(choice, memos) }))
+    .filter((entry): entry is { choice: PendingChoice; id: string } => Boolean(entry.id))
+  for (const { choice, id } of known) {
+    next = recordChoice(next, id, choice.choice, now)
     const memo = next.find((m) => m.id === id)
     await clearDepositFeeNotice(id)
-    if (pending.choice === "wait" && memo?.flightKey) {
+    if (choice.choice === "wait" && memo?.flightKey) {
       await setFlightNote(memo.flightKey, LL.LiveStatus.depositWaitingNote(), false, now)
     }
   }
@@ -171,7 +179,8 @@ export const checkDeposits = async ({
   // The SDK is not running yet: try again on the next pass.
   if (!deposits) return
   const seen = deposits.map(toSeen)
-  const memos = await applyPendingChoices(LL, await readMemos(), now)
+  const pending = await peekPendingChoices()
+  const memos = await applyPendingChoices({ LL, memos: await readMemos(), pending, now })
   const plan = planDeposits(seen, memos, now)
   const pass: Pass = {
     LL,
@@ -191,4 +200,6 @@ export const checkDeposits = async ({
     }
   }
   await writeMemos(pass.memos)
+  // Only once the answers are saved in the memos.
+  await dropPendingChoices(pending)
 }

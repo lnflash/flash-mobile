@@ -49,28 +49,56 @@ const isChoice = (value: unknown): value is PendingChoice => {
   )
 }
 
-export const readMemos = async (): Promise<DepositMemo[]> =>
-  (await readArray(DEPOSIT_MEMO_KEY)).filter(isMemo)
+/** Null before Flash's first pass over deposits on this phone. */
+export const readMemos = async (): Promise<DepositMemo[] | null> => {
+  try {
+    if ((await AsyncStorage.getItem(DEPOSIT_MEMO_KEY)) === null) return null
+  } catch {
+    return []
+  }
+  return (await readArray(DEPOSIT_MEMO_KEY)).filter(isMemo)
+}
 
 export const writeMemos = (memos: DepositMemo[]): Promise<void> =>
   AsyncStorage.setItem(DEPOSIT_MEMO_KEY, JSON.stringify(memos.slice(-MAX_MEMOS)))
 
-/** Called from a notification action or a lock screen link, possibly in the background. */
-export const addPendingChoice = async (choice: PendingChoice): Promise<void> => {
-  if (!isChoice(choice)) return
-  const pending = (await readArray(DEPOSIT_CHOICE_KEY)).filter(isChoice)
-  await AsyncStorage.setItem(
-    DEPOSIT_CHOICE_KEY,
-    JSON.stringify([...pending, choice].slice(-MAX_CHOICES)),
-  )
+// Adding and dropping answers go through one queue, so an answer given
+// while a pass reads the list is never lost.
+let queue: Promise<unknown> = Promise.resolve()
+const serially = <T>(work: () => Promise<T>): Promise<T> => {
+  const next = queue.then(work, work)
+  queue = next.catch(() => undefined)
+  return next
 }
 
-/** Takes the waiting answers, oldest first, and clears them. */
-export const takePendingChoices = async (): Promise<PendingChoice[]> => {
-  const pending = (await readArray(DEPOSIT_CHOICE_KEY)).filter(isChoice)
-  if (pending.length > 0) await AsyncStorage.removeItem(DEPOSIT_CHOICE_KEY)
-  return pending
-}
+const readChoices = async (): Promise<PendingChoice[]> =>
+  (await readArray(DEPOSIT_CHOICE_KEY)).filter(isChoice)
+
+/** Called from a notification action or a lock screen link, possibly in the background. */
+export const addPendingChoice = (choice: PendingChoice): Promise<void> =>
+  serially(async () => {
+    if (!isChoice(choice)) return
+    const pending = await readChoices()
+    await AsyncStorage.setItem(
+      DEPOSIT_CHOICE_KEY,
+      JSON.stringify([...pending, choice].slice(-MAX_CHOICES)),
+    )
+  })
+
+/** The waiting answers, oldest first. They stay until dropPendingChoices. */
+export const peekPendingChoices = (): Promise<PendingChoice[]> => serially(readChoices)
+
+/** Drops the answers a pass has acted on and saved; any added since stay. */
+export const dropPendingChoices = (done: PendingChoice[]): Promise<void> =>
+  serially(async () => {
+    if (done.length === 0) return
+    const left = [...(await readChoices())]
+    for (const choice of done) {
+      const at = left.findIndex((c) => JSON.stringify(c) === JSON.stringify(choice))
+      if (at >= 0) left.splice(at, 1)
+    }
+    await AsyncStorage.setItem(DEPOSIT_CHOICE_KEY, JSON.stringify(left))
+  })
 
 /** Which deposit an answer is about, if Flash still knows it. */
 export const choiceDepositId = (
