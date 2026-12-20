@@ -606,7 +606,7 @@ const SendBitcoinDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
   const [jumping, setJumping] = useState(false)
   const [holdExpired, setHoldExpired] = useState(false)
   const isFixedInvoice =
-    Boolean(paymentDetail) &&
+    paymentDetail !== undefined &&
     !paymentDetail.canSetAmount &&
     paymentDetail.paymentType === "lightning"
   const holdingForm = !holdExpired && (jumping || (isFixedInvoice && !fixedInvoiceDone))
