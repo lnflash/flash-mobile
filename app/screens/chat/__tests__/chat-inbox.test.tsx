@@ -53,6 +53,14 @@ jest.mock("../GroupChat/CreateGroupModal", () => ({
   },
 }))
 const mockSearch = jest.fn()
+// The real bar's callbacks, so a test can answer a lookup the way it would.
+const mockSearchBar: {
+  current: {
+    onTextChange?: (t: string) => void
+    setSearchedUsers?: (users: unknown[]) => void
+    onSearchStateChange?: (state: string) => void
+  }
+} = { current: {} }
 let mockPaidKeys: string[] = []
 jest.mock("@app/graphql/generated", () => ({
   useHomeAuthedQuery: () => ({ data: { me: { id: "account-1" } } }),
@@ -71,9 +79,12 @@ jest.mock("../UserSearchBar", () => {
         props: {
           onTextChange?: (t: string) => void
           onFocusChange?: (f: boolean) => void
+          setSearchedUsers?: (users: unknown[]) => void
+          onSearchStateChange?: (state: string) => void
         },
         ref: unknown,
       ) => {
+        mockSearchBar.current = props
         ReactActual.useImperativeHandle(ref, () => ({
           focus: jest.fn(),
           clear: jest.fn(),
@@ -249,7 +260,7 @@ describe("ChatInbox", () => {
 
     fireEvent.press(getByTestId("inbox-paid-ray"))
     expect(mockSearch).toHaveBeenCalledWith("ray")
-    // Reading the record opens nothing and publishes nothing.
+    // Nothing opens until the lookup has an answer.
     expect(mockNavigate).not.toHaveBeenCalled()
 
     await act(async () => {
@@ -257,6 +268,51 @@ describe("ChatInbox", () => {
     })
     expect(queryByTestId("inbox-paid-ray")).toBeNull()
     expect(getByTestId("inbox-paid-maya")).toBeTruthy()
+  })
+
+  it("opens the chat in one tap once a paid-before person is found", async () => {
+    mockPaidKeys = ["flash:ray"]
+    const { getByTestId } = renderInbox(BOTH)
+    await act(async () => {
+      fireEvent(getByTestId("inbox-search"), "focus")
+    })
+    fireEvent.press(getByTestId("inbox-paid-ray"))
+    await act(async () => {
+      mockSearchBar.current.onTextChange?.("ray")
+      mockSearchBar.current.onSearchStateChange?.("searching")
+    })
+    expect(mockNavigate).not.toHaveBeenCalled()
+    await act(async () => {
+      mockSearchBar.current.setSearchedUsers?.([
+        { id: STRANGER, username: "ray", groupId: [ME, STRANGER].sort().join(",") },
+      ])
+      mockSearchBar.current.onSearchStateChange?.("found")
+    })
+    expect(mockNavigate).toHaveBeenCalledWith("messages", {
+      groupId: [ME, STRANGER].sort().join(","),
+    })
+  })
+
+  it("says a paid-before person is not on chat, and opens nothing", async () => {
+    mockPaidKeys = ["flash:ray"]
+    const { getByTestId, getByText } = renderInbox(BOTH)
+    await act(async () => {
+      fireEvent(getByTestId("inbox-search"), "focus")
+    })
+    fireEvent.press(getByTestId("inbox-paid-ray"))
+    await act(async () => {
+      mockSearchBar.current.onTextChange?.("ray")
+      mockSearchBar.current.onSearchStateChange?.("none")
+    })
+    expect(getByText("ray is not on chat yet.")).toBeTruthy()
+    // A later, typed search that finds someone must not open by itself.
+    await act(async () => {
+      mockSearchBar.current.setSearchedUsers?.([
+        { id: STRANGER, username: "ray", groupId: [ME, STRANGER].sort().join(",") },
+      ])
+      mockSearchBar.current.onSearchStateChange?.("found")
+    })
+    expect(mockNavigate).not.toHaveBeenCalled()
   })
 
   it("leaves room under the search list for the keyboard", async () => {
