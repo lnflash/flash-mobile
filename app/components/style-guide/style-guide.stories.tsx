@@ -154,13 +154,7 @@ const Gallery: React.FC<{ mode: "light" | "dark" }> = ({ mode }) => {
         </Part>
         <Part name="Recipient card and rows" mode={mode}>
           <RecipientCard title="Paid before" count={3}>
-            <RecipientRow
-              first
-              title="tanya"
-              subtitle="Flash"
-              route="flash"
-              onPress={noop}
-            />
+            <RecipientRow title="tanya" subtitle="Flash" route="flash" onPress={noop} />
             <RecipientRow
               title="marcias_shop"
               subtitle="Flash"

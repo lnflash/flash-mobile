@@ -3,6 +3,7 @@ module.exports = {
   setupFiles: [
     "<rootDir>/jest-ts-auto-mock-config.ts",
     "./node_modules/react-native-gesture-handler/jestSetup.js",
+    "<rootDir>/jest.setup-screen-footer.js",
   ],
   setupFilesAfterEnv: ["@testing-library/jest-native/extend-expect"],
   transform: {

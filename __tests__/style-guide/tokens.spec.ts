@@ -73,6 +73,8 @@ describe("the style guide's design values", () => {
       ["dark fraction on the card's lightest", obsidian.color.fraction, "#1F242A"],
       ["dark money in on the list", obsidian.row.inAmount, "#121418"],
       ["dark Send text on its darkest", obsidian.primaryButton.text, "#0E9E6E"],
+      ["light recipient initial on its lightest", porcelain.recipient.initial, "#078560"],
+      ["dark recipient initial on its darkest", obsidian.recipient.initial, "#0E9E6E"],
       ["dark Receive text on its lightest", obsidian.secondaryButton.text, "#25292F"],
       ["light card ink on its lightest", porcelain.visaCard.ink, litStop(porcelain)],
       [

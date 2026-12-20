@@ -1,5 +1,5 @@
 import React from "react"
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
+import { Pressable, StyleSheet, Text, View } from "react-native"
 
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
@@ -10,9 +10,6 @@ import Lightning from "./transaction-art/lightning.svg"
 
 /** How a recipient is reached: inside Flash, or over Lightning. */
 export type RecipientRoute = "flash" | "lightning"
-
-/** Rows shown before the card scrolls; the half row says there is more. */
-const ROWS_BEFORE_SCROLLING = 4.5
 
 /** The letter a recipient's disc carries. */
 export const recipientInitial = (name: string): string => {
@@ -26,12 +23,12 @@ type DiscProps = {
 }
 
 /**
- * A recipient's disc: the lit round surface the header buttons use, carrying
- * the recipient's initial, with a small mark for how they are reached.
+ * A recipient's disc: a round surface in the accent green, carrying the
+ * recipient's initial, with a small mark for how they are reached.
  */
 export const RecipientDisc: React.FC<DiscProps> = ({ name, route }) => {
   const sg = useStyleGuide()
-  const disc = sg.size.rowAvatar
+  const disc = sg.size.recipientDisc
   const badge = sg.size.rowBadge
   const Mark = route === "flash" ? FlashBolt : Lightning
   return (
@@ -41,15 +38,15 @@ export const RecipientDisc: React.FC<DiscProps> = ({ name, route }) => {
       importantForAccessibility="no-hide-descendants"
     >
       <Surface
-        look={{ ...sg.headerButton, radius: disc / 2 }}
+        look={{ ...sg.recipient.disc, radius: disc / 2 }}
         style={{ width: disc, height: disc }}
         contentStyle={styles.center}
       >
         <Text
           style={{
-            color: sg.headerIcon.color,
-            fontFamily: sg.font.semibold,
-            fontSize: sg.type.label.size,
+            color: sg.recipient.initial,
+            fontFamily: sg.font.bold,
+            fontSize: sg.type.rowTitle.size,
           }}
         >
           {recipientInitial(name)}
@@ -81,18 +78,18 @@ type RowProps = {
   subtitle: string
   route: RecipientRoute
   onPress: () => void
-  /** The first row of a card has no line above it. */
-  first?: boolean
   testID?: string
 }
 
-/** The recipient row: a disc, a name, a quiet second line and a chevron. */
+/**
+ * The recipient row: a lit pill as tall as Send and Receive, with a green
+ * disc, a name, a quiet second line and an arrow that says it goes on.
+ */
 export const RecipientRow: React.FC<RowProps> = ({
   title,
   subtitle,
   route,
   onPress,
-  first,
   testID,
 }) => {
   const sg = useStyleGuide()
@@ -102,47 +99,49 @@ export const RecipientRow: React.FC<RowProps> = ({
       accessibilityRole="button"
       accessibilityLabel={[title, subtitle].filter(Boolean).join(", ")}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.row,
-        {
-          minHeight: sg.size.rowHeight,
-          gap: sg.space.lg,
-          marginLeft: sg.space.xl,
-          paddingRight: sg.space.lg,
-          paddingVertical: sg.space.tight,
-          borderTopColor: sg.color.divider,
-        },
-        !first && styles.divided,
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => pressed && styles.pressed}
     >
-      <RecipientDisc name={title} route={route} />
-      <View style={styles.text}>
-        <Text
-          numberOfLines={1}
-          ellipsizeMode="middle"
-          style={{
-            color: sg.color.text,
-            fontFamily: sg.font.semibold,
-            fontSize: sg.type.rowTitle.size,
-            lineHeight: sg.type.rowTitle.lineHeight,
-          }}
-        >
-          {title}
-        </Text>
-        <Text
-          numberOfLines={1}
-          style={{
-            color: sg.color.textMuted,
-            fontFamily: sg.font.regular,
-            fontSize: sg.type.caption.size,
-            lineHeight: sg.type.caption.lineHeight,
-          }}
-        >
-          {subtitle}
-        </Text>
-      </View>
-      <SgIcon name="chevron" size={sg.size.icon.seeAll} look={sg.row.glyph} />
+      <Surface
+        look={sg.recipient.surface}
+        style={{ minHeight: sg.size.actionHeight }}
+        contentStyle={[
+          styles.row,
+          {
+            gap: sg.space.lg,
+            paddingLeft: sg.space.md,
+            paddingRight: sg.space.xl,
+            paddingVertical: sg.space.md,
+          },
+        ]}
+      >
+        <RecipientDisc name={title} route={route} />
+        <View style={styles.text}>
+          <Text
+            numberOfLines={1}
+            ellipsizeMode="middle"
+            style={{
+              color: sg.color.text,
+              fontFamily: sg.font.semibold,
+              fontSize: sg.type.rowTitle.size,
+              lineHeight: sg.type.rowTitle.lineHeight,
+            }}
+          >
+            {title}
+          </Text>
+          <Text
+            numberOfLines={1}
+            style={{
+              color: sg.color.textMuted,
+              fontFamily: sg.font.regular,
+              fontSize: sg.type.caption.size,
+              lineHeight: sg.type.caption.lineHeight,
+            }}
+          >
+            {subtitle}
+          </Text>
+        </View>
+        <SgIcon name="arrowRight" size={sg.size.icon.seeAll} look={sg.recipient.arrow} />
+      </Surface>
     </Pressable>
   )
 }
@@ -157,9 +156,8 @@ type CardProps = {
 }
 
 /**
- * The recipient card: a heading with a count, and rows on the list surface.
- * The rows scroll inside a fixed height, so a long list never pushes what
- * follows it off the screen.
+ * The recipient list: a heading with a count, and one pill per recipient.
+ * It grows with its rows; the page it sits on does the scrolling.
  */
 export const RecipientCard: React.FC<CardProps> = ({
   title,
@@ -196,16 +194,7 @@ export const RecipientCard: React.FC<CardProps> = ({
           {count}
         </Text>
       </View>
-      <Surface look={sg.list.surface}>
-        <ScrollView
-          style={{ maxHeight: sg.size.rowHeight * ROWS_BEFORE_SCROLLING }}
-          nestedScrollEnabled
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {children}
-        </ScrollView>
-      </Surface>
+      <View style={{ gap: sg.space.md }}>{children}</View>
     </View>
   )
 }
@@ -222,9 +211,6 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-  },
-  divided: {
-    borderTopWidth: 1,
   },
   pressed: {
     opacity: 0.85,
