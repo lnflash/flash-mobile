@@ -33,19 +33,20 @@ describe("Change Language Flow", () => {
     browser.pause(2000)
   })
 
+  // The picker closes once the choice is saved, so each change lands back on
+  // Settings, in the language just chosen.
   it("changes language to Spanish", async () => {
     await clickOnSetting("Español")
-    await waitTillScreenTitleShowing(esLL.common.languagePreference())
+    await waitTillSettingDisplayed(esLL.common.account())
   })
 
   it("changes language back to Predetermined", async () => {
+    await clickOnSetting(esLL.common.language())
     await clickOnSetting(esLL.Languages.DEFAULT())
-    await waitTillScreenTitleShowing(enLL.common.languagePreference())
+    await waitTillSettingDisplayed(enLL.common.account())
   })
 
   it("navigates back to move home screen", async () => {
-    await clickBackButton()
-    await waitTillSettingDisplayed(enLL.common.account())
     await clickBackButton()
     await waitTillOnHomeScreen()
   })

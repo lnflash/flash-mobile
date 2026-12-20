@@ -12,6 +12,7 @@ import { Screen } from "../../components/screen"
 import { testProps } from "../../utils/testProps"
 import { GaloyInfo } from "@app/components/atomic/galoy-info"
 import { MenuSelect, MenuSelectItem } from "@app/components/menu-select"
+import { useCloseOnChoice } from "./use-close-on-choice"
 import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import { getCashWallet } from "@app/graphql/wallets-utils"
 import { useBreez } from "@app/hooks"
@@ -50,6 +51,7 @@ gql`
 export const DefaultWalletScreen: React.FC = () => {
   const { LL } = useI18nContext()
   const styles = useStyles()
+  const closing = useCloseOnChoice()
   const sg = useStyleGuide()
   const isAuthed = useIsAuthed()
   const {
@@ -138,7 +140,10 @@ export const DefaultWalletScreen: React.FC = () => {
 
   return (
     <Screen preset="scroll" backgroundColor={sg.color.page} style={styles.container}>
-      <MenuSelect value={defaultWalletId || ""} onChange={handleSetDefaultWallet}>
+      <MenuSelect
+        value={defaultWalletId || ""}
+        onChange={closing(handleSetDefaultWallet)}
+      >
         {Wallets.map(({ name, id }) => (
           <MenuSelectItem key={id} value={id} {...testProps(name)}>
             {name}

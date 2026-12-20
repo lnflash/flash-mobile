@@ -8,6 +8,7 @@ import { SgIcon } from "@app/components/style-guide/sg-icon"
 import { Screen } from "../../components/screen"
 import { Loading } from "@app/contexts/ActivityIndicatorContext"
 import { MenuSelect, MenuSelectItem } from "@app/components/menu-select"
+import { useCloseOnChoice } from "./use-close-on-choice"
 import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
 // hooks
@@ -41,6 +42,7 @@ gql`
 export const DisplayCurrencyScreen: React.FC = () => {
   const { LL } = useI18nContext()
   const styles = useStyles()
+  const closing = useCloseOnChoice()
   const sg = useStyleGuide()
   const isAuthed = useIsAuthed()
 
@@ -135,7 +137,7 @@ export const DisplayCurrencyScreen: React.FC = () => {
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.list}>
         {matchingCurrencies.length ? (
-          <MenuSelect value={selection} onChange={handleCurrencyChange}>
+          <MenuSelect value={selection} onChange={closing(handleCurrencyChange)}>
             {matchingCurrencies.map((currency) => (
               <MenuSelectItem key={currency.id} value={currency.id}>
                 {currency.id} · {currency.name} {currency.flag}

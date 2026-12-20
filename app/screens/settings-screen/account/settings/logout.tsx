@@ -5,6 +5,7 @@ import useLogout from "@app/hooks/use-logout"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
+import { toastShow } from "@app/utils/toast"
 import { useNavigation } from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
 
@@ -53,12 +54,13 @@ export const LogOut = () => {
       index: 0,
       routes: [{ name: "getStarted" }],
     })
-    Alert.alert(LL.common.loggedOut(), "", [
-      {
-        text: LL.common.ok(),
-        onPress: () => {},
-      },
-    ])
+    // A passing note, not a second pop-up to dismiss: the first-run screen
+    // already shows that the account is out.
+    toastShow({
+      type: "success",
+      message: (translations) => translations.common.loggedOut(),
+      currentTranslation: LL,
+    })
   }
 
   return (

@@ -267,6 +267,8 @@ function SendForm({
             accessibilityLabel={LL.UsdtSend.amountHint()}
             testID="usdt-send-amount"
             keyboardType="decimal-pad"
+            // The amount is the only thing to type: the keyboard is up on arrival.
+            autoFocus
             placeholder="0.00"
             placeholderTextColor={sg.color.textMuted}
             maxLength={12}

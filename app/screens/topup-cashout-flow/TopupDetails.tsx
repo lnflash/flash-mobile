@@ -494,6 +494,8 @@ const TopupDetails: React.FC<Props> = ({ navigation, route }) => {
               onChangeText={setAmount}
               keyboardType="decimal-pad"
               inputAccessoryViewID="topupAmountAccessory"
+              // The amount is the only thing to type: the keyboard is up on arrival.
+              autoFocus
             />
           </Surface>
           {Platform.OS === "ios" && (

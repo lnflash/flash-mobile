@@ -34,6 +34,14 @@ jest.mock("@app/i18n/i18n-react", () => ({
 jest.mock("@app/utils/toast", () => ({
   toastShow: (...args: unknown[]) => mockToast(...args),
 }))
+const mockGoBack = jest.fn()
+jest.mock("@react-navigation/native", () => ({
+  useNavigation: () => ({
+    isFocused: () => true,
+    canGoBack: () => true,
+    goBack: mockGoBack,
+  }),
+}))
 
 loadLocale("en")
 const en = i18nObject("en")
@@ -74,6 +82,8 @@ it("keeps the previous selection on a rejected save and accepts a later retry", 
   await waitFor(() => expect(mockToast).toHaveBeenCalledTimes(1))
   expect(mockPersist).not.toHaveBeenCalled()
   expect(screen.getByRole("radio", { name: /USD/, checked: true })).toBeTruthy()
+  // A save that failed leaves the picker open.
+  expect(mockGoBack).not.toHaveBeenCalled()
 
   mockSave.mockResolvedValueOnce({
     data: {
@@ -92,4 +102,6 @@ it("keeps the previous selection on a rejected save and accepts a later retry", 
     refetchQueries: ["realtime-price-fixture"],
   })
   expect(mockPersist).toHaveBeenCalledTimes(1)
+  // The saved choice is the last tap: the picker closes by itself.
+  await waitFor(() => expect(mockGoBack).toHaveBeenCalledTimes(1))
 })

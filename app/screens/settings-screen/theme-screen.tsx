@@ -11,6 +11,7 @@ import { useColorSchemeQuery } from "@app/graphql/generated"
 import { updateColorScheme } from "@app/graphql/client-only-query"
 import { GaloyInfo } from "@app/components/atomic/galoy-info"
 import { MenuSelect, MenuSelectItem } from "@app/components/menu-select"
+import { useCloseOnChoice } from "./use-close-on-choice"
 import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
 const useStyles = makeStyles(({ mode }) => {
@@ -35,6 +36,7 @@ export const ThemeScreen: React.FC = () => {
 
   const { LL } = useI18nContext()
   const styles = useStyles()
+  const closing = useCloseOnChoice()
   const sg = useStyleGuide()
 
   const Themes = [
@@ -56,7 +58,7 @@ export const ThemeScreen: React.FC = () => {
     <Screen style={styles.container} preset="scroll" backgroundColor={sg.color.page}>
       <MenuSelect
         value={colorScheme}
-        onChange={async (scheme) => updateColorScheme(client, scheme)}
+        onChange={closing(async (scheme) => updateColorScheme(client, scheme))}
       >
         {Themes.map(({ id, text }) => (
           <MenuSelectItem key={id} value={id}>

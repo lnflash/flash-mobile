@@ -334,6 +334,8 @@ export const UsernameSet: React.FC<Props> = ({ navigation, route }) => {
           >
             <SgIcon name="person" size={nc.field.iconSize} look={nc.field.icon} />
             <TextInput
+              // The name is the only thing to type: the keyboard is up on arrival.
+              autoFocus
               autoCorrect={false}
               editable={!isSubmitting}
               autoComplete="off"

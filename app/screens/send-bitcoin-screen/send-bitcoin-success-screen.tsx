@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import Rate from "react-native-rate"
-import { StyleSheet, View, InteractionManager } from "react-native"
+import { AccessibilityInfo, StyleSheet, View, InteractionManager } from "react-native"
 import { makeStyles, Text } from "@rneui/themed"
 import { StackScreenProps } from "@react-navigation/stack"
 import { getCrashlytics } from "@react-native-firebase/crashlytics"
@@ -33,6 +33,9 @@ import { DisplayCurrency, isNonZeroMoneyAmount } from "@app/types/amounts"
 
 type Props = StackScreenProps<RootStackParamList, "sendBitcoinSuccess">
 
+/** How long the result stays before the screen returns by itself. */
+export const SUCCESS_RETURN_MS = 3000
+
 const SendBitcoinSuccessScreen: React.FC<Props> = ({ navigation, route }) => {
   const client = useApolloClient()
   const sg = useStyleGuide()
@@ -47,6 +50,27 @@ const SendBitcoinSuccessScreen: React.FC<Props> = ({ navigation, route }) => {
 
   const feedbackShownData = useFeedbackModalShownQuery()
   const feedbackModalShown = feedbackShownData?.data?.feedbackModalShown
+
+  // The screen leaves by itself, as the swap, receive and redeem results do;
+  // Done goes at once. A screen reader gets no timer: the announcement of the
+  // result must not be cut off by the next screen's.
+  const doneRef = useRef<() => void>(() => undefined)
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let left = false
+    AccessibilityInfo.isScreenReaderEnabled()
+      .catch(() => false)
+      .then((reading) => {
+        if (left || reading) return
+        timer = setTimeout(() => {
+          if (navigation.isFocused()) doneRef.current()
+        }, SUCCESS_RETURN_MS)
+      })
+    return () => {
+      left = true
+      if (timer) clearTimeout(timer)
+    }
+  }, [navigation])
 
   if (!convertMoneyAmount) return null
 
@@ -172,6 +196,8 @@ const SendBitcoinSuccessScreen: React.FC<Props> = ({ navigation, route }) => {
       routes: [{ name: "Primary" }],
     })
   }
+
+  doneRef.current = onPressDone
 
   return (
     <Screen
