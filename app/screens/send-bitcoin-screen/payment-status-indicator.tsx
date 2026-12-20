@@ -2,6 +2,7 @@ import * as React from "react"
 
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { GaloyIcon } from "@app/components/atomic/galoy-icon"
+import { FlashSuccessMark } from "@app/components/success-animation"
 import { Text, makeStyles } from "@rneui/themed"
 import { Surface } from "@app/components/style-guide/surface"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
@@ -23,7 +24,7 @@ export const PaymentStatusIndicator: React.FC<Props> = ({ errs, status }) => {
         contentStyle={styles.panel}
         testID="payment-status-success"
       >
-        <GaloyIcon name={"payment-success"} size={128} />
+        <FlashSuccessMark size={128} />
         <Text type={"p1"} style={styles.successText} accessibilityRole="alert">
           {LL.SendBitcoinScreen.success()}
         </Text>

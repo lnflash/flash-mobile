@@ -14,8 +14,7 @@ import {
 } from "react-native"
 
 // components
-import { GaloyIcon } from "@app/components/atomic/galoy-icon"
-import { SuccessIconAnimation } from "@app/components/success-animation"
+import { FlashSuccessMark } from "@app/components/success-animation"
 import { GaloyTertiaryButton } from "@app/components/atomic/galoy-tertiary-button"
 
 // assets
@@ -89,9 +88,7 @@ export const QRView: React.FC<Props> = ({
   const renderSuccessView = useMemo(() => {
     if (completed) {
       return (
-        <SuccessIconAnimation>
-          <GaloyIcon name={"payment-success"} size={width / 2} />
-        </SuccessIconAnimation>
+        <FlashSuccessMark size={width / 2} />
       )
     }
     return null

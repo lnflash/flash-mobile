@@ -4,9 +4,11 @@ import { View } from "react-native"
 import { GaloyIcon } from "@app/components/atomic/galoy-icon"
 import { Screen } from "@app/components/screen"
 import {
+  FlashSuccessMark,
   SuccessIconAnimation,
   SuccessTextAnimation,
 } from "@app/components/success-animation"
+import { SUCCESS_RETURN_MS } from "@app/components/success-animation/config"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { RouteProp, useNavigation, useRoute } from "@react-navigation/native"
@@ -66,7 +68,7 @@ export const ConversionSuccessScreen = () => {
 
   const { LL } = useI18nContext()
   // Leave an unsettled conversion on screen long enough to actually read.
-  const CALLBACK_DELAY = pending ? 5000 : 3000
+  const CALLBACK_DELAY = pending ? 5000 : SUCCESS_RETURN_MS
   useEffect(() => {
     const navigateToHomeTimeout = setTimeout(navigation.popToTop, CALLBACK_DELAY)
     return () => clearTimeout(navigateToHomeTimeout)
@@ -75,9 +77,16 @@ export const ConversionSuccessScreen = () => {
   return (
     <Screen preset="scroll" style={styles.screen} backgroundColor={sg.color.page}>
       <View style={styles.container}>
-        <SuccessIconAnimation>
-          <GaloyIcon name={pending ? "payment-pending" : "payment-success"} size={128} />
-        </SuccessIconAnimation>
+        {pending ? (
+          <SuccessIconAnimation>
+            <GaloyIcon name={"payment-pending"} size={128} />
+          </SuccessIconAnimation>
+        ) : (
+          <FlashSuccessMark
+            size={128}
+            accessibilityLabel={LL.ConversionSuccessScreen.message()}
+          />
+        )}
         <SuccessTextAnimation style={styles.receiptSlot}>
           <Surface
             look={sg.list.surface}

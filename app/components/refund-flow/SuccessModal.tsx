@@ -9,8 +9,7 @@ import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { SgIcon } from "@app/components/style-guide/sg-icon"
 
 // components
-import { GaloyIcon } from "../atomic/galoy-icon"
-import { SuccessIconAnimation } from "../success-animation"
+import { FlashSuccessMark } from "../success-animation"
 
 // hooks
 import { useAppConfig } from "@app/hooks"
@@ -57,9 +56,7 @@ const SuccessModal: React.FC<Props> = ({ txId, isVisible, setIsVisible }) => {
         >
           <SgIcon name="close" size={sg.size.icon.header} look={sg.headerIcon} />
         </TouchableOpacity>
-        <SuccessIconAnimation>
-          <GaloyIcon name={"payment-success"} size={128} />
-        </SuccessIconAnimation>
+        <FlashSuccessMark size={128} />
         {!!txId && (
           <>
             <Text style={styles.title}>{LL.RefundFlow.txId()}</Text>

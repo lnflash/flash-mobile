@@ -21,6 +21,7 @@ import { QRView } from "./qr-view"
 import { SetLightningAddressModal } from "@app/components/set-lightning-address-modal"
 import { withMyLnUpdateSub } from "./my-ln-updates-sub"
 import { ModalNfc } from "@app/components/modal-nfc"
+import { SUCCESS_RETURN_MS } from "@app/components/success-animation/config"
 import {
   AmountNote,
   Header,
@@ -70,7 +71,7 @@ const ReceiveScreen = () => {
     ) {
       const id = setTimeout(() => {
         if (navigation.isFocused()) navigation.goBack()
-      }, 5000)
+      }, SUCCESS_RETURN_MS)
       return () => clearTimeout(id)
     }
   }, [request?.state, updatedPaymentState, navigation])

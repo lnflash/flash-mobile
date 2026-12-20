@@ -15,14 +15,11 @@ import { useDisplayCurrency, usePriceConversion } from "@app/hooks"
 import { useFeedbackModalShownQuery, WalletCurrency } from "@app/graphql/generated"
 
 // components
-import {
-  SuccessIconAnimation,
-  SuccessTextAnimation,
-} from "@app/components/success-animation"
+import { FlashSuccessMark, SuccessTextAnimation } from "@app/components/success-animation"
+import { SUCCESS_RETURN_MS } from "@app/components/success-animation/config"
 import { Screen } from "@app/components/screen"
 import { PrimaryBtn } from "@app/components/buttons"
 import { SuggestionModal } from "./suggestion-modal"
-import { GaloyIcon } from "@app/components/atomic/galoy-icon"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 import { statusBarTintFor } from "@app/utils/status-bar-tint"
 
@@ -33,8 +30,10 @@ import { DisplayCurrency, isNonZeroMoneyAmount } from "@app/types/amounts"
 
 type Props = StackScreenProps<RootStackParamList, "sendBitcoinSuccess">
 
+const MARK_SIZE = 104
+
 /** How long the result stays before the screen returns by itself. */
-export const SUCCESS_RETURN_MS = 3000
+export { SUCCESS_RETURN_MS }
 
 const SendBitcoinSuccessScreen: React.FC<Props> = ({ navigation, route }) => {
   const client = useApolloClient()
@@ -216,9 +215,10 @@ const SendBitcoinSuccessScreen: React.FC<Props> = ({ navigation, route }) => {
             gap: sg.space.lg,
           }}
         >
-          <SuccessIconAnimation>
-            <GaloyIcon name={"send-success"} size={sg.size.actionHeight} />
-          </SuccessIconAnimation>
+          <FlashSuccessMark
+            size={MARK_SIZE}
+            accessibilityLabel={LL.SendBitcoinScreen.success()}
+          />
           <SuccessTextAnimation>
             <Text
               {...testProps("Success Text")}

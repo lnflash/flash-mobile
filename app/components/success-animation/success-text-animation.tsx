@@ -1,7 +1,7 @@
 import React from "react"
 import { StyleProp, ViewStyle } from "react-native"
-import Animated, { ZoomInEasyUp } from "react-native-reanimated"
-import { ANIMATION_DELAY, ANIMATION_DURATION } from "./config"
+import Animated, { FadeInDown } from "react-native-reanimated"
+import { TEXT_DELAY_MS } from "./config"
 
 export const SuccessTextAnimation = ({
   children,
@@ -12,12 +12,7 @@ export const SuccessTextAnimation = ({
   style?: StyleProp<ViewStyle>
 }) => {
   return (
-    <Animated.View
-      style={style}
-      entering={ZoomInEasyUp.duration(ANIMATION_DURATION)
-        .springify()
-        .delay(ANIMATION_DELAY)}
-    >
+    <Animated.View style={style} entering={FadeInDown.duration(280).delay(TEXT_DELAY_MS)}>
       {children}
     </Animated.View>
   )
