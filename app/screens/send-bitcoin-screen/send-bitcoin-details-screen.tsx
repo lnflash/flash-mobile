@@ -818,9 +818,7 @@ const SendBitcoinDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
   if (paymentDetail && holdingForm) {
     return (
       <Screen preset="fixed" backgroundColor={sg.color.page}>
-        <View style={styles.holding}>
-          {!isProcessing && <ActivityIndicator />}
-        </View>
+        <View style={styles.holding}>{!isProcessing && <ActivityIndicator />}</View>
       </Screen>
     )
   }
