@@ -9,8 +9,7 @@ import type { StackNavigationProp } from "@react-navigation/stack"
 import type { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { ReceiveMethodIcon } from "./receive-method-icon"
-import WalletBottomSheet from "./WalletBottomSheet"
-import ReceiveTypeBottomSheet from "./ReceiveTypeBottomSheet"
+import { BitcoinCoin, CashCoin } from "@app/components/style-guide/coins"
 
 // store
 import { usePersistentStateContext } from "@app/store/persistent-state"
@@ -50,21 +49,90 @@ const WalletReceiveTypeTabs: React.FC<Props> = ({ request }) => {
   }
 
   if (persistentState.isAdvanceMode) {
+    // Every choice is on the screen: a change is one tap, not a sheet to open
+    // and a row to choose. Paycode needs the Cash Account (a Bitcoin Account
+    // has none), as the sheet it replaces left it out.
+    const busy = request.state === PaymentRequestState.Loading
+    const currency = request.receivingWalletDescriptor.currency
+    const isCash = currency === "USD" || currency === "USDT"
+    const types: { key: InvoiceType; label: string }[] = [
+      { key: "Lightning", label: LL.ReceiveScreen.lightning() },
+      ...(isCash ? [{ key: "PayCode" as const, label: LL.ReceiveScreen.paycode() }] : []),
+      { key: "OnChain", label: LL.ReceiveScreen.onchain() },
+    ]
     return (
-      <View style={styles.wrapper}>
-        <WalletBottomSheet
-          currency={request.receivingWalletDescriptor.currency}
-          disabled={request.state === PaymentRequestState.Loading}
-          onChange={onChangeWallet}
-        />
-        <View style={{ width: sg.space.md }} />
-        <ReceiveTypeBottomSheet
-          currency={request.receivingWalletDescriptor.currency}
-          type={request.type}
-          disabled={request.state === PaymentRequestState.Loading}
-          onChange={onChangeReceiveType}
-          onUsdt={authed ? openUsdt : undefined}
-        />
+      <View style={styles.advanced}>
+        <View style={styles.row}>
+          <TouchableOpacity
+            style={[styles.btn, isCash && styles.btnActive]}
+            disabled={busy}
+            onPress={() => onChangeWallet("USD" as WalletCurrency)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: isCash, disabled: busy }}
+            testID="receive-wallet-cash"
+          >
+            <CashCoin size={26} />
+            <Text type="bl" style={[styles.label, isCash && styles.labelActive]}>
+              Cash
+            </Text>
+          </TouchableOpacity>
+          <View style={{ width: sg.space.sm }} />
+          <TouchableOpacity
+            style={[styles.btn, !isCash && styles.btnActive]}
+            disabled={busy}
+            onPress={() => onChangeWallet("BTC" as WalletCurrency)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: !isCash, disabled: busy }}
+            testID="receive-wallet-bitcoin"
+          >
+            <BitcoinCoin size={26} />
+            <Text type="bl" style={[styles.label, !isCash && styles.labelActive]}>
+              Bitcoin
+            </Text>
+          </TouchableOpacity>
+        </View>
+        <View style={styles.row}>
+          {types.map(({ key, label }, index) => (
+            <React.Fragment key={key}>
+              {index > 0 && <View style={{ width: sg.space.sm }} />}
+              <TouchableOpacity
+                style={[styles.btn, request.type === key ? styles.btnActive : {}]}
+                disabled={busy}
+                onPress={() => onChangeReceiveType(key)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: request.type === key, disabled: busy }}
+                testID={`receive-type-${key}`}
+              >
+                <ReceiveMethodIcon method={key} size={26} />
+                <Text
+                  type="bl"
+                  style={[styles.label, request.type === key ? styles.labelActive : {}]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
+                  {label}
+                </Text>
+              </TouchableOpacity>
+            </React.Fragment>
+          ))}
+          {authed && (
+            <>
+              <View style={{ width: sg.space.sm }} />
+              <TouchableOpacity
+                style={styles.btn}
+                onPress={openUsdt}
+                accessibilityLabel="Receive USDT"
+                accessibilityRole="button"
+                testID="receive-type-USDT"
+              >
+                <ReceiveMethodIcon method="USDT" size={26} />
+                <Text type="bl" style={styles.label}>
+                  USDT
+                </Text>
+              </TouchableOpacity>
+            </>
+          )}
+        </View>
       </View>
     )
   }
@@ -126,6 +194,13 @@ const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => (
   wrapper: {
     flexDirection: "row",
     marginBottom: sg.space.lg,
+  },
+  advanced: {
+    rowGap: sg.space.sm,
+    marginBottom: sg.space.lg,
+  },
+  row: {
+    flexDirection: "row",
   },
   btn: {
     flexDirection: "row",
