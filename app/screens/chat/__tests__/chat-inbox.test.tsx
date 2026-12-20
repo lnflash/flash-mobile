@@ -8,7 +8,7 @@
 /* eslint-disable camelcase -- nostr events' own field names, and the
    testing library's UNSAFE_ queries */
 import React from "react"
-import { Image } from "react-native"
+import { Image, Keyboard, StyleSheet } from "react-native"
 import { act, fireEvent, render, within } from "@testing-library/react-native"
 import { ThemeProvider } from "@rneui/themed"
 import theme from "@app/rne-theme/theme"
@@ -257,6 +257,29 @@ describe("ChatInbox", () => {
     })
     expect(queryByTestId("inbox-paid-ray")).toBeNull()
     expect(getByTestId("inbox-paid-maya")).toBeTruthy()
+  })
+
+  it("leaves room under the search list for the keyboard", async () => {
+    const listeners: Record<string, (event: unknown) => void> = {}
+    const spy = jest.spyOn(Keyboard, "addListener").mockImplementation(((
+      name: string,
+      handler: (event: unknown) => void,
+    ) => {
+      listeners[name] = handler
+      return { remove: jest.fn() }
+    }) as never)
+    const { getByTestId } = renderInbox(BOTH)
+    await act(async () => {
+      fireEvent(getByTestId("inbox-search"), "focus")
+    })
+    await act(async () => {
+      listeners.keyboardDidShow({ endCoordinates: { height: 310 } })
+    })
+    const padded = StyleSheet.flatten(
+      getByTestId("inbox-search-list").props.contentContainerStyle,
+    )
+    expect(padded.paddingBottom).toBe(310)
+    spy.mockRestore()
   })
 
   it("shows no paid-before heading when the account has paid nobody", async () => {

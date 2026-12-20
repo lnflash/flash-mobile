@@ -153,11 +153,21 @@ export const ChatInbox: React.FC = () => {
 
   // Android keeps the field focused when the keyboard is closed with Back,
   // which would leave the contact list up with no way back to the inbox.
+  // The keyboard covers the bottom of the search list, so the list gets that
+  // much room at its end and every row can be scrolled into view above it.
+  const [keyboardHeight, setKeyboardHeight] = useState(0)
   useEffect(() => {
-    const sub = Keyboard.addListener("keyboardDidHide", () => {
+    const shown = Keyboard.addListener("keyboardDidShow", (event) =>
+      setKeyboardHeight(event.endCoordinates?.height ?? 0),
+    )
+    const hidden = Keyboard.addListener("keyboardDidHide", () => {
+      setKeyboardHeight(0)
       if (searchTextRef.current === "") searchRef.current?.clear()
     })
-    return () => sub.remove()
+    return () => {
+      shown.remove()
+      hidden.remove()
+    }
   }, [])
 
   // One profile request for everyone in the list (and, while searching, for
@@ -368,7 +378,11 @@ export const ChatInbox: React.FC = () => {
       {searching ? (
         <FlatList
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[
+            styles.listContent,
+            keyboardHeight > 0 && { paddingBottom: keyboardHeight },
+          ]}
+          testID="inbox-search-list"
           data={contactRows}
           keyExtractor={(c) => c.pubkey}
           ListHeaderComponent={
