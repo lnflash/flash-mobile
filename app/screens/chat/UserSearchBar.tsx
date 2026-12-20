@@ -29,7 +29,12 @@ const ALIAS_PATTERN = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/
 /** How long typing must pause before a lookup goes to the network. */
 const SEARCH_DELAY_MS = 350
 
-export type UserSearchBarHandle = { focus: () => void; clear: () => void }
+export type UserSearchBarHandle = {
+  focus: () => void
+  clear: () => void
+  /** Puts the text in the field and looks it up, as if it had been typed. */
+  search: (text: string) => void
+}
 
 export const UserSearchBar = forwardRef<UserSearchBarHandle, UserSearchBarProps>(
   function UserSearchBar(
@@ -75,6 +80,7 @@ export const UserSearchBar = forwardRef<UserSearchBarHandle, UserSearchBarProps>
         reset()
         inputRef.current?.blur()
       },
+      search: (text: string) => updateSearchResults(text),
     }))
 
     const { LL } = useI18nContext()

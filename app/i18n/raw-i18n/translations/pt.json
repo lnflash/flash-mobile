@@ -103,7 +103,11 @@
     "chatOffAfterImport": "Chat is off on this phone. Turn it on to see this key's messages.",
     "turnOnChat": "Turn on chat",
     "notNow": "Not now",
-    "postCount": "{count: number} {{post|posts}}"
+    "postCount": "{count: number} {{post|posts}}",
+    "peopleYouPaid": "People you have paid",
+    "paidFlashUser": "Flash user",
+    "noLightningAddress": "This user has no lightning address set.",
+    "notOnChatYet": "{name: string} is not on chat yet."
   },
   "ChatDetailsScreen": {
     "title": "Chat com {username: string}"

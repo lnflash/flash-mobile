@@ -1,4 +1,4 @@
-import { Event } from "nostr-tools"
+import { Event, verifyEvent } from "nostr-tools"
 
 import { Rumor } from "@app/utils/nostr"
 
@@ -143,6 +143,40 @@ export const textOf = (value: unknown): string => (typeof value === "string" ? v
 /** A contact list can hold npubs or cut-off keys written by other apps. */
 export const isHexPubkey = (value: unknown): value is string =>
   typeof value === "string" && /^[0-9a-f]{64}$/.test(value)
+
+/**
+ * The post a repost (kind 6) carries in its content, or undefined when there
+ * is none to trust. The content is the reposter's own text, so the post
+ * inside must carry its author's valid signature, and be by the person the
+ * repost names, before it is shown under that person's name.
+ */
+export const repostedEventOf = (repost: {
+  kind: number
+  content: string
+  tags: string[][]
+}): Event | undefined => {
+  if (repost.kind !== 6 || !repost.content) return undefined
+  try {
+    const inner = JSON.parse(repost.content)
+    const isPost =
+      inner !== null &&
+      typeof inner === "object" &&
+      typeof inner.id === "string" &&
+      typeof inner.sig === "string" &&
+      isHexPubkey(inner.pubkey) &&
+      typeof inner.kind === "number" &&
+      typeof inner.created_at === "number" &&
+      typeof inner.content === "string" &&
+      inner.content !== "" &&
+      Array.isArray(inner.tags)
+    if (!isPost) return undefined
+    const named = repost.tags.find((tag) => tag[0] === "p")?.[1]
+    if (named !== inner.pubkey) return undefined
+    return verifyEvent(inner as Event) ? (inner as Event) : undefined
+  } catch {
+    return undefined
+  }
+}
 
 /** name@domain and nothing else: no spaces, no scheme, no second "@". */
 export const isLightningAddress = (value: unknown): value is string =>

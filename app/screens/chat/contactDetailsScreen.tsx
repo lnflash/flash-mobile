@@ -39,7 +39,12 @@ import { nostrRuntime } from "@app/nostr/runtime/NostrRuntime"
 import { removeFromContactList } from "@app/utils/nostr"
 import { toastShow } from "@app/utils/toast"
 import { ChatAvatar } from "./inbox/ChatAvatar"
-import { lightningAddressOf, profileNameOf } from "./inbox/inbox-rows"
+import {
+  lightningAddressOf,
+  profileNameOf,
+  repostedEventOf,
+  textOf,
+} from "./inbox/inbox-rows"
 import { getSigner } from "@app/nostr/signer"
 
 type ContactDetailsRouteProp = RouteProp<ChatStackParamList, "contactDetails">
@@ -67,7 +72,6 @@ const ContactDetailsScreen: React.FC = () => {
 
   const [loadingPosts, setLoadingPosts] = useState(posts.length === 0)
 
-  const [repostedEvents, setRepostedEvents] = useState<Map<string, Event>>(new Map())
   const [repostedProfiles, setRepostedProfiles] = useState<Map<string, any>>(new Map())
 
   // Business check
@@ -82,6 +86,16 @@ const ContactDetailsScreen: React.FC = () => {
 
   const isOwnProfile = userPublicKey === contactPubkey
   const displayName = profileNameOf(profile)
+  // A banner is the other person's text: only a secure picture address is
+  // loaded, and one that fails leaves no empty band behind.
+  const bannerUri = textOf(profile?.banner).trim()
+  const [failedBanner, setFailedBanner] = useState("")
+  const showBanner = bannerUri.startsWith("https://") && failedBanner !== bannerUri
+  // A repost is shown as the post it carries; one that carries nothing
+  // readable is left out instead of printing its raw data.
+  const shownPosts = posts.filter((post) =>
+    post.kind === 6 ? Boolean(repostedEventOf(post)) : Boolean(post.content),
+  )
   const payAddress = lightningAddressOf(profile?.lud16)
 
   // One screen for both: the user's own page is "You", anyone else is "Profile".
@@ -218,18 +232,19 @@ const ContactDetailsScreen: React.FC = () => {
     <Screen preset="fixed">
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
         {/* Banner */}
-        {profile?.banner && (
+        {showBanner && (
           <Image
-            source={{ uri: profile.banner }}
+            source={{ uri: bannerUri }}
             style={styles.bannerImage}
             resizeMode="cover"
+            onError={() => setFailedBanner(bannerUri)}
           />
         )}
 
         {/* Profile identity and actions */}
         <Surface
           look={sg.list.surface}
-          style={[styles.panel, !profile?.banner && styles.panelWithoutBanner]}
+          style={[styles.panel, !showBanner && styles.panelWithoutBanner]}
           contentStyle={styles.identityContent}
         >
           <View style={styles.identityRow}>
@@ -309,7 +324,12 @@ const ContactDetailsScreen: React.FC = () => {
                     size={sg.size.icon.row}
                     color={sg.primaryButton.icon.color}
                   />
-                  <Text style={styles.ownActionPrimaryText} numberOfLines={1}>
+                  <Text
+                    style={styles.ownActionPrimaryText}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.7}
+                  >
                     {LL.ChatScreen.newPost()}
                   </Text>
                 </Surface>
@@ -329,7 +349,12 @@ const ContactDetailsScreen: React.FC = () => {
                     size={sg.size.icon.row}
                     color={sg.secondaryButton.icon.color}
                   />
-                  <Text style={styles.ownActionText} numberOfLines={1}>
+                  <Text
+                    style={styles.ownActionText}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.7}
+                  >
                     {LL.Nostr.editProfile()}
                   </Text>
                 </Surface>
@@ -412,9 +437,9 @@ const ContactDetailsScreen: React.FC = () => {
             <Text style={styles.sectionTitle} accessibilityRole="header">
               {isBusiness ? LL.ChatScreen.businessUpdates() : LL.ChatScreen.recentPosts()}
             </Text>
-            {posts.length > 0 && (
+            {shownPosts.length > 0 && (
               <Text style={styles.postsCount}>
-                {LL.ChatScreen.postCount({ count: posts.length })}
+                {LL.ChatScreen.postCount({ count: shownPosts.length })}
               </Text>
             )}
           </View>
@@ -423,7 +448,7 @@ const ContactDetailsScreen: React.FC = () => {
               <ActivityIndicator size="small" color={sg.color.textMuted} />
               <Text style={styles.loadingText}>{LL.ChatScreen.loadingPosts()}</Text>
             </View>
-          ) : posts.length === 0 ? (
+          ) : shownPosts.length === 0 ? (
             <View style={styles.emptyPostsContainer}>
               <Icon
                 name={isBusiness ? "storefront-outline" : "chatbubble-outline"}
@@ -437,13 +462,13 @@ const ContactDetailsScreen: React.FC = () => {
               </Text>
             </View>
           ) : (
-            posts.map((post) => (
+            shownPosts.map((post) => (
               <FeedItem
                 key={post.id}
                 event={post}
                 profile={profile}
                 compact
-                repostedEvent={post.kind === 6 ? repostedEvents.get(post.id) : undefined}
+                repostedEvent={repostedEventOf(post)}
                 repostedProfile={
                   post.kind === 6
                     ? repostedProfiles.get(
@@ -614,8 +639,8 @@ const useStyles = makeStyles((theme) => {
       alignItems: "center",
       justifyContent: "center",
       minHeight: sg.size.headerButton,
-      paddingHorizontal: sg.space.lg,
-      gap: sg.space.sm,
+      paddingHorizontal: sg.space.sm,
+      gap: sg.space.xs,
     },
     ownActionPrimaryText: {
       flexShrink: 1,

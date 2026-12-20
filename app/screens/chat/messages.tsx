@@ -170,7 +170,7 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({
 
     const lud16 = recipientProfile?.lud16
     if (!lud16) {
-      toastShow({ message: "This user has no lightning address set.", type: "error" })
+      toastShow({ message: LL.ChatScreen.noLightningAddress(), type: "error" })
       return
     }
 
@@ -411,26 +411,30 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({
           </TouchableOpacity>
         ) : null}
 
-        {/* Lightning button */}
-        <TouchableOpacity
-          style={[
-            styles.lightningBtn,
-            {
-              backgroundColor: isZapping ? colors.primary + "40" : colors.primary + "18",
-            },
-          ]}
-          onPress={handleQuickZapPress}
-          onLongPress={() => !isZapping && setQuickZapVisible(true)}
-          disabled={isZapping}
-          hitSlop={8}
-          testID="chat-zap-button"
-        >
-          {isZapping ? (
-            <ActivityIndicator size="small" color={colors.primary} />
-          ) : (
-            <Icon name="flash" size={20} color={colors.primary} />
-          )}
-        </TouchableOpacity>
+        {/* Lightning button: only for someone who has an address to zap */}
+        {lud16 ? (
+          <TouchableOpacity
+            style={[
+              styles.lightningBtn,
+              {
+                backgroundColor: isZapping
+                  ? colors.primary + "40"
+                  : colors.primary + "18",
+              },
+            ]}
+            onPress={handleQuickZapPress}
+            onLongPress={() => !isZapping && setQuickZapVisible(true)}
+            disabled={isZapping}
+            hitSlop={8}
+            testID="chat-zap-button"
+          >
+            {isZapping ? (
+              <ActivityIndicator size="small" color={colors.primary} />
+            ) : (
+              <Icon name="flash" size={20} color={colors.primary} />
+            )}
+          </TouchableOpacity>
+        ) : null}
       </View>
 
       {/* Message list */}

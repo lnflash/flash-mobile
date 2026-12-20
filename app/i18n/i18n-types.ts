@@ -428,6 +428,23 @@ type RootTranslation = {
 		 * N​o​t​ ​n​o​w
 		 */
 		notNow: string
+		/**
+		 * P​e​o​p​l​e​ ​y​o​u​ ​h​a​v​e​ ​p​a​i​d
+		 */
+		peopleYouPaid: string
+		/**
+		 * F​l​a​s​h​ ​u​s​e​r
+		 */
+		paidFlashUser: string
+		/**
+		 * {​n​a​m​e​}​ ​i​s​ ​n​o​t​ ​o​n​ ​c​h​a​t​ ​y​e​t​.
+		 * @param {string} name
+		 */
+		notOnChatYet: RequiredParams<'name'>
+		/**
+		 * T​h​i​s​ ​u​s​e​r​ ​h​a​s​ ​n​o​ ​l​i​g​h​t​n​i​n​g​ ​a​d​d​r​e​s​s​ ​s​e​t​.
+		 */
+		noLightningAddress: string
 	}
 	ChatDetailsScreen: {
 		/**
@@ -10925,6 +10942,22 @@ export type TranslationFunctions = {
 		 * Not now
 		 */
 		notNow: () => LocalizedString
+		/**
+		 * People you have paid
+		 */
+		peopleYouPaid: () => LocalizedString
+		/**
+		 * Flash user
+		 */
+		paidFlashUser: () => LocalizedString
+		/**
+		 * {name} is not on chat yet.
+		 */
+		notOnChatYet: (arg: { name: string }) => LocalizedString
+		/**
+		 * This user has no lightning address set.
+		 */
+		noLightningAddress: () => LocalizedString
 	}
 	ChatDetailsScreen: {
 		/**
