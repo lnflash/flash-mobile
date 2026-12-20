@@ -27,7 +27,7 @@ jest.mock("@app/graphql/generated", () => ({
   useLnInvoicePaymentSendMutation: () => [
     (...args: unknown[]) => mockLnInvoicePaymentSend(...args),
   ],
-  useLnUsdInvoiceFeeProbeMutation: () => [
+  useLnUsdInvoiceAmountMutation: () => [
     (...args: unknown[]) => mockLnUsdInvoiceFeeProbe(...args),
   ],
   useLnUsdInvoiceCreateMutation: () => [
@@ -320,6 +320,55 @@ describe("useSwap — prepareUsdToBtc() fee probe", () => {
   })
 })
 
+describe("useSwap: the Cash charge is IBEX's quote", () => {
+  beforeEach(() => {
+    mockReceivePaymentBreez.mockResolvedValue({ paymentRequest: "lnbc-q", fee: 0 })
+  })
+
+  it("prepareUsdToBtc shows what IBEX takes, not the amount asked for", async () => {
+    mockLnUsdInvoiceFeeProbe.mockResolvedValue({
+      data: { lnUsdInvoiceFeeProbe: { errors: [], amount: 0, invoiceAmount: 51 } },
+    })
+    const { current } = renderUseSwap()
+    const res = await current.prepareUsdToBtc({
+      amount: 50,
+      currency: "USD",
+      currencyCode: "USD",
+    })
+    expect(res.err).toBeNull()
+    expect(res.data.chargedAmount).toEqual({
+      amount: 51,
+      currency: "USD",
+      currencyCode: "USD",
+    })
+    // The plan keeps the amount asked for.
+    expect(res.data.moneyAmount).toEqual({
+      amount: 50,
+      currency: "USD",
+      currencyCode: "USD",
+    })
+  })
+
+  it("prepareUsdToBtcPart counts the quoted cents as what the part takes", async () => {
+    mockLnUsdInvoiceFeeProbe.mockResolvedValue({
+      data: { lnUsdInvoiceFeeProbe: { errors: [], amount: 1, invoiceAmount: 501 } },
+    })
+    const { current } = renderUseSwap()
+    const res = await current.prepareUsdToBtcPart({ cents: 500 })
+    expect(res.data?.cents).toBe(500)
+    expect(res.data?.chargedCents).toBe(501)
+  })
+
+  it("keeps the asked amount when IBEX gives no quote", async () => {
+    mockLnUsdInvoiceFeeProbe.mockResolvedValue({
+      data: { lnUsdInvoiceFeeProbe: { errors: [], amount: 1, invoiceAmount: null } },
+    })
+    const { current } = renderUseSwap()
+    const res = await current.prepareUsdToBtcPart({ cents: 500 })
+    expect(res.data?.chargedCents).toBe(500)
+  })
+})
+
 const probeResult = (amount: number | null, errors: { message: string }[] = []) => ({
   data: { lnUsdInvoiceFeeProbe: { errors, amount } },
 })
@@ -345,7 +394,13 @@ describe("useSwap: prepareUsdToBtcPart()", () => {
       variables: { input: { paymentRequest: "lnbc-part-1", walletId: "usd-wallet-id" } },
     })
     expect(res).toEqual({
-      data: { lnInvoice: "lnbc-part-1", cents: 9_500, feeCents: 3, sats: 9_500 },
+      data: {
+        lnInvoice: "lnbc-part-1",
+        cents: 9_500,
+        chargedCents: 9_500,
+        feeCents: 3,
+        sats: 9_500,
+      },
       err: null,
     })
   })
@@ -369,7 +424,13 @@ describe("useSwap: prepareUsdToBtcPart()", () => {
 
     expect(mockReceivePaymentBreez).toHaveBeenLastCalledWith(97, "Swap USD to BTC")
     expect(res).toEqual({
-      data: { lnInvoice: "lnbc-part-2", cents: 97, feeCents: 3, sats: 97 },
+      data: {
+        lnInvoice: "lnbc-part-2",
+        cents: 97,
+        chargedCents: 97,
+        feeCents: 3,
+        sats: 97,
+      },
       err: null,
     })
   })

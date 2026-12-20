@@ -27,6 +27,7 @@ import {
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useAppConfig } from "@app/hooks"
+import { useCashInvoiceAmount } from "@app/hooks/use-cash-invoice-amount"
 
 // components
 import { Screen } from "../../components/screen"
@@ -57,6 +58,7 @@ export const ScanningQRCodeScreen = () => {
   } = useAppConfig()
 
   const [pending, setPending] = useState(false)
+  const cashInvoiceAmount = useCashInvoiceAmount()
 
   useRealtimePriceQuery({
     fetchPolicy: "network-only",
@@ -113,10 +115,19 @@ export const ScanningQRCodeScreen = () => {
         logParseDestinationResult(destination)
 
         if (destination.valid) {
+          // What the Cash wallet will actually be charged, as IBEX quotes it.
+          // Still pending while it is asked, so a second scan waits.
+          const invoiceAmount =
+            destination.destinationDirection === DestinationDirection.Send
+              ? await cashInvoiceAmount(destination)
+              : undefined
           setPending(false)
+          // The person left the scanner while the quote was asked.
+          if (!navigation.isFocused()) return
           if (destination.destinationDirection === DestinationDirection.Send) {
             navigation.navigate("sendBitcoinDetails", {
               paymentDestination: destination,
+              ...(invoiceAmount ? { invoiceAmount } : {}),
             })
           } else {
             navigation.reset({
@@ -172,6 +183,7 @@ export const ScanningQRCodeScreen = () => {
     wallets,
     accountDefaultWalletQuery,
     lnAddressHostname,
+    cashInvoiceAmount,
   ])
 
   if (!hasPermission) {

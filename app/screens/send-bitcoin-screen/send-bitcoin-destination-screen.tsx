@@ -22,7 +22,6 @@ import { DestinationInformation } from "./destination-information"
 // hooks
 import {
   useAccountDefaultWalletLazyQuery,
-  useLnUsdInvoiceAmountMutation,
   useNpubByUsernameLazyQuery,
   useRealtimePriceQuery,
   useSendBitcoinDestinationQuery,
@@ -42,7 +41,7 @@ import {
 
 // utils
 import { LNURL_DOMAINS } from "@app/config"
-import { toUsdMoneyAmount } from "@app/types/amounts"
+import { useCashInvoiceAmount } from "@app/hooks/use-cash-invoice-amount"
 import { parseDestination } from "./payment-destination"
 import { maybeResolveManualUsernameToLnurl } from "./payment-destination/resolve-username-to-lnurl"
 import { logParseDestinationResult } from "@app/utils/analytics"
@@ -111,7 +110,7 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
   const [flashUserAddress, setFlashUserAddress] = useState<string>()
   const [paidRecipientKeys, setPaidRecipientKeys] = useState<string[]>([])
 
-  const [lnUsdInvoiceAmount] = useLnUsdInvoiceAmountMutation()
+  const cashInvoiceAmount = useCashInvoiceAmount()
   const [accountDefaultWalletQuery] = useAccountDefaultWalletLazyQuery({
     fetchPolicy: "no-cache",
   })
@@ -245,32 +244,11 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
         destinationState.destination.destinationDirection === DestinationDirection.Send
       ) {
         // go to send bitcoin details screen
-        let invoiceAmount
-        if (
-          destinationState.destination.validDestination.paymentType === "lightning" &&
-          wallets
-        ) {
-          toggleActivityIndicator(true)
-          const walletId = wallets[0].id
-          const paymentRequest =
-            destinationState.destination.validDestination.paymentRequest
-
-          const { data } = await lnUsdInvoiceAmount({
-            variables: {
-              input: {
-                paymentRequest,
-                walletId,
-              },
-            },
-          })
-          if (
-            data?.lnUsdInvoiceFeeProbe.invoiceAmount !== null &&
-            data?.lnUsdInvoiceFeeProbe.invoiceAmount !== undefined
-          ) {
-            invoiceAmount = toUsdMoneyAmount(data.lnUsdInvoiceFeeProbe.invoiceAmount)
-          }
-          toggleActivityIndicator(false)
-        }
+        // What the Cash wallet will actually be charged, as IBEX quotes it,
+        // in place of the sats converted at the app's price.
+        toggleActivityIndicator(true)
+        const invoiceAmount = await cashInvoiceAmount(destinationState.destination)
+        toggleActivityIndicator(false)
         setGoToNextScreenWhenValid(false)
         const detailsParams = {
           paymentDestination: destinationState.destination,

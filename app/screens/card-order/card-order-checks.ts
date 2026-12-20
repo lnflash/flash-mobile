@@ -79,22 +79,37 @@ const fetchOrder = async ({
 // True only when the order service says this order is waiting for payment
 // and its invoice on show is exactly this one. Anything else, including no
 // answer in time, is false: the app does not pay what it could not check.
-export const orderInvoiceMatches = async ({
+export const checkOrderInvoice = async ({
   invoice,
   ...rest
-}: OrderFetch & { invoice: string }): Promise<boolean> => {
+}: OrderFetch & { invoice: string }): Promise<{ totalCents?: number } | null> => {
   if (!isOrderId(rest.orderId) || typeof invoice !== "string" || invoice.length === 0) {
-    return false
+    return null
   }
   const body = await fetchOrder(rest)
-  if (body === null || body === "missing") return false
-  if (field(body, "id") !== rest.orderId) return false
-  if (field(body, "status") !== "awaiting_payment") return false
+  if (body === null || body === "missing") return null
+  if (field(body, "id") !== rest.orderId) return null
+  if (field(body, "status") !== "awaiting_payment") return null
   const payment = field(body, "payment")
-  if (field(payment, "status") !== "pending") return false
+  if (field(payment, "status") !== "pending") return null
   const request = field(payment, "paymentRequest")
-  return typeof request === "string" && request.toLowerCase() === invoice.toLowerCase()
+  if (typeof request !== "string" || request.toLowerCase() !== invoice.toLowerCase()) {
+    return null
+  }
+  // The order's own dollar total, shown on the confirm screen in place of the
+  // invoice's sats converted at the app's price (which can be a few cents off).
+  const total = field(field(body, "totals"), "totalCents")
+  return {
+    totalCents:
+      typeof total === "number" && Number.isInteger(total) && total > 0
+        ? total
+        : undefined,
+  }
 }
+
+export const orderInvoiceMatches = async (
+  args: OrderFetch & { invoice: string },
+): Promise<boolean> => (await checkOrderInvoice(args)) !== null
 
 // Where a saved order stands, for the "My card orders" list. "gone" means the
 // order can no longer be paid or does not exist, so the list forgets it;

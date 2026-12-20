@@ -4,7 +4,7 @@ import {
   useConversionScreenQuery,
   useLnInvoicePaymentSendMutation,
   useLnUsdInvoiceCreateMutation,
-  useLnUsdInvoiceFeeProbeMutation,
+  useLnUsdInvoiceAmountMutation,
   WalletCurrency,
 } from "@app/graphql/generated"
 import { getCashWallet } from "@app/graphql/wallets-utils"
@@ -41,8 +41,13 @@ export type SwapResult = { status: "success" | "pending" }
 /** One prepared part of a Cash-to-Bitcoin swap: an invoice ready to be paid. */
 export type UsdToBtcPart = {
   lnInvoice: string
-  /** What this part takes from the Cash wallet, before the fee, in cents. */
+  /** The part's planned amount, in Cash wallet cents (progress counts this). */
   cents: number
+  /**
+   * What IBEX quotes it takes from the Cash wallet for the invoice, before the
+   * fee, in cents. Can be a cent or two above `cents`; balance checks use it.
+   */
+  chargedCents: number
   /** IBEX's fee estimate for paying the invoice, in cents. */
   feeCents: number
   /** The invoice's amount: what the Bitcoin wallet receives. */
@@ -85,7 +90,9 @@ export const useSwap = () => {
   const { formatDisplayAndWalletAmount } = useDisplayCurrency()
   const formatSats = useFormatSats()
 
-  const [lnUsdInvoiceFeeProbe] = useLnUsdInvoiceFeeProbeMutation()
+  // The fee probe with IBEX's quote of what the Cash wallet is charged for the
+  // invoice (invoiceAmount), not only the fee.
+  const [lnUsdInvoiceFeeProbe] = useLnUsdInvoiceAmountMutation()
   const [lnUsdInvoiceCreate] = useLnUsdInvoiceCreateMutation()
   const [lnInvoicePaymentSend] = useLnInvoicePaymentSendMutation({
     refetchQueries: [HomeAuthedDocument],
@@ -214,7 +221,15 @@ export const useSwap = () => {
           return { data: null, err: LL.errors.generic() }
         }
         const sendingFee = probedFee
-        if (sendingFee + settlementSendAmount.amount > usdBalance.amount) {
+        // What IBEX takes from Cash for the invoice, which can be a cent or two
+        // more than the amount asked for: the invoice is in sats, priced at the
+        // app's rate, and IBEX converts back at its own and rounds up.
+        const quoted = feeRes.data?.lnUsdInvoiceFeeProbe.invoiceAmount
+        const chargedAmount =
+          typeof quoted === "number" && Number.isFinite(quoted) && quoted > 0
+            ? { ...settlementSendAmount, amount: quoted }
+            : settlementSendAmount
+        if (sendingFee + chargedAmount.amount > usdBalance.amount) {
           return {
             data: null,
             err:
@@ -225,6 +240,8 @@ export const useSwap = () => {
         } else {
           return {
             data: {
+              // Shown on the review as what leaves Cash; the plan uses moneyAmount.
+              chargedAmount,
               moneyAmount: settlementSendAmount, // @ts-ignore: Unreachable code error
               sendingFee: convertMoneyAmount(toUsdMoneyAmount(sendingFee), "BTC").amount,
               receivingFee: Number(invoiceRes.fee),
@@ -353,10 +370,16 @@ export const useSwap = () => {
         return { data: null, err: LL.errors.generic() }
       }
 
+      // What IBEX takes from Cash for this part (see prepareUsdToBtc).
+      const quoted = feeRes.data?.lnUsdInvoiceFeeProbe.invoiceAmount
       return {
         data: {
           lnInvoice: invoiceRes.paymentRequest,
           cents: amountCents,
+          chargedCents:
+            typeof quoted === "number" && Number.isFinite(quoted) && quoted > 0
+              ? quoted
+              : amountCents,
           feeCents,
           sats,
         },
@@ -373,13 +396,16 @@ export const useSwap = () => {
 
     const first = await attempt(cents)
     if (!first.data || availableCents === undefined) return first
-    if (first.data.cents + first.data.feeCents <= availableCents) return first
+    if (first.data.chargedCents + first.data.feeCents <= availableCents) return first
 
-    const fitting = Math.floor(availableCents - first.data.feeCents)
+    // Leave room for IBEX's quote coming in above the amount asked for, as the
+    // first one did.
+    const drift = Math.max(0, first.data.chargedCents - first.data.cents)
+    const fitting = Math.floor(availableCents - first.data.feeCents - drift)
     if (fitting <= 0) return tooMuch
     const second = await attempt(fitting)
     if (!second.data) return second
-    if (second.data.cents + second.data.feeCents > availableCents) return tooMuch
+    if (second.data.chargedCents + second.data.feeCents > availableCents) return tooMuch
     return second
   }
 
