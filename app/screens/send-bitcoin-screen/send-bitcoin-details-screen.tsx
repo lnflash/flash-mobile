@@ -819,7 +819,7 @@ const SendBitcoinDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
     return (
       <Screen preset="fixed" backgroundColor={sg.color.page}>
         <View style={styles.holding}>
-          <ActivityIndicator />
+          {!isProcessing && <ActivityIndicator />}
         </View>
       </Screen>
     )

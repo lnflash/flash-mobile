@@ -13,6 +13,8 @@ import { GaloyIcon } from "@app/components/atomic/galoy-icon"
 import { Surface } from "@app/components/style-guide/surface"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
+const LONG_IDENTIFIER = 100
+
 export type ConfirmDestinationModalProps = {
   destinationState: SendBitcoinDestinationState
   dispatchDestinationStateAction: Dispatch<SendBitcoinDestinationAction>
@@ -59,6 +61,13 @@ export const ConfirmDestinationModal: React.FC<ConfirmDestinationModalProps> = (
     })
   }
 
+  // A long invoice keeps its start and its end, with the gap marked: Android
+  // cannot ellipsize the middle of a multi-line text.
+  const shownIdentifier =
+    identifier.length > LONG_IDENTIFIER
+      ? `${identifier.slice(0, 40)} … ${identifier.slice(-40)}`
+      : identifier
+
   // The stop stays: the address is shown to be read (a long invoice keeps its start and end, so the warning above stays on screen), and the one button
   // is the confirmation (it replaces a tick box plus the same button).
   return (
@@ -84,10 +93,8 @@ export const ConfirmDestinationModal: React.FC<ConfirmDestinationModalProps> = (
             {...testProps("confirm-destination-address")}
             type={"p2"}
             style={styles.addressText}
-            numberOfLines={3}
-            ellipsizeMode="middle"
           >
-            {identifier}
+            {shownIdentifier}
           </Text>
         </Surface>
       }
