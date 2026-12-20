@@ -255,12 +255,15 @@ export const ChatInbox: React.FC = () => {
     (row) => row.kind === "conversation" || row.kind === "request",
   )
 
+  // Looking up your own name is not a person to message or add.
+  const foundUsers = searchedUsers.filter((user) => user.id !== userPublicKey)
+
   // With nothing typed this is the contact list; with text it is a search.
   let emptySearchText: string = LL.ChatScreen.noContactsYet()
   if (searchText.trim()) {
     emptySearchText =
       searchState === "none" ? LL.ChatScreen.noOneFound({ query: searchText.trim() }) : ""
-    if (searchedUsers.length > 0) emptySearchText = ""
+    if (foundUsers.length > 0) emptySearchText = ""
   }
 
   const me = userPublicKey
@@ -304,14 +307,16 @@ export const ChatInbox: React.FC = () => {
           keyExtractor={(c) => c.pubkey}
           ListHeaderComponent={
             <>
-              {searchedUsers.length > 0 && (
+              {foundUsers.length > 0 && (
                 <Surface look={sg.list.surface} style={styles.card}>
-                  {searchedUsers.map((user) => (
+                  {foundUsers.map((user) => (
                     <SearchListItem key={user.id} item={user} />
                   ))}
                 </Surface>
               )}
-              <Text style={styles.sectionLabel}>{LL.ChatScreen.yourContacts()}</Text>
+              {contactRows.length > 0 ? (
+                <Text style={styles.sectionLabel}>{LL.ChatScreen.yourContacts()}</Text>
+              ) : null}
             </>
           }
           ListEmptyComponent={
@@ -331,7 +336,8 @@ export const ChatInbox: React.FC = () => {
                 <Text style={styles.rowTitle} numberOfLines={1}>
                   {item.name}
                 </Text>
-                {textOf(item.profile?.nip05) ? (
+                {textOf(item.profile?.nip05) &&
+                textOf(item.profile?.nip05) !== item.name ? (
                   <Text style={styles.rowMeta} numberOfLines={1}>
                     {textOf(item.profile?.nip05)}
                   </Text>

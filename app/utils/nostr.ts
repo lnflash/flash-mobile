@@ -103,6 +103,30 @@ const KEYCHAIN_NOSTRCREDS_KEY = "nostr_creds_key"
 
 const now = () => Math.round(Date.now() / 1000)
 export type Rumor = UnsignedEvent & { id: string }
+
+/**
+ * How a message of the user's own stands with the relays, kept on the message
+ * itself so it survives in the cache: "pending" while it is being sent,
+ * "failed" when no relay took it. A delivered message carries no mark.
+ */
+export type SendState = "pending" | "failed"
+type MarkedRumor = Rumor & { metadata?: { pending?: boolean; errors?: boolean } }
+
+export const sendStateOf = (rumor: Rumor): SendState | undefined => {
+  const metadata = (rumor as MarkedRumor).metadata
+  if (metadata?.errors) return "failed"
+  if (metadata?.pending) return "pending"
+  return undefined
+}
+
+export const withSendState = (rumor: Rumor, state: SendState | undefined): Rumor => {
+  const { metadata: _dropped, ...bare } = rumor as MarkedRumor
+  if (!state) return bare
+  return {
+    ...bare,
+    metadata: state === "failed" ? { errors: true } : { pending: true },
+  } as Rumor
+}
 export type Group = { subject: string; participants: string[] }
 
 export const createRumor = async (
@@ -562,16 +586,24 @@ export async function sendNip17Message(
   signer: NostrSigner,
   onSent?: (rumor: Rumor) => void,
   replyToId?: string,
+  /** Told the message as soon as it exists, before any relay is asked. */
+  onCreated?: (rumor: Rumor) => void,
+  /**
+   * A message made earlier that no relay took: it is wrapped and sent again
+   * under its own id, so a recipient who did get it sees it once.
+   */
+  existingRumor?: Rumor,
 ): Promise<{
   outputs: { acceptedRelays: string[]; rejectedRelays: string[] }[]
   rumor: Rumor
   relayDetails: RelayDeliveryResult[]
 }> {
-  let p_tags = recipients.map((recipientId: string) => ["p", recipientId])
-  if (replyToId) {
-    p_tags = [...p_tags, ["e", replyToId, "", "reply"]]
-  }
-  let rumor = await createRumor({ content: message, kind: 14, tags: p_tags }, signer)
+  const messageTags = recipients.map((recipientId: string) => ["p", recipientId])
+  if (replyToId) messageTags.push(["e", replyToId, "", "reply"])
+  const rumor = existingRumor
+    ? withSendState(existingRumor, undefined)
+    : await createRumor({ content: message, kind: 14, tags: messageTags }, signer)
+  onCreated?.(rumor)
   let outputs: { acceptedRelays: string[]; rejectedRelays: string[] }[] = []
   const allRelayResults = new Map<string, RelayDeliveryResult>()
   await Promise.allSettled(

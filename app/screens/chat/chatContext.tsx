@@ -14,6 +14,8 @@ import {
   getDmInboxRelays,
   getRumorFromWrap,
   fetchSecretFromLocalStorage,
+  sendStateOf,
+  withSendState,
 } from "@app/utils/nostr"
 import {
   loadDmCache,
@@ -67,14 +69,35 @@ export const applyReactions = (current: ReactionMap, incoming: Rumor[]): Reactio
 
 /** Adds the rumors not yet in the list. Returns the same list when none is new. */
 export const mergeRumors = (current: Rumor[], incoming: Rumor[]): Rumor[] => {
-  const seen = new Set(current.map((r) => r.id))
-  const fresh = incoming.filter((r) => {
-    if (seen.has(r.id)) return false
+  const known = new Map(current.map((r, index) => [r.id, index]))
+  let next = current
+  const fresh: Rumor[] = []
+  const seen = new Set<string>()
+  incoming.forEach((r) => {
+    if (seen.has(r.id)) return
     seen.add(r.id)
-    return true
+    const at = known.get(r.id)
+    if (at === undefined) {
+      fresh.push(r)
+      return
+    }
+    // A copy from a relay proves delivery: a message of our own still marked
+    // as sending or failed is replaced by it.
+    if (sendStateOf(current[at])) {
+      if (next === current) next = [...current]
+      next[at] = r
+    }
   })
-  return fresh.length > 0 ? [...current, ...fresh] : current
+  return fresh.length > 0 ? [...next, ...fresh] : next
 }
+
+/**
+ * Messages as loaded from the cache. One still marked as sending was cut off
+ * by the app closing, and nothing will finish it: it reads as failed, so it
+ * offers a retry instead of looking sent.
+ */
+export const settleLoadedRumors = (rumors: Rumor[]): Rumor[] =>
+  rumors.map((r) => (sendStateOf(r) === "pending" ? withSendState(r, "failed") : r))
 
 type ChatContextType = {
   rumors: Rumor[]
@@ -238,8 +261,8 @@ export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) =
     if (cacheLoad.current?.pubkey !== publicKey) return // reset meanwhile
     activePubkey.current = publicKey
     wrapIds.current = new Set(cache.wrapIds)
-    rumorsRef.current = cache.rumors
-    setRumorsState(cache.rumors)
+    rumorsRef.current = settleLoadedRumors(cache.rumors)
+    setRumorsState(rumorsRef.current)
     setReactions(new Map(Object.entries(cache.reactions)), false)
 
     // One time after updating: re-open the gift wraps the old shared store

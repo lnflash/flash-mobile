@@ -11,6 +11,7 @@ import {
   buildInbox,
   initialsOf,
   isHexPubkey,
+  isLightningAddress,
   participantsOf,
   textOf,
 } from "../inbox/inbox-rows"
@@ -134,5 +135,18 @@ describe("untrusted profile and contact data", () => {
     expect(isHexPubkey("a".repeat(63))).toBe(false)
     expect(isHexPubkey(undefined)).toBe(false)
     expect(participantsOf([`${ME},npub1abc,${FRIEND}`], ME)).toEqual([FRIEND])
+  })
+})
+
+describe("isLightningAddress", () => {
+  it("accepts name@domain only", () => {
+    expect(isLightningAddress("bob@example.com")).toBe(true)
+    expect(isLightningAddress("bob.b-1@pay.example.co")).toBe(true)
+    expect(isLightningAddress("bob")).toBe(false)
+    expect(isLightningAddress("lnbc1pabc")).toBe(false)
+    expect(isLightningAddress("bc1qxyz")).toBe(false)
+    expect(isLightningAddress("bob@example.com extra")).toBe(false)
+    expect(isLightningAddress("a@b@example.com")).toBe(false)
+    expect(isLightningAddress(42)).toBe(false)
   })
 })

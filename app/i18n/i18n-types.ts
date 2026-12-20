@@ -291,6 +291,22 @@ type RootTranslation = {
 		 */
 		noContactsYet: string
 		/**
+		 * P​a​y
+		 */
+		pay: string
+		/**
+		 * N​o​ ​m​e​s​s​a​g​e​s​ ​y​e​t
+		 */
+		noMessagesYet: string
+		/**
+		 * N​o​t​ ​s​e​n​t​.
+		 */
+		notSent: string
+		/**
+		 * T​r​y​ ​a​g​a​i​n
+		 */
+		retrySend: string
+		/**
 		 * N​o​ ​o​n​e​ ​f​o​u​n​d​ ​f​o​r​ ​"​{​q​u​e​r​y​}​"​.​ ​T​r​y​ ​t​h​e​i​r​ ​f​u​l​l​ ​u​s​e​r​n​a​m​e​ ​o​r​ ​n​p​u​b​.
 		 * @param {string} query
 		 */
@@ -10676,6 +10692,22 @@ export type TranslationFunctions = {
 		 * People you message or pay will show up here.
 		 */
 		noContactsYet: () => LocalizedString
+		/**
+		 * Pay
+		 */
+		pay: () => LocalizedString
+		/**
+		 * No messages yet
+		 */
+		noMessagesYet: () => LocalizedString
+		/**
+		 * Not sent.
+		 */
+		notSent: () => LocalizedString
+		/**
+		 * Try again
+		 */
+		retrySend: () => LocalizedString
 		/**
 		 * No one found for "{query}". Try their full username or npub.
 		 */

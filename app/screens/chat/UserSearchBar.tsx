@@ -166,15 +166,21 @@ export const UserSearchBar = forwardRef<UserSearchBarHandle, UserSearchBarProps>
         inputStyle={styles.searchBarText}
         rightIconContainerStyle={styles.searchBarRightIconStyle}
         searchIcon={<Icon name="search" size={24} color={styles.icon.color} />}
+        // The bar tracks emptiness from typing only, so after a clear from
+        // outside it would keep its X; show it only while there is text.
         clearIcon={
-          <Pressable
-            onPress={reset}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel={LL.common.close()}
-          >
-            <Icon name="close" size={24} color={styles.icon.color} />
-          </Pressable>
+          searchText ? (
+            <Pressable
+              onPress={reset}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel={LL.common.close()}
+            >
+              <Icon name="close" size={24} color={styles.icon.color} />
+            </Pressable>
+          ) : (
+            <></>
+          )
         }
       />
     ) : null

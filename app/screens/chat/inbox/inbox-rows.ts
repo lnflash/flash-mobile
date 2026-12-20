@@ -126,3 +126,8 @@ export const textOf = (value: unknown): string => (typeof value === "string" ? v
 /** A contact list can hold npubs or cut-off keys written by other apps. */
 export const isHexPubkey = (value: unknown): value is string =>
   typeof value === "string" && /^[0-9a-f]{64}$/.test(value)
+
+/** name@domain and nothing else: no spaces, no scheme, no second "@". */
+export const isLightningAddress = (value: unknown): value is string =>
+  typeof value === "string" &&
+  /^[a-zA-Z0-9._-]+@[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*\.[a-zA-Z]{2,}$/.test(value)
