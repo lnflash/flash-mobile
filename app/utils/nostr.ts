@@ -598,13 +598,11 @@ export async function sendNip17Message(
   rumor: Rumor
   relayDetails: RelayDeliveryResult[]
 }> {
-  let p_tags = recipients.map((recipientId: string) => ["p", recipientId])
-  if (replyToId) {
-    p_tags = [...p_tags, ["e", replyToId, "", "reply"]]
-  }
-  let rumor = existingRumor
+  const messageTags = recipients.map((recipientId: string) => ["p", recipientId])
+  if (replyToId) messageTags.push(["e", replyToId, "", "reply"])
+  const rumor = existingRumor
     ? withSendState(existingRumor, undefined)
-    : await createRumor({ content: message, kind: 14, tags: p_tags }, signer)
+    : await createRumor({ content: message, kind: 14, tags: messageTags }, signer)
   onCreated?.(rumor)
   let outputs: { acceptedRelays: string[]; rejectedRelays: string[] }[] = []
   const allRelayResults = new Map<string, RelayDeliveryResult>()
