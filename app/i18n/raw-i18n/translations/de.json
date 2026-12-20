@@ -1389,6 +1389,9 @@
     "title": "Tippen Sie auf die Wörter in der richtigen Reihenfolge.",
     "correctTitle": "Stellen Sie sicher, dass Sie Ihren Recovery-Phrase sicher speichern.",
     "wrongTitle": "Tut mir leid, das ist nicht das richtige dritte Wort.",
+    "tapWord": "Tippe auf Wort Nummer {position: number}",
+    "wrongWord": "Das ist nicht Wort Nummer {position: number}. Versuche es noch einmal.",
+    "progress": "Wort {done: number} von {total: number}",
     "tryAgain": "Versuchen Sie es noch einmal",
     "continue": " Weiterhin Weiterhin"
   },

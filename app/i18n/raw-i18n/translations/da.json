@@ -1389,6 +1389,9 @@
     "title": "Tryk på ordene i den rigtige rækkefølge.",
     "correctTitle": "Pass på at gemme din genoprettelsesfrase sikkert.",
     "wrongTitle": "Undskyld, det er ikke det rigtige tredje ord.",
+    "tapWord": "Tryk på ord nummer {position: number}",
+    "wrongWord": "Det er ikke ord nummer {position: number}. Prøv igen.",
+    "progress": "Ord {done: number} af {total: number}",
     "tryAgain": "Prøv igen",
     "continue": " Fortsæt Fortsæt Fortsæt"
   },

@@ -1422,7 +1422,10 @@
     "correctTitle": "Perfect. Make sure to securely store your recovery phrase.",
     "title": "Tap the words in the \ncorrect order.",
     "tryAgain": "Try again",
-    "wrongTitle": "Sorry, that’s not the correct third word. Give it another try."
+    "wrongTitle": "Sorry, that’s not the correct third word. Give it another try.",
+    "tapWord": "اضغط على الكلمة رقم {position: number}",
+    "wrongWord": "هذه ليست الكلمة رقم {position: number}. حاول مرة أخرى.",
+    "progress": "الكلمة {done: number} من {total: number}"
   },
   "CardScreen": {
     "noCardsTitle": "No Cards Found",

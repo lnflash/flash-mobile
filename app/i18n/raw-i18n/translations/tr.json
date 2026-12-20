@@ -1389,6 +1389,9 @@
     "title": "Sözcükleri doğru sırada tıklayın.",
     "correctTitle": "Tam bir şekilde kurtarma cümlesini güvenli bir şekilde sakladığınızdan emin olun.",
     "wrongTitle": "Üzgünüm, bu doğru üçüncü kelime değil.",
+    "tapWord": "{position: number}. kelimeye dokunun",
+    "wrongWord": "Bu {position: number}. kelime değil. Tekrar deneyin.",
+    "progress": "Kelime {done: number} / {total: number}",
     "tryAgain": "Yeniden deneyin",
     "continue": " Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et  Devam et "
   },

@@ -56,7 +56,7 @@ export const AdvancedModeModal: React.FC<Props> = ({
 
   const goToBackupBTCWallet = () => {
     acknowledgeModal()
-    navigation.navigate("BackupStart")
+    navigation.navigate("BackupSeedPhrase")
   }
 
   const onCreateNewWallet = () => {

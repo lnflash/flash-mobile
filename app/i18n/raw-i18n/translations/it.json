@@ -1389,6 +1389,9 @@
     "title": "Tocca le parole nell'ordine corretto.",
     "correctTitle": "Perfetto, assicurati di memorizzare in modo sicuro la tua frase di recupero.",
     "wrongTitle": "Scusa, non è la terza parola corretta.",
+    "tapWord": "Tocca la parola numero {position: number}",
+    "wrongWord": "Non è la parola numero {position: number}. Riprova.",
+    "progress": "Parola {done: number} di {total: number}",
     "tryAgain": "Prova di nuovo",
     "continue": " Continuare Continuare"
   },

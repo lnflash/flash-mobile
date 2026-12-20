@@ -1389,6 +1389,9 @@
     "title": "Escriu les paraules en l'ordre correcte.",
     "correctTitle": "Perfecte, assegureu-vos d'emmagatzemar de forma segura la frase de recuperació.",
     "wrongTitle": "Perdoneu, no és la tercera paraula correcta.",
+    "tapWord": "Toca la paraula número {position: number}",
+    "wrongWord": "Aquesta no és la paraula número {position: number}. Torna-ho a provar.",
+    "progress": "Paraula {done: number} de {total: number}",
     "tryAgain": "Intentar de nou",
     "continue": " Continuar Continuar"
   },

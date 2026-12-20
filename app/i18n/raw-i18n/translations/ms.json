@@ -1389,6 +1389,9 @@
     "title": "Ketik perkataan dalam susunan yang betul.",
     "correctTitle": "Sempurna. pastikan anda menyimpan frasa pemulihan anda dengan selamat.",
     "wrongTitle": "Maaf, itu bukan perkataan ketiga yang betul. cuba lagi.",
+    "tapWord": "Ketik perkataan nombor {position: number}",
+    "wrongWord": "Itu bukan perkataan nombor {position: number}. Cuba lagi.",
+    "progress": "Perkataan {done: number} daripada {total: number}",
     "tryAgain": "Cuba lagi",
     "continue": " Lanjutkan Lanjutkan"
   },

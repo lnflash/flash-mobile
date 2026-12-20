@@ -1389,6 +1389,9 @@
     "title": "Toque as palavras na ordem correta.",
     "correctTitle": "Perfeito. Certifique-se de armazenar com segurança sua frase de recuperação.",
     "wrongTitle": "Desculpe, essa não é a terceira palavra correta.",
+    "tapWord": "Toque na palavra número {position: number}",
+    "wrongWord": "Essa não é a palavra número {position: number}. Tente novamente.",
+    "progress": "Palavra {done: number} de {total: number}",
     "tryAgain": "Tente novamente",
     "continue": "Continue → Continue → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar → Continuar"
   },

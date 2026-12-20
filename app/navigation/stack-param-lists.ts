@@ -211,11 +211,8 @@ export type RootStackParamList = {
   totpRegistrationValidate: { totpRegistrationId: string }
   totpLoginValidate: { authToken: string }
   BackupOptions: undefined
-  BackupStart: undefined
   BackupSeedPhrase: undefined
-  BackupDoubleCheck: undefined
   BackupVerify: undefined
-  BackupComplete: undefined
   BackupShowSeedPhrase: undefined
   ImportWallet: { insideApp?: boolean }
   ImportWalletOptions: { insideApp?: boolean } | undefined

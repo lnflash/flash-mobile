@@ -1480,7 +1480,10 @@
     "correctTitle": "Perfect. Make sure to securely store your recovery phrase.",
     "title": "Tap the words in the \ncorrect order.",
     "tryAgain": "Try again",
-    "wrongTitle": "Sorry, that’s not the correct third word. Give it another try."
+    "wrongTitle": "Sorry, that’s not the correct third word. Give it another try.",
+    "tapWord": "Tik woord nommer {position: number}",
+    "wrongWord": "Dit is nie woord nommer {position: number} nie. Probeer weer.",
+    "progress": "Woord {done: number} van {total: number}"
   },
   "CardScreen": {
     "noCardsTitle": "No Cards Found",

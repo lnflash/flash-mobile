@@ -1389,6 +1389,9 @@
     "title": "Nyomja meg a szavakat a helyes sorrendben.",
     "correctTitle": "Győződjön meg róla, hogy biztonságosan tárolja a helyreállítási kifejezést.",
     "wrongTitle": "Sajnálom, de ez nem a megfelelő harmadik szó.",
+    "tapWord": "Koppintson a(z) {position: number}. szóra",
+    "wrongWord": "Ez nem a(z) {position: number}. szó. Próbálja újra.",
+    "progress": "{done: number}. szó a(z) {total: number}-ból",
     "tryAgain": "Próbáld meg újra!",
     "continue": "Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás Folytatás"
   },

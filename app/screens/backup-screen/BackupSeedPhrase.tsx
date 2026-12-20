@@ -33,7 +33,7 @@ const BackupSeedPhrase: React.FC<Props> = ({ navigation }) => {
   }
 
   const onVerify = () => {
-    navigation.navigate("BackupDoubleCheck")
+    navigation.navigate("BackupVerify")
   }
 
   const renderItemHandler = ({ item, index }: { item: string; index: number }) => {
@@ -69,6 +69,9 @@ const BackupSeedPhrase: React.FC<Props> = ({ navigation }) => {
       <Container>
         <Text type="h01" bold style={centered.text}>
           {LL.BackupSeedPhrase.title()}
+        </Text>
+        <Text type="p1" color={guide.color.textMuted} style={centered.text}>
+          {LL.BackupStart.description()}
         </Text>
         <Text type="p1" color={guide.color.textMuted} style={centered.text}>
           {LL.BackupSeedPhrase.description()}

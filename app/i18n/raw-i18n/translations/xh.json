@@ -1389,6 +1389,9 @@
     "title": "Chwetheza amagama ngokulandelelana kwawo.",
     "correctTitle": "Gqibelele. Qiniseka ukuba ugcina ngokukhuselekileyo ibinzana lakho lokubuyisela kwimeko yesiqhelo.",
     "wrongTitle": "Ndiyaxolisa, elo asilolizwi lesithathu elifanelekileyo.",
+    "tapWord": "Cofa igama lenombolo {position: number}",
+    "wrongWord": "Eli ayilo igama lenombolo {position: number}. Zama kwakhona.",
+    "progress": "Igama {done: number} kwi-{total: number}",
     "tryAgain": "Zama kwakhona",
     "continue": "Qhubeka uqhubeke"
   },
