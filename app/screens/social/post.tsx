@@ -4,7 +4,6 @@ import {
   TextInput,
   NativeSyntheticEvent,
   TextInputContentSizeChangeEventData,
-  ScrollView,
   Alert,
   Image,
   TouchableOpacity,
@@ -17,6 +16,7 @@ import { StackNavigationProp } from "@react-navigation/stack"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { useNavigation } from "@react-navigation/native"
 import { PrimaryBtn } from "@app/components/buttons"
+import { Screen } from "@app/components/screen"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { usePersistentStateContext } from "@app/store/persistent-state"
 import { ExplainerVideo } from "@app/components/explainer-video"
@@ -407,10 +407,24 @@ const MakeNostrPost = () => {
   }
 
   return (
-    <ScrollView
-      style={[styles.container]}
-      contentContainerStyle={{ flexGrow: 1 }}
+    // Post sits in the screen's pinned footer: always on screen, however long
+    // the page, and above the keyboard while typing.
+    <Screen
+      preset="scroll"
+      style={styles.container}
+      backgroundColor={sg.color.page}
+      keyboardOffset="navigationHeader"
       keyboardShouldPersistTaps="handled"
+      footer={
+        <View style={styles.footer}>
+          <PrimaryBtn
+            label={loading ? LL.Social.posting() : LL.Social.postButton()}
+            onPress={onPost}
+            disabled={loading || uploadingImages}
+            testID="post-submit"
+          />
+        </View>
+      }
     >
       {/* Composer: the text and its media */}
       <Surface
@@ -611,14 +625,7 @@ const MakeNostrPost = () => {
         title="How to make a great post (Video Tutorial)"
         style={styles.explainerVideo}
       />
-
-      <PrimaryBtn
-        label={loading ? LL.Social.posting() : LL.Social.postButton()}
-        onPress={onPost}
-        btnStyle={styles.buttonContainer}
-        disabled={loading || uploadingImages}
-      />
-    </ScrollView>
+    </Screen>
   )
 }
 
@@ -630,10 +637,16 @@ const useStyles = makeStyles((theme) => {
     lineHeight: sg.type.rowTitle.lineHeight + sg.space.xs / 2,
   }
   return {
+    // Scroll content: grows, never `flex: 1`, or what is below the fold
+    // could not be scrolled to.
     container: {
-      flex: 1,
+      flexGrow: 1,
       padding: sg.space.page,
-      backgroundColor: sg.color.page,
+    },
+    footer: {
+      paddingHorizontal: sg.space.page,
+      paddingTop: sg.space.lg,
+      paddingBottom: sg.space.page,
     },
     textInputContainer: {
       width: "100%",
@@ -780,9 +793,6 @@ const useStyles = makeStyles((theme) => {
       flex: 1,
       paddingVertical: sg.space.sm,
       color: sg.color.textMuted,
-    },
-    buttonContainer: {
-      marginTop: sg.space.md,
     },
     centerContent: {
       justifyContent: "center",
