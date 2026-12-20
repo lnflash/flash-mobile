@@ -318,6 +318,26 @@ export const ChatInbox: React.FC = () => {
   // Looking up your own name is not a person to message or add.
   const foundUsers = searchedUsers.filter((user) => user.id !== userPublicKey)
 
+  // A tapped paid-before person opens as soon as the lookup finds them. The
+  // wish is dropped when the lookup finds nobody, or the text is changed.
+  const openWhenFound = useRef<string | null>(null)
+  useEffect(() => {
+    const wanted = openWhenFound.current
+    if (!wanted) return
+    if (searchText.trim().toLowerCase() !== wanted) {
+      openWhenFound.current = null
+      return
+    }
+    const found = searchedUsers.find((user) => user.id !== userPublicKey)
+    if (found) {
+      openWhenFound.current = null
+      openChatWith(found.id)
+    } else if (searchState === "none" || searchedUsers.length > 0) {
+      openWhenFound.current = null
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchText, searchedUsers, searchState, userPublicKey])
+
   // With text typed this is a search, and its answer goes above everything
   // else in the list so contacts or paid-before people never hide it.
   let searchNote = ""
@@ -419,9 +439,13 @@ export const ChatInbox: React.FC = () => {
                 {paidRows.map((paid) => (
                   <Pressable
                     key={paid.key}
-                    // Looked up like typed text: the person shows as a result
-                    // to open, or the search says they are not on chat.
-                    onPress={() => searchRef.current?.search(paid.destination)}
+                    // One tap: looked up like typed text, and the chat opens
+                    // as soon as they are found. If they are not on chat the
+                    // search says so.
+                    onPress={() => {
+                      openWhenFound.current = paid.destination
+                      searchRef.current?.search(paid.destination)
+                    }}
                     style={({ pressed }) => [styles.row, pressed && styles.pressed]}
                     accessibilityRole="button"
                     testID={`inbox-paid-${paid.destination}`}

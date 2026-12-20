@@ -1913,7 +1913,6 @@
     "postCount": "{count: number} {{post|posts}}",
     "peopleYouPaid": "People you have paid",
     "paidFlashUser": "Flash user",
-    "noLightningAddress": "This user has no lightning address set.",
     "notOnChatYet": "{name: string} is not on chat yet."
   },
   "ImportWallet": {

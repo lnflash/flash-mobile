@@ -100,6 +100,10 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
   // a Pay button elsewhere in the app): checked and carried on to the next
   // screen without a press of Next, once the wallets have loaded.
   const [autoAdvanceFor, setAutoAdvanceFor] = useState<string>()
+  // True when another screen (chat Pay, a profile, the map) opened Send for
+  // someone: this screen was only a pass-through, so it is swapped for the
+  // amount screen and Back returns to where the person came from.
+  const openedByPayButton = useRef(false)
   const [flashUserAddress, setFlashUserAddress] = useState<string>()
   const [paidRecipientKeys, setPaidRecipientKeys] = useState<string[]>([])
 
@@ -164,6 +168,7 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
     if (route.params?.username) {
       handleChangeText(route.params?.username)
       setAutoAdvanceFor(route.params?.username)
+      openedByPayButton.current = true
     }
     if (route.params?.payment) {
       handleChangeText(route.params?.payment)
@@ -201,50 +206,59 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
       !goToNextScreenWhenValid ||
       destinationState.destinationState !== DestinationState.Valid
     ) {
-    } else if (
-      destinationState.destination.destinationDirection === DestinationDirection.Send
-    ) {
-      // go to send bitcoin details screen
-      let invoiceAmount
+      return
+    } else {
       if (
-        destinationState.destination.validDestination.paymentType === "lightning" &&
-        wallets
+        destinationState.destination.destinationDirection === DestinationDirection.Send
       ) {
-        toggleActivityIndicator(true)
-        const walletId = wallets[0].id
-        const paymentRequest =
-          destinationState.destination.validDestination.paymentRequest
-
-        const { data } = await lnUsdInvoiceAmount({
-          variables: {
-            input: {
-              paymentRequest,
-              walletId,
-            },
-          },
-        })
+        // go to send bitcoin details screen
+        let invoiceAmount
         if (
-          data?.lnUsdInvoiceFeeProbe.invoiceAmount !== null &&
-          data?.lnUsdInvoiceFeeProbe.invoiceAmount !== undefined
+          destinationState.destination.validDestination.paymentType === "lightning" &&
+          wallets
         ) {
-          invoiceAmount = toUsdMoneyAmount(data.lnUsdInvoiceFeeProbe.invoiceAmount)
+          toggleActivityIndicator(true)
+          const walletId = wallets[0].id
+          const paymentRequest =
+            destinationState.destination.validDestination.paymentRequest
+
+          const { data } = await lnUsdInvoiceAmount({
+            variables: {
+              input: {
+                paymentRequest,
+                walletId,
+              },
+            },
+          })
+          if (
+            data?.lnUsdInvoiceFeeProbe.invoiceAmount !== null &&
+            data?.lnUsdInvoiceFeeProbe.invoiceAmount !== undefined
+          ) {
+            invoiceAmount = toUsdMoneyAmount(data.lnUsdInvoiceFeeProbe.invoiceAmount)
+          }
+          toggleActivityIndicator(false)
         }
-        toggleActivityIndicator(false)
+        setGoToNextScreenWhenValid(false)
+        const detailsParams = {
+          paymentDestination: destinationState.destination,
+          flashUserAddress,
+          invoiceAmount,
+        }
+        if (openedByPayButton.current) {
+          openedByPayButton.current = false
+          navigation.replace("sendBitcoinDetails", detailsParams)
+        } else {
+          navigation.navigate("sendBitcoinDetails", detailsParams)
+        }
+      } else if (
+        destinationState.destination.destinationDirection === DestinationDirection.Receive
+      ) {
+        // go to redeem bitcoin screen
+        setGoToNextScreenWhenValid(false)
+        navigation.navigate("redeemBitcoinDetail", {
+          receiveDestination: destinationState.destination,
+        })
       }
-      setGoToNextScreenWhenValid(false)
-      navigation.navigate("sendBitcoinDetails", {
-        paymentDestination: destinationState.destination,
-        flashUserAddress,
-        invoiceAmount,
-      })
-    } else if (
-      destinationState.destination.destinationDirection === DestinationDirection.Receive
-    ) {
-      // go to redeem bitcoin screen
-      setGoToNextScreenWhenValid(false)
-      navigation.navigate("redeemBitcoinDetail", {
-        receiveDestination: destinationState.destination,
-      })
     }
   }
 
@@ -255,6 +269,7 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
     if (action.type === SendBitcoinActions.SetUnparsedDestination) {
       setGoToNextScreenWhenValid(false)
       setAutoAdvanceFor(undefined)
+      openedByPayButton.current = false
     }
     dispatchDestinationStateAction(action)
   }, [])

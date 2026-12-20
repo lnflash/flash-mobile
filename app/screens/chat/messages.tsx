@@ -1,7 +1,7 @@
 import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import "react-native-get-random-values"
 import * as React from "react"
-import { ActivityIndicator, View, TouchableOpacity } from "react-native"
+import { View, TouchableOpacity } from "react-native"
 import { RouteProp, useNavigation } from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
 import { Screen } from "../../components/screen"
@@ -30,18 +30,6 @@ import { FlatList } from "react-native-gesture-handler"
 import { MessageBubble } from "./components/MessageBubble"
 import { MessageInput } from "./components/MessageInput"
 import { Animated, useKeyboardPaddingStyle } from "@app/hooks/use-keyboard-padding"
-import { QuickZapModal } from "@app/components/zaps/quick-zap-modal"
-import { sendZap, ZapPayResult } from "@app/utils/nostr/zap"
-import AsyncStorage from "@react-native-async-storage/async-storage"
-import { useAppConfig } from "@app/hooks/use-app-config"
-import {
-  HomeAuthedDocument,
-  useHomeAuthedQuery,
-  useLnInvoicePaymentSendMutation,
-} from "@app/graphql/generated"
-import { breezSDKInitialized, payLightningBreez } from "@app/utils/breez-sdk/spark"
-import { toastShow } from "@app/utils/toast"
-import { CHECK_TRANSACTION_HISTORY_MESSAGE } from "@app/screens/send-bitcoin-screen/payment-details/idempotency-support"
 import { SUPPORT_CHAT_PUBKEY } from "@app/config"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { ChatAvatar } from "./inbox/ChatAvatar"
@@ -102,51 +90,10 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({
   // the IME height; on 14 and older the reported height already leaves out the
   // navigation-bar band, so nothing is subtracted there.
   const composerPaddingStyle = useKeyboardPaddingStyle(insets.bottom)
-  const { appConfig } = useAppConfig()
-  const lnAddressHostname = appConfig.galoyInstance.lnAddressHostname
-
-  const { data: authedData } = useHomeAuthedQuery({ fetchPolicy: "cache-only" })
-  const defaultWalletId = authedData?.me?.defaultAccount?.defaultWalletId
-
-  const [lnInvoicePaymentSend] = useLnInvoicePaymentSendMutation({
-    refetchQueries: [HomeAuthedDocument],
-  })
-
-  // Picks the right payment method at call time — no hardcoding needed.
-  // Breez/Spark (advance mode) takes priority when it's already running;
-  // otherwise falls back to the Galoy custodial wallet via GraphQL.
-  const payInvoice = async (pr: string): Promise<ZapPayResult> => {
-    if (breezSDKInitialized) {
-      return payLightningBreez(pr)
-    }
-    if (!defaultWalletId) {
-      return { success: false, error: "No wallet found" }
-    }
-    const result = await lnInvoicePaymentSend({
-      variables: { input: { paymentRequest: pr, walletId: defaultWalletId } },
-    })
-    const errors = result.data?.lnInvoicePaymentSend.errors ?? []
-    if (errors.length > 0) {
-      return { success: false, error: errors[0].message }
-    }
-    return { success: true }
-  }
-
   const [replyTo, setReplyTo] = useState<Rumor | null>(null)
   const [deliveryStatus, setDeliveryStatus] = useState<Map<string, DeliveryInfo>>(
     new Map(),
   )
-  const [quickZapVisible, setQuickZapVisible] = useState(false)
-  const [savedQuickZapAmount, setSavedQuickZapAmount] = useState<number | null>(null)
-  const [isZapping, setIsZapping] = useState(false)
-
-  // Load persisted default zap amount on mount
-  useEffect(() => {
-    AsyncStorage.getItem("@default_zap_amount").then((raw) => {
-      if (raw) setSavedQuickZapAmount(Number(raw))
-    })
-  }, [])
-
   const pubkeys = groupId.split(",")
   const isGroupChat = pubkeys.length > 2
   const recipientPubkeys = pubkeys.filter((p) => p !== userPubkey)
@@ -158,63 +105,6 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({
 
   const recipientProfile = profileMap.get(recipientPubkeys[0])
 
-  const doZap = async (amount: number, saveAsDefault: boolean) => {
-    if (isZapping) return
-    if (saveAsDefault) {
-      setSavedQuickZapAmount(amount)
-      AsyncStorage.setItem("@default_zap_amount", String(amount))
-    }
-
-    const recipientPubkey = recipientPubkeys[0]
-    if (!recipientPubkey) return
-
-    const lud16 = recipientProfile?.lud16
-    if (!lud16) {
-      toastShow({ message: LL.ChatScreen.noLightningAddress(), type: "error" })
-      return
-    }
-
-    setIsZapping(true)
-    // ENG-720: set when the zap's payment may already have left. A retry would
-    // fetch a fresh invoice from the LNURL callback and pay the recipient a
-    // second time, so isZapping stays true, and the zap and quick-zap buttons
-    // stay disabled until the screen remounts.
-    let disarm = false
-    try {
-      const result = await sendZap({
-        recipientPubkey,
-        lud16,
-        amountSats: amount,
-        lnAddressHostname,
-        payInvoice,
-      })
-
-      if (result.success) {
-        toastShow({ message: `Zapped ${amount} sats`, type: "success" })
-      } else if (result.outcomeUnknown) {
-        // The history message, never result.error: that is the SDK's raw
-        // message, for the log only.
-        disarm = true
-        toastShow({ message: CHECK_TRANSACTION_HISTORY_MESSAGE, type: "error" })
-      } else {
-        toastShow({
-          message: result.error || "Payment could not be sent.",
-          type: "error",
-        })
-      }
-    } finally {
-      if (!disarm) setIsZapping(false)
-    }
-  }
-
-  const handleQuickZapPress = () => {
-    if (isZapping) return
-    if (savedQuickZapAmount) {
-      doZap(savedQuickZapAmount, false)
-    } else {
-      setQuickZapVisible(true)
-    }
-  }
   useEffect(() => {
     // Re-read from EventStore whenever it emits (covers profiles fetched by any screen)
     const unsubStore = nostrRuntime.getEventStore().subscribe(() => {
@@ -410,31 +300,6 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({
             <Text style={styles.payText}>{LL.ChatScreen.pay()}</Text>
           </TouchableOpacity>
         ) : null}
-
-        {/* Lightning button: only for someone who has an address to zap */}
-        {lud16 ? (
-          <TouchableOpacity
-            style={[
-              styles.lightningBtn,
-              {
-                backgroundColor: isZapping
-                  ? colors.primary + "40"
-                  : colors.primary + "18",
-              },
-            ]}
-            onPress={handleQuickZapPress}
-            onLongPress={() => !isZapping && setQuickZapVisible(true)}
-            disabled={isZapping}
-            hitSlop={8}
-            testID="chat-zap-button"
-          >
-            {isZapping ? (
-              <ActivityIndicator size="small" color={colors.primary} />
-            ) : (
-              <Icon name="flash" size={20} color={colors.primary} />
-            )}
-          </TouchableOpacity>
-        ) : null}
       </View>
 
       {/* Message list */}
@@ -474,16 +339,6 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({
           onSend={handleSend}
         />
       </Animated.View>
-      <QuickZapModal
-        visible={quickZapVisible}
-        initialAmount={savedQuickZapAmount}
-        recipientName={recipientProfile?.name || recipientProfile?.username}
-        onClose={() => setQuickZapVisible(false)}
-        onZap={async (amount, saveAsDefault) => {
-          await doZap(amount, saveAsDefault)
-          setQuickZapVisible(false)
-        }}
-      />
     </Screen>
   )
 }
@@ -544,13 +399,6 @@ const useStyles = makeStyles((theme) => {
       color: sg.color.accentOnFill,
       fontFamily: sg.font.semibold,
       fontSize: sg.type.rowTitle.size,
-    },
-    lightningBtn: {
-      width: sg.size.headerButton,
-      height: sg.size.headerButton,
-      borderRadius: sg.headerButton.radius,
-      justifyContent: "center",
-      alignItems: "center",
     },
     listContent: {
       paddingHorizontal: sg.space.xs,
