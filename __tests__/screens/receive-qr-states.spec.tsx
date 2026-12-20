@@ -11,6 +11,12 @@ jest.mock("@app/i18n/i18n-react", () => ({
   useI18nContext: () => ({ LL: i18nObject("en") }),
 }))
 
+// The paid state's Flash success mark runs on reanimated worklets.
+jest.mock("react-native-reanimated", () =>
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  require("react-native-reanimated/mock"),
+)
+
 jest.mock("react-native-qrcode-svg", () => {
   const React = jest.requireActual<typeof import("react")>("react")
   const { View } = jest.requireActual<typeof import("react-native")>("react-native")
