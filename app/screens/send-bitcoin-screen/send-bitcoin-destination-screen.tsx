@@ -57,6 +57,7 @@ import {
   SendBitcoinDestinationState,
 } from "./send-bitcoin-reducer"
 import { nip19 } from "nostr-tools"
+import { Network as NetworkGaloyClient, parsePaymentDestination } from "@flash/client"
 import { useChatContext } from "../chat/chatContext"
 import {
   useApolloClient,
@@ -80,6 +81,9 @@ export const defaultDestinationState: SendBitcoinDestinationState = {
 }
 
 type Props = StackScreenProps<RootStackParamList, "sendBitcoinDestination">
+
+const LOOKUP_KEEP_MS = 60_000
+const LOOKUP_AFTER_TYPING_MS = 400
 
 const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) => {
   const { LL } = useI18nContext()
@@ -112,6 +116,35 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
     fetchPolicy: "no-cache",
   })
   const [npubByUsernameQuery] = useNpubByUsernameLazyQuery()
+
+  // The person is looked up once. The same lookup runs when a username
+  // is resolved and again when it is parsed, and again after Next for
+  // whatever was already looked up while typing: one answer per handle is
+  // kept for a minute, a failed lookup is not kept.
+  const defaultWalletLookups = useRef(
+    new Map<
+      string,
+      { at: number; result: ReturnType<typeof accountDefaultWalletQuery> }
+    >(),
+  )
+  const cachedAccountDefaultWalletQuery = useCallback(
+    ((options) => {
+      const handle = options?.variables?.username
+      if (!handle) return accountDefaultWalletQuery(options)
+      const kept = defaultWalletLookups.current.get(handle)
+      if (kept && Date.now() - kept.at < LOOKUP_KEEP_MS) return kept.result
+      const result = accountDefaultWalletQuery(options)
+      if (typeof result?.then !== "function") return result
+      defaultWalletLookups.current.set(handle, { at: Date.now(), result })
+      result
+        .then((res) => {
+          if (res.error || !res.data) defaultWalletLookups.current.delete(handle)
+        })
+        .catch(() => defaultWalletLookups.current.delete(handle))
+      return result
+    }) as typeof accountDefaultWalletQuery,
+    [accountDefaultWalletQuery],
+  )
   const { getContactPubkeys } = useChatContext()
   const apolloClient = useApolloClient() as ApolloClient<NormalizedCacheObject>
 
@@ -343,14 +376,14 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
           rawInput,
           myWalletIds: wallets.map((wallet) => wallet.id),
           lnAddressHostname: lnDomain,
-          accountDefaultWalletQuery,
+          accountDefaultWalletQuery: cachedAccountDefaultWalletQuery,
         })) ??
         (await parseDestination({
           rawInput,
           myWalletIds: wallets.map((wallet) => wallet.id),
           bitcoinNetwork,
           lnurlDomains: LNURL_DOMAINS,
-          accountDefaultWalletQuery,
+          accountDefaultWalletQuery: cachedAccountDefaultWalletQuery,
         }))
 
       if (destination.valid === false) {
@@ -453,7 +486,7 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
     bitcoinNetwork,
     wallets,
     destinationState.destinationState,
-    accountDefaultWalletQuery,
+    cachedAccountDefaultWalletQuery,
     lnDomain,
     persistentState.isAdvanceMode,
     dispatchDestinationStateAction,
@@ -463,6 +496,31 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
     accountId,
     serverContacts,
   ])
+
+  // A username is looked up as typing stops, so the answer is already in hand
+  // when Next is pressed. Only the lookups are warmed: nothing here changes the
+  // destination state, so a stale answer cannot move the screen.
+  useEffect(() => {
+    if (!isAuthed || destinationState.destinationState !== DestinationState.Entering) {
+      return undefined
+    }
+    const typed = destinationState.unparsedDestination
+    if (typed.length < 3) return undefined
+    const timer = setTimeout(() => {
+      const parsed = parsePaymentDestination({
+        destination: typed,
+        network: "mainnet" as NetworkGaloyClient,
+        lnAddressDomains: LNURL_DOMAINS,
+      })
+      if (parsed.paymentType !== PaymentType.Intraledger || !parsed.valid) return
+      cachedAccountDefaultWalletQuery({ variables: { username: parsed.handle } })
+        .then(() => undefined)
+        .catch(() => undefined)
+      npubByUsernameQuery({ variables: { username: typed } }).catch(() => undefined)
+    }, LOOKUP_AFTER_TYPING_MS)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [destinationState.destinationState, destinationState.unparsedDestination, isAuthed])
 
   // Shown while the user is still choosing; once a destination is being
   // checked or has an answer, the screen is about that destination.
