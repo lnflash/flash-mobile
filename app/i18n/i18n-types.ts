@@ -441,10 +441,6 @@ type RootTranslation = {
 		 * @param {string} name
 		 */
 		notOnChatYet: RequiredParams<'name'>
-		/**
-		 * T​h​i​s​ ​u​s​e​r​ ​h​a​s​ ​n​o​ ​l​i​g​h​t​n​i​n​g​ ​a​d​d​r​e​s​s​ ​s​e​t​.
-		 */
-		noLightningAddress: string
 	}
 	ChatDetailsScreen: {
 		/**
@@ -10954,10 +10950,6 @@ export type TranslationFunctions = {
 		 * {name} is not on chat yet.
 		 */
 		notOnChatYet: (arg: { name: string }) => LocalizedString
-		/**
-		 * This user has no lightning address set.
-		 */
-		noLightningAddress: () => LocalizedString
 	}
 	ChatDetailsScreen: {
 		/**
