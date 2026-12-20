@@ -13,6 +13,7 @@ import {
 import { makeStyles, Text } from "@rneui/themed"
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import Icon from "react-native-vector-icons/Ionicons"
+import { useI18nContext } from "@app/i18n/i18n-react"
 
 const STORAGE_KEY = "@quick_zap_presets"
 const TRANSPARENT = "transparent"
@@ -35,6 +36,7 @@ export const QuickZapModal: React.FC<Props> = ({
 }) => {
   const guide = useStyleGuide()
   const styles = useStyles(guide)
+  const { LL } = useI18nContext()
 
   const inputRef = useRef<TextInput>(null)
   const inFlightRef = useRef(false)
@@ -100,7 +102,10 @@ export const QuickZapModal: React.FC<Props> = ({
   const zapOpacity = loading ? 0.7 : 1
 
   return (
-    <Modal visible={visible} transparent animationType="slide">
+    // onRequestClose is the Android back button and gesture. Without it the
+    // sheet could only be left by tapping the thin strip of backdrop that the
+    // keyboard leaves, which on a small or large-text screen is nothing.
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView
         style={styles.flex}
         // Android: `undefined` on purpose. This sheet lives in a core Modal;
@@ -114,10 +119,22 @@ export const QuickZapModal: React.FC<Props> = ({
           <Pressable style={styles.sheet} onPress={() => {}}>
             {/* Header */}
             <View style={styles.header}>
-              <Text style={styles.title}>Send Zap</Text>
-              {recipientName ? (
-                <Text style={styles.subtitle}>to {recipientName}</Text>
-              ) : null}
+              <View style={styles.headerText}>
+                <Text style={styles.title}>Send Zap</Text>
+                {recipientName ? (
+                  <Text style={styles.subtitle}>to {recipientName}</Text>
+                ) : null}
+              </View>
+              <Pressable
+                onPress={onClose}
+                hitSlop={12}
+                style={styles.closeBtn}
+                accessibilityRole="button"
+                accessibilityLabel={LL.common.close()}
+                testID="quick-zap-close"
+              >
+                <Icon name="close" size={24} color={guide.color.text} />
+              </Pressable>
             </View>
 
             {/* Amount input */}
@@ -259,7 +276,16 @@ const useStyles = makeStyles((_theme, guide: ReturnType<typeof useStyleGuide>) =
     paddingTop: 24,
     paddingBottom: 40,
   },
-  header: { marginBottom: 24 },
+  header: { flexDirection: "row", alignItems: "flex-start", marginBottom: 24 },
+  headerText: { flex: 1 },
+  closeBtn: {
+    width: guide.size.headerButton,
+    height: guide.size.headerButton,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: -8,
+    marginRight: -8,
+  },
   title: { fontSize: 20, fontFamily: guide.font.bold, color: guide.color.text },
   subtitle: { fontSize: 14, color: guide.color.textMuted, marginTop: 2 },
   amountRow: {
