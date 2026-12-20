@@ -45,7 +45,7 @@ import { CHECK_TRANSACTION_HISTORY_MESSAGE } from "@app/screens/send-bitcoin-scr
 import { SUPPORT_CHAT_PUBKEY } from "@app/config"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { ChatAvatar } from "./inbox/ChatAvatar"
-import { isLightningAddress, textOf } from "./inbox/inbox-rows"
+import { lightningAddressOf, textOf } from "./inbox/inbox-rows"
 
 export type DeliveryInfo = {
   pending: boolean
@@ -352,7 +352,7 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({
   // field is the other person's own text, and the send flow would also read a
   // bare username, an invoice or an on-chain address as someone to pay.
   const lud16 = textOf(recipientProfile?.lud16).trim()
-  const payAddress = canOpenProfile && isLightningAddress(lud16) ? lud16 : ""
+  const payAddress = canOpenProfile ? lightningAddressOf(lud16) : ""
 
   const chatBg = mode === "dark" ? "#0e1a16" : "#eef5f2"
 

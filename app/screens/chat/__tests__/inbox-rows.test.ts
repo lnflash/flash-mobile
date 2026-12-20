@@ -10,6 +10,8 @@ import { Rumor, convertRumorsToGroups } from "@app/utils/nostr"
 import {
   buildInbox,
   initialsOf,
+  profileNameOf,
+  lightningAddressOf,
   isHexPubkey,
   isLightningAddress,
   participantsOf,
@@ -117,6 +119,39 @@ describe("initialsOf", () => {
     expect(initialsOf("ray_cookshop")).toBe("RC")
     expect(initialsOf("")).toBe("")
     expect(initialsOf(undefined)).toBe("")
+  })
+
+  it("makes no initials out of a bare key", () => {
+    expect(initialsOf("npub1qqqsyqcyq5rqwzqfpg9scrgwpugpzysn")).toBe("")
+    expect(initialsOf("nprofile1qqsw3d")).toBe("")
+  })
+})
+
+describe("profileNameOf", () => {
+  it("prefers the chosen name, then the display name, then the username", () => {
+    expect(profileNameOf({ name: "Maya", username: "maya1" })).toBe("Maya")
+    expect(profileNameOf({ name: "  ", display_name: "Maya J" })).toBe("Maya J")
+    expect(profileNameOf({ name: "  ", username: "maya1" })).toBe("maya1")
+  })
+
+  it("is empty for a profile with no usable name, and never trusts nip05", () => {
+    expect(profileNameOf(undefined)).toBe("")
+    expect(profileNameOf({ name: 42, nip05: "support@flashapp.me" })).toBe("")
+  })
+})
+
+describe("lightningAddressOf", () => {
+  it("accepts a name@domain address, tagged or padded", () => {
+    expect(lightningAddressOf("bob@example.com")).toBe("bob@example.com")
+    expect(lightningAddressOf(" bob@example.com ")).toBe("bob@example.com")
+    expect(lightningAddressOf("bob+tips@getalby.com")).toBe("bob+tips@getalby.com")
+  })
+
+  it("is empty for anything else", () => {
+    expect(lightningAddressOf("not an address")).toBe("")
+    expect(lightningAddressOf("lnurl1dp68gurn8ghj7")).toBe("")
+    expect(lightningAddressOf("a@b@c.com")).toBe("")
+    expect(lightningAddressOf({ lud16: "bob@example.com" })).toBe("")
   })
 })
 

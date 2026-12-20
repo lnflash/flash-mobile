@@ -56,6 +56,14 @@ export class NostrRuntime {
     this.subscriptions.release(key)
   }
 
+  /**
+   * Keep an event this phone just published, so screens that read the store
+   * show it without waiting for a relay to send it back.
+   */
+  addEvent(event: Event) {
+    return this.events.add(event)
+  }
+
   // get latest canonical event by key
   getEvent(canonicalKey: string) {
     return this.events.getLatest(canonicalKey)

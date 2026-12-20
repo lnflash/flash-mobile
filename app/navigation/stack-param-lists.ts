@@ -148,7 +148,6 @@ export type RootStackParamList = {
   phoneFlow?: NavigatorScreenParams<PhoneValidationStackParamList>
   phoneRegistrationInitiate: undefined
   makeNostrPost: undefined
-  postSuccess: { postContent: string; userNpub: string; event: Event }
   contactDetails: { contactPubkey: string }
   irisBrowser: { initialUrl?: string } | undefined
   phoneRegistrationValidate: {

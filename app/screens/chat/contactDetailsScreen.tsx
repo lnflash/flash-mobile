@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react"
+import React, { useState, useEffect, useCallback, useLayoutEffect } from "react"
 import {
   View,
   Text,
@@ -37,6 +37,9 @@ import { useChatContext } from "./chatContext"
 import { useBusinessMapMarkersQuery } from "@app/graphql/generated"
 import { nostrRuntime } from "@app/nostr/runtime/NostrRuntime"
 import { removeFromContactList } from "@app/utils/nostr"
+import { toastShow } from "@app/utils/toast"
+import { ChatAvatar } from "./inbox/ChatAvatar"
+import { lightningAddressOf, profileNameOf } from "./inbox/inbox-rows"
 import { getSigner } from "@app/nostr/signer"
 
 type ContactDetailsRouteProp = RouteProp<ChatStackParamList, "contactDetails">
@@ -78,6 +81,17 @@ const ContactDetailsScreen: React.FC = () => {
     : false
 
   const isOwnProfile = userPublicKey === contactPubkey
+  const displayName = profileNameOf(profile)
+  const payAddress = lightningAddressOf(profile?.lud16)
+
+  // One screen for both: the user's own page is "You", anyone else is "Profile".
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      title: isOwnProfile ? LL.ChatScreen.you() : LL.ChatScreen.profile(),
+    })
+  }, [navigation, isOwnProfile, LL])
+
+  const rootNavigation = navigation as unknown as StackNavigationProp<RootStackParamList>
   const userPubkey = userPublicKey || ""
   const groupId = [userPubkey, contactPubkey].sort().join(",")
 
@@ -85,6 +99,11 @@ const ContactDetailsScreen: React.FC = () => {
   const handleCopy = () => {
     if (!npub) return
     Clipboard.setString(npub)
+    toastShow({
+      message: (translations) => translations.ChatScreen.keyCopied(),
+      currentTranslation: LL,
+      type: "success",
+    })
   }
 
   // Actions
@@ -122,8 +141,8 @@ const ContactDetailsScreen: React.FC = () => {
   }
 
   const handleSendPayment = () => {
-    const lud16 = profile?.lud16 || ""
-    navigation.navigate("sendBitcoinDestination", { username: lud16 })
+    if (!payAddress) return
+    navigation.navigate("sendBitcoinDestination", { username: payAddress })
   }
 
   const handleStartChat = () => {
@@ -215,39 +234,19 @@ const ContactDetailsScreen: React.FC = () => {
         >
           <View style={styles.identityRow}>
             <Surface look={sg.nameCard.avatar.surface} style={styles.profileImageWrapper}>
-              <Image
-                source={{
-                  uri:
-                    profile?.picture ||
-                    "https://external-content.duckduckgo.com/iu/?u=https%3A%2F%2Fwinaero.com%2Fblog%2Fwp-content%2Fuploads%2F2017%2F12%2FUser-icon-256-blue.png",
-                }}
-                style={styles.profileImage}
+              <ChatAvatar
+                uri={profile?.picture}
+                name={displayName}
+                size={sg.nameCard.avatar.size}
+                testID="profile-avatar"
               />
             </Surface>
 
             <View style={styles.identityText}>
               <View style={styles.nameRow}>
                 <Text style={styles.profileName} accessibilityRole="header">
-                  {profile?.name || profile?.username || "Nostr User"}
+                  {displayName || `${npub.slice(0, 8)}...${npub.slice(-6)}`}
                 </Text>
-                {isOwnProfile && (
-                  <TouchableOpacity
-                    onPress={() =>
-                      (
-                        navigation as unknown as StackNavigationProp<RootStackParamList>
-                      ).navigate("EditNostrProfile")
-                    }
-                    style={styles.iconButton}
-                    accessibilityRole="button"
-                    accessibilityLabel="Edit profile"
-                  >
-                    <Icon
-                      name="create-outline"
-                      size={sg.size.icon.more}
-                      color={sg.headerIcon.color}
-                    />
-                  </TouchableOpacity>
-                )}
               </View>
               {isBusiness && (
                 <Surface
@@ -260,7 +259,7 @@ const ContactDetailsScreen: React.FC = () => {
                     size={sg.type.caption.size}
                     color={sg.color.text}
                   />
-                  <Text style={styles.businessBadgeText}>Business</Text>
+                  <Text style={styles.businessBadgeText}>{LL.ChatScreen.business()}</Text>
                 </Surface>
               )}
 
@@ -268,6 +267,7 @@ const ContactDetailsScreen: React.FC = () => {
                 onPress={handleCopy}
                 style={styles.profileNpub}
                 accessibilityRole="button"
+                accessibilityLabel={LL.ChatScreen.copyKey()}
               >
                 <Icon
                   name="key-outline"
@@ -291,6 +291,71 @@ const ContactDetailsScreen: React.FC = () => {
             </View>
           )}
 
+          {/* The user's own page: post, edit, settings */}
+          {isOwnProfile && (
+            <View style={styles.ownActions}>
+              <TouchableOpacity
+                onPress={() => navigation.navigate("makeNostrPost")}
+                style={styles.ownAction}
+                accessibilityRole="button"
+                testID="you-new-post"
+              >
+                <Surface
+                  look={sg.primaryButton.surface}
+                  contentStyle={styles.ownActionContent}
+                >
+                  <Icon
+                    name="create-outline"
+                    size={sg.size.icon.row}
+                    color={sg.primaryButton.icon.color}
+                  />
+                  <Text style={styles.ownActionPrimaryText} numberOfLines={1}>
+                    {LL.ChatScreen.newPost()}
+                  </Text>
+                </Surface>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => rootNavigation.navigate("EditNostrProfile")}
+                style={styles.ownAction}
+                accessibilityRole="button"
+                testID="you-edit-profile"
+              >
+                <Surface
+                  look={sg.secondaryButton.surface}
+                  contentStyle={styles.ownActionContent}
+                >
+                  <Icon
+                    name="person-outline"
+                    size={sg.size.icon.row}
+                    color={sg.secondaryButton.icon.color}
+                  />
+                  <Text style={styles.ownActionText} numberOfLines={1}>
+                    {LL.Nostr.editProfile()}
+                  </Text>
+                </Surface>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => rootNavigation.navigate("NostrSettingsScreen")}
+                style={styles.messageButton}
+                accessibilityRole="button"
+                accessibilityLabel={LL.ChatScreen.chatSettings()}
+                testID="you-chat-settings"
+              >
+                <Surface
+                  look={sg.secondaryButton.surface}
+                  style={styles.settingsSurface}
+                  contentStyle={styles.actionContent}
+                >
+                  <Icon
+                    name="settings-outline"
+                    size={sg.size.icon.row}
+                    color={sg.secondaryButton.icon.color}
+                  />
+                </Surface>
+              </TouchableOpacity>
+            </View>
+          )}
+
           {/* Actions */}
           {!isOwnProfile && (
             <View style={styles.actionsContainer}>
@@ -298,7 +363,7 @@ const ContactDetailsScreen: React.FC = () => {
                 onPress={handleStartChat}
                 style={styles.messageButton}
                 accessibilityRole="button"
-                accessibilityLabel="Message"
+                accessibilityLabel={LL.ChatScreen.message()}
               >
                 <Surface
                   look={sg.secondaryButton.surface}
@@ -312,24 +377,27 @@ const ContactDetailsScreen: React.FC = () => {
                   />
                 </Surface>
               </TouchableOpacity>
-              <TouchableOpacity
-                onPress={handleSendPayment}
-                style={styles.sendButton}
-                accessibilityRole="button"
-                accessibilityLabel="Send payment"
-              >
-                <Surface
-                  look={sg.primaryButton.surface}
-                  style={styles.actionSurface}
-                  contentStyle={styles.actionContent}
+              {Boolean(payAddress) && (
+                <TouchableOpacity
+                  onPress={handleSendPayment}
+                  style={styles.sendButton}
+                  accessibilityRole="button"
+                  accessibilityLabel={LL.ChatScreen.sendPayment()}
+                  testID="profile-pay"
                 >
-                  <ArrowUp
-                    width={sg.size.icon.action}
-                    height={sg.size.icon.action}
-                    color={sg.primaryButton.icon.color}
-                  />
-                </Surface>
-              </TouchableOpacity>
+                  <Surface
+                    look={sg.primaryButton.surface}
+                    style={styles.actionSurface}
+                    contentStyle={styles.actionContent}
+                  >
+                    <ArrowUp
+                      width={sg.size.icon.action}
+                      height={sg.size.icon.action}
+                      color={sg.primaryButton.icon.color}
+                    />
+                  </Surface>
+                </TouchableOpacity>
+              )}
             </View>
           )}
         </Surface>
@@ -342,18 +410,18 @@ const ContactDetailsScreen: React.FC = () => {
         >
           <View style={styles.postsSectionHeader}>
             <Text style={styles.sectionTitle} accessibilityRole="header">
-              {isBusiness ? "Business Updates" : "Recent Posts"}
+              {isBusiness ? LL.ChatScreen.businessUpdates() : LL.ChatScreen.recentPosts()}
             </Text>
             {posts.length > 0 && (
               <Text style={styles.postsCount}>
-                {posts.length} {posts.length === 1 ? "post" : "posts"}
+                {LL.ChatScreen.postCount({ count: posts.length })}
               </Text>
             )}
           </View>
           {loadingPosts ? (
             <View style={styles.loadingContainer}>
               <ActivityIndicator size="small" color={sg.color.textMuted} />
-              <Text style={styles.loadingText}>Loading...</Text>
+              <Text style={styles.loadingText}>{LL.ChatScreen.loadingPosts()}</Text>
             </View>
           ) : posts.length === 0 ? (
             <View style={styles.emptyPostsContainer}>
@@ -363,35 +431,10 @@ const ContactDetailsScreen: React.FC = () => {
                 color={sg.color.textMuted}
               />
               <Text style={styles.emptyPostsText}>
-                {isBusiness ? "No business updates yet" : "No posts yet"}
+                {isBusiness
+                  ? LL.ChatScreen.noBusinessUpdatesYet()
+                  : LL.ChatScreen.noPostsYet()}
               </Text>
-              <TouchableOpacity
-                style={styles.makePostCTA}
-                onPress={() => navigation.navigate("makeNostrPost")}
-                activeOpacity={0.7}
-                accessibilityRole="button"
-              >
-                <Surface look={sg.prompt.surface} contentStyle={styles.makePostContent}>
-                  <Icon
-                    name="create-outline"
-                    size={sg.size.icon.more}
-                    color={sg.prompt.icon.color}
-                  />
-                  <View style={styles.makePostTextContainer}>
-                    <Text style={styles.makePostTitle}>
-                      {LL.NostrQuickStart.postHeading()}
-                    </Text>
-                    <Text style={styles.makePostDesc}>
-                      {LL.NostrQuickStart.postDesc()}
-                    </Text>
-                  </View>
-                  <Icon
-                    name="chevron-forward"
-                    size={sg.size.icon.seeAll}
-                    color={sg.prompt.trailing.color}
-                  />
-                </Surface>
-              </TouchableOpacity>
             </View>
           ) : (
             posts.map((post) => (
@@ -416,14 +459,14 @@ const ContactDetailsScreen: React.FC = () => {
         {/* Explainer video */}
         <ExplainerVideo
           videoUrl="https://blossom.primal.net/f0d613b379e9855f32822a7286605b0fad32d79ea5b81ed23cf9cdda1da461ef.mp4"
-          title="What is nostr?"
+          title={LL.ChatScreen.whatIsNostr()}
           style={styles.explainerVideo}
         />
 
         {/* CTA button to explore full Nostr experience on Primal */}
         <TouchableOpacity
           style={styles.primalButton}
-          onPress={() => Linking.openURL(`https://primal.net/p/${userPubkey}`)}
+          onPress={() => Linking.openURL(`https://primal.net/p/${npub}`)}
           activeOpacity={0.8}
           accessibilityRole="link"
         >
@@ -436,9 +479,9 @@ const ContactDetailsScreen: React.FC = () => {
               />
             </View>
             <View style={styles.primalTextContainer}>
-              <Text style={styles.primalTitle}>Explore more on Primal</Text>
+              <Text style={styles.primalTitle}>{LL.ChatScreen.exploreOnPrimal()}</Text>
               <Text style={styles.primalSubtitle}>
-                Full Nostr experience with feeds, notifications & more
+                {LL.ChatScreen.exploreOnPrimalDesc()}
               </Text>
             </View>
             <View style={styles.primalArrowContainer}>
@@ -483,29 +526,6 @@ const ContactDetailsScreen: React.FC = () => {
           </Surface>
         )}
       </ScrollView>
-
-      {/* Floating Action Button to create new post */}
-      {posts.length > 0 && (
-        <TouchableOpacity
-          style={styles.fab}
-          onPress={() => navigation.navigate("makeNostrPost")}
-          activeOpacity={0.8}
-          accessibilityRole="button"
-          accessibilityLabel={LL.NostrQuickStart.postHeading()}
-        >
-          <Surface
-            look={sg.secondaryButton.surface}
-            style={styles.actionSurface}
-            contentStyle={styles.actionContent}
-          >
-            <Icon
-              name="create"
-              size={sg.size.icon.header}
-              color={sg.secondaryButton.icon.color}
-            />
-          </Surface>
-        </TouchableOpacity>
-      )}
     </Screen>
   )
 }
@@ -518,8 +538,7 @@ const useStyles = makeStyles((theme) => {
   }
   return {
     scrollView: { flex: 1, backgroundColor: sg.color.page },
-    // Room under the last panel for the floating post button.
-    scrollContent: { paddingBottom: sg.size.actionHeight + sg.space.page * 2 },
+    scrollContent: { paddingBottom: sg.space.page * 2 },
     bannerImage: {
       width: "100%",
       height: sg.size.heroHeight / 2,
@@ -533,11 +552,6 @@ const useStyles = makeStyles((theme) => {
       width: sg.nameCard.avatar.size,
       height: sg.nameCard.avatar.size,
     },
-    profileImage: {
-      width: sg.nameCard.avatar.size,
-      height: sg.nameCard.avatar.size,
-      borderRadius: sg.nameCard.avatar.surface.radius,
-    },
     identityText: { flex: 1, alignItems: "flex-start" },
     nameRow: { flexDirection: "row", alignItems: "center", gap: sg.space.xs },
     profileName: {
@@ -546,12 +560,6 @@ const useStyles = makeStyles((theme) => {
       fontSize: sg.nameCard.label.size,
       letterSpacing: sg.nameCard.label.tracking,
       color: sg.color.text,
-    },
-    iconButton: {
-      minWidth: sg.size.headerButton,
-      minHeight: sg.size.headerButton,
-      alignItems: "center",
-      justifyContent: "center",
     },
     businessBadge: { alignSelf: "flex-start" },
     businessBadgeContent: {
@@ -599,6 +607,29 @@ const useStyles = makeStyles((theme) => {
     sendButton: { borderRadius: sg.primaryButton.surface.radius },
     actionSurface: { width: sg.size.actionHeight, height: sg.size.actionHeight },
     actionContent: { alignItems: "center", justifyContent: "center" },
+    ownActions: { flexDirection: "row", alignItems: "center", gap: sg.space.lg },
+    ownAction: { flex: 1, borderRadius: sg.primaryButton.surface.radius },
+    ownActionContent: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      minHeight: sg.size.headerButton,
+      paddingHorizontal: sg.space.lg,
+      gap: sg.space.sm,
+    },
+    ownActionPrimaryText: {
+      flexShrink: 1,
+      fontFamily: sg.font[sg.primaryButton.weight],
+      fontSize: sg.type.rowTitle.size,
+      color: sg.primaryButton.text,
+    },
+    ownActionText: {
+      flexShrink: 1,
+      fontFamily: sg.font[sg.secondaryButton.weight],
+      fontSize: sg.type.rowTitle.size,
+      color: sg.secondaryButton.text,
+    },
+    settingsSurface: { width: sg.size.headerButton, height: sg.size.headerButton },
     postsSection: { paddingHorizontal: sg.space.lg, paddingBottom: sg.space.lg },
     postsSectionHeader: {
       flexDirection: "row",
@@ -640,22 +671,6 @@ const useStyles = makeStyles((theme) => {
       textAlign: "center",
       marginBottom: sg.space.sm,
     },
-    makePostCTA: { alignSelf: "stretch", borderRadius: sg.prompt.surface.radius },
-    makePostContent: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: sg.space.lg,
-      minHeight: sg.size.promptHeight,
-      paddingHorizontal: sg.space.xl,
-      paddingVertical: sg.space.lg,
-    },
-    makePostTextContainer: { flex: 1, gap: sg.space.xs / 2 },
-    makePostTitle: {
-      fontFamily: sg.font.semibold,
-      fontSize: sg.type.label.size,
-      color: sg.color.text,
-    },
-    makePostDesc: { ...caption, fontFamily: sg.font.regular, color: sg.color.textMuted },
     explainerVideo: { marginTop: sg.space.xl, marginHorizontal: sg.space.page },
     primalButton: {
       marginTop: sg.space.lg,
@@ -699,12 +714,6 @@ const useStyles = makeStyles((theme) => {
       height: sg.size.coinSelected,
       justifyContent: "center",
       alignItems: "center",
-    },
-    fab: {
-      position: "absolute",
-      right: sg.space.page,
-      bottom: sg.space.page,
-      borderRadius: sg.secondaryButton.surface.radius,
     },
     dangerZoneContainer: { padding: sg.space.page, gap: sg.space.lg },
     dangerZoneTitle: {

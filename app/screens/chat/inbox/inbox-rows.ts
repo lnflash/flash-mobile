@@ -105,8 +105,25 @@ export const participantsOf = (
   return Array.from(seen).sort()
 }
 
+/**
+ * The name to show for a profile: the name its owner chose, then their
+ * display name, then their username. Empty when the profile has none, so
+ * the caller can fall back to the key. The nip05 address is not used: it is
+ * only a claim until it has been checked against its domain.
+ */
+export const profileNameOf = (profile: unknown): string => {
+  const fields = (profile ?? {}) as Record<string, unknown>
+  return (
+    textOf(fields.name).trim() ||
+    textOf(fields.display_name).trim() ||
+    textOf(fields.username).trim()
+  )
+}
+
 /** Up to two letters to stand in for a missing picture. */
 export const initialsOf = (name: unknown): string => {
+  // A bare key is not a name: "NP" for every npub says nothing about anyone.
+  if (/^(npub1|nprofile1)/.test(textOf(name).trim())) return ""
   const words = textOf(name)
     .replace(/@.*$/, "")
     .split(/[\s._-]+/)
@@ -130,4 +147,13 @@ export const isHexPubkey = (value: unknown): value is string =>
 /** name@domain and nothing else: no spaces, no scheme, no second "@". */
 export const isLightningAddress = (value: unknown): value is string =>
   typeof value === "string" &&
-  /^[a-zA-Z0-9._-]+@[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*\.[a-zA-Z]{2,}$/.test(value)
+  /^[a-zA-Z0-9._+-]+@[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*\.[a-zA-Z]{2,}$/.test(value)
+
+/**
+ * The lightning address a profile can be paid at, without the spaces some
+ * apps leave around it. Empty when the field is not a name@domain address.
+ */
+export const lightningAddressOf = (value: unknown): string => {
+  const address = textOf(value).trim()
+  return isLightningAddress(address) ? address : ""
+}

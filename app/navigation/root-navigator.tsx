@@ -135,7 +135,6 @@ import ContactDetailsScreen from "@app/screens/chat/contactDetailsScreen"
 import { SupportGroupChatScreen } from "@app/screens/chat/GroupChat/SupportGroupChat"
 import Contacts from "@app/screens/chat/contacts"
 import MakeNostrPost from "@app/screens/social/post"
-import PostSuccess from "@app/screens/social/post-success"
 import IrisBrowser from "@app/screens/social/iris-browser"
 import {
   PersonalInformation,
@@ -640,11 +639,6 @@ export const RootStack = () => {
         options={{ title: LL.Social.postTitle() }}
       />
       <RootNavigator.Screen
-        name="postSuccess"
-        component={PostSuccess}
-        options={{ title: LL.Social.postSuccessTitle(), headerShown: false }}
-      />
-      <RootNavigator.Screen
         name="irisBrowser"
         component={IrisBrowser}
         options={{ title: LL.Social.socialFeedTitle(), headerShown: false }}
@@ -943,7 +937,7 @@ export const ChatNavigator = () => {
         component={ContactDetailsScreen}
         options={{
           headerShown: true,
-          title: "Contact Details",
+          title: LL.ChatScreen.profile(),
           headerBackTitleVisible: false,
         }}
       />

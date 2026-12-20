@@ -23,8 +23,9 @@ import { ExplainerVideo } from "@app/components/explainer-video"
 import { Surface } from "@app/components/style-guide/surface"
 import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
-import { nip19 } from "nostr-tools"
 import { getSigner } from "@app/nostr/signer"
+import { nostrRuntime } from "@app/nostr/runtime/NostrRuntime"
+import { toastShow } from "@app/utils/toast"
 import { pool } from "@app/utils/nostr/pool"
 import {
   publishEventToRelays,
@@ -369,13 +370,16 @@ const MakeNostrPost = () => {
         return undefined
       })
 
-      // Navigate to success screen
-      const npub = nip19.npubEncode(pubkey)
-      navigation.replace("postSuccess", {
-        postContent: finalContent,
-        userNpub: npub,
-        event: signedEvent,
+      // No success screen: the post is kept on this phone so the profile it
+      // returns to shows it at once, and a short note confirms it went out.
+      nostrRuntime.addEvent(signedEvent)
+      toastShow({
+        message: (translations) => translations.ChatScreen.posted(),
+        currentTranslation: LL,
+        type: "success",
       })
+      // Uploading and publishing take a while; the user may have left already.
+      if (navigation.isFocused()) navigation.goBack()
     } catch (e) {
       console.error("Error posting Nostr note:", e)
       Alert.alert(LL.Social.errorPostFailed())

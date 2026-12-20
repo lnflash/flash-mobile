@@ -7,6 +7,8 @@ import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import { importNsec } from "./utils"
 import { getPublicKey, nip19 } from "nostr-tools"
 import { PrimaryBtn } from "../buttons"
+import { useI18nContext } from "@app/i18n/i18n-react"
+import { usePersistentStateContext } from "@app/store/persistent-state"
 
 interface NsecInputFormProps {
   onSubmit: (nsec: string, success: boolean) => void
@@ -24,6 +26,8 @@ export const NsecInputForm: React.FC<NsecInputFormProps> = ({ onSubmit }) => {
   })
   const styles = useStyles()
   const sg = useStyleGuide()
+  const { LL } = useI18nContext()
+  const { persistentState, updateState } = usePersistentStateContext()
 
   const handleInputChange = (text: string) => {
     setNsec(text)
@@ -47,7 +51,22 @@ export const NsecInputForm: React.FC<NsecInputFormProps> = ({ onSubmit }) => {
       accountId: dataAuthed?.me?.id,
     })
     if (success) {
-      Alert.alert("Success", "nsec imported successfully!")
+      // With chat off there is no Chat tab, so an imported key would seem to
+      // have done nothing. Say so and offer the switch; never flip it unasked.
+      if (persistentState.chatEnabled) {
+        Alert.alert(LL.ChatScreen.keyImported())
+      } else {
+        Alert.alert(LL.ChatScreen.keyImported(), LL.ChatScreen.chatOffAfterImport(), [
+          { text: LL.ChatScreen.notNow(), style: "cancel" },
+          {
+            text: LL.ChatScreen.turnOnChat(),
+            onPress: () =>
+              updateState((state) =>
+                state ? { ...state, chatEnabled: true } : undefined,
+              ),
+          },
+        ])
+      }
     }
     onSubmit(nsec, success)
   }

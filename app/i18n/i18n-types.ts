@@ -331,6 +331,103 @@ type RootTranslation = {
 		 * G​e​t​t​i​n​g​ ​y​o​u​r​ ​c​h​a​t​ ​r​e​a​d​y​.​.​.
 		 */
 		loadingChat: string
+		/**
+		 * Y​o​u
+		 */
+		you: string
+		/**
+		 * P​r​o​f​i​l​e
+		 */
+		profile: string
+		/**
+		 * N​e​w​ ​p​o​s​t
+		 */
+		newPost: string
+		/**
+		 * C​h​a​t​ ​s​e​t​t​i​n​g​s
+		 */
+		chatSettings: string
+		/**
+		 * M​e​s​s​a​g​e
+		 */
+		message: string
+		/**
+		 * S​e​n​d​ ​p​a​y​m​e​n​t
+		 */
+		sendPayment: string
+		/**
+		 * C​o​p​y​ ​p​u​b​l​i​c​ ​k​e​y
+		 */
+		copyKey: string
+		/**
+		 * P​u​b​l​i​c​ ​k​e​y​ ​c​o​p​i​e​d
+		 */
+		keyCopied: string
+		/**
+		 * B​u​s​i​n​e​s​s
+		 */
+		business: string
+		/**
+		 * R​e​c​e​n​t​ ​p​o​s​t​s
+		 */
+		recentPosts: string
+		/**
+		 * B​u​s​i​n​e​s​s​ ​u​p​d​a​t​e​s
+		 */
+		businessUpdates: string
+		/**
+		 * N​o​ ​p​o​s​t​s​ ​y​e​t
+		 */
+		noPostsYet: string
+		/**
+		 * N​o​ ​b​u​s​i​n​e​s​s​ ​u​p​d​a​t​e​s​ ​y​e​t
+		 */
+		noBusinessUpdatesYet: string
+		/**
+		 * L​o​a​d​i​n​g​.​.​.
+		 */
+		loadingPosts: string
+		/**
+		 * {​c​o​u​n​t​}​ ​{​{​p​o​s​t​|​p​o​s​t​s​}​}
+		 * @param {number} count
+		 */
+		postCount: RequiredParams<'count'>
+		/**
+		 * P​o​s​t​e​d
+		 */
+		posted: string
+		/**
+		 * W​h​a​t​ ​i​s​ ​n​o​s​t​r​?
+		 */
+		whatIsNostr: string
+		/**
+		 * E​x​p​l​o​r​e​ ​m​o​r​e​ ​o​n​ ​P​r​i​m​a​l
+		 */
+		exploreOnPrimal: string
+		/**
+		 * F​u​l​l​ ​N​o​s​t​r​ ​e​x​p​e​r​i​e​n​c​e​ ​w​i​t​h​ ​f​e​e​d​s​,​ ​n​o​t​i​f​i​c​a​t​i​o​n​s​ ​&​ ​m​o​r​e
+		 */
+		exploreOnPrimalDesc: string
+		/**
+		 * T​h​a​t​ ​i​s​ ​y​o​u​.​ ​S​e​a​r​c​h​ ​f​o​r​ ​s​o​m​e​o​n​e​ ​e​l​s​e​ ​t​o​ ​m​e​s​s​a​g​e​.
+		 */
+		thatsYou: string
+		/**
+		 * K​e​y​ ​i​m​p​o​r​t​e​d
+		 */
+		keyImported: string
+		/**
+		 * C​h​a​t​ ​i​s​ ​o​f​f​ ​o​n​ ​t​h​i​s​ ​p​h​o​n​e​.​ ​T​u​r​n​ ​i​t​ ​o​n​ ​t​o​ ​s​e​e​ ​t​h​i​s​ ​k​e​y​'​s​ ​m​e​s​s​a​g​e​s​.
+		 */
+		chatOffAfterImport: string
+		/**
+		 * T​u​r​n​ ​o​n​ ​c​h​a​t
+		 */
+		turnOnChat: string
+		/**
+		 * N​o​t​ ​n​o​w
+		 */
+		notNow: string
 	}
 	ChatDetailsScreen: {
 		/**
@@ -10732,6 +10829,102 @@ export type TranslationFunctions = {
 		 * Getting your chat ready...
 		 */
 		loadingChat: () => LocalizedString
+		/**
+		 * You
+		 */
+		you: () => LocalizedString
+		/**
+		 * Profile
+		 */
+		profile: () => LocalizedString
+		/**
+		 * New post
+		 */
+		newPost: () => LocalizedString
+		/**
+		 * Chat settings
+		 */
+		chatSettings: () => LocalizedString
+		/**
+		 * Message
+		 */
+		message: () => LocalizedString
+		/**
+		 * Send payment
+		 */
+		sendPayment: () => LocalizedString
+		/**
+		 * Copy public key
+		 */
+		copyKey: () => LocalizedString
+		/**
+		 * Public key copied
+		 */
+		keyCopied: () => LocalizedString
+		/**
+		 * Business
+		 */
+		business: () => LocalizedString
+		/**
+		 * Recent posts
+		 */
+		recentPosts: () => LocalizedString
+		/**
+		 * Business updates
+		 */
+		businessUpdates: () => LocalizedString
+		/**
+		 * No posts yet
+		 */
+		noPostsYet: () => LocalizedString
+		/**
+		 * No business updates yet
+		 */
+		noBusinessUpdatesYet: () => LocalizedString
+		/**
+		 * Loading...
+		 */
+		loadingPosts: () => LocalizedString
+		/**
+		 * {count} {{post|posts}}
+		 */
+		postCount: (arg: { count: number }) => LocalizedString
+		/**
+		 * Posted
+		 */
+		posted: () => LocalizedString
+		/**
+		 * What is nostr?
+		 */
+		whatIsNostr: () => LocalizedString
+		/**
+		 * Explore more on Primal
+		 */
+		exploreOnPrimal: () => LocalizedString
+		/**
+		 * Full Nostr experience with feeds, notifications & more
+		 */
+		exploreOnPrimalDesc: () => LocalizedString
+		/**
+		 * That is you. Search for someone else to message.
+		 */
+		thatsYou: () => LocalizedString
+		/**
+		 * Key imported
+		 */
+		keyImported: () => LocalizedString
+		/**
+		 * Chat is off on this phone. Turn it on to see this key's messages.
+		 */
+		chatOffAfterImport: () => LocalizedString
+		/**
+		 * Turn on chat
+		 */
+		turnOnChat: () => LocalizedString
+		/**
+		 * Not now
+		 */
+		notNow: () => LocalizedString
 	}
 	ChatDetailsScreen: {
 		/**
