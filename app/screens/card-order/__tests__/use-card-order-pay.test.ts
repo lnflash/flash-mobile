@@ -49,6 +49,7 @@ jest.mock("@app/i18n/i18n-react", () => ({
     LL: {
       CardOrderScreen: {
         cannotPay: () => "This invoice cannot be paid here.",
+        notEnoughBalance: () => "Your balance is too low for this order.",
       },
       ScanningQRCodeScreen: {
         invalidTitle: () => "Invalid",
@@ -418,17 +419,67 @@ describe("useCardOrderPay: the order check and the straight-to-confirm path (opt
     })
   })
 
-  it("opens the details screen, where a wallet can be chosen, when Cash does not cover it", async () => {
-    mockConfirmData.current = CASH
+  it("opens the details screen, where a wallet can be chosen, when Cash does not cover it but another wallet does", async () => {
+    mockConfirmData.current = {
+      me: {
+        defaultAccount: {
+          wallets: [
+            { id: "usd-wallet", walletCurrency: "USD", balance: 5000 },
+            { id: "btc-wallet", walletCurrency: "BTC", balance: 500000 },
+          ],
+        },
+      },
+    }
     const dest = payable()
     ;(
       dest as unknown as { createPaymentDetail: jest.Mock }
-    ).createPaymentDetail.mockReturnValue(detail(9000))
+    ).createPaymentDetail.mockImplementation(
+      ({ sendingWalletDescriptor }: { sendingWalletDescriptor: { id: string } }) =>
+        sendingWalletDescriptor.id === "btc-wallet" ? detail(250000) : detail(9000),
+    )
     parseMock.mockResolvedValue(dest)
     const { navigation, hook } = setup()
     await act(() => hook.result.current.onPay(INVOICE, ORDER))
+    expect(alertSpy).not.toHaveBeenCalled()
     expect(navigation.navigate).toHaveBeenCalledWith("sendBitcoinDetails", {
       paymentDestination: dest,
+      cardOrderHandOff: true,
+    })
+  })
+
+  it("stays on the page, with its QR and Copy, when no wallet covers the order", async () => {
+    mockConfirmData.current = {
+      me: {
+        defaultAccount: {
+          wallets: [
+            { id: "usd-wallet", walletCurrency: "USD", balance: 314 },
+            { id: "btc-wallet", walletCurrency: "BTC", balance: 0 },
+            { id: "ext", walletCurrency: "USDT", balance: 999999, isExternal: true },
+          ],
+        },
+      },
+    }
+    const dest = payable()
+    const create = (dest as unknown as { createPaymentDetail: jest.Mock })
+      .createPaymentDetail
+    create.mockReturnValue(detail(1700))
+    parseMock.mockResolvedValue(dest)
+    const { navigation, hook } = setup()
+    await act(() => hook.result.current.onPay(INVOICE, ORDER))
+    expect(navigation.navigate).not.toHaveBeenCalled()
+    expect(alertSpy).toHaveBeenCalledWith("Your balance is too low for this order.")
+    // An external wallet is never counted as one that can pay.
+    expect(create).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        sendingWalletDescriptor: { id: "ext", currency: "USDT" },
+      }),
+    )
+    // After topping up, Pay works again: the hand-off was released.
+    mockConfirmData.current = CASH
+    hook.rerender({})
+    await act(() => hook.result.current.onPay(INVOICE, ORDER))
+    expect(navigation.navigate).toHaveBeenCalledWith("sendBitcoinConfirmation", {
+      paymentDetail: expect.anything(),
       cardOrderHandOff: true,
     })
   })

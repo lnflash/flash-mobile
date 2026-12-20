@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react"
+import { useCallback, useEffect, useMemo, useRef } from "react"
 import { Alert } from "react-native"
 import { StackNavigationProp } from "@react-navigation/stack"
 import { PaymentType } from "@galoymoney/client"
@@ -8,6 +8,7 @@ import {
   useAccountDefaultWalletLazyQuery,
   useScanningQrCodeScreenQuery,
   useSendBitcoinConfirmationScreenQuery,
+  WalletCurrency,
 } from "@app/graphql/generated"
 import { getCashWallet } from "@app/graphql/wallets-utils"
 import { usePriceConversion } from "@app/hooks/use-price-conversion"
@@ -94,6 +95,12 @@ export const useCardOrderPay = (
   const { data: confirmData } = useSendBitcoinConfirmationScreenQuery({ skip: !isAuthed })
   const { convertMoneyAmount } = usePriceConversion()
   const cashWallet = getCashWallet(confirmData?.me?.defaultAccount?.wallets)
+  // The account's own wallets with a known balance; undefined until loaded.
+  const confirmWallets = confirmData?.me?.defaultAccount?.wallets
+  const ownWallets = useMemo(
+    () => confirmWallets?.filter((wallet) => !wallet.isExternal),
+    [confirmWallets],
+  )
   const wallets = data?.me?.defaultAccount.wallets
   const bitcoinNetwork = data?.globals?.network
 
@@ -178,32 +185,54 @@ export const useCardOrderPay = (
             return
           }
         }
-        handOffOrder.current = orderId
         // A checked order with enough in the Cash wallet goes straight to the
         // confirm screen, paid from Cash. The amount there is the invoice's own.
-        // Without a checked order, a Cash wallet, a price or enough balance,
-        // the details screen opens as before, where a wallet can be chosen.
-        if (orderId !== undefined && cashWallet && convertMoneyAmount) {
-          const paymentDetail = destination.createPaymentDetail({
-            convertMoneyAmount,
-            sendingWalletDescriptor: {
-              id: cashWallet.id,
-              currency: cashWallet.walletCurrency,
-            },
-          })
-          if (
-            paymentDetail.sendPaymentMutation &&
-            paymentDetail.settlementAmount.amount > 0 &&
-            typeof cashWallet.balance === "number" &&
-            paymentDetail.settlementAmount.amount <= cashWallet.balance
-          ) {
+        // When the balances are known and no wallet covers the order, nothing
+        // opens: the send flow could only say the amount exceeds the balance,
+        // and would hide the page's QR and Copy, which another wallet can pay.
+        // Without a checked order, a price or known balances, or when another
+        // wallet covers it, the details screen opens as before, where a wallet
+        // can be chosen.
+        if (orderId !== undefined && convertMoneyAmount && ownWallets) {
+          const payDestination = destination
+          const covers = (wallet: {
+            id: string
+            walletCurrency: WalletCurrency
+            balance?: number | null
+          }) => {
+            const paymentDetail = payDestination.createPaymentDetail({
+              convertMoneyAmount,
+              sendingWalletDescriptor: {
+                id: wallet.id,
+                currency: wallet.walletCurrency,
+              },
+            })
+            const ok =
+              Boolean(paymentDetail.sendPaymentMutation) &&
+              paymentDetail.settlementAmount.amount > 0 &&
+              typeof wallet.balance === "number" &&
+              paymentDetail.settlementAmount.amount <= wallet.balance
+            return ok ? paymentDetail : undefined
+          }
+          const fromCash = cashWallet ? covers(cashWallet) : undefined
+          if (fromCash) {
+            handOffOrder.current = orderId
             navigation.navigate("sendBitcoinConfirmation", {
-              paymentDetail,
+              paymentDetail: fromCash,
               cardOrderHandOff: true,
             })
             return
           }
+          const anyCovers = ownWallets.some(
+            (wallet) => wallet.id !== cashWallet?.id && covers(wallet) !== undefined,
+          )
+          if (!anyCovers) {
+            releaseHandOff()
+            Alert.alert(LL.CardOrderScreen.notEnoughBalance())
+            return
+          }
         }
+        handOffOrder.current = orderId
         // The marker rides through details, confirmation and success, so only
         // this payment's Done comes back here (sendDoneTarget).
         navigation.navigate("sendBitcoinDetails", {
@@ -235,6 +264,7 @@ export const useCardOrderPay = (
       navigation,
       wallets,
       cashWallet,
+      ownWallets,
       convertMoneyAmount,
       basicAuth,
     ],
