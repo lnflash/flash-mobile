@@ -1,5 +1,11 @@
 import React, { createContext, useEffect, useRef, useState } from "react"
-import { useUpdateExternalWalletMutation, WalletCurrency } from "@app/graphql/generated"
+import {
+  useAccountUpdateDefaultWalletIdMutation,
+  useSetDefaultWalletScreenQuery,
+  useUpdateExternalWalletMutation,
+  WalletCurrency,
+} from "@app/graphql/generated"
+import { getCashWallet } from "@app/graphql/wallets-utils"
 import { usePersistentStateContext } from "@app/store/persistent-state"
 import { Alert, Platform } from "react-native"
 import { v4 as uuidv4 } from "uuid"
@@ -76,6 +82,30 @@ export const BreezProvider = ({ children }: Props) => {
     skip: !isAuthed,
   })
   const [updateExternalWallet] = useUpdateExternalWalletMutation()
+  const [updateDefaultWalletId] = useAccountUpdateDefaultWalletIdMutation()
+  const { data: defaultWalletData } = useSetDefaultWalletScreenQuery({
+    fetchPolicy: "cache-first",
+    skip: !isAuthed,
+  })
+  const defaultSyncedRef = useRef<string | undefined>()
+
+  // The server follows a Bitcoin default for Lightning address payments, but
+  // the Bitcoin account is hidden while it is off. With it off the server
+  // default goes back to Cash, so payments never land in a hidden wallet.
+  useEffect(() => {
+    if (persistentState.isAdvanceMode) return
+    const account = defaultWalletData?.me?.defaultAccount
+    const cash = getCashWallet(account?.wallets)
+    if (!account || !cash?.id || account.defaultWalletId === cash.id) return
+    if (defaultSyncedRef.current === account.defaultWalletId) return
+    defaultSyncedRef.current = account.defaultWalletId
+    updateDefaultWalletId({ variables: { input: { walletId: cash.id } } }).catch(
+      (err) => {
+        defaultSyncedRef.current = undefined
+        console.warn("Could not reset the default account to Cash:", err)
+      },
+    )
+  }, [persistentState.isAdvanceMode, defaultWalletData])
 
   const [loading, setLoading] = useState(false)
   const [btcWallet, setBtcWallet] = useState<BtcWallet>({
