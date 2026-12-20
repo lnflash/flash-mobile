@@ -106,14 +106,14 @@ describe("the amount a Cash Account pays for an on-chain request that fixes its 
     // 50,000 sats are 3,150 cents at the mid rate; the server debits 3,166.
     expect(texts(fixedRequest(WalletCurrency.Usd))).toEqual({
       confirm: ["Amount", "~ $31.66", "Destination", ADDRESS],
-      detail: ["Amount", "~ $31.66", "Note or label"],
+      detail: ["Amount", "~ $31.66"],
     })
   })
 
   it("shows the USDT debit beside its display value", () => {
     expect(texts(fixedRequest(WalletCurrency.Usdt))).toEqual({
       confirm: ["Amount", "$31.66", "~ $31.66 USD", "Destination", ADDRESS],
-      detail: ["Amount", "$31.66", "~ $31.66 USD", "Note or label"],
+      detail: ["Amount", "$31.66", "~ $31.66 USD"],
     })
   })
 
@@ -132,7 +132,7 @@ describe("every other payment shows its amount as before", () => {
   it("the Bitcoin Account paying the same request: the sats and their value", () => {
     expect(texts(fixedRequest(WalletCurrency.Btc))).toEqual({
       confirm: ["Amount", "$31.50", "₿50,000", "Destination", ADDRESS],
-      detail: ["Amount", "$31.50", "₿50,000", "Note or label"],
+      detail: ["Amount", "$31.50", "₿50,000"],
     })
   })
 
@@ -155,7 +155,7 @@ describe("every other payment shows its amount as before", () => {
     })
     expect(texts(invoice)).toEqual({
       confirm: ["Amount", "~ $31.50"],
-      detail: ["Amount", "~ $31.50", "Note or label"],
+      detail: ["Amount", "~ $31.50"],
     })
   })
 })

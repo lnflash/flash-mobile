@@ -266,99 +266,73 @@ const DetailAmountNote: React.FC<Props> = ({
   }
 
   return (
-    <>
-      <Surface
-        look={sg.list.surface}
-        style={styles.fieldContainer}
-        contentStyle={styles.surfaceContent}
-      >
-        <View style={styles.amountRightMaxField}>
-          <Text {...testProps(LL.SendBitcoinScreen.amount())} style={styles.amountText}>
-            {LL.SendBitcoinScreen.amount()}
-          </Text>
-          {paymentDetail.canSendMax && !paymentDetail.isSendingMax && (
-            <GaloyTertiaryButton
-              clear
-              title={LL.SendBitcoinScreen.maxAmount()}
-              onPress={sendAll}
-            />
-          )}
-        </View>
-        <View style={styles.currencyInputContainer}>
-          <AmountInput
-            unitOfAccountAmount={
-              (sendingWalletDescriptor.currency === "USD" ||
-                sendingWalletDescriptor.currency === "USDT") &&
-              invoiceAmount
-                ? invoiceAmount
-                : paymentDetail.unitOfAccountAmount
-            }
-            setAmount={setAmount}
-            convertMoneyAmount={paymentDetail.convertMoneyAmount}
-            walletCurrency={sendingWalletDescriptor.currency}
-            canSetAmount={paymentDetail.canSetAmount}
-            isSendingMax={paymentDetail.isSendingMax}
-            cashDebitAmount={cashDebitForFixedSats(paymentDetail)}
-            maxAmountButton={maxAmountButton}
+    <Surface
+      look={sg.list.surface}
+      style={styles.fieldContainer}
+      contentStyle={styles.surfaceContent}
+    >
+      <View style={styles.amountRightMaxField}>
+        <Text {...testProps(LL.SendBitcoinScreen.amount())} style={styles.amountText}>
+          {LL.SendBitcoinScreen.amount()}
+        </Text>
+        {paymentDetail.canSendMax && !paymentDetail.isSendingMax && (
+          <GaloyTertiaryButton
+            clear
+            title={LL.SendBitcoinScreen.maxAmount()}
+            onPress={sendAll}
           />
-        </View>
-      </Surface>
+        )}
+      </View>
+      <AmountInput
+        unitOfAccountAmount={
+          (sendingWalletDescriptor.currency === "USD" ||
+            sendingWalletDescriptor.currency === "USDT") &&
+          invoiceAmount
+            ? invoiceAmount
+            : paymentDetail.unitOfAccountAmount
+        }
+        setAmount={setAmount}
+        convertMoneyAmount={paymentDetail.convertMoneyAmount}
+        walletCurrency={sendingWalletDescriptor.currency}
+        canSetAmount={paymentDetail.canSetAmount}
+        isSendingMax={paymentDetail.isSendingMax}
+        cashDebitAmount={cashDebitForFixedSats(paymentDetail)}
+        maxAmountButton={maxAmountButton}
+        big={false}
+      />
       {paymentDetail.canSetMemo && (
-        <Surface
-          look={sg.list.surface}
-          style={styles.fieldContainer}
-          contentStyle={styles.surfaceContent}
-        >
-          <Text style={styles.fieldTitleText}>{LL.SendBitcoinScreen.note()}</Text>
-          <NoteInput
-            onChangeText={(text) =>
-              paymentDetail.setMemo && setPaymentDetail(paymentDetail.setMemo(text))
-            }
-            value={paymentDetail.memo || ""}
-            editable={paymentDetail.canSetMemo}
-          />
-        </Surface>
+        <NoteInput
+          onChangeText={(text) =>
+            paymentDetail.setMemo && setPaymentDetail(paymentDetail.setMemo(text))
+          }
+          value={paymentDetail.memo || ""}
+          editable={paymentDetail.canSetMemo}
+          big={false}
+          style={styles.note}
+        />
       )}
-    </>
+    </Surface>
   )
 }
 
 export default DetailAmountNote
 
 const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
+  // One card for the amount and the note, so the rest of the screen and the
+  // Next button fit without scrolling.
   surfaceContent: {
-    padding: sg.space.lg,
+    paddingHorizontal: sg.space.lg,
+    paddingTop: sg.space.xs,
+    paddingBottom: sg.space.lg,
     gap: sg.space.sm,
-  },
-  sendBitcoinAmountContainer: {
-    flex: 1,
-  },
-
-  fieldTitleText: {
-    fontFamily: sg.font.semibold,
-    fontSize: sg.type.label.size,
-    color: sg.color.textMuted,
   },
   fieldContainer: {
     marginBottom: sg.space.lg,
   },
-  currencyInputContainer: {
-    flexDirection: "column",
-  },
-
-  buttonContainer: {
-    flex: 1,
-    justifyContent: "flex-end",
-  },
-  modal: {
-    marginBottom: "90%",
-  },
-  pickWalletIcon: {
-    marginRight: 12,
-  },
-  screenStyle: {
-    padding: 20,
-    flexGrow: 1,
+  note: {
+    minHeight: sg.size.headerButton,
+    borderRadius: sg.space.lg,
+    paddingHorizontal: sg.space.lg,
   },
   amountText: {
     fontFamily: sg.font.semibold,
@@ -369,6 +343,6 @@ const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => (
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    minHeight: sg.size.headerButton,
+    minHeight: sg.size.cardPillHeight,
   },
 }))

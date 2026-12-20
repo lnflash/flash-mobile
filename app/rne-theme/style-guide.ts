@@ -90,6 +90,7 @@ const size = {
   rowHeight: 56,
   rowAvatar: 38,
   rowBadge: 18,
+  recipientDisc: 44,
   tabBarHeight: 68,
   tabItemHeight: 48,
   logo: { width: 91, height: 32 },
@@ -343,6 +344,26 @@ export const porcelain = {
     } as SurfaceLook,
     headerIcon: { color: "#0F1216", strokeWidth: 2 } as IconLook,
     seeAll: { color: "#007856", strokeWidth: 2.2 } as IconLook,
+  },
+  /** A person to pay: a lit pill as tall as Send and Receive, with a green disc. */
+  recipient: {
+    surface: {
+      radius: 32,
+      gradient: { colors: ["#FFFFFF", "#F1F3F6"], angle: 180 },
+      borderColor: "rgba(15, 23, 42, 0.08)",
+      shadow: "0px 1px 2px rgba(15, 23, 42, 0.08), 0px 6px 14px rgba(15, 23, 42, 0.08)",
+      inset: "inset 0px 1px 0px #FFFFFF, inset 0px -2px 0px rgba(15, 23, 42, 0.05)",
+    } as SurfaceLook,
+    disc: {
+      radius: 22,
+      gradient: { colors: ["#078560", "#00664A"], angle: 180 },
+      borderColor: "#00573F",
+      shadow: "0px 3px 8px rgba(0, 120, 86, 0.32)",
+      inset:
+        "inset 0px 1px 0px rgba(255, 255, 255, 0.4), inset 0px -2px 0px rgba(0, 0, 0, 0.15)",
+    } as SurfaceLook,
+    initial: "#FFFFFF",
+    arrow: { color: "#007856", strokeWidth: 2.2 } as IconLook,
   },
   row: {
     avatarFill: "#F3F5F8",
@@ -749,6 +770,25 @@ export const obsidian: StyleGuide = {
     },
     headerIcon: { color: "#F4F5F7", strokeWidth: 2 },
     seeAll: { color: "#3FD3A0", strokeWidth: 2.2 },
+  },
+  recipient: {
+    surface: {
+      radius: 32,
+      gradient: { colors: ["#25292F", "#15181C"], angle: 180 },
+      borderColor: "rgba(255, 255, 255, 0.12)",
+      shadow: "0px 6px 14px rgba(0, 0, 0, 0.5)",
+      inset: "inset 0px 1px 0px rgba(255, 255, 255, 0.16)",
+    },
+    disc: {
+      radius: 22,
+      gradient: { colors: ["#46E0AC", "#0E9E6E"], angle: 180 },
+      borderColor: "rgba(255, 255, 255, 0.3)",
+      shadow: "0px 3px 10px rgba(30, 200, 140, 0.35)",
+      inset:
+        "inset 0px 1px 0px rgba(255, 255, 255, 0.6), inset 0px -2px 0px rgba(0, 0, 0, 0.18)",
+    },
+    initial: "#03140E",
+    arrow: { color: "#3FD3A0", strokeWidth: 2.2 },
   },
   row: {
     avatarFill: "rgba(255, 255, 255, 0.05)",

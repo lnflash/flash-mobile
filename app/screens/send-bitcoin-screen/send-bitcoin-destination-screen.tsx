@@ -45,6 +45,7 @@ import { clearSendFlowOpened, markSendFlowOpened } from "@app/utils/send-open-to
 import {
   DestinationState,
   SendBitcoinActions,
+  SendBitcoinDestinationAction,
   sendBitcoinDestinationReducer,
   SendBitcoinDestinationState,
 } from "./send-bitcoin-reducer"
@@ -88,6 +89,10 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
     defaultDestinationState,
   )
   const [goToNextScreenWhenValid, setGoToNextScreenWhenValid] = useState(false)
+  // A destination that was chosen rather than typed (a paid-before contact, or
+  // a Pay button elsewhere in the app): checked and carried on to the next
+  // screen without a press of Next, once the wallets have loaded.
+  const [autoAdvanceFor, setAutoAdvanceFor] = useState<string>()
   const [flashUserAddress, setFlashUserAddress] = useState<string>()
   const [paidRecipientKeys, setPaidRecipientKeys] = useState<string[]>([])
 
@@ -146,14 +151,27 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
     handleNavigation()
   }, [destinationState, goToNextScreenWhenValid])
 
+  // Keyed on the params object, not its values: a second Pay for the same
+  // person while this screen is still in the stack must go on as well.
   useEffect(() => {
     if (route.params?.username) {
       handleChangeText(route.params?.username)
+      setAutoAdvanceFor(route.params?.username)
     }
     if (route.params?.payment) {
       handleChangeText(route.params?.payment)
     }
-  }, [route.params?.username, route.params?.payment])
+  }, [route.params])
+
+  // Going on by itself belongs to the one destination it was armed for. A
+  // destination that turns out invalid disarms it, so nothing entered
+  // afterwards moves the screen without a press of Next.
+  useEffect(() => {
+    if (destinationState.destinationState === DestinationState.Invalid) {
+      setGoToNextScreenWhenValid(false)
+      setAutoAdvanceFor(undefined)
+    }
+  }, [destinationState.destinationState])
 
   const handleNavigation = async () => {
     if (
@@ -210,15 +228,25 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
     }
   }
 
+  // What the field and the warning hand their actions to. Any fresh
+  // destination (typed, pasted, or the warning's Back) disarms going on by
+  // itself, so only a press of Next, or a new choice, moves the screen.
+  const dispatchFromUser = useCallback((action: SendBitcoinDestinationAction) => {
+    if (action.type === SendBitcoinActions.SetUnparsedDestination) {
+      setGoToNextScreenWhenValid(false)
+      setAutoAdvanceFor(undefined)
+    }
+    dispatchDestinationStateAction(action)
+  }, [])
+
   const handleChangeText = useCallback(
     (newDestination: string) => {
-      dispatchDestinationStateAction({
+      dispatchFromUser({
         type: "set-unparsed-destination",
         payload: { unparsedDestination: newDestination },
       })
-      setGoToNextScreenWhenValid(false)
     },
-    [dispatchDestinationStateAction, setGoToNextScreenWhenValid],
+    [dispatchFromUser],
   )
 
   const validateDestination = useMemo(() => {
@@ -415,14 +443,14 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
     ],
   )
 
-  // Fills the field and checks the destination, as pasting it would. The
-  // user still presses Next.
+  // Fills the field and goes on to the next screen, as typing the name and
+  // pressing Next would.
   const selectPaidRecipient = useCallback(
     (recipient: PaidRecipient) => {
       handleChangeText(recipient.destination)
-      validateDestination?.(recipient.destination)
+      setAutoAdvanceFor(recipient.destination)
     },
-    [handleChangeText, validateDestination],
+    [handleChangeText],
   )
 
   const initiateGoToNextScreen =
@@ -432,6 +460,24 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
       setGoToNextScreenWhenValid(true)
     })
 
+  useEffect(() => {
+    if (!autoAdvanceFor || !validateDestination) return
+    if (
+      destinationState.destinationState !== DestinationState.Entering ||
+      destinationState.unparsedDestination !== autoAdvanceFor
+    ) {
+      return
+    }
+    setAutoAdvanceFor(undefined)
+    validateDestination(autoAdvanceFor)
+    setGoToNextScreenWhenValid(true)
+  }, [
+    autoAdvanceFor,
+    validateDestination,
+    destinationState.destinationState,
+    destinationState.unparsedDestination,
+  ])
+
   return (
     <Screen
       preset="scroll"
@@ -439,21 +485,8 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
       backgroundColor={sg.color.page}
       keyboardOffset="navigationHeader"
       keyboardShouldPersistTaps="handled"
-    >
-      <ConfirmDestinationModal
-        destinationState={destinationState}
-        dispatchDestinationStateAction={dispatchDestinationStateAction}
-      />
-      <View style={styles.sendBitcoinDestinationContainer}>
-        <DestinationField
-          validateDestination={validateDestination ? validateDestination : () => {}}
-          handleChangeText={handleChangeText}
-          destinationState={destinationState}
-          dispatchDestinationStateAction={dispatchDestinationStateAction}
-        />
-        <DestinationInformation destinationState={destinationState} />
-        <PaidBeforeList recipients={paidRecipients} onSelect={selectPaidRecipient} />
-        <View style={styles.buttonContainer}>
+      footer={
+        <View style={styles.footer}>
           <PrimaryBtn
             label={
               destinationState.unparsedDestination
@@ -469,6 +502,22 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
             onPress={initiateGoToNextScreen || undefined}
           />
         </View>
+      }
+    >
+      <ConfirmDestinationModal
+        destinationState={destinationState}
+        dispatchDestinationStateAction={dispatchFromUser}
+      />
+      <View style={styles.sendBitcoinDestinationContainer}>
+        <DestinationField
+          validateDestination={validateDestination ? validateDestination : () => {}}
+          onSubmit={initiateGoToNextScreen || undefined}
+          handleChangeText={handleChangeText}
+          destinationState={destinationState}
+          dispatchDestinationStateAction={dispatchFromUser}
+        />
+        <DestinationInformation destinationState={destinationState} />
+        <PaidBeforeList recipients={paidRecipients} onSelect={selectPaidRecipient} />
       </View>
     </Screen>
   )
@@ -485,9 +534,9 @@ const usestyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => (
     flex: 1,
     gap: sg.space.lg,
   },
-  buttonContainer: {
-    flex: 1,
-    justifyContent: "flex-end",
-    paddingTop: sg.space.xl,
+  footer: {
+    paddingHorizontal: sg.space.page,
+    paddingTop: sg.space.lg,
+    paddingBottom: sg.space.page,
   },
 }))

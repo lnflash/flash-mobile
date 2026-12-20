@@ -59,6 +59,8 @@ import * as React from "react"
 import { KeyboardAvoidingView, ScrollView, View } from "react-native"
 import { Edge, SafeAreaView } from "react-native-safe-area-context"
 
+import { ScreenFooter } from "./screen-footer"
+
 import { ScreenProps } from "./screen.props"
 import { isNonScrolling, offsets, presets, scrollContentStyle } from "./screen.presets"
 import { isIos } from "../../utils/helper"
@@ -145,6 +147,8 @@ function ScreenWithoutScrolling(props: ScreenProps) {
   )
 }
 
+const FILL_REMAINING = { height: undefined } as const
+
 function ScreenWithScrolling(props: ScreenProps) {
   const guide = useStyleGuide()
 
@@ -155,7 +159,9 @@ function ScreenWithScrolling(props: ScreenProps) {
 
   const scroller = (
     <ScrollView
-      style={[preset.outer, backgroundStyle]}
+      // With a footer below it the scroller takes what is left, not the
+      // preset's full height, which would push the footer off the screen.
+      style={[preset.outer, backgroundStyle, props.footer ? FILL_REMAINING : null]}
       // A caller's `flex: 1` or `height` would pin the content to the viewport
       // and leave anything below the fold unreachable; see scrollContentStyle.
       contentContainerStyle={scrollContentStyle([preset.inner, style])}
@@ -164,6 +170,9 @@ function ScreenWithScrolling(props: ScreenProps) {
       {props.children}
     </ScrollView>
   )
+  const footer = props.footer ? (
+    <ScreenFooter unsafe={props.unsafe}>{props.footer}</ScreenFooter>
+  ) : null
 
   return (
     <KeyboardAvoidingView
@@ -176,10 +185,14 @@ function ScreenWithScrolling(props: ScreenProps) {
         backgroundColor={props.backgroundColor}
       />
       {props.unsafe ? (
-        <View style={[preset.outer, backgroundStyle]}>{scroller}</View>
+        <View style={[preset.outer, backgroundStyle]}>
+          {scroller}
+          {footer}
+        </View>
       ) : (
         <SafeAreaView edges={edges} style={[preset.outer, backgroundStyle]}>
           {scroller}
+          {footer}
         </SafeAreaView>
       )}
     </KeyboardAvoidingView>

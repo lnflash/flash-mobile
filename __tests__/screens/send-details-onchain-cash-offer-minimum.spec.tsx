@@ -110,9 +110,14 @@ jest.mock("@app/screens/send-bitcoin-screen/send-bitcoin-details-extra-info", ()
   },
 }))
 jest.mock("@app/components/screen", () => ({
-  Screen: ({ children }: { children: React.ReactNode }) => {
+  Screen: (props: { children: React.ReactNode; footer?: React.ReactNode }) => {
     const { View } = jest.requireActual("react-native")
-    return <View>{children}</View>
+    return (
+      <View>
+        {props.children}
+        {props.footer}
+      </View>
+    )
   },
 }))
 jest.mock("@app/components/buttons", () => ({
