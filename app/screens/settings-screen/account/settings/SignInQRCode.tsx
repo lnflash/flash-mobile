@@ -1,16 +1,15 @@
 import React, { useEffect, useState } from "react"
 import { StackNavigationProp } from "@react-navigation/stack"
-import { Alert, useWindowDimensions, View } from "react-native"
+import { ActivityIndicator, Alert, useWindowDimensions, View } from "react-native"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { Text, makeStyles } from "@rneui/themed"
-import * as Keychain from "react-native-keychain"
 import QRCode from "react-native-qrcode-svg"
-import { base64encode } from "byte-base64"
 import Modal from "react-native-modal"
 
 // components
 import { SettingsButton } from "../../button"
 import { GaloyIconButton } from "@app/components/atomic/galoy-icon-button"
+import { PrimaryBtn } from "@app/components/buttons"
 import { Surface } from "@app/components/style-guide/surface"
 import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
@@ -20,10 +19,13 @@ import { useSettingsScreenQuery } from "@app/graphql/generated"
 import { useFocusEffect, useNavigation } from "@react-navigation/native"
 
 // utils
-import { KEYCHAIN_MNEMONIC_KEY } from "@app/utils/breez-sdk"
 import KeyStoreWrapper from "@app/utils/storage/secureStorage"
 import { PinScreenPurpose } from "@app/utils/enum"
-import { getSigner } from "@app/nostr/signer"
+import { nowSeconds } from "@app/utils/sign-in-handover/protocol"
+import {
+  SenderState,
+  useHandoverSender,
+} from "@app/utils/sign-in-handover/use-handover-sender"
 
 // assets
 import Logo from "@app/assets/logo/blink-logo-icon.png"
@@ -36,42 +38,20 @@ export const SignInQRCode = () => {
   const { width } = useWindowDimensions()
 
   const [modalVisible, setModalVisible] = useState(false)
-  const [QRCodeValue, setQRCodeValue] = useState<string>()
   const [isPinEnabled, setIsPinEnabled] = useState(false)
 
   const { data, loading } = useSettingsScreenQuery()
 
-  useEffect(() => {
-    createQRCodeString()
-  }, [data?.me?.phone])
+  // The QR holds no keys: only a one-time key for the new phone to answer.
+  // The keys move only after Approve on this phone (see sign-in-handover).
+  const { state, approve, deny, restart } = useHandoverSender(
+    modalVisible,
+    data?.me?.phone ?? undefined,
+  )
 
   useFocusEffect(() => {
     getIsPinEnabled()
   })
-
-  const createQRCodeString = async () => {
-    const obj = {
-      phone: data?.me?.phone,
-      mnemonicKey: "",
-      nsec: "",
-    }
-
-    const mnemonicKey = await Keychain.getInternetCredentials(KEYCHAIN_MNEMONIC_KEY)
-    if (mnemonicKey) {
-      obj.mnemonicKey = mnemonicKey.password
-    }
-
-    try {
-      const signer = await getSigner()
-      if (signer.getSecretKeyNsec) {
-        obj.nsec = await signer.getSecretKeyNsec()
-      }
-    } catch {
-      // no nostr key
-    }
-
-    setQRCodeValue(base64encode(JSON.stringify(obj)))
-  }
 
   const getIsPinEnabled = async () => {
     setIsPinEnabled(await KeyStoreWrapper.getIsPinEnabled())
@@ -118,31 +98,21 @@ export const SignInQRCode = () => {
     >
       <Surface look={sg.list.surface} style={styles.view} contentStyle={styles.content}>
         <View style={styles.actionButtons}>
-          <Text style={styles.title}>Scan the QR code</Text>
+          <Text style={styles.title}>Sign in on a new phone</Text>
           <GaloyIconButton
             name="close"
             onPress={() => setModalVisible(false)}
             size={"medium"}
           />
         </View>
-        <View style={styles.qrField}>
-          <QRCode
-            size={width / 1.5}
-            value={QRCodeValue}
-            logoBackgroundColor="white"
-            logo={Logo}
-            logoSize={60}
-            logoBorderRadius={10}
-          />
-        </View>
-        <View style={styles.instructions}>
-          <Text style={styles.instruction}>1. Open the Flash app</Text>
-          <Text style={styles.instruction}>2. Go to Login</Text>
-          <Text style={styles.instruction}>3. Press Sign In with QR code</Text>
-          <Text style={styles.instruction}>
-            4. Make sure you sign in to the account from your device
-          </Text>
-        </View>
+        <HandoverBody
+          state={state}
+          qrSize={width / 1.5}
+          onApprove={approve}
+          onDeny={deny}
+          onRestart={restart}
+          onClose={() => setModalVisible(false)}
+        />
       </Surface>
     </Modal>
   )
@@ -160,6 +130,127 @@ export const SignInQRCode = () => {
       {AccountDeletionModal}
     </>
   )
+}
+
+const DEVICE_LABEL = { ios: "An iPhone", android: "An Android phone", unknown: "A phone" }
+
+/** Seconds left on the code, ticking once a second. */
+const useSecondsLeft = (expiresAt: number | undefined) => {
+  const [left, setLeft] = useState(0)
+  useEffect(() => {
+    if (!expiresAt) return
+    const tick = () => setLeft(Math.max(0, expiresAt - nowSeconds()))
+    tick()
+    const id = setInterval(tick, 1000)
+    return () => clearInterval(id)
+  }, [expiresAt])
+  return left
+}
+
+type HandoverBodyProps = {
+  state: SenderState | null
+  qrSize: number
+  onApprove: () => void
+  onDeny: () => void
+  onRestart: () => void
+  onClose: () => void
+}
+
+const HandoverBody: React.FC<HandoverBodyProps> = ({
+  state,
+  qrSize,
+  onApprove,
+  onDeny,
+  onRestart,
+  onClose,
+}) => {
+  const styles = useStyles()
+  const secondsLeft = useSecondsLeft(
+    state?.step === "showing" ? state.expiresAt : undefined,
+  )
+
+  if (!state || state.step === "sending") {
+    return <ActivityIndicator style={styles.spinner} size="large" />
+  }
+
+  switch (state.step) {
+    case "showing":
+      return (
+        <>
+          <View style={styles.qrField}>
+            <QRCode
+              size={qrSize}
+              value={state.qr}
+              logoBackgroundColor="white"
+              logo={Logo}
+              logoSize={60}
+              logoBorderRadius={10}
+            />
+          </View>
+          <View style={styles.instructions}>
+            <Text style={styles.instruction}>1. Open the Flash app on the new phone</Text>
+            <Text style={styles.instruction}>2. Go to Login</Text>
+            <Text style={styles.instruction}>3. Press Sign In with QR code</Text>
+            <Text style={styles.instruction}>4. Approve the request on this phone</Text>
+          </View>
+          <Text style={styles.note}>
+            {`This code changes in ${secondsLeft}s. Nothing is sent until you approve it here.`}
+          </Text>
+        </>
+      )
+    case "confirm":
+      return (
+        <>
+          <Text style={styles.body}>
+            {`${
+              DEVICE_LABEL[state.request.device ?? "unknown"]
+            } wants to sign in to your account and get your Bitcoin wallet and chat keys.`}
+          </Text>
+          <Text style={styles.body}>Check that the new phone shows this code:</Text>
+          <Text style={styles.code} testID="handover-match-code">
+            {`${state.request.code.slice(0, 2)} ${state.request.code.slice(2)}`}
+          </Text>
+          <Text style={styles.note}>
+            If the codes don't match, or you didn't just scan this, tap Deny.
+          </Text>
+          <PrimaryBtn label="Approve" onPress={onApprove} testID="handover-approve" />
+          <PrimaryBtn
+            type="outline"
+            label="Deny"
+            onPress={onDeny}
+            testID="handover-deny"
+          />
+        </>
+      )
+    case "sent":
+      return (
+        <>
+          <Text style={styles.body}>
+            Sent. Finish on the new phone by entering the code we text you.
+          </Text>
+          <PrimaryBtn label="Done" onPress={onClose} />
+        </>
+      )
+    case "failed":
+      return (
+        <>
+          <Text style={styles.body}>
+            Couldn't reach the new phone. Check both phones are online and try again.
+          </Text>
+          <PrimaryBtn label="Try again" onPress={onRestart} />
+        </>
+      )
+    case "intercepted":
+      return (
+        <>
+          <Text style={styles.body}>
+            Two phones answered this code, so nothing was sent. Someone else may have seen
+            your screen. Start again somewhere private.
+          </Text>
+          <PrimaryBtn label="Start again" onPress={onRestart} />
+        </>
+      )
+  }
 }
 
 const useStyles = makeStyles(({ mode }) => {
@@ -192,6 +283,26 @@ const useStyles = makeStyles(({ mode }) => {
       color: sg.color.text,
       fontFamily: sg.font.semibold,
       fontSize: sg.type.label.size,
+    },
+    body: {
+      color: sg.color.text,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.label.size,
+    },
+    note: {
+      color: sg.color.textMuted,
+      fontFamily: sg.font.regular,
+      fontSize: sg.type.label.size,
+    },
+    code: {
+      color: sg.color.text,
+      fontFamily: sg.font.bold,
+      fontSize: 40,
+      letterSpacing: 4,
+      textAlign: "center",
+    },
+    spinner: {
+      paddingVertical: sg.space.xl,
     },
     actionButtons: {
       flexDirection: "row",
