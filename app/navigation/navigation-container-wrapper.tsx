@@ -34,33 +34,47 @@ export const AuthenticationContextProvider = AuthenticationContext.Provider
 
 export const useAuthenticationContext = () => React.useContext(AuthenticationContext)
 
+/**
+ * The screens of the PIN/biometric gate, and "Initial" before the navigator
+ * has reported its first route.
+ */
+const GATE_ROUTES = new Set(["Initial", "authenticationCheck", "authentication", "pin"])
+const isGateRoute = (name: string) => GATE_ROUTES.has(name)
+
 export const NavigationContainerWrapper: React.FC<React.PropsWithChildren> = ({
   children,
 }) => {
   const isAuthed = useIsAuthed()
 
+  // The navigator's link listener, set in linking.subscribe. It must not be
+  // reset on render: a re-render between subscribe and the unlock (any state
+  // change on the lock screen) left a no-op here, so the link that launched
+  // the app was never opened after the PIN.
   const processLink = useRef<((url: string) => void) | null>(null)
-  processLink.current = () => {
-    return undefined
-  }
 
   // Read synchronously by the link listener, which outlives renders.
   const lockedRef = useRef(true)
   const isAuthedRef = useRef(isAuthed)
   isAuthedRef.current = isAuthed
-  // A link that arrived while the PIN/biometric gate was up (a widget's Scan
-  // or Receive, a pay link from another app). It waits for the unlock: handed
-  // to the navigator at once, its screen would open over the lock screen and
-  // the send flow behind it would never ask for the PIN.
+  // A link that arrived while the PIN/biometric gate was on screen (a
+  // widget's Scan or Receive, a pay link from another app). Handed to the
+  // navigator at once, its screen opened over the lock screen and the send
+  // flow behind it never asked for the PIN. It is opened once the gate is
+  // passed and the stack has moved on (onStateChange), and dropped if the
+  // gate is left any other way (logout after too many PIN attempts).
   const heldLink = useRef<string | null>(null)
+
+  React.useEffect(() => {
+    if (!isAuthed) heldLink.current = null
+  }, [isAuthed])
 
   const setAppUnlocked = React.useMemo(
     () => async () => {
       lockedRef.current = false
       setIsAppLocked(false)
-      const held = heldLink.current
-      heldLink.current = null
-      const url = held ?? (await Linking.getInitialURL())
+      // A held link opens when the gate screen hands over to the app.
+      if (heldLink.current) return
+      const url = await Linking.getInitialURL()
 
       if (url && isAuthed && processLink.current) {
         processLink.current(url)
@@ -168,9 +182,9 @@ export const NavigationContainerWrapper: React.FC<React.PropsWithChildren> = ({
         if (isDepositLink(url)) {
           return
         }
-        // Signed in but still behind the PIN/biometric gate: hold the link
-        // until setAppUnlocked. The newest link wins.
-        if (isAuthedRef.current && lockedRef.current) {
+        // Signed in and the PIN/biometric gate is on screen: hold the link
+        // until it is passed. The newest link wins.
+        if (isAuthedRef.current && lockedRef.current && isGateRoute(routeName.current)) {
           heldLink.current = url
           return
         }
@@ -199,6 +213,12 @@ export const NavigationContainerWrapper: React.FC<React.PropsWithChildren> = ({
         }}
         onStateChange={(state) => {
           const currentRouteName = getActiveRouteName(state)
+
+          if (heldLink.current && !isGateRoute(currentRouteName)) {
+            const held = heldLink.current
+            heldLink.current = null
+            if (!lockedRef.current && isAuthedRef.current) processLink.current?.(held)
+          }
 
           if (routeName.current !== currentRouteName && currentRouteName) {
             /* eslint-disable camelcase */

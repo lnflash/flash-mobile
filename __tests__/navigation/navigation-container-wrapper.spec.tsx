@@ -19,17 +19,21 @@ import { RootStackParamList } from "../../app/navigation/stack-param-lists"
 
 type Linkingish = LinkingOptions<RootStackParamList>
 let mockLinking: Linkingish | undefined
+let mockOnStateChange: ((state: unknown) => void) | undefined
 
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
   NavigationContainer: ({
     linking,
+    onStateChange,
     children,
   }: {
     linking: Linkingish
+    onStateChange?: (state: unknown) => void
     children: React.ReactNode
   }) => {
     mockLinking = linking
+    mockOnStateChange = onStateChange
     return children
   },
 }))
@@ -38,6 +42,9 @@ jest.mock("@rneui/themed", () => ({
   useTheme: () => ({ theme: { mode: "light" } }),
 }))
 jest.mock("react-native-bootsplash", () => ({ hide: jest.fn() }))
+jest.mock("@react-native-firebase/analytics", () => ({
+  getAnalytics: () => ({ logScreenView: jest.fn() }),
+}))
 jest.mock("../../app/graphql/is-authed-context", () => ({ useIsAuthed: () => true }))
 
 const DEV_LINKS = [
@@ -63,6 +70,7 @@ let urlHandler: ((event: { url: string }) => void) | undefined
 
 beforeEach(() => {
   mockLinking = undefined
+  mockOnStateChange = undefined
   unlock = undefined
   urlHandler = undefined
   initialUrl = null
@@ -131,12 +139,18 @@ BUILDS.forEach(([name, dev]) =>
 )
 
 /**
- * A link that arrives while the PIN/biometric gate is up (a widget's Scan or
- * Receive button, a pay link from another app) must wait for the unlock.
- * Handed to the navigator at once, its screen opened over the lock screen and
- * the send flow behind it never asked for the PIN.
+ * A link that arrives while the PIN/biometric gate is on screen (a widget's
+ * Scan or Receive button, a pay link from another app) must wait for the
+ * unlock. Handed to the navigator at once, its screen opened over the lock
+ * screen and the send flow behind it never asked for the PIN.
  */
 describe("NavigationContainerWrapper linking, behind the lock screen", () => {
+  /** The navigator moving to `name`, as onStateChange reports it. */
+  const goTo = (name: string) =>
+    act(() => {
+      mockOnStateChange?.({ index: 0, routes: [{ name }] })
+    })
+
   const renderLocked = (): Linkingish => {
     render(
       <NavigationContainerWrapper>
@@ -147,17 +161,21 @@ describe("NavigationContainerWrapper linking, behind the lock screen", () => {
     return mockLinking
   }
 
-  it("holds a link that arrives while locked and opens it after the unlock", async () => {
+  it("holds a link that arrives on the PIN screen and opens it once the app moves on", async () => {
     const linking = renderLocked()
     const listener = jest.fn()
     const unsubscribe = linking.subscribe?.(listener)
+    goTo("pin")
 
     urlHandler?.({ url: "flash://widget/scan" })
     expect(listener).not.toHaveBeenCalled()
 
+    // The PIN screen unlocks, then resets the stack to Primary.
     await act(async () => {
       await unlock?.()
     })
+    expect(listener).not.toHaveBeenCalled()
+    goTo("Home")
     expect(listener).toHaveBeenCalledTimes(1)
     expect(listener).toHaveBeenCalledWith("flash://widget/scan")
     if (typeof unsubscribe === "function") unsubscribe()
@@ -168,14 +186,68 @@ describe("NavigationContainerWrapper linking, behind the lock screen", () => {
     const linking = renderLocked()
     const listener = jest.fn()
     const unsubscribe = linking.subscribe?.(listener)
+    goTo("authentication")
 
     urlHandler?.({ url: "flash://widget/scan" })
     urlHandler?.({ url: "flash://widget/receive" })
     await act(async () => {
       await unlock?.()
     })
+    goTo("Home")
     expect(listener).toHaveBeenCalledTimes(1)
     expect(listener).toHaveBeenCalledWith("flash://widget/receive")
+    if (typeof unsubscribe === "function") unsubscribe()
+  })
+
+  it("drops a held link when the gate is left without an unlock (logout)", async () => {
+    const linking = renderLocked()
+    const listener = jest.fn()
+    const unsubscribe = linking.subscribe?.(listener)
+    goTo("pin")
+
+    urlHandler?.({ url: "flash://alice" })
+    goTo("Home")
+    expect(listener).not.toHaveBeenCalled()
+
+    // A later unlock (say, another account) does not bring it back.
+    await act(async () => {
+      await unlock?.()
+    })
+    goTo("Home")
+    expect(listener).not.toHaveBeenCalled()
+    if (typeof unsubscribe === "function") unsubscribe()
+  })
+
+  it("does not hold links once the app is past the gate, even without an unlock", () => {
+    // A new account goes authenticationCheck, UsernameSet, Home without
+    // ever passing a PIN.
+    const linking = renderLocked()
+    const listener = jest.fn()
+    const unsubscribe = linking.subscribe?.(listener)
+    goTo("Home")
+    urlHandler?.({ url: "flash://widget/receive" })
+    expect(listener).toHaveBeenCalledWith("flash://widget/receive")
+    if (typeof unsubscribe === "function") unsubscribe()
+  })
+
+  it("opens the link that launched the app after the PIN, even after re-renders", async () => {
+    initialUrl = "flash://widget/scan"
+    const view = render(
+      <NavigationContainerWrapper>
+        <Unlocker />
+      </NavigationContainerWrapper>,
+    )
+    const listener = jest.fn()
+    const unsubscribe = mockLinking?.subscribe?.(listener)
+    view.rerender(
+      <NavigationContainerWrapper>
+        <Unlocker />
+      </NavigationContainerWrapper>,
+    )
+    await act(async () => {
+      await unlock?.()
+    })
+    expect(listener).toHaveBeenCalledWith("flash://widget/scan")
     if (typeof unsubscribe === "function") unsubscribe()
   })
 
@@ -189,6 +261,7 @@ describe("NavigationContainerWrapper linking, behind the lock screen", () => {
     const linking = await renderUnlocked()
     const listener = jest.fn()
     const unsubscribe = linking.subscribe?.(listener)
+    goTo("pin")
     urlHandler?.({ url: "flash://widget/receive" })
     expect(listener).toHaveBeenCalledWith("flash://widget/receive")
     if (typeof unsubscribe === "function") unsubscribe()
