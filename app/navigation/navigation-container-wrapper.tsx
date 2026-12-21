@@ -91,9 +91,11 @@ export const NavigationContainerWrapper: React.FC<React.PropsWithChildren> = ({
     () => async () => {
       lockedRef.current = false
       setIsAppLocked(false)
-      // A held link is newer than the launch link and opens on hand-over.
-      if (heldLink.current || launchLinkUsed.current) return
+      // A held link is newer than the launch link, replaces it, and opens on
+      // hand-over. Either way the launch link is spent for this launch.
+      if (launchLinkUsed.current) return
       launchLinkUsed.current = true
+      if (heldLink.current) return
       const url = await Linking.getInitialURL()
 
       if (url && isRoutableLink(url) && isAuthed && processLink.current) {

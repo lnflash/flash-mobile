@@ -273,6 +273,23 @@ describe("NavigationContainerWrapper linking, behind the lock screen", () => {
     if (typeof unsubscribe === "function") unsubscribe()
   })
 
+  it("does not open the launch link on a later PIN check after a held link replaced it", async () => {
+    initialUrl = "flash://widget/scan"
+    const linking = renderLocked()
+    const listener = jest.fn()
+    const unsubscribe = linking.subscribe?.(listener)
+    goTo("pin")
+    urlHandler?.({ url: "flash://widget/receive" })
+    await act(unlockNow)
+    goTo("Home")
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(listener).toHaveBeenCalledWith("flash://widget/receive")
+    goTo("pin")
+    await act(unlockNow)
+    expect(listener).toHaveBeenCalledTimes(1)
+    if (typeof unsubscribe === "function") unsubscribe()
+  })
+
   it("never routes an invite, dev card or deposit launch link after the PIN", async () => {
     for (const url of ["flash://invite/abc", DEV_LINKS[1], "flash://deposit/claim"]) {
       initialUrl = url
