@@ -15,20 +15,6 @@
 #     nothing is left, delete the file and its lines in codegen.yml and
 #     package.json.
 #
-#     The swap's payment status lookup is gated by
-#     app/screens/conversion-flow/send-verdict.ts.
-#
-# Source: payment status lookup, backend pull request lnflash/flash#604.
-
-extend type Query {
-  lnInvoicePaymentSendStatus(input: LnInvoicePaymentSendStatusInput!): PaymentSendPayload!
-}
-
-input LnInvoicePaymentSendStatusInput {
-  paymentRequest: LnPaymentRequest!
-  walletId: WalletId!
-}
-
 # Source: USDT Send, backend pull request lnflash/flash#563.
 
 extend type Mutation {

@@ -124,6 +124,7 @@ const CashoutDetails = ({ navigation, route }: Props) => {
           settlementSendAmount.amount,
           cashoutRate.exchangeRate,
           cashoutRate.feeBasisPoints,
+          cashoutRate.maxFeeCents,
         )
       : null
   const accountsLoading = isBridge ? bridgeLoading : bankLoading

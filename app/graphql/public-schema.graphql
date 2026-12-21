@@ -826,6 +826,11 @@ type CashoutRate {
   Flash cashout service fee in basis points for the calling account, deducted from the USD amount before conversion. Already net of any Fee Discount the account is whitelisted for. The offer may still charge more than quoted: up to 1 bip from rounding when the discount is a fraction of a percent, or the full standard fee if the Fee Discount list is unreadable at the moment the offer is built.
   """
   feeBasisPoints: Int!
+
+  """
+  Most the Flash cashout service fee can be on one cashout, in USD cents. The fee is feeBasisPoints of the USD amount, but never more than this.
+  """
+  maxFeeCents: Int!
 }
 
 """(Positive) Cent amount (1/100 of a dollar)"""
@@ -1471,6 +1476,16 @@ input LnInvoicePaymentInput {
 
   """
   Wallet ID with sufficient balance to cover amount of invoice.  Must belong to the account of the current user.
+  """
+  walletId: WalletId!
+}
+
+input LnInvoicePaymentSendStatusInput {
+  """The invoice that was paid."""
+  paymentRequest: LnPaymentRequest!
+
+  """
+  Wallet the invoice was paid from. Must belong to the account of the current user.
   """
   walletId: WalletId!
 }
@@ -2311,6 +2326,13 @@ type Query {
   invitePreview(token: String!): InvitePreview
   isFlashNpub(input: IsFlashNpubInput!): IsFlashNpubPayload
   latestAccountUpgradeRequest: AccountUpgradeRequestPayload!
+
+  """
+  The current status of a lightning invoice this wallet paid.
+  A send that answered pending can be read again here until it is success or failed.
+  Status is null when the outcome cannot be read: treat it as unknown, never as failed.
+  """
+  lnInvoicePaymentSendStatus(input: LnInvoicePaymentSendStatusInput!): PaymentSendPayload!
   lnInvoicePaymentStatus(input: LnInvoicePaymentStatusInput!): LnInvoicePaymentStatusPayload!
   me: User
   mobileVersions: [MobileVersions]

@@ -149,3 +149,24 @@ describe("estimateJmdReceiveCents", () => {
     expect(estimateJmdReceiveCents(10_000, 15_270, -1)).toBe(0)
   })
 })
+
+describe("estimateJmdReceiveCents with the $100 fee cap", () => {
+  it("stops the fee at maxFeeCents on a large cashout", () => {
+    // $20,000 at 2% would be $400; capped at $100 -> $19,900 converts.
+    expect(estimateJmdReceiveCents(2_000_000, 15_000, 200, 10_000)).toBe(
+      Math.floor((1_990_000 * 15_000) / 100),
+    )
+  })
+
+  it("keeps the percentage fee under the cap", () => {
+    expect(estimateJmdReceiveCents(10_000, 15_000, 200, 10_000)).toBe(
+      estimateJmdReceiveCents(10_000, 15_000, 200),
+    )
+  })
+
+  it("ignores a missing cap", () => {
+    expect(estimateJmdReceiveCents(2_000_000, 15_000, 200, null)).toBe(
+      Math.floor((1_960_000 * 15_000) / 100),
+    )
+  })
+})
