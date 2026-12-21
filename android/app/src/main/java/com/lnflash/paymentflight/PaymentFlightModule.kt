@@ -12,6 +12,7 @@ import android.graphics.Color
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
+import android.widget.RemoteViews
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
@@ -169,11 +170,39 @@ class PaymentFlightModule(private val app: ReactApplicationContext) :
       return channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE
     }
 
-    @JvmStatic
-    @Synchronized
+    // Flash POS's flower row: one flower per step, the hummingbird on the step
+    // the payment has reached (flapping while live, perched once it ends).
+    private val images = intArrayOf(R.id.flight_image_0, R.id.flight_image_1, R.id.flight_image_2, R.id.flight_image_3)
+    private val flowers = intArrayOf(R.drawable.flight_flower_0, R.drawable.flight_flower_1, R.drawable.flight_flower_2, R.drawable.flight_flower_3)
+    private val birds = intArrayOf(R.drawable.flight_play_0, R.drawable.flight_play_1, R.drawable.flight_play_2, R.drawable.flight_play_3)
+    private val restingBirds = intArrayOf(R.drawable.flight_perch_0, R.drawable.flight_perch_1, R.drawable.flight_perch_2, R.drawable.flight_perch_3)
+
+    internal fun flowerView(
+      ctx: Context,
+      perch: Int,
+      filled: Int,
+      live: Boolean,
+      title: String,
+      detail: String,
+      expanded: Boolean,
+    ) = RemoteViews(ctx.packageName, if (expanded) R.layout.payment_flight_expanded else R.layout.payment_flight_compact).apply {
+      setTextViewText(R.id.flight_title, title)
+      if (expanded) setTextViewText(R.id.flight_detail, detail)
+      images.forEachIndexed { index, view ->
+        setImageViewResource(view, when {
+          index != perch -> flowers[index]
+          live -> birds[index]
+          else -> restingBirds[index]
+        })
+        setInt(view, "setImageAlpha", if (index < filled || index == perch) 255 else 175)
+      }
+    }
+
     /** app/live-status/deposit-alerts.ts parseDepositLink: flash://deposit/claim?f=<key>. */
     internal fun depositLink(choice: String, key: String): String = "flash://deposit/$choice?f=$key"
 
+    @JvmStatic
+    @Synchronized
     fun publish(
       ctx: Context,
       key: String,
@@ -219,12 +248,17 @@ class PaymentFlightModule(private val app: ReactApplicationContext) :
           PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
+      val detail = line ?: a.caption
+      val perch = if (outcome == 1) 3 else stage
       fun builder(withAmount: Boolean): Notification.Builder {
         val b = Notification.Builder(ctx, CHANNEL)
-          .setSmallIcon(R.mipmap.ic_notification)
+          .setSmallIcon(R.drawable.ic_flight_notification)
           .setContentTitle(title)
-          .setContentText(line ?: a.caption)
+          .setContentText(detail)
           .setColor(tint)
+          .setStyle(Notification.DecoratedCustomViewStyle())
+          .setCustomContentView(flowerView(ctx, perch, filled, live, title, detail, expanded = false))
+          .setCustomBigContentView(flowerView(ctx, perch, filled, live, title, detail, expanded = true))
           .setShowWhen(false)
           .setOnlyAlertOnce(true)
           .setOngoing(live)
@@ -232,7 +266,6 @@ class PaymentFlightModule(private val app: ReactApplicationContext) :
           .setCategory(Notification.CATEGORY_PROGRESS)
           .setTimeoutAfter(if (live) FOLLOW_TIMEOUT_MS else FINISHED_STAYS_MS)
         if (withAmount && a.amountText.isNotEmpty()) b.setSubText(a.amountText)
-        if (live) b.setProgress(4, filled, stage < 0)
         ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.let {
           b.setContentIntent(
             PendingIntent.getActivity(
@@ -244,7 +277,6 @@ class PaymentFlightModule(private val app: ReactApplicationContext) :
           val code = key.take(7).toInt(16)
           b.addAction(Notification.Action.Builder(Icon.createWithResource(ctx, R.mipmap.ic_notification), labels[0], linkIntent("claim", code)).build())
           b.addAction(Notification.Action.Builder(Icon.createWithResource(ctx, R.mipmap.ic_notification), labels[1], linkIntent("wait", code + 1)).build())
-          if (line != null) b.setStyle(Notification.BigTextStyle().bigText(line))
         }
         if (live && Build.VERSION.SDK_INT >= 36) {
           b.extras.putBoolean(EXTRA_REQUEST_PROMOTED, true)

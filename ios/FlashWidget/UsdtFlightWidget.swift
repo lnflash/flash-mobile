@@ -104,7 +104,7 @@ private struct UsdtFlightCard: View {
     }
 }
 
-private struct PaymentBird: View {
+struct PaymentBird: View {
     let folded: Bool
     let singleStroke: Bool
 
@@ -128,7 +128,7 @@ private struct PaymentBird: View {
     }
 }
 
-private struct FlightArt: View {
+struct FlightArt: View {
     let name: String
 
     var body: some View {
