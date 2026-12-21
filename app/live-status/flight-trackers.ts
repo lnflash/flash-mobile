@@ -86,6 +86,7 @@ export const observeCash = async (
   let id = flight.paymentId
   let details: CashDetails | null = null
   let pending = false
+  let failed = false
   if (id) {
     details = await lookups.details(id)
   } else {
@@ -99,6 +100,7 @@ export const observeCash = async (
         id = candidate.id
         details = found
         pending = candidate.status === "PENDING"
+        failed = candidate.status === "FAILURE"
         break
       }
     }
@@ -107,6 +109,8 @@ export const observeCash = async (
   // The history lists a receive IBEX has seen but not confirmed as PENDING:
   // seen, not yet received. Its id is not kept, so a later look finds it again.
   if (receive && pending) return { observation: { kind: "stage", stage: 1 } }
+  if (receive && failed)
+    return { observation: { kind: "failure" }, patch: { paymentId: id } }
   if (receive) return { observation: { kind: "success" }, patch: { paymentId: id } }
   return { observation: observeIbexSend(details), patch: { paymentId: id } }
 }

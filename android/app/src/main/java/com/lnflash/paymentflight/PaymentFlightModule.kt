@@ -198,6 +198,16 @@ class PaymentFlightModule(private val app: ReactApplicationContext) :
       }
     }
 
+    @androidx.annotation.RequiresApi(36)
+    internal fun birdProgress(ctx: Context, perch: Int, filled: Int, tint: Int): Notification.ProgressStyle =
+      Notification.ProgressStyle()
+        .setStyledByProgress(true)
+        .setProgressSegments(List(4) { Notification.ProgressStyle.Segment(25).setColor(tint) })
+        .setProgressPoints(List(3) { Notification.ProgressStyle.Point(25 * (it + 1)).setColor(tint) })
+        .setProgress(25 * filled)
+        .setProgressTrackerIcon(Icon.createWithResource(ctx, restingBirds[perch.coerceIn(0, 3)]))
+        .setProgressEndIcon(Icon.createWithResource(ctx, flowers[3]))
+
     /** app/live-status/deposit-alerts.ts parseDepositLink: flash://deposit/claim?f=<key>. */
     internal fun depositLink(choice: String, key: String): String = "flash://deposit/$choice?f=$key"
 
@@ -256,9 +266,6 @@ class PaymentFlightModule(private val app: ReactApplicationContext) :
           .setContentTitle(title)
           .setContentText(detail)
           .setColor(tint)
-          .setStyle(Notification.DecoratedCustomViewStyle())
-          .setCustomContentView(flowerView(ctx, perch, filled, live, title, detail, expanded = false))
-          .setCustomBigContentView(flowerView(ctx, perch, filled, live, title, detail, expanded = true))
           .setShowWhen(false)
           .setOnlyAlertOnce(true)
           .setOngoing(live)
@@ -279,7 +286,15 @@ class PaymentFlightModule(private val app: ReactApplicationContext) :
           b.addAction(Notification.Action.Builder(Icon.createWithResource(ctx, R.mipmap.ic_notification), labels[1], linkIntent("wait", code + 1)).build())
         }
         if (live && Build.VERSION.SDK_INT >= 36) {
+          // Android 16 promotes only standard styles to a Live Update (the
+          // status bar chip), so a live status there is the hummingbird
+          // flying along four steps to the last flower.
+          b.setStyle(birdProgress(ctx, perch, filled, tint))
           b.extras.putBoolean(EXTRA_REQUEST_PROMOTED, true)
+        } else {
+          b.setStyle(Notification.DecoratedCustomViewStyle())
+            .setCustomContentView(flowerView(ctx, perch, filled, live, title, detail, expanded = false))
+            .setCustomBigContentView(flowerView(ctx, perch, filled, live, title, detail, expanded = true))
         }
         return b
       }

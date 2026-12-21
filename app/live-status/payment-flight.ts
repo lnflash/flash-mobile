@@ -233,7 +233,14 @@ export const startFlight = (input: StartFlightInput): Promise<FollowResult> =>
       stage,
       outcome: FlightOutcomes.Live,
     }
-    if (!(await pushToNative(flight))) return "unavailable"
+    if (!(await pushToNative(flight))) {
+      // iOS starts a Live Activity only while Flash is in the foreground. A
+      // server status that arrives in the background is kept, and told
+      // again (pushedAt 0) the next time the app is open and checks it.
+      if (input.kind !== "cash-deposit") return "unavailable"
+      await writeFlights([...flights, { ...flight, pushedAt: 0 }])
+      return "unavailable"
+    }
     await writeFlights([...flights, flight])
     return "following"
   })
@@ -257,13 +264,11 @@ export const applyObservation = (
     const next = expireFlight(advanceFlight(prev, observation), prev.startedAt, now)
     const changed = !sameSnapshot(prev, next)
     const push = changed || now - prev.pushedAt >= STALE_AFTER_MS / 3
-    const updated: Flight = {
-      ...prev,
-      ...patch,
-      ...next,
-      pushedAt: push ? now : prev.pushedAt,
-    }
-    if (push) await pushToNative(updated)
+    const merged: Flight = { ...prev, ...patch, ...next }
+    // A status the native side did not take (iOS in the background) is told
+    // again on the next look.
+    const told = push && (await pushToNative(merged))
+    const updated: Flight = { ...merged, pushedAt: told ? now : prev.pushedAt }
     const ended = updated.outcome !== FlightOutcomes.Live
     await writeFlights(
       ended

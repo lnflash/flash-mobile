@@ -4,6 +4,8 @@
 // the live status. It runs in the app, in its background message handler
 // (index.js; on Android also while Flash is closed), and on a push that
 // arrives while Flash is open (push-notification.tsx).
+import AsyncStorage from "@react-native-async-storage/async-storage"
+
 import { i18nObject } from "@app/i18n/i18n-util"
 import { loadLocale } from "@app/i18n/i18n-util.sync"
 import type { TranslationFunctions } from "@app/i18n/i18n-types"
@@ -72,6 +74,37 @@ export const serverAmountText = (status: ServerStatus): string => {
   )} ${status.currency}`
 }
 
+/** Keys of server statuses that ended, so a late push cannot restart one.
+ * FCM does not keep pushes in order. */
+export const SERVER_ENDED_KEY = "flash.liveStatus.serverEnded.v1"
+const ENDED_KEEP_MS = 24 * 60 * 60 * 1000
+const ENDED_MAX = 50
+
+const readEnded = async (now: number): Promise<Record<string, number>> => {
+  try {
+    const raw = await AsyncStorage.getItem(SERVER_ENDED_KEY)
+    const parsed: unknown = raw ? JSON.parse(raw) : {}
+    if (!parsed || typeof parsed !== "object") return {}
+    return Object.fromEntries(
+      Object.entries(parsed as Record<string, unknown>).filter(
+        (entry): entry is [string, number] =>
+          typeof entry[1] === "number" && now - entry[1] < ENDED_KEEP_MS,
+      ),
+    )
+  } catch {
+    return {}
+  }
+}
+
+const recordEnded = async (key: string, now: number): Promise<void> => {
+  const ended = await readEnded(now)
+  ended[key] = now
+  const kept = Object.entries(ended)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, ENDED_MAX)
+  await AsyncStorage.setItem(SERVER_ENDED_KEY, JSON.stringify(Object.fromEntries(kept)))
+}
+
 let backgroundLL: TranslationFunctions | undefined
 /** The strings, outside React: the background handler has no provider. */
 const stringsForBackground = (): TranslationFunctions => {
@@ -97,6 +130,7 @@ export const applyServerStatus = async (
   try {
     const status = parseServerStatus(data)
     if (!status) return false
+    if (status.outcome !== 0) await recordEnded(status.key, now)
     const flights = await readFlights()
     const held =
       flights.find((f) => f.key === status.key) ??
@@ -112,6 +146,7 @@ export const applyServerStatus = async (
       return true
     }
     if (status.outcome !== 0) return true
+    if ((await readEnded(now))[status.key] !== undefined) return true
     const strings = LL ?? stringsForBackground()
     await startFlight({
       kind: "cash-deposit",

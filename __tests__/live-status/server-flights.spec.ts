@@ -110,6 +110,32 @@ describe("applyServerStatus", () => {
     expect(await readFlights()).toEqual([])
   })
 
+  it("never restarts a status after a late, out-of-order push", async () => {
+    await applyServerStatus(push(), LL, 1)
+    await applyServerStatus(
+      push({ status: "CONFIRMED", stage: "3", outcome: "1" }),
+      LL,
+      2,
+    )
+    track.mockClear()
+    await applyServerStatus(push({ status: "BLOCKCHAIN", stage: "2" }), LL, 3)
+    await applyServerStatus(push(), LL, 4)
+    expect(track).not.toHaveBeenCalled()
+    expect(await readFlights()).toEqual([])
+  })
+
+  it("keeps a status iOS could not start in the background, and starts it on the next look", async () => {
+    track.mockImplementationOnce(() => Promise.reject(new Error("not foreground")))
+    await applyServerStatus(push(), LL, 1)
+    expect(await readFlights()).toEqual([
+      expect.objectContaining({ key: KEY, stage: 1, pushedAt: 0 }),
+    ])
+    track.mockClear()
+    await applyServerStatus(push({ status: "BLOCKCHAIN", stage: "2" }), LL, 5)
+    expect(track).toHaveBeenLastCalledWith(KEY, expect.anything(), 2, 0, "", false)
+    expect((await readFlights())[0].pushedAt).toBe(5)
+  })
+
   it("moves a status the person already follows for that address", async () => {
     await startFlight({
       kind: "cash-receive",

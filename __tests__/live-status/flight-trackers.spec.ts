@@ -335,5 +335,12 @@ describe("observeCash on a receive the history lists as pending", () => {
       observation: { kind: "success" },
       patch: { paymentId: "r1" },
     })
+    const failed = cash([{ id: "r1", createdAt: 1_000_000, status: "FAILURE" }], {
+      r1: { address: "bc1qmine" },
+    })
+    expect(await observeCash(receive, failed, [])).toEqual({
+      observation: { kind: "failure" },
+      patch: { paymentId: "r1" },
+    })
   })
 })
