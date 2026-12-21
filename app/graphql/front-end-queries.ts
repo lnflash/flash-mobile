@@ -391,6 +391,7 @@ gql`
     cashoutRate {
       exchangeRate
       feeBasisPoints
+      maxFeeCents
     }
   }
 

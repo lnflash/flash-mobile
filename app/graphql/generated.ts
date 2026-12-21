@@ -850,6 +850,8 @@ export type CashoutRate = {
   readonly exchangeRate: Scalars['JMDCents']['output'];
   /** Flash cashout service fee in basis points for the calling account, deducted from the USD amount before conversion. Already net of any Fee Discount the account is whitelisted for. The offer may still charge more than quoted: up to 1 bip from rounding when the discount is a fraction of a percent, or the full standard fee if the Fee Discount list is unreadable at the moment the offer is built. */
   readonly feeBasisPoints: Scalars['Int']['output'];
+  /** Most the Flash cashout service fee can be on one cashout, in USD cents. The fee is feeBasisPoints of the USD amount, but never more than this. */
+  readonly maxFeeCents: Scalars['Int']['output'];
 };
 
 export type CentAmountPayload = {
@@ -1354,7 +1356,9 @@ export type LnInvoicePaymentInput = {
 };
 
 export type LnInvoicePaymentSendStatusInput = {
+  /** The invoice that was paid. */
   readonly paymentRequest: Scalars['LnPaymentRequest']['input'];
+  /** Wallet the invoice was paid from. Must belong to the account of the current user. */
   readonly walletId: Scalars['WalletId']['input'];
 };
 
@@ -2559,6 +2563,11 @@ export type Query = {
   readonly invitePreview?: Maybe<InvitePreview>;
   readonly isFlashNpub?: Maybe<IsFlashNpubPayload>;
   readonly latestAccountUpgradeRequest: AccountUpgradeRequestPayload;
+  /**
+   * The current status of a lightning invoice this wallet paid.
+   * A send that answered pending can be read again here until it is success or failed.
+   * Status is null when the outcome cannot be read: treat it as unknown, never as failed.
+   */
   readonly lnInvoicePaymentSendStatus: PaymentSendPayload;
   readonly lnInvoicePaymentStatus: LnInvoicePaymentStatusPayload;
   readonly me?: Maybe<User>;
@@ -4202,7 +4211,7 @@ export type BridgeVirtualAccountQuery = { readonly __typename: 'Query', readonly
 export type CashoutRateQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type CashoutRateQuery = { readonly __typename: 'Query', readonly cashoutRate: { readonly __typename: 'CashoutRate', readonly exchangeRate: number, readonly feeBasisPoints: number } };
+export type CashoutRateQuery = { readonly __typename: 'Query', readonly cashoutRate: { readonly __typename: 'CashoutRate', readonly exchangeRate: number, readonly feeBasisPoints: number, readonly maxFeeCents: number } };
 
 export type BankAccountsQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -7896,6 +7905,7 @@ export const CashoutRateDocument = gql`
   cashoutRate {
     exchangeRate
     feeBasisPoints
+    maxFeeCents
   }
 }
     `;

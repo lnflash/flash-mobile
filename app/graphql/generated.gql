@@ -1634,6 +1634,7 @@ query CashoutRate {
   cashoutRate {
     exchangeRate
     feeBasisPoints
+    maxFeeCents
     __typename
   }
 }
