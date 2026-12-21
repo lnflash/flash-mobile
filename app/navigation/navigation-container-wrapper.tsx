@@ -39,7 +39,18 @@ export const useAuthenticationContext = () => React.useContext(AuthenticationCon
  * has reported its first route.
  */
 const GATE_ROUTES = new Set(["Initial", "authenticationCheck", "authentication", "pin"])
+const LOCK_SCREENS = new Set(["authentication", "pin"])
 const isGateRoute = (name: string) => GATE_ROUTES.has(name)
+
+/**
+ * Links the navigator may route. The rest have their own handlers, and
+ * ":payment" would read them as a payment destination: invites
+ * (InviteDeepLinkHandler; never log them, they carry one-time tokens), dev
+ * card links (useDevCardLinks, ENG-634) and lock screen Claim now / Wait
+ * links (DepositWatcher).
+ */
+const isRoutableLink = (url: string | null): url is string =>
+  Boolean(url) && !url?.includes("invite") && !isDevLink(url) && !isDepositLink(url)
 
 export const NavigationContainerWrapper: React.FC<React.PropsWithChildren> = ({
   children,
@@ -56,12 +67,20 @@ export const NavigationContainerWrapper: React.FC<React.PropsWithChildren> = ({
   const lockedRef = useRef(true)
   const isAuthedRef = useRef(isAuthed)
   isAuthedRef.current = isAuthed
-  // A link that arrived while the PIN/biometric gate was on screen (a
-  // widget's Scan or Receive, a pay link from another app). Handed to the
-  // navigator at once, its screen opened over the lock screen and the send
-  // flow behind it never asked for the PIN. It is opened once the gate is
-  // passed and the stack has moved on (onStateChange), and dropped if the
-  // gate is left any other way (logout after too many PIN attempts).
+  // The startup gate (authenticationCheck, then the PIN or biometric screen)
+  // has handed over to the app. Later PIN checks inside the app never hold.
+  const gatePassed = useRef(false)
+  // The gate showed a PIN or biometric screen, so leaving it without an
+  // unlock means a logout, not an account that simply has no PIN.
+  const sawLockScreen = useRef(false)
+  // The link that launched the app is opened once per launch, never again on
+  // a later in-app PIN check.
+  const launchLinkUsed = useRef(false)
+  // A link that arrived while the startup gate was on screen (a widget's Scan
+  // or Receive, a pay link from another app). Handed to the navigator at once,
+  // its screen opened over the lock screen and the send flow behind it never
+  // asked for the PIN. It opens once the gate hands over to the app
+  // (onStateChange), after the gate's own reset to Primary.
   const heldLink = useRef<string | null>(null)
 
   React.useEffect(() => {
@@ -72,11 +91,12 @@ export const NavigationContainerWrapper: React.FC<React.PropsWithChildren> = ({
     () => async () => {
       lockedRef.current = false
       setIsAppLocked(false)
-      // A held link opens when the gate screen hands over to the app.
-      if (heldLink.current) return
+      // A held link is newer than the launch link and opens on hand-over.
+      if (heldLink.current || launchLinkUsed.current) return
+      launchLinkUsed.current = true
       const url = await Linking.getInitialURL()
 
-      if (url && isAuthed && processLink.current) {
+      if (url && isRoutableLink(url) && isAuthed && processLink.current) {
         processLink.current(url)
       }
     },
@@ -147,20 +167,8 @@ export const NavigationContainerWrapper: React.FC<React.PropsWithChildren> = ({
     },
     getInitialURL: async () => {
       const url = await Linking.getInitialURL()
-      // Invite URLs are handled by InviteDeepLinkHandler, not the navigation container
-      if (url && url.includes("invite")) {
-        return null
-      }
-      // Dev card links are handled by useDevCardLinks (ENG-634), never by a
-      // route: ":payment" would read one as a payment destination.
-      if (isDevLink(url)) {
-        return null
-      }
-      // Lock screen Claim now / Wait links are handled by DepositWatcher.
-      if (isDepositLink(url)) {
-        return null
-      }
-      if (Boolean(url) && isAuthed && !isAppLocked) {
+      if (url && isRoutableLink(url) && isAuthed && !isAppLocked) {
+        launchLinkUsed.current = true
         return url
       }
       return null
@@ -170,21 +178,17 @@ export const NavigationContainerWrapper: React.FC<React.PropsWithChildren> = ({
         // Never log the URL itself: invite links carry one-time tokens and
         // console output survives into release builds (no remove-console).
         console.log("onReceiveURL", { hasUrl: Boolean(url) })
-        // Invite URLs are handled by InviteDeepLinkHandler, not the navigation container
-        if (url && url.includes("invite")) {
+        if (!isRoutableLink(url)) {
           return
         }
-        // Dev card links are handled by useDevCardLinks (ENG-634).
-        if (isDevLink(url)) {
-          return
-        }
-        // Lock screen Claim now / Wait links (DepositWatcher).
-        if (isDepositLink(url)) {
-          return
-        }
-        // Signed in and the PIN/biometric gate is on screen: hold the link
-        // until it is passed. The newest link wins.
-        if (isAuthedRef.current && lockedRef.current && isGateRoute(routeName.current)) {
+        // Signed in and the startup gate is on screen: hold the link until
+        // it hands over to the app. The newest link wins.
+        if (
+          isAuthedRef.current &&
+          lockedRef.current &&
+          !gatePassed.current &&
+          isGateRoute(routeName.current)
+        ) {
           heldLink.current = url
           return
         }
@@ -214,10 +218,17 @@ export const NavigationContainerWrapper: React.FC<React.PropsWithChildren> = ({
         onStateChange={(state) => {
           const currentRouteName = getActiveRouteName(state)
 
-          if (heldLink.current && !isGateRoute(currentRouteName)) {
-            const held = heldLink.current
-            heldLink.current = null
-            if (!lockedRef.current && isAuthedRef.current) processLink.current?.(held)
+          if (!gatePassed.current) {
+            if (LOCK_SCREENS.has(currentRouteName)) sawLockScreen.current = true
+            if (currentRouteName && !isGateRoute(currentRouteName)) {
+              gatePassed.current = true
+              const held = heldLink.current
+              heldLink.current = null
+              // Unlocked, or an account with no PIN at all (UsernameSet).
+              // Leaving a PIN screen locked is a logout: drop the link.
+              const passed = !lockedRef.current || !sawLockScreen.current
+              if (held && passed && isAuthedRef.current) processLink.current?.(held)
+            }
           }
 
           if (routeName.current !== currentRouteName && currentRouteName) {

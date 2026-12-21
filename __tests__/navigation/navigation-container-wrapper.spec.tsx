@@ -145,6 +145,10 @@ BUILDS.forEach(([name, dev]) =>
  * screen and the send flow behind it never asked for the PIN.
  */
 describe("NavigationContainerWrapper linking, behind the lock screen", () => {
+  const unlockNow = async () => {
+    await unlock?.()
+  }
+
   /** The navigator moving to `name`, as onStateChange reports it. */
   const goTo = (name: string) =>
     act(() => {
@@ -248,6 +252,48 @@ describe("NavigationContainerWrapper linking, behind the lock screen", () => {
       await unlock?.()
     })
     expect(listener).toHaveBeenCalledWith("flash://widget/scan")
+    if (typeof unsubscribe === "function") unsubscribe()
+  })
+
+  it("opens the launch link once per launch, not on a later in-app PIN check", async () => {
+    initialUrl = "flash://widget/scan"
+    const linking = renderLocked()
+    const listener = jest.fn()
+    const unsubscribe = linking.subscribe?.(listener)
+    await act(async () => {
+      await unlock?.()
+    })
+    goTo("Home")
+    // Later: Backup asks for the PIN before showing the seed phrase.
+    goTo("pin")
+    await act(async () => {
+      await unlock?.()
+    })
+    expect(listener).toHaveBeenCalledTimes(1)
+    if (typeof unsubscribe === "function") unsubscribe()
+  })
+
+  it("never routes an invite, dev card or deposit launch link after the PIN", async () => {
+    for (const url of ["flash://invite/abc", DEV_LINKS[1], "flash://deposit/claim"]) {
+      initialUrl = url
+      const linking = renderLocked()
+      const listener = jest.fn()
+      const unsubscribe = linking.subscribe?.(listener)
+      await act(unlockNow)
+      expect(listener).not.toHaveBeenCalled()
+      if (typeof unsubscribe === "function") unsubscribe()
+    }
+  })
+
+  it("opens a held link for an account with no PIN that goes on to set a username", () => {
+    const linking = renderLocked()
+    const listener = jest.fn()
+    const unsubscribe = linking.subscribe?.(listener)
+    goTo("authenticationCheck")
+    urlHandler?.({ url: "flash://widget/receive" })
+    expect(listener).not.toHaveBeenCalled()
+    goTo("UsernameSet")
+    expect(listener).toHaveBeenCalledWith("flash://widget/receive")
     if (typeof unsubscribe === "function") unsubscribe()
   })
 
