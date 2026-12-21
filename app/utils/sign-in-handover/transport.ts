@@ -1,5 +1,10 @@
 import { Event, SimplePool } from "nostr-tools"
-import { HANDOVER_KIND, nowSeconds } from "./protocol"
+import {
+  CLOCK_SKEW_SECONDS,
+  HANDOVER_KIND,
+  nowSeconds,
+  SESSION_TTL_SECONDS,
+} from "./protocol"
 
 /**
  * Relays the handover runs over. Both phones use the same fixed list, so the
@@ -32,7 +37,13 @@ export const listenForHandover = (
 ): (() => void) => {
   const sub = getPool().subscribeMany(
     HANDOVER_RELAYS,
-    { "kinds": [HANDOVER_KIND], "#p": [publicKey], "since": nowSeconds() - 30 },
+    {
+      "kinds": [HANDOVER_KIND],
+      "#p": [publicKey],
+      // Wide enough for a sender whose clock is behind ours; `open()` in
+      // protocol.ts checks each event's age itself.
+      "since": nowSeconds() - CLOCK_SKEW_SECONDS - SESSION_TTL_SECONDS,
+    },
     { onevent: onEvent },
   )
   return () => sub.close()
@@ -52,13 +63,18 @@ export const publishHandover = (event: Event): Promise<boolean> =>
       resolve(ok)
     }
     if (pending === 0) finish(false)
+    const failed = () => {
+      pending -= 1
+      if (pending === 0) finish(false)
+    }
     attempts.forEach((p) =>
       p.then(
-        () => finish(true),
-        () => {
-          pending -= 1
-          if (pending === 0) finish(false)
-        },
+        // nostr-tools resolves, not rejects, when it can't connect to a relay.
+        (reason) =>
+          typeof reason === "string" && reason.startsWith("connection failure")
+            ? failed()
+            : finish(true),
+        failed,
       ),
     )
   })

@@ -132,6 +132,8 @@ export const SignInQRCode = () => {
   )
 }
 
+const DEVICE_LABEL = { ios: "An iPhone", android: "An Android phone", unknown: "A phone" }
+
 /** Seconds left on the code, ticking once a second. */
 const useSecondsLeft = (expiresAt: number | undefined) => {
   const [left, setLeft] = useState(0)
@@ -201,7 +203,7 @@ const HandoverBody: React.FC<HandoverBodyProps> = ({
         <>
           <Text style={styles.body}>
             {`${
-              state.request.device ?? "A phone"
+              DEVICE_LABEL[state.request.device ?? "unknown"]
             } wants to sign in to your account and get your Bitcoin wallet and chat keys.`}
           </Text>
           <Text style={styles.body}>Check that the new phone shows this code:</Text>

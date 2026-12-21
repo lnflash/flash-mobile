@@ -63,7 +63,7 @@ describe("useHandoverSender", () => {
     expect(result.current.state?.step).toBe("showing")
     const requester = createRequester(scannedFrom(result.current.state))
 
-    act(() => listener?.(buildRequest(requester, "iPhone")))
+    act(() => listener?.(buildRequest(requester, "ios")))
     expect(result.current.state?.step).toBe("confirm")
     expect(published).toHaveLength(0)
 
@@ -83,8 +83,8 @@ describe("useHandoverSender", () => {
     const { result } = renderHook(() => useHandoverSender(true, PHONE))
     const scanned = scannedFrom(result.current.state)
 
-    act(() => listener?.(buildRequest(createRequester(scanned), "iPhone")))
-    act(() => listener?.(buildRequest(createRequester(scanned), "Android phone")))
+    act(() => listener?.(buildRequest(createRequester(scanned), "ios")))
+    act(() => listener?.(buildRequest(createRequester(scanned), "android")))
 
     expect(result.current.state?.step).toBe("intercepted")
     await act(async () => {
@@ -98,7 +98,7 @@ describe("useHandoverSender", () => {
     const first = scannedFrom(result.current.state)
     const requester = createRequester(first)
 
-    act(() => listener?.(buildRequest(requester, "iPhone")))
+    act(() => listener?.(buildRequest(requester, "ios")))
     await act(async () => {
       await result.current.deny()
     })

@@ -45,7 +45,16 @@ export const SESSION_TTL_SECONDS = 120
 export const QR_PREFIX = "flash:signin?"
 const PROTOCOL_VERSION = "1"
 /** How far an event's clock may be from ours, for phones with a skewed clock. */
-const CLOCK_SKEW_SECONDS = 300
+export const CLOCK_SKEW_SECONDS = 300
+/**
+ * How long after the code expires an answered request can still be approved.
+ * The code bounds when a phone may answer, not how long the user may take to
+ * compare the match codes. The new phone waits the same time.
+ */
+export const APPROVAL_GRACE_SECONDS = 60
+
+/** The device kinds a request may name. Free text would let the asker write the prompt. */
+export type DeviceKind = "ios" | "android"
 
 export type HandoverSession = {
   secretKey: Uint8Array
@@ -67,7 +76,7 @@ export type HandoverKeys = {
   nsec?: string
 }
 
-type RequestMessage = { type: "request"; secret: string; device?: string }
+type RequestMessage = { type: "request"; secret: string; device?: DeviceKind }
 type KeysMessage = { type: "keys"; secret: string } & HandoverKeys
 type DeniedMessage = { type: "denied"; secret: string }
 type Message = RequestMessage | KeysMessage | DeniedMessage
@@ -87,6 +96,12 @@ export const createSession = (now: number = nowSeconds()): HandoverSession => {
     expiresAt: now + SESSION_TTL_SECONDS,
   }
 }
+
+/** Whether an answered request can still be approved (see APPROVAL_GRACE_SECONDS). */
+export const canStillApprove = (
+  s: { expiresAt: number },
+  now: number = nowSeconds(),
+): boolean => now < s.expiresAt + APPROVAL_GRACE_SECONDS
 
 export const isExpired = (
   s: { expiresAt: number },
@@ -189,11 +204,11 @@ export const createRequester = (scanned: ScannedHandover): Requester => {
 
 export const buildRequest = (
   requester: Requester,
-  device: string | undefined,
+  device: DeviceKind | undefined,
   now: number = nowSeconds(),
 ): Event =>
   seal(
-    { type: "request", secret: requester.scanned.secret, device: device?.slice(0, 60) },
+    { type: "request", secret: requester.scanned.secret, device },
     { senderSk: requester.secretKey, recipientPk: requester.scanned.publicKey },
     now,
   )
@@ -228,7 +243,7 @@ export const openReply = (
 
 export type IncomingRequest = {
   requesterPk: string
-  device?: string
+  device?: DeviceKind
   code: string
 }
 
@@ -244,7 +259,10 @@ export const openRequest = (
   if (!sameSecret(message.secret, session.secret)) return null
   return {
     requesterPk: event.pubkey,
-    device: typeof message.device === "string" ? message.device.slice(0, 60) : undefined,
+    device:
+      message.device === "ios" || message.device === "android"
+        ? message.device
+        : undefined,
     code: matchCode(session.publicKey, event.pubkey, session.secret),
   }
 }

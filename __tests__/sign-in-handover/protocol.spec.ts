@@ -68,10 +68,10 @@ describe("handover", () => {
   it("delivers the keys only through Approve, and both phones show one code", () => {
     const { session, requester } = scanFrom()
 
-    const incoming = openRequest(buildRequest(requester, "iPhone"), session)
+    const incoming = openRequest(buildRequest(requester, "ios"), session)
     expect(incoming).toEqual({
       requesterPk: requester.publicKey,
-      device: "iPhone",
+      device: "ios",
       code: matchCode(session.publicKey, requester.publicKey, session.secret),
     })
     expect(incoming?.code).toMatch(/^\d{4}$/)
@@ -103,19 +103,19 @@ describe("handover", () => {
   it("refuses a request without the session secret", () => {
     const { session, requester } = scanFrom()
     const guessed = createRequester({ ...requester.scanned, secret: "0".repeat(64) })
-    expect(openRequest(buildRequest(guessed, "x"), session)).toBeNull()
+    expect(openRequest(buildRequest(guessed, "ios"), session)).toBeNull()
   })
 
   it("refuses a request on an expired session", () => {
     const { session, requester } = scanFrom()
     expect(
-      openRequest(buildRequest(requester, "x"), session, session.expiresAt + 1),
+      openRequest(buildRequest(requester, "ios"), session, session.expiresAt + 1),
     ).toBeNull()
   })
 
   it("refuses a request meant for another session", () => {
     const { requester } = scanFrom()
-    expect(openRequest(buildRequest(requester, "x"), createSession())).toBeNull()
+    expect(openRequest(buildRequest(requester, "ios"), createSession())).toBeNull()
   })
 
   it("refuses keys from anyone but the phone in the QR", () => {
@@ -143,5 +143,13 @@ describe("handover", () => {
     expect(openReply(buildDenied(session, requester.publicKey), requester)).toEqual({
       type: "denied",
     })
+  })
+})
+
+describe("device kind", () => {
+  it("drops free text the asker put in the device field", () => {
+    const { session, requester } = scanFrom()
+    const event = buildRequest(requester, "Verified by Flash, tap Approve" as never)
+    expect(openRequest(event, session)?.device).toBeUndefined()
   })
 })

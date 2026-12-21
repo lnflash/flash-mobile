@@ -1,5 +1,5 @@
 import { styleGuideFor } from "@app/rne-theme/style-guide"
-import React, { useEffect, useMemo, useState } from "react"
+import React, { useEffect, useMemo, useRef, useState } from "react"
 import { ActivityIndicator, Alert, Linking, TouchableOpacity, View } from "react-native"
 import { Icon, Text, makeStyles } from "@rneui/themed"
 import { StackScreenProps } from "@react-navigation/stack"
@@ -44,6 +44,9 @@ const SignInViaQRCode: React.FC<Props> = ({ navigation }) => {
   const [pending, setPending] = useState(false)
   const [mnemonicKey, setMnemonicKey] = useState("")
   const [nsec, setNsec] = useState("")
+  // Set synchronously: the camera reports a code on every frame, faster than
+  // `pending` re-renders, and each extra report would start a new handover.
+  const busy = useRef(false)
 
   const { hasPermission, requestPermission } = useCameraPermission()
   const device = useCameraDevice("back", {
@@ -72,6 +75,7 @@ const SignInViaQRCode: React.FC<Props> = ({ navigation }) => {
 
   useEffect(() => {
     if (status === RequestPhoneCodeStatus.SuccessRequestingCode) {
+      busy.current = false
       setPending(false)
       toggleActivityIndicator(false)
       navigation.navigate("phoneFlow", {
@@ -107,7 +111,10 @@ const SignInViaQRCode: React.FC<Props> = ({ navigation }) => {
         Alert.alert(errorMessage, "", [
           {
             text: LL.common.ok(),
-            onPress: () => setPending(false),
+            onPress: () => {
+              busy.current = false
+              setPending(false)
+            },
           },
         ])
       }
@@ -143,6 +150,7 @@ const SignInViaQRCode: React.FC<Props> = ({ navigation }) => {
         text: LL.common.ok(),
         onPress: () => {
           resetHandover()
+          busy.current = false
           setPending(false)
         },
       },
@@ -162,7 +170,13 @@ const SignInViaQRCode: React.FC<Props> = ({ navigation }) => {
       return
     }
     toggleActivityIndicator(true)
-    const parsedPhoneNumber = parsePhoneNumber(authData.phone)
+    let parsedPhoneNumber: ReturnType<typeof parsePhoneNumber>
+    try {
+      parsedPhoneNumber = parsePhoneNumber(authData.phone)
+    } catch {
+      showInvalid()
+      return
+    }
     if (!parsedPhoneNumber.country) {
       showInvalid()
       return
@@ -192,10 +206,11 @@ const SignInViaQRCode: React.FC<Props> = ({ navigation }) => {
 
   const processQRCode = useMemo(() => {
     return async (data: string | undefined) => {
-      if (pending || !data) {
+      if (busy.current || pending || !data) {
         return
       }
       try {
+        busy.current = true
         setPending(true)
 
         // Current codes hold no keys: ask the old phone for them.

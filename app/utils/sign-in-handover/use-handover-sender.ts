@@ -6,6 +6,7 @@ import { getSigner } from "@app/nostr/signer"
 import {
   buildDenied,
   buildKeys,
+  canStillApprove,
   createSession,
   encodeSessionQR,
   HandoverKeys,
@@ -107,7 +108,7 @@ export const useHandoverSender = (active: boolean, phone: string | undefined) =>
     const s = session.current
     const r = request.current
     if (!s || !r || !phone) return
-    if (isExpired(s)) {
+    if (!canStillApprove(s)) {
       start()
       return
     }
