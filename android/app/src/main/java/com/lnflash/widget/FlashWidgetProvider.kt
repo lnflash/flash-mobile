@@ -79,8 +79,12 @@ class FlashWidgetProvider : AppWidgetProvider() {
   ) {
     val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
     // Portrait: the width is the narrow one and the height the tall one.
+    // Some launchers send no sizes on the first update after placing the
+    // widget: fall back to the provider's default (4x2) until they arrive.
     val widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+      .takeIf { it > 0 } ?: DEFAULT_WIDTH_DP
     val heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+      .takeIf { it > 0 } ?: DEFAULT_HEIGHT_DP
 
     val size = when {
       widthDp >= 220 && heightDp >= 270 -> Size.LARGE
@@ -142,7 +146,7 @@ class FlashWidgetProvider : AppWidgetProvider() {
       }
       WidgetChart.render(
         history,
-        (max(chartWdp, 1) * density).roundToInt(),
+        (max(chartWdp, 60) * density).roundToInt(),
         (chartHdp * density).roundToInt(),
         density,
       )?.let { setImageViewBitmap(R.id.widget_chart, it) }
@@ -224,6 +228,9 @@ class FlashWidgetProvider : AppWidgetProvider() {
 
   private companion object {
     const val HISTORY_TTL_MS = 30 * 60 * 1000L
+    // Matches minWidth / minHeight in res/xml/flash_widget_info.xml.
+    const val DEFAULT_WIDTH_DP = 250
+    const val DEFAULT_HEIGHT_DP = 110
     val UP_COLOR = android.graphics.Color.parseColor("#3BE08F")
     val DOWN_COLOR = android.graphics.Color.parseColor("#FF6B7A")
   }

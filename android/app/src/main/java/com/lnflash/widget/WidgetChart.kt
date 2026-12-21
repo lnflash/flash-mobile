@@ -13,6 +13,7 @@ import android.graphics.Shader
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /**
  * Draws the widget's one-month chart into a bitmap, the same way the iPhone
@@ -26,12 +27,20 @@ object WidgetChart {
   private val GOLD = Color.parseColor("#FFE066")
   private val GOLD_DEEP = Color.parseColor("#FFC21A")
 
-  /** RemoteViews bitmaps travel over IPC; keep them well inside the limit. */
+  /**
+   * RemoteViews bitmaps travel over IPC, once per widget per update; keep each
+   * one near 1.5 MB. The chart is soft enough that a little upscaling never shows.
+   */
   private const val MAX_WIDTH_PX = 1100
+  private const val MAX_PIXELS = 1100 * 360
 
   fun render(prices: List<Double>, widthPx: Int, heightPx: Int, density: Float): Bitmap? {
     if (widthPx <= 0 || heightPx <= 0) return null
-    val scale = min(1f, MAX_WIDTH_PX.toFloat() / widthPx)
+    val scale = minOf(
+      1f,
+      MAX_WIDTH_PX.toFloat() / widthPx,
+      sqrt(MAX_PIXELS.toFloat() / (widthPx.toFloat() * heightPx)),
+    )
     val w = max((widthPx * scale).roundToInt(), 1)
     val h = max((heightPx * scale).roundToInt(), 1)
     val d = density * scale

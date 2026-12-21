@@ -670,11 +670,15 @@ private struct LockScreenWidget: View {
       .widgetURL(DeepLink.sendHome)
 
     case .accessoryInline:
-      if let change = model.change {
-        Text("\(Image(systemName: "bolt.fill")) BTC \(model.wholePrice) \(change.isPositive ? "▲" : "▼")\(change.label)")
-      } else {
-        Text("\(Image(systemName: "bolt.fill")) BTC \(model.wholePrice)")
+      Group {
+        if let change = model.change {
+          Text("\(Image(systemName: "bolt.fill")) BTC \(model.wholePrice) \(change.isPositive ? "▲" : "▼")\(change.label)")
+        } else {
+          Text("\(Image(systemName: "bolt.fill")) BTC \(model.wholePrice)")
+        }
       }
+      .lockScreenBackground()
+      .widgetURL(DeepLink.sendHome)
 
     default:
       VStack(alignment: .leading, spacing: 0) {
