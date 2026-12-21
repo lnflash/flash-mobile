@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="flash_widget_description">The Bitcoin price and its month, from Flash.</string>
+</resources>
