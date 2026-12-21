@@ -122,7 +122,7 @@ private struct PaymentFlightFlowers: View {
             .offset(x: 12, y: 8)
             .opacity(index < lit ? 1 : 0.38)
           if (dimmed || reduceMotion) && index == perch {
-            FlightArt(name: "flight00")
+            FlightArt(name: state.folded == true && !reduceMotion ? "flight08" : "flight00")
               .aspectRatio(208.0 / 186.0, contentMode: .fit)
               .frame(height: 38)
               .offset(x: -8, y: -4)
@@ -136,7 +136,7 @@ private struct PaymentFlightFlowers: View {
       if !dimmed && !reduceMotion && perch >= 0 {
         GeometryReader { bounds in
           let column = bounds.size.width / 4
-          PaymentBird(folded: false, singleStroke: false)
+          PaymentBird(folded: state.folded == true, singleStroke: false)
             .scaleEffect(38.0 / 43.0)
             .position(x: column * (CGFloat(perch) + 0.5) - 8, y: 19)
             .animation(.easeInOut(duration: 0.22), value: perch)

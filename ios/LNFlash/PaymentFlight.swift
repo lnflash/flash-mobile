@@ -103,25 +103,46 @@ final class PaymentFlightTracker {
   ) async throws {
     guard ActivityAuthorizationInfo().areActivitiesEnabled else { throw CocoaError(.userCancelled) }
     let now = Date()
-    let content = ActivityContent(
-      state: PaymentFlightAttributes.ContentState(
-        stage: stage, outcome: outcome,
-        note: outcome == 0 ? note : nil, choice: outcome == 0 && choice ? true : nil),
-      staleDate: outcome == 0 ? now.addingTimeInterval(Self.staleAfter) : nil)
+    func content(folded: Bool) -> ActivityContent<PaymentFlightAttributes.ContentState> {
+      ActivityContent(
+        state: PaymentFlightAttributes.ContentState(
+          stage: stage, outcome: outcome,
+          note: outcome == 0 ? note : nil, choice: outcome == 0 && choice ? true : nil,
+          folded: folded ? true : nil),
+        staleDate: outcome == 0 ? now.addingTimeInterval(Self.staleAfter) : nil)
+    }
     if let existing = Activity<PaymentFlightAttributes>.activities.first(where: {
       $0.attributes.flightKey == attributes.flightKey
     }) {
       let current = existing.content.state
       guard current.outcome == 0, stage >= current.stage else { return }
+      // The bird beats its wings when it reaches a new flower, or the last one.
+      let beat = stage > current.stage || outcome == 1
       if outcome == 0 {
-        await existing.update(content)
+        await existing.update(content(folded: beat))
+        if beat { settleWing(existing, stage) }
       } else {
-        await existing.end(content, dismissalPolicy: .after(now.addingTimeInterval(Self.finishedStays)))
+        await existing.end(content(folded: beat), dismissalPolicy: .after(now.addingTimeInterval(Self.finishedStays)))
       }
       return
     }
     // Never start an activity that has already ended.
     guard outcome == 0 else { return }
-    _ = try Activity.request(attributes: attributes, content: content, pushType: nil)
+    let activity = try Activity.request(attributes: attributes, content: content(folded: stage >= 0), pushType: nil)
+    if stage >= 0 { settleWing(activity, stage) }
+  }
+
+  /// Flash POS: after the beat, rest the wings, unless the status moved on.
+  /// Best effort: if iOS suspends the app first, the bird stays mid-beat.
+  private func settleWing(_ activity: Activity<PaymentFlightAttributes>, _ stage: Int) {
+    Task {
+      try? await Task.sleep(nanoseconds: 1_900_000_000)
+      let state = activity.content.state
+      guard activity.activityState == .active, state.outcome == 0, state.stage == stage,
+            state.folded == true else { return }
+      var resting = state
+      resting.folded = nil
+      await activity.update(ActivityContent(state: resting, staleDate: activity.content.staleDate))
+    }
   }
 }
