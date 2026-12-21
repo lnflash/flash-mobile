@@ -18,6 +18,8 @@ def arg(k, d=None): return argv[argv.index(k) + 1] if k in argv else d
 OUT = os.path.abspath(arg('--out', 'bolt-out')); os.makedirs(OUT, exist_ok=True)
 PX = int(arg('--px', '576')); SAMPLES = int(arg('--samples', '32'))
 FRAMES = int(arg('--frames', '34')); TURNS = float(arg('--turns', '5')); STILL = '--still' in argv
+LOOK = arg('--look', 'shiny')   # shiny: the film's bolt_gold/bolt_green with studio softboxes; lit: the end card's glow
+EMIT = float(arg('--emit', '0.12')); WORLD = float(arg('--world', '0.12'))
 R = math.radians
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -40,7 +42,7 @@ sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'
 sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'
 sc.render.image_settings.color_depth = '8'
 world = bpy.data.worlds.new('W'); sc.world = world; world.use_nodes = True
-bg = world.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.05, 0.05, 0.055, 1); bg.inputs[1].default_value = 1.0
+bg = world.node_tree.nodes['Background']; bg.inputs[0].default_value = (WORLD, WORLD, WORLD * 1.05, 1) if LOOK == 'shiny' else (0.05, 0.05, 0.055, 1); bg.inputs[1].default_value = 1.0
 
 def link(o): sc.collection.objects.link(o); return o
 def mat(name, base=(0, 0, 0), metal=0.0, rough=0.3, coat=0.0, emit=None, es=0.0):
@@ -73,9 +75,12 @@ def tube(name, pts, r, m, parent, dy=0.0, ox=0.0, oy=0.0):
         bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=20, radius=r, location=W3(p, dy, ox, oy))
         s = bpy.context.active_object; s.data.materials.append(m); s.parent = parent
         for f in s.data.polygons: f.use_smooth = True
-# The end card's lit materials at rest (after the strike's decay): gold glows 1.3, green 0.8.
-M_BOLT = mat('lit_bolt', (1.0, 0.85, 0.1), 0.0, 0.1, coat=1.0, emit=(1.0, 0.86, 0.2), es=1.3)
-M_GREEN = mat('lit_green', (0.05, 0.6, 0.3), 0.0, 0.12, coat=1.0, emit=(0.1, 0.8, 0.4), es=0.8)
+if LOOK == 'lit':   # the end card's lit materials at rest (after the strike's decay): gold glows 1.3, green 0.8
+    M_BOLT = mat('lit_bolt', (1.0, 0.85, 0.1), 0.0, 0.1, coat=1.0, emit=(1.0, 0.86, 0.2), es=1.3)
+    M_GREEN = mat('lit_green', (0.05, 0.6, 0.3), 0.0, 0.12, coat=1.0, emit=(0.1, 0.8, 0.4), es=0.8)
+else:   # the film's own bolt_gold / bolt_green, with a breath of the glow so it stays warm
+    M_BOLT = mat('bolt_gold', (1.0, 0.80, 0.06), 0.25, 0.12, coat=1.0, emit=(1.0, 0.82, 0.15), es=EMIT)
+    M_GREEN = mat('bolt_green', (0.03, 0.55, 0.22), 0.2, 0.16, coat=1.0, emit=(0.05, 0.7, 0.3), es=EMIT * 0.6)
 BOLT = link(bpy.data.objects.new('bolt', None))
 b = parse(P_BOLT)
 for k in range(len(b) - 1):   # each straight run its own tube with round ends: the stroke's round joins
@@ -96,6 +101,16 @@ KEYO = light('AREA', 'keyO', 35 * S * S, (1.0, 0.96, 0.92), 1.2 * S)
 KICK = light('AREA', 'kick', 300 * S * S, (1.0, 0.98, 0.95)); KICK.data.shape = 'RECTANGLE'; KICK.data.size = 0.06 * S; KICK.data.size_y = 5.0 * S
 aim(RIMW, Vector((3.2, 2.6, 2.4)) * S); aim(RIMS, Vector((-3.2, 2.6, 2.0)) * S); aim(KEYO, Vector((-2.4, -3.4, 2.2)) * S)
 aim(KICK, Vector((-0.6, -2.6, 1.0)) * S)
+
+if LOOK == 'shiny':   # studio softboxes and strips: the long crisp highlights of a product shot
+    KEYO.data.energy = 0; KICK.data.energy = 0
+    def box(name, e, loc, w, h, col=(1, 1, 1)):
+        l = light('AREA', name, e, col); l.data.shape = 'RECTANGLE'; l.data.size = w; l.data.size_y = h; aim(l, loc); return l
+    box('key', 60, (-0.9, -1.6, 1.2), 0.9, 0.9, (1.0, 0.97, 0.92))
+    box('stripL', 25, (-1.3, -0.9, 0.1), 0.06, 1.8)
+    box('stripR', 18, (1.3, -1.0, 0.3), 0.06, 1.8)
+    box('top', 30, (0.0, -0.4, 1.6), 1.2, 0.3)
+    box('front', 8, (0.2, -2.0, -0.4), 1.4, 0.5, (1.0, 0.98, 0.95))
 
 # ---------------------------------------------------------------- camera: straight on, the 320-unit box fills the frame
 CAM_D = bpy.data.cameras.new('cam'); CAM_D.type = 'ORTHO'; CAM_D.ortho_scale = 320 * LS
