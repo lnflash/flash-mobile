@@ -246,11 +246,15 @@ struct FlashBolt: View {
 
 private extension Image {
   /// Keep the bolt's own colours on a tinted iOS 18 Home Screen.
-  func fullColorWhenTinted() -> Image {
+  /// Returns `some View`: newer SDKs type `widgetAccentedRenderingMode` as a
+  /// View modifier, so returning `Image` stops the widget compiling there.
+  @ViewBuilder
+  func fullColorWhenTinted() -> some View {
     if #available(iOSApplicationExtension 18.0, *) {
-      return self.widgetAccentedRenderingMode(.fullColor)
+      self.widgetAccentedRenderingMode(.fullColor)
+    } else {
+      self
     }
-    return self
   }
 }
 
