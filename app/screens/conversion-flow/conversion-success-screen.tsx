@@ -9,6 +9,7 @@ import {
   SuccessTextAnimation,
 } from "@app/components/success-animation"
 import { SUCCESS_RETURN_MS } from "@app/components/success-animation/config"
+import { SuccessTitle } from "@app/components/success-animation/success-title"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { RouteProp, useNavigation, useRoute } from "@react-navigation/native"
@@ -100,9 +101,7 @@ export const ConversionSuccessScreen = () => {
                 {LL.SendBitcoinScreen.notConfirmed()}
               </Text>
             ) : (
-              <Text type="h2" style={styles.successText}>
-                {LL.ConversionSuccessScreen.message()}
-              </Text>
+              <SuccessTitle>{LL.ConversionSuccessScreen.message()}</SuccessTitle>
             )}
           </Surface>
         </SuccessTextAnimation>

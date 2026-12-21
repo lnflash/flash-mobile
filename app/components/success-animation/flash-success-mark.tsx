@@ -5,64 +5,63 @@ import Animated, {
   Easing,
   Extrapolation,
   interpolate,
+  useAnimatedProps,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated"
-import Svg, {
-  Circle,
-  Defs,
-  LinearGradient,
-  Path,
-  RadialGradient,
-  Stop,
-} from "react-native-svg"
+import Svg, { Defs, G, LinearGradient, Mask, Path, Rect, Stop } from "react-native-svg"
 
 import { useReduceMotion } from "@app/hooks/use-reduce-motion"
 import { useI18nContext } from "@app/i18n/i18n-react"
+import { useStyleGuide } from "@app/rne-theme/style-guide"
 
-import { MARK_MS, STRIKE_MS } from "./config"
+import GLOW from "./art/bolt-glow.png"
+import REST from "./art/bolt-rest.png"
+import SPIN from "./art/bolt-spin.png"
+import { MARK_MS, SPIN_MS, STRIKE_MS } from "./config"
 
 /**
- * The Flash success celebration: the bolt from the app icon strikes in,
- * flashes, drops its green shadow and gives off one glint (brief:
- * project files success-celebration/BRIEF.md).
+ * The Flash success celebration (project files success-celebration/BRIEF.md):
+ * the glossy 3D bolt from the 0.9.5 release film strikes in as a motion-blurred
+ * spin, five turns slowing to rest face on, then a shine crosses it and the
+ * logo's sparkle twinkles.
  *
- * Cheap by design: every layer is drawn once and only the opacity and
- * transform of native views move, on the UI thread, driven by one shared
- * value. Nothing waits for it to finish.
+ * The spin is the film's own Blender model, rendered frame by frame
+ * (scripts/success-bolt/bolt_spin.py) into one sheet of 6 x 6 cells. Playing it
+ * moves the sheet inside a clipped box, so the UI thread only changes a
+ * transform; the crisp rest frame takes over when the spin ends.
  */
 
 /** The bolt that stands for the s in the wordmark (flash-logo.tsx). */
 const BOLT = "M790 190L754 290H842L802 400"
-/** The bevel's highlight line along the bolt (flash-logo.tsx). */
-const BOLT_LIGHT =
-  "M801 170.95A22 22 0 0 0 769.3 182.55L733.3 282.55A22 22 0 0 0 734.06 299.3M790 268H842A22 22 0 0 1 853 270.95M809.5 315L781.32 392.48A22 22 0 0 0 782.95 411"
 /** The style guide's four-point glint (glint.tsx), on a 24 unit box. */
 const STAR =
   "M12 0C12.7 7.6 16.4 11.3 24 12C16.4 12.7 12.7 16.4 12 24C11.3 16.4 7.6 12.7 0 12C7.6 11.3 11.3 7.6 12 0Z"
+/** The art's square box around the bolt, in the wordmark's units. */
+const VIEW_BOX = "638 135 320 320"
 
-/** A square box around the bolt, in the wordmark's units. */
-const BOX = { x: 638, y: 135, size: 320 }
-const CX = BOX.x + BOX.size / 2
-const CY = BOX.y + BOX.size / 2
-const VIEW_BOX = `${BOX.x} ${BOX.y} ${BOX.size} ${BOX.size}`
-/** Where the green shadow sits once it has slid out, as on the app icon. */
-const SHADOW_OFFSET = { x: -20, y: 14 }
-const STROKE = 64
-/** The glint's centre, as a fraction of the box: the bolt's top corner. */
-const GLINT_AT = { x: 0.6, y: 0.12 }
-const GLINT_SCALE = 0.22
+/** The sheet: 34 frames at 30 a second, six to a row. */
+const FRAMES = 34
+const COLUMNS = 6
 
-const line = { fill: "none", strokeLinecap: "round", strokeLinejoin: "round" } as const
+const SHEEN_START = SPIN_MS - 40
+const SHEEN_END = SHEEN_START + 320
+const STAR_START = SPIN_MS + 50
 
 const clamp = {
   extrapolateLeft: Extrapolation.CLAMP,
   extrapolateRight: Extrapolation.CLAMP,
 }
+const line = { fill: "none", strokeLinecap: "round", strokeLinejoin: "round" } as const
+
+/** The ring of light that bursts out as the bolt strikes. */
+const RING = "#FFD400"
+
+const AnimatedRect = Animated.createAnimatedComponent(Rect)
 
 type Props = {
-  /** Width and height in points. */
+  /** Width and height of the bolt's box in points; the light spreads past it. */
   size?: number
   /** What a screen reader says for the mark; "Success!" when left out. */
   accessibilityLabel?: string
@@ -75,10 +74,12 @@ export const FlashSuccessMark: React.FC<Props> = ({
   testID = "flash-success-mark",
 }) => {
   const { LL } = useI18nContext()
+  const sg = useStyleGuide()
+  // The lit treatment is the dark theme's: the bolt glows brighter there.
+  const lit = sg.logo === "lit"
   const reduceMotion = useReduceMotion()
   // Milliseconds into the celebration; MARK_MS is the finished picture.
   const t = useSharedValue(0)
-  const unit = size / BOX.size
 
   useEffect(() => {
     // Wait for the preference so a Reduce Motion user never sees a frame move.
@@ -97,97 +98,87 @@ export const FlashSuccessMark: React.FC<Props> = ({
     return () => clearTimeout(tap)
   }, [reduceMotion, t])
 
-  // The bolt and its white flash move as one.
-  const boltTransform = (v: number) => {
+  const grow = (v: number) => {
     "worklet"
-    // Falls faster as it goes, as a strike does, then lands with a small bounce.
-    const fall = interpolate(v, [0, STRIKE_MS], [0, 1], clamp)
-    return [
-      { translateY: -0.28 * size * (1 - fall * fall) },
-      {
-        scale: interpolate(
-          v,
-          [0, STRIKE_MS, STRIKE_MS + 90, STRIKE_MS + 230],
-          [0.72, 1.08, 0.97, 1],
-          clamp,
-        ),
-      },
-    ]
+    return interpolate(v, [0, 140, 300], [0.55, 1.06, 1], clamp)
   }
 
-  const boltStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(t.value, [0, 90], [0, 1], clamp),
-    transform: boltTransform(t.value),
+  const boxStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(t.value, [0, 40], [0, 1], clamp),
+    transform: [{ scale: grow(t.value) }],
   }))
 
-  const flashStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(
-      t.value,
-      [STRIKE_MS - 20, STRIKE_MS + 20, STRIKE_MS + 230],
-      [0, 0.9, 0],
-      clamp,
-    ),
-    transform: boltTransform(t.value),
-  }))
-
-  const shadowStyle = useAnimatedStyle(() => {
-    const out = Easing.out(Easing.cubic)(
-      interpolate(t.value, [STRIKE_MS, STRIKE_MS + 220], [0, 1], clamp),
-    )
+  const sheetStyle = useAnimatedStyle(() => {
+    const f = Math.min(FRAMES - 1, Math.floor((t.value * 30) / 1000))
     return {
-      opacity: interpolate(t.value, [STRIKE_MS - 30, STRIKE_MS], [0, 1], clamp),
+      opacity: t.value < SPIN_MS ? 1 : 0,
       transform: [
-        { translateX: SHADOW_OFFSET.x * unit * out },
-        { translateY: SHADOW_OFFSET.y * unit * out },
+        { translateX: -(f % COLUMNS) * size },
+        { translateY: -Math.floor(f / COLUMNS) * size },
       ],
     }
   })
+  const restStyle = useAnimatedStyle(() => ({ opacity: t.value < SPIN_MS ? 0 : 1 }))
 
-  const ringStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(
-      t.value,
-      [STRIKE_MS - 10, STRIKE_MS + 30, STRIKE_MS + 400],
-      [0, 0.6, 0],
-      clamp,
-    ),
-    transform: [
-      {
-        scale: interpolate(
-          t.value,
-          [STRIKE_MS - 10, STRIKE_MS + 400],
-          [0.5, 1.35],
-          clamp,
-        ),
-      },
-    ],
+  const flashStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(t.value, [0, 30, 220], [0, 1, 0], clamp),
+    transform: [{ scale: interpolate(t.value, [0, 220], [0.3, 1.2], clamp) }],
   }))
 
+  const ringStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(t.value, [20, 70, 520], [0, 0.7, 0], clamp),
+    transform: [{ scale: interpolate(t.value, [20, 520], [0.4, 1.6], clamp) }],
+  }))
+
+  const restGlow = lit ? 0.7 : 0.4
   const glowStyle = useAnimatedStyle(() => ({
     opacity: interpolate(
       t.value,
-      [STRIKE_MS - 10, STRIKE_MS + 100, MARK_MS],
-      [0, 0.9, 0.5],
+      [0, 120, SPIN_MS, MARK_MS],
+      [0, 1, restGlow + 0.05, restGlow],
       clamp,
     ),
   }))
 
-  const glintStyle = useAnimatedStyle(() => {
-    const p = [STRIKE_MS + 130, STRIKE_MS + 310, MARK_MS - 50]
+  const starStyle = useAnimatedStyle(() => {
+    const k = interpolate(
+      t.value,
+      [STAR_START, STAR_START + 170, MARK_MS],
+      [0, 1, 0],
+      clamp,
+    )
     return {
-      opacity: interpolate(t.value, p, [0, 1, 0], clamp),
+      opacity: k,
       transform: [
-        { scale: interpolate(t.value, p, [0, 1, 0], clamp) },
-        { rotate: `${interpolate(t.value, [p[0], p[2]], [0, 90], clamp)}deg` },
+        { scale: k },
+        { rotate: `${interpolate(t.value, [STAR_START, MARK_MS], [0, 120], clamp)}deg` },
       ],
     }
   })
+  const smallStarStyle = useAnimatedStyle(() => {
+    const k = interpolate(
+      t.value,
+      [STAR_START + 90, STAR_START + 240, MARK_MS - 100],
+      [0, 1, 0],
+      clamp,
+    )
+    return { opacity: k, transform: [{ scale: k }] }
+  })
 
-  const glintSize = size * GLINT_SCALE
-  const layer = { width: size, height: size }
+  const sheenProps = useAnimatedProps(() => {
+    const p = interpolate(t.value, [SHEEN_START, SHEEN_END], [0, 1], clamp)
+    return { x: 498 + p * 420, opacity: p > 0 && p < 1 ? 1 : 0 }
+  })
+
+  const box = { width: size, height: size }
+  const sheet = { width: size * COLUMNS, height: size * COLUMNS }
+  const glowSize = size * 2
+  const star = size * 0.26
+  const smallStar = size * 0.14
 
   return (
     <View
-      style={layer}
+      style={box}
       accessible
       accessibilityRole="image"
       accessibilityLabel={accessibilityLabel ?? LL.common.success()}
@@ -199,110 +190,108 @@ export const FlashSuccessMark: React.FC<Props> = ({
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <Animated.View style={[StyleSheet.absoluteFill, glowStyle]}>
-          <Svg width={size} height={size} viewBox={VIEW_BOX}>
-            <Defs>
-              <RadialGradient
-                id="fsmGlow"
-                cx={CX}
-                cy={CY}
-                r={150}
-                gradientUnits="userSpaceOnUse"
-              >
-                <Stop offset={0} stopColor="#FFEB2E" stopOpacity={0.45} />
-                <Stop offset={0.6} stopColor="#FFD400" stopOpacity={0.12} />
-                <Stop offset={1} stopColor="#FFD400" stopOpacity={0} />
-              </RadialGradient>
-            </Defs>
-            <Circle cx={CX} cy={CY} r={150} fill="url(#fsmGlow)" />
-          </Svg>
-        </Animated.View>
-        <Animated.View style={[StyleSheet.absoluteFill, ringStyle]}>
-          <Svg width={size} height={size} viewBox={VIEW_BOX}>
-            <Circle
-              cx={CX}
-              cy={CY}
-              r={140}
-              fill="none"
-              stroke="#FFD400"
-              strokeWidth={8}
-            />
-          </Svg>
-        </Animated.View>
+        <Animated.Image
+          source={GLOW}
+          style={[
+            styles.abs,
+            { left: -size / 2, top: -size / 2, width: glowSize, height: glowSize },
+            glowStyle,
+          ]}
+        />
+        <Animated.Image
+          source={GLOW}
+          style={[
+            styles.abs,
+            styles.flash,
+            { left: -size / 2, top: -size / 2, width: glowSize, height: glowSize },
+            flashStyle,
+          ]}
+        />
         <Animated.View
-          style={[StyleSheet.absoluteFill, shadowStyle]}
-          renderToHardwareTextureAndroid
-        >
-          <Svg width={size} height={size} viewBox={VIEW_BOX}>
+          style={[
+            StyleSheet.absoluteFill,
+            styles.ring,
+            { borderRadius: size / 2, borderWidth: Math.max(2, size * 0.025) },
+            ringStyle,
+          ]}
+        />
+        <Animated.View style={[StyleSheet.absoluteFill, styles.clip, boxStyle]}>
+          <Animated.Image source={SPIN} style={[styles.abs, sheet, sheetStyle]} />
+          <Animated.Image
+            source={REST}
+            style={[StyleSheet.absoluteFill, box, restStyle]}
+          />
+          <Svg
+            width={size}
+            height={size}
+            viewBox={VIEW_BOX}
+            style={StyleSheet.absoluteFill}
+          >
             <Defs>
-              <LinearGradient
-                id="fsmG"
-                gradientUnits="userSpaceOnUse"
-                x1={0}
-                y1={158}
-                x2={0}
-                y2={440}
+              <Mask
+                id="fsmBody"
+                maskUnits="userSpaceOnUse"
+                x={600}
+                y={100}
+                width={400}
+                height={400}
               >
-                <Stop offset={0} stopColor="#4BE77C" />
-                <Stop offset={0.55} stopColor="#13A94A" />
-                <Stop offset={1} stopColor="#06702F" />
+                <Path d={BOLT} {...line} stroke="#FFFFFF" strokeWidth={64} />
+              </Mask>
+              <LinearGradient id="fsmSheen" x1={0} y1={0} x2={1} y2={0}>
+                <Stop offset={0} stopColor="#FFFFFF" stopOpacity={0} />
+                <Stop offset={0.5} stopColor="#FFFFFF" stopOpacity={0.85} />
+                <Stop offset={1} stopColor="#FFFFFF" stopOpacity={0} />
               </LinearGradient>
             </Defs>
-            <Path d={BOLT} {...line} stroke="url(#fsmG)" strokeWidth={STROKE} />
-          </Svg>
-        </Animated.View>
-        <Animated.View
-          style={[StyleSheet.absoluteFill, boltStyle]}
-          renderToHardwareTextureAndroid
-        >
-          <Svg width={size} height={size} viewBox={VIEW_BOX}>
-            <Defs>
-              <LinearGradient
-                id="fsmY"
-                gradientUnits="userSpaceOnUse"
-                x1={722}
-                y1={158}
-                x2={874}
-                y2={432}
-              >
-                <Stop offset={0} stopColor="#FFF7A6" />
-                <Stop offset={0.35} stopColor="#FFEB2E" />
-                <Stop offset={0.7} stopColor="#FFD400" />
-                <Stop offset={1} stopColor="#F2B300" />
-              </LinearGradient>
-            </Defs>
-            <Path d={BOLT} {...line} stroke="url(#fsmY)" strokeWidth={STROKE} />
-            <Path
-              d={BOLT_LIGHT}
-              {...line}
-              stroke="#FFFFFF"
-              strokeOpacity={0.92}
-              strokeWidth={6}
-            />
-          </Svg>
-        </Animated.View>
-        <Animated.View
-          style={[StyleSheet.absoluteFill, flashStyle]}
-          renderToHardwareTextureAndroid
-        >
-          <Svg width={size} height={size} viewBox={VIEW_BOX}>
-            <Path d={BOLT} {...line} stroke="#FFFFFF" strokeWidth={STROKE + 4} />
+            <G mask="url(#fsmBody)">
+              <G rotation={20} origin="798, 295">
+                <AnimatedRect
+                  y={60}
+                  width={70}
+                  height={480}
+                  fill="url(#fsmSheen)"
+                  animatedProps={sheenProps}
+                />
+              </G>
+            </G>
           </Svg>
         </Animated.View>
         <Animated.View
           style={[
-            styles.glint,
+            styles.abs,
             {
-              width: glintSize,
-              height: glintSize,
-              left: size * GLINT_AT.x - glintSize / 2,
-              top: size * GLINT_AT.y - glintSize / 2,
+              left: size * 0.62 - star / 2,
+              top: size * 0.08 - star / 2,
+              width: star,
+              height: star,
             },
-            glintStyle,
+            starStyle,
           ]}
         >
-          <Svg width={glintSize} height={glintSize} viewBox="0 0 24 24">
-            <Path d={STAR} fill="#FFF7A6" stroke="#F2B300" strokeWidth={0.8} />
+          <Svg width={star} height={star} viewBox="0 0 24 24">
+            <Path
+              d={STAR}
+              fill="#FFFDE8"
+              stroke={lit ? "none" : "#F2B300"}
+              strokeWidth={0.6}
+            />
+          </Svg>
+        </Animated.View>
+        <Animated.View
+          style={[
+            styles.abs,
+            {
+              left: size * 0.3 - smallStar / 2,
+              top: size * 0.84 - smallStar / 2,
+              width: smallStar,
+              height: smallStar,
+            },
+            smallStarStyle,
+          ]}
+        >
+          <Svg width={smallStar} height={smallStar} viewBox="0 0 24 24">
+            <Path d={STAR} fill={lit ? "#FFFDE8" : "#FFE14A"} />
           </Svg>
         </Animated.View>
       </View>
@@ -310,6 +299,12 @@ export const FlashSuccessMark: React.FC<Props> = ({
   )
 }
 
+/** The white burst behind the strike: the glow's shape, drawn in white. */
+const FLASH = "#FFFFFF"
+
 const styles = StyleSheet.create({
-  glint: { position: "absolute" },
+  abs: { position: "absolute" },
+  clip: { overflow: "hidden" },
+  flash: { tintColor: FLASH },
+  ring: { borderColor: RING },
 })

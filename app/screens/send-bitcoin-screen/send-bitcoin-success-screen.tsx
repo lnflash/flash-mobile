@@ -17,6 +17,7 @@ import { useFeedbackModalShownQuery, WalletCurrency } from "@app/graphql/generat
 // components
 import { FlashSuccessMark, SuccessTextAnimation } from "@app/components/success-animation"
 import { SUCCESS_RETURN_MS } from "@app/components/success-animation/config"
+import { SuccessTitle } from "@app/components/success-animation/success-title"
 import { Screen } from "@app/components/screen"
 import { PrimaryBtn } from "@app/components/buttons"
 import { SuggestionModal } from "./suggestion-modal"
@@ -220,13 +221,9 @@ const SendBitcoinSuccessScreen: React.FC<Props> = ({ navigation, route }) => {
             accessibilityLabel={LL.SendBitcoinScreen.success()}
           />
           <SuccessTextAnimation>
-            <Text
-              {...testProps("Success Text")}
-              type="h01"
-              style={[styles.successText, styles.title]}
-            >
+            <SuccessTitle {...testProps("Success Text")} style={styles.title}>
               {LL.SendBitcoinScreen.success()}
-            </Text>
+            </SuccessTitle>
             <Text
               {...testProps("Success Text")}
               type="h03"

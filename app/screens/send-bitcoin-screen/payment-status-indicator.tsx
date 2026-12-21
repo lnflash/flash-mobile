@@ -3,6 +3,7 @@ import * as React from "react"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { GaloyIcon } from "@app/components/atomic/galoy-icon"
 import { FlashSuccessMark } from "@app/components/success-animation"
+import { SuccessTitle } from "@app/components/success-animation/success-title"
 import { Text, makeStyles } from "@rneui/themed"
 import { Surface } from "@app/components/style-guide/surface"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
@@ -25,9 +26,9 @@ export const PaymentStatusIndicator: React.FC<Props> = ({ errs, status }) => {
         testID="payment-status-success"
       >
         <FlashSuccessMark size={128} />
-        <Text type={"p1"} style={styles.successText} accessibilityRole="alert">
+        <SuccessTitle accessibilityRole="alert" fontSize={26}>
           {LL.SendBitcoinScreen.success()}
-        </Text>
+        </SuccessTitle>
       </Surface>
     )
   }

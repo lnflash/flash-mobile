@@ -4,6 +4,7 @@
 import React from "react"
 import { render, act } from "@testing-library/react-native"
 import ReactNativeHapticFeedback from "react-native-haptic-feedback"
+import { createTheme, ThemeProvider } from "@rneui/themed"
 
 import { FlashSuccessMark } from "@app/components/success-animation/flash-success-mark"
 import { STRIKE_MS } from "@app/components/success-animation/config"
@@ -28,6 +29,9 @@ jest.mock("@app/hooks/use-reduce-motion", () => ({
 
 const trigger = ReactNativeHapticFeedback.trigger as jest.Mock
 
+const renderMark = (ui: React.ReactElement, mode: "light" | "dark" = "light") =>
+  render(<ThemeProvider theme={createTheme({ mode })}>{ui}</ThemeProvider>)
+
 describe("FlashSuccessMark", () => {
   beforeEach(() => {
     jest.useFakeTimers()
@@ -37,7 +41,7 @@ describe("FlashSuccessMark", () => {
 
   it("is one image with the given label", () => {
     mockReduceMotion = false
-    const { getByTestId } = render(<FlashSuccessMark accessibilityLabel="Sent" />)
+    const { getByTestId } = renderMark(<FlashSuccessMark accessibilityLabel="Sent" />)
     const mark = getByTestId("flash-success-mark")
     expect(mark.props.accessibilityRole).toBe("image")
     expect(mark.props.accessibilityLabel).toBe("Sent")
@@ -45,13 +49,13 @@ describe("FlashSuccessMark", () => {
 
   it("says Success! when no label is given", () => {
     mockReduceMotion = false
-    const { getByTestId } = render(<FlashSuccessMark />)
+    const { getByTestId } = renderMark(<FlashSuccessMark />)
     expect(getByTestId("flash-success-mark").props.accessibilityLabel).toBe("Success!")
   })
 
   it("taps once, lightly, when the bolt strikes", () => {
     mockReduceMotion = false
-    render(<FlashSuccessMark />)
+    renderMark(<FlashSuccessMark />)
     act(() => {
       jest.advanceTimersByTime(STRIKE_MS - 1)
     })
@@ -65,7 +69,7 @@ describe("FlashSuccessMark", () => {
 
   it("does not tap when Reduce Motion is on", () => {
     mockReduceMotion = true
-    render(<FlashSuccessMark />)
+    renderMark(<FlashSuccessMark />)
     act(() => {
       jest.advanceTimersByTime(2000)
     })
@@ -74,16 +78,22 @@ describe("FlashSuccessMark", () => {
 
   it("waits for the Reduce Motion preference before it starts", () => {
     mockReduceMotion = null
-    render(<FlashSuccessMark />)
+    renderMark(<FlashSuccessMark />)
     act(() => {
       jest.advanceTimersByTime(2000)
     })
     expect(trigger).not.toHaveBeenCalled()
   })
 
+  it("draws in the dark theme too", () => {
+    mockReduceMotion = false
+    const { getByTestId } = renderMark(<FlashSuccessMark />, "dark")
+    expect(getByTestId("flash-success-mark")).toBeTruthy()
+  })
+
   it("stops the tap when the screen leaves first", () => {
     mockReduceMotion = false
-    const { unmount } = render(<FlashSuccessMark />)
+    const { unmount } = renderMark(<FlashSuccessMark />)
     unmount()
     act(() => {
       jest.advanceTimersByTime(2000)
