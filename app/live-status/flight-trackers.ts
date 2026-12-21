@@ -29,7 +29,7 @@ export type CashLookups = {
   /** The Cash Account's newest on-chain transactions, newest first; createdAt in ms. */
   recentOnChain: (
     direction: "SEND" | "RECEIVE",
-  ) => Promise<{ id: string; createdAt: number }[]>
+  ) => Promise<{ id: string; createdAt: number; status?: string }[]>
   details: (id: string) => Promise<CashDetails | null>
 }
 
@@ -82,9 +82,10 @@ export const observeCash = async (
   lookups: CashLookups,
   taken: string[],
 ): Promise<Found> => {
-  const receive = flight.kind === "cash-receive"
+  const receive = flight.kind === "cash-receive" || flight.kind === "cash-deposit"
   let id = flight.paymentId
   let details: CashDetails | null = null
+  let pending = false
   if (id) {
     details = await lookups.details(id)
   } else {
@@ -97,11 +98,15 @@ export const observeCash = async (
       if (found && sameAddress(found.address, flight.address)) {
         id = candidate.id
         details = found
+        pending = candidate.status === "PENDING"
         break
       }
     }
     if (!id) return NOTHING
   }
+  // The history lists a receive IBEX has seen but not confirmed as PENDING:
+  // seen, not yet received. Its id is not kept, so a later look finds it again.
+  if (receive && pending) return { observation: { kind: "stage", stage: 1 } }
   if (receive) return { observation: { kind: "success" }, patch: { paymentId: id } }
   return { observation: observeIbexSend(details), patch: { paymentId: id } }
 }
@@ -172,6 +177,7 @@ const observe = (
   switch (flight.kind) {
     case "cash-send":
     case "cash-receive":
+    case "cash-deposit":
       return observeCash(flight, lookups.cash, taken)
     case "btc-send":
       return observeSparkSend(flight, lookups.spark, taken)

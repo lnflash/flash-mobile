@@ -8,6 +8,7 @@ import { NavigationProp, useNavigation } from "@react-navigation/native"
 import { useApolloClient } from "@apollo/client"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { useI18nContext } from "@app/i18n/i18n-react"
+import { applyServerStatus } from "@app/live-status/server-flights"
 import { useAuthenticationContext } from "@app/navigation/navigation-container-wrapper"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { usePersistentStateContext } from "@app/store/persistent-state"
@@ -150,6 +151,10 @@ export const PushNotificationComponent = (): JSX.Element => {
     // A push that arrives while the app is open is drawn by the app, with
     // its data, so tapping it routes the same way.
     const unsubscribeInApp = getMessaging().onMessage(async (remoteMessage) => {
+      // A silent live status push moves the lock screen status; it has
+      // nothing to draw.
+      if (await applyServerStatus(remoteMessage.data, LL)) return
+      if (!remoteMessage.notification) return
       onDisplayNotification(remoteMessage)
     })
     const unsubscribeNotifee = notifee.onForegroundEvent(({ type, detail }) => {
@@ -176,7 +181,7 @@ export const PushNotificationComponent = (): JSX.Element => {
       unsubscribeBackground()
       unsubscribeNotifee()
     }
-  }, [openFromPush, onDisplayNotification])
+  }, [openFromPush, onDisplayNotification, LL])
 
   useEffect(() => {
     ;(async () => {

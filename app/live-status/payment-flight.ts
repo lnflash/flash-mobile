@@ -29,6 +29,8 @@ export type FlightKind =
   | "btc-receive"
   /** A Bitcoin Account deposit Flash found by itself (deposit-watcher.tsx). */
   | "btc-deposit"
+  /** A Cash Account on-chain receive the server told the app about (server-flights.ts). */
+  | "cash-deposit"
 
 /** Fixed for the life of one live status; the stage and outcome move. */
 export type FlightAttributes = {
@@ -176,8 +178,10 @@ export type StartFlightInput = {
   baseline?: string[]
   /** btc-deposit: the deposit followed, as "txid:vout". */
   depositId?: string
-  /** btc-deposit: where the deposit already is (1 seen, 2 in a block). */
+  /** btc-deposit, cash-deposit: where the deposit already is (1 seen, 2 in a block). */
   stage?: FlightStage
+  /** cash-deposit: the server's one-way key for the receive. */
+  key?: string
   attributes: FlightAttributes
   /** Ask for Android's notification permission (only after a tap). */
   ask: boolean
@@ -193,12 +197,20 @@ export const startFlight = (input: StartFlightInput): Promise<FollowResult> =>
     const allowed = await liveStatusAllowed(input.ask)
     if (allowed !== "following") return allowed
     const receive = input.kind === "cash-receive" || input.kind === "btc-receive"
-    const deposit = input.kind === "btc-deposit"
-    if (deposit && !input.depositId) return "unavailable"
+    const deposit = input.kind === "btc-deposit" || input.kind === "cash-deposit"
+    if (input.kind === "btc-deposit" && !input.depositId) return "unavailable"
+    if (input.kind === "cash-deposit" && !/^[a-f0-9]{64}$/.test(input.key ?? "")) {
+      return "unavailable"
+    }
     const flights = await readFlights()
+    if (input.key && flights.some((f) => f.key === input.key)) return "following"
     // A deposit is followed once, whichever flight holds it.
-    if (deposit && flights.some((f) => f.depositId === input.depositId))
+    if (
+      input.kind === "btc-deposit" &&
+      flights.some((f) => f.depositId === input.depositId)
+    ) {
       return "following"
+    }
     // A receive address is followed once: a second follow of the same one
     // would wait for a payment the first already holds, then time out.
     const followed = flights.some(
@@ -208,7 +220,8 @@ export const startFlight = (input: StartFlightInput): Promise<FollowResult> =>
     const startedAt = input.now ?? Date.now()
     const stage: FlightStage = deposit ? (input.stage === 2 ? 2 : 1) : receive ? -1 : 0
     const flight: Flight = {
-      key: flightKey(input.kind, input.depositId ?? input.address, startedAt),
+      key:
+        input.key ?? flightKey(input.kind, input.depositId ?? input.address, startedAt),
       kind: input.kind,
       address: input.address,
       sats: input.sats,

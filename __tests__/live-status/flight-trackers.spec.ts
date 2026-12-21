@@ -40,7 +40,7 @@ const flight = (over: Partial<Flight>): Flight => ({
 })
 
 const cash = (
-  txs: { id: string; createdAt: number }[],
+  txs: { id: string; createdAt: number; status?: string }[],
   details: Record<string, { address?: string; status?: string; confirmations?: number }>,
 ): CashLookups => ({
   recentOnChain: jest.fn(() => Promise.resolve(txs)),
@@ -316,5 +316,24 @@ describe("a deposit Flash found by itself", () => {
     expect(await startFlight({ ...input, now: 5 })).toBe("following")
     expect(await readFlights()).toHaveLength(1)
     expect(await startFlight({ ...input, depositId: undefined })).toBe("unavailable")
+  })
+})
+
+describe("observeCash on a receive the history lists as pending", () => {
+  it("is seen, not received, until it settles", async () => {
+    const receive = flight({ kind: "cash-deposit", address: "bc1qmine", stage: 1 })
+    const pending = cash([{ id: "r1", createdAt: 1_000_000, status: "PENDING" }], {
+      r1: { address: "bc1qmine" },
+    })
+    expect(await observeCash(receive, pending, [])).toEqual({
+      observation: { kind: "stage", stage: 1 },
+    })
+    const settled = cash([{ id: "r1", createdAt: 1_000_000, status: "SUCCESS" }], {
+      r1: { address: "bc1qmine" },
+    })
+    expect(await observeCash(receive, settled, [])).toEqual({
+      observation: { kind: "success" },
+      patch: { paymentId: "r1" },
+    })
   })
 })
