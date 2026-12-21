@@ -7,10 +7,7 @@ import { getAnalytics } from "@react-native-firebase/analytics"
 import { getCrashlytics } from "@react-native-firebase/crashlytics"
 import { StackScreenProps } from "@react-navigation/stack"
 import { Text, makeStyles, useTheme, Input } from "@rneui/themed"
-import { hexToBytes } from "@noble/curves/abstract/utils"
-import * as Keychain from "react-native-keychain"
 import { gql } from "@apollo/client"
-import { nip19 } from "nostr-tools"
 
 // components
 import { Screen } from "../../components/screen"
@@ -43,8 +40,7 @@ import {
   logValidateAuthCodeFailure,
 } from "@app/utils/analytics"
 import { parseTimer } from "../../utils/timer"
-import { KEYCHAIN_MNEMONIC_KEY } from "@app/utils/breez-sdk"
-import { KEYCHAIN_NOSTRCREDS_KEY } from "@app/components/import-nsec/utils"
+import { restoreScannedKeys } from "./restore-scanned-keys"
 
 gql`
   mutation userLogin($input: UserLoginInput!) {
@@ -220,13 +216,17 @@ export const PhoneLoginValidationScreen: React.FC<Props> = ({ navigation, route 
             getAnalytics().logLogin({ method: "phone" })
             saveToken(authToken)
 
+            // Restore the wallet keys a sign-in QR code handed over. The login
+            // has already succeeded at this point, so a key that can't be
+            // restored is logged and skipped, never reported as a bad code.
+            const { mnemonicRestored } = await restoreScannedKeys(
+              { mnemonicKey, nsec },
+              (err) => {
+                if (err instanceof Error) getCrashlytics().recordError(err)
+              },
+            )
             // enable breez btc wallet
-            if (mnemonicKey) {
-              await Keychain.setInternetCredentials(
-                KEYCHAIN_MNEMONIC_KEY,
-                KEYCHAIN_MNEMONIC_KEY,
-                mnemonicKey,
-              )
+            if (mnemonicRestored) {
               updateState((state: any) => {
                 if (state)
                   return {
@@ -235,15 +235,6 @@ export const PhoneLoginValidationScreen: React.FC<Props> = ({ navigation, route 
                   }
                 return undefined
               })
-            }
-            // enable nostr chat
-            if (nsec) {
-              const secretKey = hexToBytes(nsec)
-              await Keychain.setInternetCredentials(
-                KEYCHAIN_NOSTRCREDS_KEY,
-                KEYCHAIN_NOSTRCREDS_KEY,
-                nip19.nsecEncode(secretKey),
-              )
             }
 
             navigation.reset({
@@ -286,6 +277,9 @@ export const PhoneLoginValidationScreen: React.FC<Props> = ({ navigation, route 
       navigation,
       isUpgradeFlow,
       isReviewerPhone,
+      mnemonicKey,
+      nsec,
+      updateState,
     ],
   )
 
