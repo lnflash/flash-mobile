@@ -7,6 +7,8 @@ spins about its upright axis, five turns slowing to rest, with Eevee motion blur
 
 blender -b -P bolt_spin.py -- --out DIR [--px 576] [--samples 32] [--frames 34] [--turns 5] [--still]
 Writes DIR/spin_NN.png (RGBA) for each frame and DIR/rest.png (the still, face on, no blur).
+For the app: 576 px frames, packed at 288 px into a 6 x 6 sheet (art/bolt-spin.png, quantized with
+libimagequant at 256 colours, dithered) and rest.png kept as art/bolt-rest.png. Tested on Blender 5.2.
 """
 import bpy, math, os, re, sys
 from mathutils import Vector
@@ -105,7 +107,12 @@ sc.frame_start, sc.frame_end = 0, FRAMES - 1
 for f in range(-1, FRAMES + 1):
     BOLT.rotation_euler = (0, 0, R(angle(max(0, f)) if f >= 0 else angle(0) + (angle(0) - angle(1))))
     BOLT.keyframe_insert('rotation_euler', index=2, frame=f)
-for fc in BOLT.animation_data.action.fcurves:
+def _fcurves(ad):
+    act = ad.action
+    if hasattr(act, 'fcurves'): return act.fcurves          # Blender < 5
+    from bpy_extras.anim_utils import action_get_channelbag_for_slot  # Blender 5 slotted actions
+    return action_get_channelbag_for_slot(act, ad.action_slot).fcurves
+for fc in _fcurves(BOLT.animation_data):
     for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
 
 if not STILL:

@@ -2,12 +2,12 @@
 export const ANIMATION_DURATION = 350 // duration in ms
 export const ANIMATION_DELAY = 0 // delay in ms
 
-/** When the Flash bolt lands with its flash, in ms from the start. */
-export const STRIKE_MS = 120
-/** When the bolt's spin has slowed to a stop face on. */
-export const SPIN_MS = 900
+/** When the Flash bolt strikes with its flash and tap, in ms from the start. */
+export const STRIKE_MS = 40
+/** When the bolt's spin (the rendered frames) has slowed to a stop face on. */
+export const SPIN_MS = 1100
 /** The whole Flash success celebration, in ms. */
-export const MARK_MS = 1400
+export const MARK_MS = 1650
 /** When the words under the mark start to rise in. */
 export const TEXT_DELAY_MS = 300
 
