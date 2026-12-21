@@ -87,8 +87,11 @@ class FlashWidgetProvider : AppWidgetProvider() {
       .takeIf { it > 0 } ?: DEFAULT_HEIGHT_DP
 
     val size = when {
-      widthDp >= 220 && heightDp >= 270 -> Size.LARGE
-      widthDp >= 200 -> Size.MEDIUM
+      // A 2-column cell is ~210 dp wide on a Pixel 8 Pro at its default
+      // display size: too narrow for the medium price line, which then
+      // truncates. Medium starts at the provider's own minWidth (250 dp).
+      widthDp >= MEDIUM_MIN_WIDTH_DP && heightDp >= 270 -> Size.LARGE
+      widthDp >= MEDIUM_MIN_WIDTH_DP -> Size.MEDIUM
       else -> Size.SMALL
     }
     val layoutId = when (size) {
@@ -230,6 +233,7 @@ class FlashWidgetProvider : AppWidgetProvider() {
     const val HISTORY_TTL_MS = 30 * 60 * 1000L
     // Matches minWidth / minHeight in res/xml/flash_widget_info.xml.
     const val DEFAULT_WIDTH_DP = 250
+    const val MEDIUM_MIN_WIDTH_DP = 250
     const val DEFAULT_HEIGHT_DP = 110
     val UP_COLOR = android.graphics.Color.parseColor("#3BE08F")
     val DOWN_COLOR = android.graphics.Color.parseColor("#FF6B7A")
