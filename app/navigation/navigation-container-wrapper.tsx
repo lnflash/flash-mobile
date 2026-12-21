@@ -44,10 +44,23 @@ export const NavigationContainerWrapper: React.FC<React.PropsWithChildren> = ({
     return undefined
   }
 
+  // Read synchronously by the link listener, which outlives renders.
+  const lockedRef = useRef(true)
+  const isAuthedRef = useRef(isAuthed)
+  isAuthedRef.current = isAuthed
+  // A link that arrived while the PIN/biometric gate was up (a widget's Scan
+  // or Receive, a pay link from another app). It waits for the unlock: handed
+  // to the navigator at once, its screen would open over the lock screen and
+  // the send flow behind it would never ask for the PIN.
+  const heldLink = useRef<string | null>(null)
+
   const setAppUnlocked = React.useMemo(
     () => async () => {
+      lockedRef.current = false
       setIsAppLocked(false)
-      const url = await Linking.getInitialURL()
+      const held = heldLink.current
+      heldLink.current = null
+      const url = held ?? (await Linking.getInitialURL())
 
       if (url && isAuthed && processLink.current) {
         processLink.current(url)
@@ -56,7 +69,13 @@ export const NavigationContainerWrapper: React.FC<React.PropsWithChildren> = ({
     [isAuthed],
   )
 
-  const setAppLocked = React.useMemo(() => () => setIsAppLocked(true), [])
+  const setAppLocked = React.useMemo(
+    () => () => {
+      lockedRef.current = true
+      setIsAppLocked(true)
+    },
+    [],
+  )
 
   const [isAppLocked, setIsAppLocked] = React.useState(true)
 
@@ -147,6 +166,12 @@ export const NavigationContainerWrapper: React.FC<React.PropsWithChildren> = ({
         }
         // Lock screen Claim now / Wait links (DepositWatcher).
         if (isDepositLink(url)) {
+          return
+        }
+        // Signed in but still behind the PIN/biometric gate: hold the link
+        // until setAppUnlocked. The newest link wins.
+        if (isAuthedRef.current && lockedRef.current) {
+          heldLink.current = url
           return
         }
         listener(url)

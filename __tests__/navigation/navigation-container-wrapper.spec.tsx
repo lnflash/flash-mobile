@@ -129,3 +129,68 @@ BUILDS.forEach(([name, dev]) =>
     })
   }),
 )
+
+/**
+ * A link that arrives while the PIN/biometric gate is up (a widget's Scan or
+ * Receive button, a pay link from another app) must wait for the unlock.
+ * Handed to the navigator at once, its screen opened over the lock screen and
+ * the send flow behind it never asked for the PIN.
+ */
+describe("NavigationContainerWrapper linking, behind the lock screen", () => {
+  const renderLocked = (): Linkingish => {
+    render(
+      <NavigationContainerWrapper>
+        <Unlocker />
+      </NavigationContainerWrapper>,
+    )
+    if (!mockLinking) throw new Error("NavigationContainer was not rendered")
+    return mockLinking
+  }
+
+  it("holds a link that arrives while locked and opens it after the unlock", async () => {
+    const linking = renderLocked()
+    const listener = jest.fn()
+    const unsubscribe = linking.subscribe?.(listener)
+
+    urlHandler?.({ url: "flash://widget/scan" })
+    expect(listener).not.toHaveBeenCalled()
+
+    await act(async () => {
+      await unlock?.()
+    })
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(listener).toHaveBeenCalledWith("flash://widget/scan")
+    if (typeof unsubscribe === "function") unsubscribe()
+  })
+
+  it("opens only the newest held link, in place of the launch link", async () => {
+    initialUrl = "flash://widget/home"
+    const linking = renderLocked()
+    const listener = jest.fn()
+    const unsubscribe = linking.subscribe?.(listener)
+
+    urlHandler?.({ url: "flash://widget/scan" })
+    urlHandler?.({ url: "flash://widget/receive" })
+    await act(async () => {
+      await unlock?.()
+    })
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(listener).toHaveBeenCalledWith("flash://widget/receive")
+    if (typeof unsubscribe === "function") unsubscribe()
+  })
+
+  it("does not open a launch link before the unlock", async () => {
+    initialUrl = "flash://widget/scan"
+    const linking = renderLocked()
+    await expect(linking.getInitialURL?.()).resolves.toBeNull()
+  })
+
+  it("opens links straight away once unlocked", async () => {
+    const linking = await renderUnlocked()
+    const listener = jest.fn()
+    const unsubscribe = linking.subscribe?.(listener)
+    urlHandler?.({ url: "flash://widget/receive" })
+    expect(listener).toHaveBeenCalledWith("flash://widget/receive")
+    if (typeof unsubscribe === "function") unsubscribe()
+  })
+})
