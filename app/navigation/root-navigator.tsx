@@ -256,7 +256,13 @@ export const RootStack = () => {
         component={ScanningQRCodeScreen}
         options={{
           title: LL.ScanningQRCodeScreen.title(),
-          headerShown: false,
+          // The header carries the scanner's close button (headerRight, set by
+          // the screen), as on the Scan tab. Without it a scanner opened from
+          // the widget, the send screen or the assistant had no way out.
+          headerShown: true,
+          headerShadowVisible: false,
+          headerStyle: { backgroundColor: "#000" },
+          headerLeft: () => null,
           cardStyleInterpolator: CardStyleInterpolators.forHorizontalIOS,
         }}
       />

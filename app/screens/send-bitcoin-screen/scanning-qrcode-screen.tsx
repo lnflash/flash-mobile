@@ -80,12 +80,21 @@ export const ScanningQRCodeScreen = () => {
     navigation.setOptions({
       headerTitle: "",
       headerRight: () => (
-        <TouchableOpacity style={styles.close} onPress={navigation.goBack}>
+        <TouchableOpacity
+          style={styles.close}
+          // Opened from the widget on a cold start, the scanner can be the
+          // only screen: go Home rather than nowhere.
+          onPress={() =>
+            navigation.canGoBack() ? navigation.goBack() : navigation.navigate("Primary")
+          }
+          accessibilityRole="button"
+          accessibilityLabel={LL.common.close()}
+        >
           <Icon name={"close"} size={40} color={"#fff"} type="ionicon" />
         </TouchableOpacity>
       ),
     })
-  }, [navigation])
+  }, [navigation, LL])
 
   const processInvoice = useMemo(() => {
     return async (data: string | undefined) => {
