@@ -5,6 +5,7 @@ import { StackNavigationProp } from "@react-navigation/stack"
 import { getCrashlytics } from "@react-native-firebase/crashlytics"
 import { useCameraDevice, useCameraPermission } from "react-native-vision-camera"
 import { useNavigation } from "@react-navigation/native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { Surface } from "@app/components/style-guide/surface"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
@@ -76,16 +77,29 @@ export const ScanningQRCodeScreen = () => {
     }
   }, [hasPermission, requestPermission])
 
-  useEffect(() => {
-    navigation.setOptions({
-      headerTitle: "",
-      headerRight: () => (
-        <TouchableOpacity style={styles.close} onPress={navigation.goBack}>
-          <Icon name={"close"} size={40} color={"#fff"} type="ionicon" />
-        </TouchableOpacity>
-      ),
-    })
-  }, [navigation])
+  // The route hides its header, so the close button is drawn on the camera
+  // itself. Opened from the home-screen widget the scanner can be the only
+  // screen in the stack: close then lands on Home instead of doing nothing.
+  const { top } = useSafeAreaInsets()
+  const close = () => {
+    if (navigation.canGoBack()) {
+      navigation.goBack()
+    } else {
+      navigation.reset({ index: 0, routes: [{ name: "Primary" }] })
+    }
+  }
+  const closeButton = (
+    <TouchableOpacity
+      style={[styles.close, { top: top + sg.space.md }]}
+      onPress={close}
+      accessibilityRole="button"
+      accessibilityLabel={LL.common.close()}
+      hitSlop={sg.space.md}
+      testID="scanner-close"
+    >
+      <Icon name={"close"} size={28} color={"#fff"} type="ionicon" />
+    </TouchableOpacity>
+  )
 
   const processInvoice = useMemo(() => {
     return async (data: string | undefined) => {
@@ -211,6 +225,7 @@ export const ScanningQRCodeScreen = () => {
           onPress={openSettings}
           btnStyle={{ marginHorizontal: sg.space.page, marginBottom: sg.space.page }}
         />
+        {closeButton}
       </Screen>
     )
   } else if (device === null || device === undefined) {
@@ -227,6 +242,7 @@ export const ScanningQRCodeScreen = () => {
             </Text>
           </Surface>
         </View>
+        {closeButton}
       </Screen>
     )
   }
@@ -241,15 +257,22 @@ export const ScanningQRCodeScreen = () => {
     >
       <QRCamera device={device} processInvoice={processInvoice} />
       <ActionBtns processInvoice={processInvoice} />
+      {closeButton}
     </Screen>
   )
 }
 
 const useStyles = makeStyles((_theme, sg: ReturnType<typeof useStyleGuide>) => ({
   close: {
-    height: "100%",
+    position: "absolute",
+    right: sg.space.page,
+    width: sg.size.headerButton,
+    height: sg.size.headerButton,
+    borderRadius: sg.size.headerButton / 2,
+    alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 15,
+    backgroundColor: "rgba(0, 0, 0, 0.45)",
+    zIndex: 2,
   },
   permissionMissing: {
     alignItems: "center",
