@@ -60,6 +60,9 @@ type Props = {
   fontSize?: number
   style?: StyleProp<TextStyle>
   testID?: string
+  /** From testProps: the e2e tests find the words by this label. */
+  accessible?: boolean
+  accessibilityLabel?: string
   accessibilityRole?: "header" | "alert" | "text"
 }
 
@@ -70,6 +73,8 @@ export const SuccessTitle: React.FC<Props> = ({
   fontSize = 30,
   style,
   testID,
+  accessible,
+  accessibilityLabel,
   accessibilityRole = "header",
 }) => {
   const sg = useStyleGuide()
@@ -129,6 +134,8 @@ export const SuccessTitle: React.FC<Props> = ({
     >
       <Text
         onTextLayout={onTextLayout}
+        accessible={accessible}
+        accessibilityLabel={accessibilityLabel}
         accessibilityRole={accessibilityRole}
         style={[
           styles.text,
