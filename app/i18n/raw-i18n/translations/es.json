@@ -1288,7 +1288,19 @@
       "Price": {
         "title": "Cambios de precio",
         "description": "Notificaciones sobre el precio de Bitcoin."
+      },
+      "Account": {
+        "title": "Novedades de la cuenta",
+        "description": "Novedades de verificación, tarjeta y referidos."
       }
+    },
+    "securityAlwaysOn": "Las alertas de seguridad, como un nuevo inicio de sesión o un cambio de número de teléfono, siempre se envían.",
+    "androidChannels": {
+      "payments": "Pagos",
+      "security": "Alertas de seguridad",
+      "account": "Novedades de la cuenta",
+      "price": "Cambios de precio",
+      "marketing": "Funciones y novedades"
     }
   },
   "AccountScreen": {

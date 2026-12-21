@@ -1766,7 +1766,19 @@ const en: BaseTranslation = {
       Price: {
         title: "Price changes",
         description: "Notifications about the price of Bitcoin.",
+      },
+      Account: {
+        title: "Account updates",
+        description: "Verification, card and referral updates.",
       }
+    },
+    securityAlwaysOn: "Security alerts, such as a new sign-in or a changed phone number, are always sent.",
+    androidChannels: {
+      payments: "Payments",
+      security: "Security alerts",
+      account: "Account updates",
+      price: "Price changes",
+      marketing: "Features and updates",
     }
   },
   AccountScreen: {

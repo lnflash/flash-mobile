@@ -18,7 +18,7 @@ import {
 } from "@app/graphql/generated"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { useI18nContext } from "@app/i18n/i18n-react"
-import { makeStyles } from "@rneui/themed"
+import { makeStyles, Text } from "@rneui/themed"
 
 import { Screen } from "../../components/screen"
 import { SettingsSwitchRow } from "./settings-switch-row"
@@ -116,9 +116,12 @@ gql`
   }
 `
 
+// The categories the server files pushes under (flash domain/notifications).
+// Security is not here: the server sends it whatever these say.
 const NotificationCategories = {
   // Circles: "Circles",
   Payments: "Payments",
+  Account: "Account",
   Price: "Price",
   Marketing: "Marketing",
 } as const
@@ -195,24 +198,30 @@ export const NotificationSettingsScreen: React.FC = () => {
     enabled: boolean,
     channel: NotificationChannel,
   ) => {
-    if (enabled) {
-      await enableNotificationCategory({
-        variables: {
-          input: {
-            category,
-            channel,
+    // A server that does not know the category answers with an error; the
+    // optimistic switch then falls back to the saved value.
+    try {
+      if (enabled) {
+        await enableNotificationCategory({
+          variables: {
+            input: {
+              category,
+              channel,
+            },
           },
-        },
-      })
-    } else {
-      await disableNotificationCategory({
-        variables: {
-          input: {
-            category,
-            channel,
+        })
+      } else {
+        await disableNotificationCategory({
+          variables: {
+            input: {
+              category,
+              channel,
+            },
           },
-        },
-      })
+        })
+      }
+    } catch (err) {
+      console.error("Could not save notification category", err)
     }
   }
 
@@ -260,6 +269,7 @@ export const NotificationSettingsScreen: React.FC = () => {
         />
         {pushNotificationsEnabled && pushNotificationSettings}
       </WalletSection>
+      <Text style={styles.note}>{LL.NotificationSettingsScreen.securityAlwaysOn()}</Text>
     </Screen>
   )
 }
@@ -275,6 +285,9 @@ const useStyles = makeStyles(({ mode }) => {
     },
     section: {
       rowGap: g.space.xs,
+    },
+    note: {
+      color: g.color.textMuted,
     },
   }
 })

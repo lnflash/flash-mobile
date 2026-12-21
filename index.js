@@ -23,8 +23,9 @@ import { TextEncoder, TextDecoder } from "@sinonjs/text-encoding"
 import { AppRegistry, LogBox, TextInput, Text } from "react-native"
 import { ReviewBoundary } from "./app/review-demo/boundary"
 import * as React from "react"
-import notifee from "@notifee/react-native"
+import notifee, { EventType } from "@notifee/react-native"
 import { handleDepositEvent } from "./app/live-status/deposit-notifications"
+import { recordPushTap } from "./app/components/push-notification/push-taps"
 
 // Override Text scaling
 if (Text.defaultProps) {
@@ -134,11 +135,15 @@ if (__DEV__ && SHOW_STORYBOOK) {
   RootComponent = StorybookUIRoot
 }
 
+// The one Notifee background handler (Notifee keeps only the last one set).
 // A deposit notification's Claim now / Wait, tapped while Flash is in the
 // background: the answer is only written down, and the app acts on it once
-// it is open and unlocked (app/live-status/deposit-watcher.tsx).
+// it is open and unlocked (app/live-status/deposit-watcher.tsx). Any other tap
+// on a notification the app drew is queued for the push router
+// (app/components/push-notification/push-taps.ts).
 notifee.onBackgroundEvent(async (event) => {
-  await handleDepositEvent(event)
+  if (await handleDepositEvent(event)) return
+  if (event.type === EventType.PRESS) recordPushTap(event.detail.notification?.data)
 })
 
 AppRegistry.registerComponent(APP_NAME, () => RootComponent)

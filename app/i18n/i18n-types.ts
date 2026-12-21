@@ -5900,6 +5900,42 @@ type RootTranslation = {
 				 */
 				description: string
 			}
+			Account: {
+				/**
+				 * A​c​c​o​u​n​t​ ​u​p​d​a​t​e​s
+				 */
+				title: string
+				/**
+				 * V​e​r​i​f​i​c​a​t​i​o​n​,​ ​c​a​r​d​ ​a​n​d​ ​r​e​f​e​r​r​a​l​ ​u​p​d​a​t​e​s​.
+				 */
+				description: string
+			}
+		}
+		/**
+		 * S​e​c​u​r​i​t​y​ ​a​l​e​r​t​s​,​ ​s​u​c​h​ ​a​s​ ​a​ ​n​e​w​ ​s​i​g​n​-​i​n​ ​o​r​ ​a​ ​c​h​a​n​g​e​d​ ​p​h​o​n​e​ ​n​u​m​b​e​r​,​ ​a​r​e​ ​a​l​w​a​y​s​ ​s​e​n​t​.
+		 */
+		securityAlwaysOn: string
+		androidChannels: {
+			/**
+			 * P​a​y​m​e​n​t​s
+			 */
+			payments: string
+			/**
+			 * S​e​c​u​r​i​t​y​ ​a​l​e​r​t​s
+			 */
+			security: string
+			/**
+			 * A​c​c​o​u​n​t​ ​u​p​d​a​t​e​s
+			 */
+			account: string
+			/**
+			 * P​r​i​c​e​ ​c​h​a​n​g​e​s
+			 */
+			price: string
+			/**
+			 * F​e​a​t​u​r​e​s​ ​a​n​d​ ​u​p​d​a​t​e​s
+			 */
+			marketing: string
 		}
 	}
 	AccountScreen: {
@@ -16353,6 +16389,42 @@ export type TranslationFunctions = {
 				 */
 				description: () => LocalizedString
 			}
+			Account: {
+				/**
+				 * Account updates
+				 */
+				title: () => LocalizedString
+				/**
+				 * Verification, card and referral updates.
+				 */
+				description: () => LocalizedString
+			}
+		}
+		/**
+		 * Security alerts, such as a new sign-in or a changed phone number, are always sent.
+		 */
+		securityAlwaysOn: () => LocalizedString
+		androidChannels: {
+			/**
+			 * Payments
+			 */
+			payments: () => LocalizedString
+			/**
+			 * Security alerts
+			 */
+			security: () => LocalizedString
+			/**
+			 * Account updates
+			 */
+			account: () => LocalizedString
+			/**
+			 * Price changes
+			 */
+			price: () => LocalizedString
+			/**
+			 * Features and updates
+			 */
+			marketing: () => LocalizedString
 		}
 	}
 	AccountScreen: {
