@@ -17,6 +17,10 @@ import { useReduceMotion } from "@app/hooks/use-reduce-motion"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
+import FACE from "./art/bolt-face.png"
+import GLOW from "./art/bolt-glow.png"
+import SIDE_DEEP from "./art/bolt-side-deep.png"
+import SIDE from "./art/bolt-side.png"
 import { MARK_MS, SPIN_MS, STRIKE_MS } from "./config"
 
 /**
@@ -29,11 +33,6 @@ import { MARK_MS, SPIN_MS, STRIKE_MS } from "./config"
  * on the UI thread from one shared value. The one animated SVG prop is the
  * shine's position, for a third of a second after the spin.
  */
-
-const FACE = require("./art/bolt-face.png")
-const SIDE = require("./art/bolt-side.png")
-const SIDE_DEEP = require("./art/bolt-side-deep.png")
-const GLOW = require("./art/bolt-glow.png")
 
 /** The bolt that stands for the s in the wordmark (flash-logo.tsx). */
 const BOLT = "M790 190L754 290H842L802 400"
@@ -61,6 +60,9 @@ const clamp = {
   extrapolateRight: Extrapolation.CLAMP,
 }
 const line = { fill: "none", strokeLinecap: "round", strokeLinejoin: "round" } as const
+
+/** The ring of light that bursts out as the bolt lands. */
+const RING = "#FFD400"
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect)
 
@@ -231,10 +233,7 @@ export const FlashSuccessMark: React.FC<Props> = ({
             perspective={perspective}
           />
         ))}
-        <Animated.Image
-          source={FACE}
-          style={[StyleSheet.absoluteFill, box, faceStyle]}
-        />
+        <Animated.Image source={FACE} style={[StyleSheet.absoluteFill, box, faceStyle]} />
         <Animated.View style={[StyleSheet.absoluteFill, flashStyle]}>
           <Svg width={size} height={size} viewBox={VIEW_BOX}>
             <Path d={BOLT} {...line} stroke="#FFFFFF" strokeWidth={66} />
@@ -361,5 +360,5 @@ const BodySlice: React.FC<SliceProps> = ({
 
 const styles = StyleSheet.create({
   abs: { position: "absolute" },
-  ring: { borderColor: "#FFD400" },
+  ring: { borderColor: RING },
 })
