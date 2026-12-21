@@ -25,6 +25,8 @@ import { ReviewBoundary } from "./app/review-demo/boundary"
 import * as React from "react"
 import notifee, { EventType } from "@notifee/react-native"
 import { handleDepositEvent } from "./app/live-status/deposit-notifications"
+import { applyServerStatus } from "./app/live-status/server-flights"
+import { getMessaging } from "@react-native-firebase/messaging"
 import { recordPushTap } from "./app/components/push-notification/push-taps"
 
 // Override Text scaling
@@ -141,6 +143,13 @@ if (__DEV__ && SHOW_STORYBOOK) {
 // it is open and unlocked (app/live-status/deposit-watcher.tsx). Any other tap
 // on a notification the app drew is queued for the push router
 // (app/components/push-notification/push-taps.ts).
+// A silent push that moves the lock screen live status of a Cash Account
+// on-chain receive (app/live-status/server-flights.ts). On Android it also
+// runs while Flash is closed.
+getMessaging().setBackgroundMessageHandler(async (message) => {
+  await applyServerStatus(message.data)
+})
+
 notifee.onBackgroundEvent(async (event) => {
   if (await handleDepositEvent(event)) return
   if (event.type === EventType.PRESS) recordPushTap(event.detail.notification?.data)

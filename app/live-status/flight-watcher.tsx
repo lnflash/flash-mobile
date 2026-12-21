@@ -79,7 +79,7 @@ export const flightLookups = (
             (tx.settlementCurrency === WalletCurrency.Usd ||
               tx.settlementCurrency === WalletCurrency.Usdt),
         )
-        .map((tx) => ({ id: tx.id, createdAt: tx.createdAt * 1000 }))
+        .map((tx) => ({ id: tx.id, createdAt: tx.createdAt * 1000, status: tx.status }))
     },
     details: async (id) => {
       const { data } = await client.query<

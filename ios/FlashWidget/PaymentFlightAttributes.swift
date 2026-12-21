@@ -23,6 +23,8 @@ struct PaymentFlightAttributes: ActivityAttributes {
     var note: String? = nil
     /// Deposits: show the Claim now / Wait links.
     var choice: Bool? = nil
+    /// The hummingbird's wing beat when it reaches a new flower (Flash POS).
+    var folded: Bool? = nil
   }
 
   /// A one-way key (SHA-256 hex). No address, amount or id.

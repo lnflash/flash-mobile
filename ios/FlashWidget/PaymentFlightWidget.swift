@@ -25,14 +25,12 @@ struct PaymentFlightWidget: Widget {
           PaymentFlightCard(context: context)
         }
       } compactLeading: {
-        Image(systemName: PaymentFlightLook.symbol(context.attributes, context.state))
-          .foregroundColor(PaymentFlightLook.tint(context.attributes, context.state))
+        FlightArt(name: "flight00")
       } compactTrailing: {
         Text(PaymentFlightLook.steps(context.state))
           .font(.caption2.monospacedDigit())
       } minimal: {
-        Image(systemName: PaymentFlightLook.symbol(context.attributes, context.state))
-          .foregroundColor(PaymentFlightLook.tint(context.attributes, context.state))
+        FlightArt(name: "flight00")
       }
     }
   }
@@ -61,14 +59,7 @@ private struct PaymentFlightCard: View {
             .privacySensitive()
         }
       }
-      HStack(spacing: 4) {
-        ForEach(0..<4, id: \.self) { index in
-          Capsule()
-            .fill(index < PaymentFlightLook.filled(state) ? tint : Color.secondary.opacity(0.3))
-            .frame(height: 4)
-        }
-      }
-      .accessibilityHidden(true)
+      PaymentFlightFlowers(state: state)
       if let note = state.note, !note.isEmpty, state.outcome == 0 {
         Text(note)
           .font(.subheadline)
@@ -103,6 +94,57 @@ private struct PaymentFlightCard: View {
         .foregroundColor(.secondary)
         .lineLimit(1)
     }
+  }
+}
+
+/// Flash POS's flower row: one flower per step, lit up to the current step,
+/// and the hummingbird perched on the step the payment has reached. It hops
+/// to the next flower when the stage moves (the art is shared with the USDT
+/// live status in UsdtFlightWidget.swift).
+@available(iOS 16.2, *)
+private struct PaymentFlightFlowers: View {
+  let state: PaymentFlightAttributes.ContentState
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.isLuminanceReduced) private var dimmed
+  private static let flowers = ["flower0", "flower1", "flower2", "flower3"]
+
+  /// The flower the bird sits on: none while waiting, the last on success.
+  private var perch: Int {
+    state.outcome == 1 ? 3 : max(-1, min(3, state.stage))
+  }
+
+  var body: some View {
+    let lit = PaymentFlightLook.filled(state)
+    HStack(spacing: 0) {
+      ForEach(0..<4, id: \.self) { index in
+        ZStack {
+          FlightArt(name: Self.flowers[index]).frame(width: 30, height: 30)
+            .offset(x: 12, y: 8)
+            .opacity(index < lit ? 1 : 0.38)
+          if (dimmed || reduceMotion) && index == perch {
+            FlightArt(name: state.folded == true && !reduceMotion ? "flight08" : "flight00")
+              .aspectRatio(208.0 / 186.0, contentMode: .fit)
+              .frame(height: 38)
+              .offset(x: -8, y: -4)
+              .transaction { $0.disablesAnimations = true }
+          }
+        }
+        .frame(maxWidth: .infinity).frame(height: 46)
+      }
+    }
+    .overlay {
+      if !dimmed && !reduceMotion && perch >= 0 {
+        GeometryReader { bounds in
+          let column = bounds.size.width / 4
+          PaymentBird(folded: state.folded == true, singleStroke: false)
+            .scaleEffect(38.0 / 43.0)
+            .position(x: column * (CGFloat(perch) + 0.5) - 8, y: 19)
+            .animation(.easeInOut(duration: 0.22), value: perch)
+        }
+      }
+    }
+    .opacity(state.outcome == 2 || state.outcome == 3 ? 0.6 : 1)
+    .accessibilityHidden(true)
   }
 }
 
