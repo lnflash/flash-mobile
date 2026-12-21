@@ -1,0 +1,5 @@
+<animated-selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/flight_bound" android:state_enabled="true" android:drawable="@drawable/flight_2_00" />
+    <item android:id="@+id/flight_rest" android:drawable="@drawable/flight_2_00" />
+    <transition android:fromId="@id/flight_rest" android:toId="@id/flight_bound" android:drawable="@drawable/flight_stop_2" />
+</animated-selector>

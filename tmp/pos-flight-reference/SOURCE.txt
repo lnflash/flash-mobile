@@ -1,0 +1,4 @@
+Reference copies only, not built. From Flash POS.
+repo=islandbitcoin/flash-pos-private
+branch=fix/topup-32
+commit=8632cfca33b247500714aca2654fdc9e95d96908
