@@ -247,7 +247,7 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({
   const chatBg = mode === "dark" ? "#0e1a16" : "#eef5f2"
 
   return (
-    <Screen backgroundColor={sg.color.page}>
+    <Screen handlesKeyboard backgroundColor={sg.color.page}>
       {/* Header */}
       {/* Status-bar offset comes from Screen's SafeAreaView on both platforms
           now (ENG-605); padding insets.top here as well would double it. */}

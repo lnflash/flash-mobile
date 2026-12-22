@@ -272,44 +272,12 @@ describe("the Android bridge", () => {
     )
   })
 
-  it("keeps genai-prompt out of Kotlin, the rule that lets :app skip the metadata check", () => {
-    // build.gradle turns off Kotlin's metadata version check for the whole
-    // app module, so the Kotlin 2.0 compiler accepts genai-prompt's Kotlin
-    // 2.2 classes on its classpath. Kotlin code that used them would compile
-    // against metadata that compiler cannot read, silently: the bridge that
-    // calls the library stays Java.
-    const sourceDir = path.join(repoDir, "android", "app", "src")
-    const kotlin = fs
-      .readdirSync(sourceDir, { encoding: "utf8", recursive: true })
-      .filter((file) => file.endsWith(".kt"))
-    expect(kotlin).toEqual(
-      expect.arrayContaining([
-        path.join("main", "java", "com", "lnflash", "MainApplication.kt"),
-      ]),
-    )
-    const usesGenai = kotlin.filter((file) =>
-      /com\.google\.mlkit\.genai/.test(
-        fs.readFileSync(path.join(sourceDir, file), "utf8"),
-      ),
-    )
-    expect(usesGenai).toEqual([])
+  it("leaves Kotlin's metadata version check on", () => {
+    // The Kotlin 2.0 compiler could not read genai-prompt's 2.2 classes, so :app used
+    // to skip the check and keep the library out of Kotlin. Kotlin 2.2 reads them.
+    expect(gradle).not.toContain("skip-metadata-version-check")
     expect(java).toContain(
       "import com.google.mlkit.genai.prompt.java.GenerativeModelFutures;",
     )
-
-    // The skip is set once, and stays under the comment that states the rule.
-    const lines = gradle.split("\n")
-    const at = lines.findIndex((line) => line.includes("-Xskip-metadata-version-check"))
-    expect(gradle.split("-Xskip-metadata-version-check")).toHaveLength(2)
-    const block = lines.findIndex(
-      (line, index) => index < at && line.startsWith("tasks.withType("),
-    )
-    expect(block).toBe(at - 1)
-    let start = block
-    while (start > 0 && lines[start - 1].startsWith("//")) start -= 1
-    const comment = lines.slice(start, block).join(" ")
-    expect(comment).toContain("No Kotlin code")
-    expect(comment).toContain("may use genai-prompt")
-    expect(comment).toContain("AssistantModelBridgeModule.java")
   })
 })

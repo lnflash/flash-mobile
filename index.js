@@ -20,7 +20,7 @@ global.process = process
 globalThis.RNFB_SILENCE_MODULAR_DEPRECATION_WARNINGS = true
 
 import { TextEncoder, TextDecoder } from "@sinonjs/text-encoding"
-import { AppRegistry, LogBox, TextInput, Text } from "react-native"
+import { AppRegistry, LogBox } from "react-native"
 import { ReviewBoundary } from "./app/review-demo/boundary"
 import * as React from "react"
 import notifee, { EventType } from "@notifee/react-native"
@@ -28,22 +28,6 @@ import { handleDepositEvent } from "./app/live-status/deposit-notifications"
 import { applyServerStatus } from "./app/live-status/server-flights"
 import { getMessaging } from "@react-native-firebase/messaging"
 import { recordPushTap } from "./app/components/push-notification/push-taps"
-
-// Override Text scaling
-if (Text.defaultProps) {
-  Text.defaultProps.allowFontScaling = false
-} else {
-  Text.defaultProps = {}
-  Text.defaultProps.allowFontScaling = false
-}
-
-// Override Text scaling in input fields
-if (TextInput.defaultProps) {
-  TextInput.defaultProps.allowFontScaling = false
-} else {
-  TextInput.defaultProps = {}
-  TextInput.defaultProps.allowFontScaling = false
-}
 
 class MessageChannel {
   constructor() {

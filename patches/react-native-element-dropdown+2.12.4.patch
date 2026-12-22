@@ -1,0 +1,78 @@
+diff --git a/node_modules/react-native-element-dropdown/lib/commonjs/components/Dropdown/index.js b/node_modules/react-native-element-dropdown/lib/commonjs/components/Dropdown/index.js
+index 3166ef9..7a73256 100644
+--- a/node_modules/react-native-element-dropdown/lib/commonjs/components/Dropdown/index.js
++++ b/node_modules/react-native-element-dropdown/lib/commonjs/components/Dropdown/index.js
+@@ -24,7 +24,7 @@ const {
+   isTablet
+ } = _toolkits.useDetectDevice;
+ const ic_down = require('../../assets/down.png');
+-const statusBarHeight = _reactNative.StatusBar.currentHeight || 0;
++const statusBarHeight = 0;
+ const DropdownComponent = /*#__PURE__*/_react.default.forwardRef((props, currentRef) => {
+   const orientation = (0, _useDeviceOrientation.useDeviceOrientation)();
+   const {
+diff --git a/node_modules/react-native-element-dropdown/lib/commonjs/components/MultiSelect/index.js b/node_modules/react-native-element-dropdown/lib/commonjs/components/MultiSelect/index.js
+index 33df59d..c9fb86f 100644
+--- a/node_modules/react-native-element-dropdown/lib/commonjs/components/MultiSelect/index.js
++++ b/node_modules/react-native-element-dropdown/lib/commonjs/components/MultiSelect/index.js
+@@ -21,7 +21,7 @@ const {
+   isTablet
+ } = _toolkits.useDetectDevice;
+ const ic_down = require('../../assets/down.png');
+-const statusBarHeight = _reactNative.StatusBar.currentHeight || 0;
++const statusBarHeight = 0;
+ const MultiSelectComponent = /*#__PURE__*/_react.default.forwardRef((props, currentRef) => {
+   const orientation = (0, _useDeviceOrientation.useDeviceOrientation)();
+   const {
+diff --git a/node_modules/react-native-element-dropdown/lib/module/components/Dropdown/index.js b/node_modules/react-native-element-dropdown/lib/module/components/Dropdown/index.js
+index 914d4d1..787fad0 100644
+--- a/node_modules/react-native-element-dropdown/lib/module/components/Dropdown/index.js
++++ b/node_modules/react-native-element-dropdown/lib/module/components/Dropdown/index.js
+@@ -16,7 +16,7 @@ const {
+   isTablet
+ } = useDetectDevice;
+ const ic_down = require('../../assets/down.png');
+-const statusBarHeight = StatusBar.currentHeight || 0;
++const statusBarHeight = 0;
+ const DropdownComponent = /*#__PURE__*/React.forwardRef((props, currentRef) => {
+   const orientation = useDeviceOrientation();
+   const {
+diff --git a/node_modules/react-native-element-dropdown/lib/module/components/MultiSelect/index.js b/node_modules/react-native-element-dropdown/lib/module/components/MultiSelect/index.js
+index 5114652..18e15ea 100644
+--- a/node_modules/react-native-element-dropdown/lib/module/components/MultiSelect/index.js
++++ b/node_modules/react-native-element-dropdown/lib/module/components/MultiSelect/index.js
+@@ -13,7 +13,7 @@ const {
+   isTablet
+ } = useDetectDevice;
+ const ic_down = require('../../assets/down.png');
+-const statusBarHeight = StatusBar.currentHeight || 0;
++const statusBarHeight = 0;
+ const MultiSelectComponent = /*#__PURE__*/React.forwardRef((props, currentRef) => {
+   const orientation = useDeviceOrientation();
+   const {
+diff --git a/node_modules/react-native-element-dropdown/src/components/Dropdown/index.tsx b/node_modules/react-native-element-dropdown/src/components/Dropdown/index.tsx
+index 2a73f2f..f4ce232 100644
+--- a/node_modules/react-native-element-dropdown/src/components/Dropdown/index.tsx
++++ b/node_modules/react-native-element-dropdown/src/components/Dropdown/index.tsx
+@@ -39,7 +39,7 @@ import { styles } from './styles';
+ const { isTablet } = useDetectDevice;
+ const ic_down = require('../../assets/down.png');
+ 
+-const statusBarHeight: number = StatusBar.currentHeight || 0;
++const statusBarHeight: number = 0;
+ 
+ const DropdownComponent = React.forwardRef<IDropdownRef, DropdownProps<any>>(
+   (props, currentRef) => {
+diff --git a/node_modules/react-native-element-dropdown/src/components/MultiSelect/index.tsx b/node_modules/react-native-element-dropdown/src/components/MultiSelect/index.tsx
+index f76c4aa..ec6310e 100644
+--- a/node_modules/react-native-element-dropdown/src/components/MultiSelect/index.tsx
++++ b/node_modules/react-native-element-dropdown/src/components/MultiSelect/index.tsx
+@@ -34,7 +34,7 @@ import { styles } from './styles';
+ 
+ const { isTablet } = useDetectDevice;
+ const ic_down = require('../../assets/down.png');
+-const statusBarHeight: number = StatusBar.currentHeight || 0;
++const statusBarHeight: number = 0;
+ 
+ const MultiSelectComponent = React.forwardRef<
+   IMultiSelectRef,

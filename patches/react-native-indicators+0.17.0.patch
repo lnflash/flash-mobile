@@ -1,0 +1,78 @@
+diff --git a/node_modules/react-native-indicators/src/components/ball-indicator/styles.js b/node_modules/react-native-indicators/src/components/ball-indicator/styles.js
+index 1c5b56f..3ad6289 100644
+--- a/node_modules/react-native-indicators/src/components/ball-indicator/styles.js
++++ b/node_modules/react-native-indicators/src/components/ball-indicator/styles.js
+@@ -9,7 +9,7 @@ export default StyleSheet.create({
+   },
+ 
+   layer: {
+-    ...StyleSheet.absoluteFillObject,
++    ...StyleSheet.absoluteFill,
+ 
+     justifyContent: 'flex-start',
+     alignItems: 'flex-start',
+diff --git a/node_modules/react-native-indicators/src/components/material-indicator/styles.js b/node_modules/react-native-indicators/src/components/material-indicator/styles.js
+index c062abb..7d03b39 100644
+--- a/node_modules/react-native-indicators/src/components/material-indicator/styles.js
++++ b/node_modules/react-native-indicators/src/components/material-indicator/styles.js
+@@ -8,7 +8,7 @@ export default StyleSheet.create({
+   },
+ 
+   layer: {
+-    ...StyleSheet.absoluteFillObject,
++    ...StyleSheet.absoluteFill,
+ 
+     justifyContent: 'center',
+     alignItems: 'center',
+diff --git a/node_modules/react-native-indicators/src/components/pulse-indicator/styles.js b/node_modules/react-native-indicators/src/components/pulse-indicator/styles.js
+index c062abb..7d03b39 100644
+--- a/node_modules/react-native-indicators/src/components/pulse-indicator/styles.js
++++ b/node_modules/react-native-indicators/src/components/pulse-indicator/styles.js
+@@ -8,7 +8,7 @@ export default StyleSheet.create({
+   },
+ 
+   layer: {
+-    ...StyleSheet.absoluteFillObject,
++    ...StyleSheet.absoluteFill,
+ 
+     justifyContent: 'center',
+     alignItems: 'center',
+diff --git a/node_modules/react-native-indicators/src/components/skype-indicator/styles.js b/node_modules/react-native-indicators/src/components/skype-indicator/styles.js
+index d33b9cf..a004f44 100644
+--- a/node_modules/react-native-indicators/src/components/skype-indicator/styles.js
++++ b/node_modules/react-native-indicators/src/components/skype-indicator/styles.js
+@@ -8,7 +8,7 @@ export default StyleSheet.create({
+   },
+ 
+   layer: {
+-    ...StyleSheet.absoluteFillObject,
++    ...StyleSheet.absoluteFill,
+ 
+     justifyContent: 'flex-start',
+     alignItems: 'center',
+diff --git a/node_modules/react-native-indicators/src/components/ui-activity-indicator/styles.js b/node_modules/react-native-indicators/src/components/ui-activity-indicator/styles.js
+index d33b9cf..a004f44 100644
+--- a/node_modules/react-native-indicators/src/components/ui-activity-indicator/styles.js
++++ b/node_modules/react-native-indicators/src/components/ui-activity-indicator/styles.js
+@@ -8,7 +8,7 @@ export default StyleSheet.create({
+   },
+ 
+   layer: {
+-    ...StyleSheet.absoluteFillObject,
++    ...StyleSheet.absoluteFill,
+ 
+     justifyContent: 'flex-start',
+     alignItems: 'center',
+diff --git a/node_modules/react-native-indicators/src/components/wave-indicator/styles.js b/node_modules/react-native-indicators/src/components/wave-indicator/styles.js
+index c062abb..7d03b39 100644
+--- a/node_modules/react-native-indicators/src/components/wave-indicator/styles.js
++++ b/node_modules/react-native-indicators/src/components/wave-indicator/styles.js
+@@ -8,7 +8,7 @@ export default StyleSheet.create({
+   },
+ 
+   layer: {
+-    ...StyleSheet.absoluteFillObject,
++    ...StyleSheet.absoluteFill,
+ 
+     justifyContent: 'center',
+     alignItems: 'center',

@@ -137,7 +137,7 @@ const BridgeAddExternalAccount: React.FC<Props> = ({ navigation, route }) => {
   }
 
   return (
-    <Screen>
+    <Screen handlesKeyboard>
       {/* iOS: KeyboardAvoidingView "padding", as everywhere else. Android: the
           manifest's adjustResize is ignored under edge-to-edge and the old
           "height" behavior double-shrank on Android 14 and older (window

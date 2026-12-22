@@ -95,7 +95,7 @@ export const NIP17Chat: React.FC = () => {
   // Render
   // ------------------------
   return (
-    <Screen style={styles.flex}>
+    <Screen handlesKeyboard style={styles.flex}>
       {userPublicKey && !showImportModal ? (
         <ChatInbox />
       ) : (

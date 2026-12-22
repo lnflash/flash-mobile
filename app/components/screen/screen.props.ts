@@ -45,6 +45,12 @@ export interface ScreenProps {
    */
   keyboardOffset?: KeyboardOffsets
 
+  /**
+   * The screen keeps its own content above the Android keyboard (it calls
+   * `useKeyboardPaddingStyle`), so `Screen` must not do it as well.
+   */
+  handlesKeyboard?: boolean
+
   keyboardShouldPersistTaps?: "always" | "never" | "handled"
 
   /**

@@ -269,7 +269,7 @@ export const FlashcardV2LimitsScreen = () => {
   }
 
   return (
-    <Screen preset="fixed" backgroundColor={guide.color.page}>
+    <Screen handlesKeyboard preset="fixed" backgroundColor={guide.color.page}>
       <ScrollView ref={scroller} automaticallyAdjustKeyboardInsets testID="limits-scroll">
         <Animated.View style={keyboardPadding} testID="limits-keyboard-padding">
           <View style={styles.container}>

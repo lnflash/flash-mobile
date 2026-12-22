@@ -211,7 +211,7 @@ const InnerGroupChat: React.FC = () => {
   }
 
   return (
-    <Screen backgroundColor={sg.color.page}>
+    <Screen handlesKeyboard backgroundColor={sg.color.page}>
       {/* Header */}
       {/* Status-bar offset comes from Screen's SafeAreaView on both platforms
           now (ENG-605); padding insets.top here as well would double it. */}

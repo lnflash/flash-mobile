@@ -1,0 +1,39 @@
+diff --git a/node_modules/@react-navigation/elements/lib/commonjs/SafeAreaProviderCompat.js b/node_modules/@react-navigation/elements/lib/commonjs/SafeAreaProviderCompat.js
+index 77a46de..b3f1363 100644
+--- a/node_modules/@react-navigation/elements/lib/commonjs/SafeAreaProviderCompat.js
++++ b/node_modules/@react-navigation/elements/lib/commonjs/SafeAreaProviderCompat.js
+@@ -110,7 +110,7 @@ const SafeAreaFrameProvider = _ref2 => {
+   }, /*#__PURE__*/React.createElement("div", {
+     ref: element,
+     style: {
+-      ..._reactNative.StyleSheet.absoluteFillObject,
++      ..._reactNative.StyleSheet.absoluteFill,
+       pointerEvents: 'none',
+       visibility: 'hidden'
+     }
+diff --git a/node_modules/@react-navigation/elements/lib/module/SafeAreaProviderCompat.js b/node_modules/@react-navigation/elements/lib/module/SafeAreaProviderCompat.js
+index 93912cd..6ae14e7 100644
+--- a/node_modules/@react-navigation/elements/lib/module/SafeAreaProviderCompat.js
++++ b/node_modules/@react-navigation/elements/lib/module/SafeAreaProviderCompat.js
+@@ -102,7 +102,7 @@ const SafeAreaFrameProvider = _ref2 => {
+   }, /*#__PURE__*/React.createElement("div", {
+     ref: element,
+     style: {
+-      ...StyleSheet.absoluteFillObject,
++      ...StyleSheet.absoluteFill,
+       pointerEvents: 'none',
+       visibility: 'hidden'
+     }
+diff --git a/node_modules/@react-navigation/elements/src/SafeAreaProviderCompat.tsx b/node_modules/@react-navigation/elements/src/SafeAreaProviderCompat.tsx
+index f2398a7..ea7e22e 100644
+--- a/node_modules/@react-navigation/elements/src/SafeAreaProviderCompat.tsx
++++ b/node_modules/@react-navigation/elements/src/SafeAreaProviderCompat.tsx
+@@ -113,7 +113,7 @@ const SafeAreaFrameProvider = ({
+       <div
+         ref={element}
+         style={{
+-          ...StyleSheet.absoluteFillObject,
++          ...StyleSheet.absoluteFill,
+           pointerEvents: 'none',
+           visibility: 'hidden',
+         }}

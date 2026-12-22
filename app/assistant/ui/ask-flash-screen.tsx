@@ -1057,7 +1057,7 @@ export const AskFlashScreen: React.FC = () => {
   }
 
   return (
-    <Screen preset="fixed" keyboardOffset="navigationHeader">
+    <Screen handlesKeyboard preset="fixed" keyboardOffset="navigationHeader">
       {speechEnabled && showSpeechSettings ? (
         <SpeechSettings
           preference={runtime.speechPreference}

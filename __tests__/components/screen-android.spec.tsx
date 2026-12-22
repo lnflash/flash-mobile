@@ -7,6 +7,8 @@
 import * as React from "react"
 import { KeyboardAvoidingView, StyleSheet, Text } from "react-native"
 import { render } from "@testing-library/react-native"
+import { NavigationContainer } from "@react-navigation/native"
+import { createStackNavigator } from "@react-navigation/stack"
 import { createTheme, ThemeProvider } from "@rneui/themed"
 
 import { styleGuideFor } from "@app/rne-theme/style-guide"
@@ -16,6 +18,14 @@ jest.mock("@app/utils/helper", () => ({
   ...jest.requireActual("@app/utils/helper"),
   isIos: false,
 }))
+
+jest.unmock("@app/components/screen/keyboard-spacer")
+jest.mock("@app/hooks/use-keyboard-padding", () => ({
+  Animated: { View: jest.requireActual("react-native").View },
+  useKeyboardPaddingStyle: () => ({ paddingBottom: 0 }),
+}))
+
+const Stack = createStackNavigator()
 
 const renderScreen = (
   props: React.ComponentProps<typeof Screen> = {},
@@ -47,6 +57,34 @@ describe("Screen on Android", () => {
     const { toJSON } = renderScreen({ unsafe: true })
 
     expect(JSON.stringify(toJSON())).not.toContain("RNCSafeAreaView")
+  })
+
+  for (const preset of ["fixed", "scroll"] as const) {
+    it(`shrinks a ${preset} screen by the keyboard while it is focused`, () => {
+      const inNavigator = (props: React.ComponentProps<typeof Screen>) => (
+        <NavigationContainer>
+          <Stack.Navigator screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="form">
+              {() => (
+                <ThemeProvider theme={createTheme({})}>
+                  <Screen preset={preset} {...props} />
+                </ThemeProvider>
+              )}
+            </Stack.Screen>
+          </Stack.Navigator>
+        </NavigationContainer>
+      )
+      const view = render(inNavigator({}))
+      expect(view.getByTestId("keyboard-spacer")).toBeTruthy()
+
+      view.unmount()
+      const own = render(inNavigator({ handlesKeyboard: true }))
+      expect(own.queryByTestId("keyboard-spacer")).toBeNull()
+    })
+  }
+
+  it("renders outside a navigator, where the error screen lives", () => {
+    expect(renderScreen().queryByTestId("keyboard-spacer")).toBeNull()
   })
 })
 

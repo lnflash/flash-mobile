@@ -3,6 +3,7 @@ import React, { useEffect } from "react"
 import { ActivityIndicator, TouchableOpacity, View } from "react-native"
 import { StackScreenProps } from "@react-navigation/stack"
 import { makeStyles, useTheme, Text, Input } from "@rneui/themed"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 import CountryPicker, {
   CountryCode,
   DARK_THEME,
@@ -38,6 +39,7 @@ const PLACEHOLDER_PHONE_NUMBER = "123-456-7890"
 type Props = StackScreenProps<PhoneValidationStackParamList, "phoneLoginInitiate">
 
 export const PhoneLoginInitiateScreen: React.FC<Props> = ({ navigation }) => {
+  const insets = useSafeAreaInsets()
   const { LL } = useI18nContext()
   const { colors, mode } = useTheme().theme
   const styles = useStyles()
@@ -120,6 +122,7 @@ export const PhoneLoginInitiateScreen: React.FC<Props> = ({ navigation }) => {
         </Text>
         <View style={styles.inputContainer}>
           <CountryPicker
+            modalInsets={insets}
             theme={mode === "dark" ? DARK_THEME : DEFAULT_THEME}
             countryCode={
               (phoneInputInfo?.countryCode || DEFAULT_COUNTRY_CODE) as CountryCode
