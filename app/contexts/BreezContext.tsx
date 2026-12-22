@@ -150,22 +150,24 @@ export const BreezProvider = ({ children }: Props) => {
           }
         return undefined
       })
-    } else if (persistentState.isAdvanceMode) {
-      getBreezInfo()
     } else {
-      // The user switched the BTC wallet off. Nothing stops the SDK, and a
-      // start may still be retrying, so the BTC rail's reads go by this
-      // switch: they answer `disabled` from now on, as the screens hide the
-      // wallet, and a start that gives up later reads as off (ENG-687).
-      markBreezSDKSwitchedOff()
-      setBtcWallet({
-        id: "",
-        walletCurrency: "BTC",
-        balance: 0,
-        isExternal: true,
-      })
-      setSparkUsdtWallet(undefined)
-      setExternalWalletError(undefined)
+      if (persistentState.isAdvanceMode) {
+        getBreezInfo()
+      } else {
+        // The user switched the BTC wallet off. Nothing stops the SDK, and a
+        // start may still be retrying, so the BTC rail's reads go by this
+        // switch: they answer `disabled` from now on, as the screens hide the
+        // wallet, and a start that gives up later reads as off (ENG-687).
+        markBreezSDKSwitchedOff()
+        setBtcWallet({
+          id: "",
+          walletCurrency: "BTC",
+          balance: 0,
+          isExternal: true,
+        })
+        setSparkUsdtWallet(undefined)
+        setExternalWalletError(undefined)
+      }
     }
   }, [persistentState.isAdvanceMode])
 

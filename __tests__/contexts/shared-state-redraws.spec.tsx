@@ -1,6 +1,7 @@
 // Shared state redraws only what shows it: a new balance, a chat message, the
 // spinner or the scan sheet must not redraw every screen kept in the stack.
 import * as React from "react"
+import type { Event } from "nostr-tools"
 import { Text } from "react-native"
 import { act, render, screen, waitFor } from "@testing-library/react-native"
 
@@ -12,6 +13,7 @@ import {
   ChatContextProvider,
   useChatContext,
   useChatMessages,
+  useProfileArrivals,
 } from "@app/screens/chat/chatContext"
 import {
   PersistentStateProvider,
@@ -154,6 +156,39 @@ describe("chat", () => {
     act(() => messages?.setRumors([{ id: "1" } as Rumor]))
 
     screen.getByText("messages: 1")
+    expect(accountDraws).toBe(0)
+  })
+})
+
+describe("chat profiles", () => {
+  it("redraw the screens showing people when one lands, and no other reader", async () => {
+    let accountDraws = 0
+    let chat: ReturnType<typeof useChatContext> | undefined
+    const Account = () => {
+      chat = useChatContext()
+      accountDraws += 1
+      return null
+    }
+    const Person = () => {
+      const { profileMap } = useChatContext()
+      useProfileArrivals()
+      return <Text>{profileMap.get("pubkey")?.name ?? "npub1"}</Text>
+    }
+    render(
+      <PersistentStateProvider>
+        <ChatContextProvider>
+          <Account />
+          <Person />
+        </ChatContextProvider>
+      </PersistentStateProvider>,
+    )
+    await screen.findByText("npub1")
+    accountDraws = 0
+
+    const profile = { pubkey: "pubkey", content: JSON.stringify({ name: "Dana" }) }
+    act(() => chat?.addEventToProfiles(profile as Event))
+
+    screen.getByText("Dana")
     expect(accountDraws).toBe(0)
   })
 })

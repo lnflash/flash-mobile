@@ -115,7 +115,7 @@ type ChatMessagesContextType = {
 type ChatContextType = {
   /**
    * Filled in place: a profile added to it redraws nothing by itself. A screen
-   * that fetches profiles redraws itself when one lands.
+   * that shows people calls `useProfileArrivals` to be redrawn for them.
    */
   profileMap: Map<string, any>
   addEventToProfiles: (event: Event) => void
@@ -151,6 +151,11 @@ const ChatContext = createContext<ChatContextType>({
 
 /** The chat account: its key, profile and contacts. Not redrawn by messages. */
 export const useChatContext = () => useContext(ChatContext)
+
+const ProfileArrivalsContext = createContext(0)
+
+/** Redraws the caller whenever a profile lands in `profileMap`, whoever asked for it. */
+export const useProfileArrivals = () => useContext(ProfileArrivalsContext)
 
 /** The messages and reactions. Redraws with every message that arrives. */
 export const useChatMessages = () => useContext(ChatMessagesContext)
@@ -491,9 +496,11 @@ export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) =
     initializeChat()
   }, [])
 
+  const [profileArrivals, setProfileArrivals] = useState(0)
   const addEventToProfiles = (event: Event) => {
     try {
       profileMap.current.set(event.pubkey, JSON.parse(event.content))
+      setProfileArrivals((n) => n + 1)
     } catch {
       // A profile that is not JSON: there is nothing to keep.
     }
@@ -535,9 +542,11 @@ export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) =
 
   return (
     <ChatContext.Provider value={account}>
-      <ChatMessagesContext.Provider value={messages}>
-        {children}
-      </ChatMessagesContext.Provider>
+      <ProfileArrivalsContext.Provider value={profileArrivals}>
+        <ChatMessagesContext.Provider value={messages}>
+          {children}
+        </ChatMessagesContext.Provider>
+      </ProfileArrivalsContext.Provider>
     </ChatContext.Provider>
   )
 }

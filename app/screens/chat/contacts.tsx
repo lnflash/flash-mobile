@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react"
 import { FlatList, Text, View, ActivityIndicator } from "react-native"
 import { useStyles } from "./style"
-import { useChatContext } from "./chatContext"
+import { useChatContext, useProfileArrivals } from "./chatContext"
 import { Event } from "nostr-tools"
 import { useNavigation } from "@react-navigation/native"
 import { useTheme } from "@rneui/themed"
@@ -22,14 +22,13 @@ const Contacts: React.FC = () => {
   const [searchedUsers, setSearchedUsers] = useState<Chat[]>([])
   const { profileMap, contactsEvent, addEventToProfiles, userPublicKey } =
     useChatContext()
+  useProfileArrivals()
   const navigation = useNavigation<StackNavigationProp<ChatStackParamList, "chatList">>()
   const { theme } = useTheme()
   const colors = theme.colors
   const { LL } = useI18nContext()
 
   const [showAltMessage, setShowAltMessage] = useState(false)
-  // profileMap is a plain Map that does not re-render anything by itself.
-  const [, setProfilesSeen] = useState(0)
 
   // Show alternative message if loading takes too long
   useEffect(() => {
@@ -49,7 +48,6 @@ const Contacts: React.FC = () => {
       { kinds: [0], authors: contactPubkeys },
       (event: Event) => {
         addEventToProfiles(event)
-        setProfilesSeen((n) => n + 1)
       },
     )
   }, [contactsEvent])
