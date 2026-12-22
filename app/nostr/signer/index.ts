@@ -4,6 +4,7 @@ import { fetchSecretFromLocalStorage } from "@app/utils/nostr"
 import { setNostrKeyOwner } from "@app/nostr/key-owner"
 import { markNostrKeyGeneratedHere } from "@app/nostr/key-origin"
 import { LocalSigner } from "./localSigner"
+import { readOrDerivePublicKey } from "./public-key-memo"
 import { NostrSigner } from "./types"
 
 const KEYCHAIN_NOSTRCREDS_KEY = "nostr_creds_key"
@@ -20,7 +21,7 @@ export async function getSigner(): Promise<NostrSigner> {
       if (!nsec) throw new Error("No signer available")
 
       const { data } = nip19.decode(nsec)
-      signer = new LocalSigner(data as Uint8Array)
+      signer = new LocalSigner(data as Uint8Array, readOrDerivePublicKey)
       return signer
     })()
   }

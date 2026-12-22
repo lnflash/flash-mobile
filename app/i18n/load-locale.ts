@@ -1,120 +1,99 @@
+/* eslint-disable @typescript-eslint/no-var-requires -- read when used, see below */
 // Loads one language when it is needed. The generated i18n-util.sync.ts builds
 // all of them as soon as it loads, which every launch paid for.
 //
-// Metro's inline requires (metro.config.js) run each import below where it is
-// used, so a language stays unread until its line in `languages` is called.
+// `require`, not an import at the top: Metro moves only named imports to where
+// they are used (inlineRequires), and runs a default import at once.
 
 import { initFormatters } from "./formatters"
 import type { Locales, Translations } from "./i18n-types"
 import { loadedFormatters, loadedLocales } from "./i18n-util"
 
-import af from "./af"
-import ar from "./ar"
-import ca from "./ca"
-import cs from "./cs"
-import de from "./de"
-import el from "./el"
-import en from "./en"
-import es from "./es"
-import fr from "./fr"
-import hr from "./hr"
-import hy from "./hy"
-import it from "./it"
-import ms from "./ms"
-import nl from "./nl"
-import pt from "./pt"
-import qu from "./qu"
-import sr from "./sr"
-import sw from "./sw"
-import th from "./th"
-import tr from "./tr"
-import vi from "./vi"
-
 type Language = { translation: () => unknown; relativeTimes: () => void }
 
 const languages: Record<Locales, Language> = {
   af: {
-    translation: () => af,
+    translation: () => require("./af").default,
     relativeTimes: () => require("@formatjs/intl-relativetimeformat/locale-data/af"),
   },
   ar: {
-    translation: () => ar,
+    translation: () => require("./ar").default,
     relativeTimes: () => require("@formatjs/intl-relativetimeformat/locale-data/ar"),
   },
   ca: {
-    translation: () => ca,
+    translation: () => require("./ca").default,
     relativeTimes: () => require("@formatjs/intl-relativetimeformat/locale-data/ca"),
   },
   cs: {
-    translation: () => cs,
+    translation: () => require("./cs").default,
     relativeTimes: () => require("@formatjs/intl-relativetimeformat/locale-data/cs"),
   },
   de: {
-    translation: () => de,
+    translation: () => require("./de").default,
     relativeTimes: () => require("@formatjs/intl-relativetimeformat/locale-data/de"),
   },
   el: {
-    translation: () => el,
+    translation: () => require("./el").default,
     relativeTimes: () => require("@formatjs/intl-relativetimeformat/locale-data/el"),
   },
   en: {
-    translation: () => en,
+    translation: () => require("./en").default,
     relativeTimes: () => require("@formatjs/intl-relativetimeformat/locale-data/en"),
   },
   es: {
-    translation: () => es,
+    translation: () => require("./es").default,
     relativeTimes: () => require("@formatjs/intl-relativetimeformat/locale-data/es"),
   },
   fr: {
-    translation: () => fr,
+    translation: () => require("./fr").default,
     relativeTimes: () => require("@formatjs/intl-relativetimeformat/locale-data/fr"),
   },
   hr: {
-    translation: () => hr,
+    translation: () => require("./hr").default,
     relativeTimes: () => require("@formatjs/intl-relativetimeformat/locale-data/hr"),
   },
   hy: {
-    translation: () => hy,
+    translation: () => require("./hy").default,
     relativeTimes: () => require("@formatjs/intl-relativetimeformat/locale-data/hy"),
   },
   it: {
-    translation: () => it,
+    translation: () => require("./it").default,
     relativeTimes: () => require("@formatjs/intl-relativetimeformat/locale-data/it"),
   },
   ms: {
-    translation: () => ms,
+    translation: () => require("./ms").default,
     relativeTimes: () => require("@formatjs/intl-relativetimeformat/locale-data/ms"),
   },
   nl: {
-    translation: () => nl,
+    translation: () => require("./nl").default,
     relativeTimes: () => require("@formatjs/intl-relativetimeformat/locale-data/nl"),
   },
   pt: {
-    translation: () => pt,
+    translation: () => require("./pt").default,
     relativeTimes: () => require("@formatjs/intl-relativetimeformat/locale-data/pt"),
   },
   qu: {
-    translation: () => qu,
+    translation: () => require("./qu").default,
     relativeTimes: () => require("@formatjs/intl-relativetimeformat/locale-data/qu"),
   },
   sr: {
-    translation: () => sr,
+    translation: () => require("./sr").default,
     relativeTimes: () => require("@formatjs/intl-relativetimeformat/locale-data/sr"),
   },
   sw: {
-    translation: () => sw,
+    translation: () => require("./sw").default,
     relativeTimes: () => require("@formatjs/intl-relativetimeformat/locale-data/sw"),
   },
   th: {
-    translation: () => th,
+    translation: () => require("./th").default,
     relativeTimes: () => require("@formatjs/intl-relativetimeformat/locale-data/th"),
   },
   tr: {
-    translation: () => tr,
+    translation: () => require("./tr").default,
     relativeTimes: () => require("@formatjs/intl-relativetimeformat/locale-data/tr"),
   },
   vi: {
-    translation: () => vi,
+    translation: () => require("./vi").default,
     relativeTimes: () => require("@formatjs/intl-relativetimeformat/locale-data/vi"),
   },
 }

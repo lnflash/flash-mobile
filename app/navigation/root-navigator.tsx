@@ -59,16 +59,6 @@ import {
 } from "@app/screens/phone-auth-screen"
 import { PhoneRegistrationInitiateScreen } from "@app/screens/phone-auth-screen/phone-registration-input"
 import { PhoneRegistrationValidateScreen } from "@app/screens/phone-auth-screen/phone-registration-validation"
-import UsdtReceiveScreen from "@app/screens/usdt-receive/usdt-receive-screen"
-import UsdtSendScreen from "@app/screens/usdt-send/usdt-send-screen"
-import UsdtSendDetailScreen from "@app/screens/usdt-send/usdt-send-detail-screen"
-import ReceiveScreen from "@app/screens/receive-bitcoin-screen/receive-screen"
-import RedeemBitcoinDetailScreen from "@app/screens/redeem-lnurl-withdrawal-screen/redeem-bitcoin-detail-screen"
-import RedeemBitcoinResultScreen from "@app/screens/redeem-lnurl-withdrawal-screen/redeem-bitcoin-result-screen"
-import SendBitcoinConfirmationScreen from "@app/screens/send-bitcoin-screen/send-bitcoin-confirmation-screen"
-import SendBitcoinDestinationScreen from "@app/screens/send-bitcoin-screen/send-bitcoin-destination-screen"
-import SendBitcoinDetailsScreen from "@app/screens/send-bitcoin-screen/send-bitcoin-details-screen"
-import SendBitcoinSuccessScreen from "@app/screens/send-bitcoin-screen/send-bitcoin-success-screen"
 import { AccountScreen } from "@app/screens/settings-screen/account"
 import { DefaultWalletScreen } from "@app/screens/settings-screen/default-wallet"
 import { DisplayCurrencyScreen } from "@app/screens/settings-screen/display-currency-screen"
@@ -133,14 +123,9 @@ import {
 import { Messages } from "@app/screens/chat/messages"
 import { View } from "react-native"
 import NotificationBadge from "./notification-badge"
-import EditNostrProfileScreen from "@app/screens/edit-nostr-profile/edit-nostr-profile"
 
 import { NostrSettingsScreen } from "@app/screens/settings-screen/nostr-settings/nostr-settings-screen"
-import ContactDetailsScreen from "@app/screens/chat/contactDetailsScreen"
 import { SupportGroupChatScreen } from "@app/screens/chat/GroupChat/SupportGroupChat"
-import Contacts from "@app/screens/chat/contacts"
-import MakeNostrPost from "@app/screens/social/post"
-import IrisBrowser from "@app/screens/social/iris-browser"
 import {
   PersonalInformation,
   BusinessInformation,
@@ -196,8 +181,39 @@ const useStackAppearance = () => {
 const RootNavigator = createStackNavigator<RootStackParamList>()
 
 // A screen that is not part of a launch is given as `getComponent={() => X}`,
-// not `component={X}`: Metro's inline requires (metro.config.js) then read its
-// file, and what only it uses, when it is first opened.
+// not `component={X}`, so its file, and what only it uses, is read when it is
+// first opened. Metro does that for a named import (inlineRequires, see
+// metro.config.js) but runs a default import at once, hence these.
+/* eslint-disable @typescript-eslint/no-var-requires */
+const usdtReceiveScreen = () =>
+  require("@app/screens/usdt-receive/usdt-receive-screen").default
+const usdtSendScreen = () => require("@app/screens/usdt-send/usdt-send-screen").default
+const usdtSendDetailScreen = () =>
+  require("@app/screens/usdt-send/usdt-send-detail-screen").default
+const receiveScreen = () =>
+  require("@app/screens/receive-bitcoin-screen/receive-screen").default
+const redeemBitcoinDetailScreen = () =>
+  require("@app/screens/redeem-lnurl-withdrawal-screen/redeem-bitcoin-detail-screen")
+    .default
+const redeemBitcoinResultScreen = () =>
+  require("@app/screens/redeem-lnurl-withdrawal-screen/redeem-bitcoin-result-screen")
+    .default
+const sendBitcoinConfirmationScreen = () =>
+  require("@app/screens/send-bitcoin-screen/send-bitcoin-confirmation-screen").default
+const sendBitcoinDestinationScreen = () =>
+  require("@app/screens/send-bitcoin-screen/send-bitcoin-destination-screen").default
+const sendBitcoinDetailsScreen = () =>
+  require("@app/screens/send-bitcoin-screen/send-bitcoin-details-screen").default
+const sendBitcoinSuccessScreen = () =>
+  require("@app/screens/send-bitcoin-screen/send-bitcoin-success-screen").default
+const editNostrProfileScreen = () =>
+  require("@app/screens/edit-nostr-profile/edit-nostr-profile").default
+const contactDetailsScreen = () =>
+  require("@app/screens/chat/contactDetailsScreen").default
+const contacts = () => require("@app/screens/chat/contacts").default
+const makeNostrPost = () => require("@app/screens/social/post").default
+const irisBrowser = () => require("@app/screens/social/iris-browser").default
+/* eslint-enable @typescript-eslint/no-var-requires */
 
 export const RootStack = () => {
   const { persistentState } = usePersistentStateContext()
@@ -274,7 +290,7 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="sendBitcoinDestination"
-        getComponent={() => SendBitcoinDestinationScreen}
+        getComponent={sendBitcoinDestinationScreen}
         options={{
           title: persistentState.isAdvanceMode
             ? LL.SendBitcoinScreen.title()
@@ -283,7 +299,7 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="sendBitcoinDetails"
-        getComponent={() => SendBitcoinDetailsScreen}
+        getComponent={sendBitcoinDetailsScreen}
         options={{
           title: persistentState.isAdvanceMode
             ? LL.SendBitcoinScreen.title()
@@ -292,7 +308,7 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="sendBitcoinConfirmation"
-        getComponent={() => SendBitcoinConfirmationScreen}
+        getComponent={sendBitcoinConfirmationScreen}
         options={{
           title: persistentState.isAdvanceMode
             ? LL.SendBitcoinScreen.title()
@@ -301,29 +317,29 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="sendBitcoinSuccess"
-        getComponent={() => SendBitcoinSuccessScreen}
+        getComponent={sendBitcoinSuccessScreen}
         options={{
           headerShown: false,
         }}
       />
       <RootNavigator.Screen
         name="receiveUsdt"
-        getComponent={() => UsdtReceiveScreen}
+        getComponent={usdtReceiveScreen}
         options={{ title: "Receive USDT" }}
       />
       <RootNavigator.Screen
         name="usdtSend"
-        getComponent={() => UsdtSendScreen}
+        getComponent={usdtSendScreen}
         options={{ title: LL.UsdtSend.title() }}
       />
       <RootNavigator.Screen
         name="usdtSendDetail"
-        getComponent={() => UsdtSendDetailScreen}
+        getComponent={usdtSendDetailScreen}
         options={{ title: LL.UsdtSend.detailTitle() }}
       />
       <RootNavigator.Screen
         name="receiveBitcoin"
-        getComponent={() => ReceiveScreen}
+        getComponent={receiveScreen}
         options={{
           title: LL.ReceiveScreen.title(),
         }}
@@ -337,14 +353,14 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="redeemBitcoinDetail"
-        getComponent={() => RedeemBitcoinDetailScreen}
+        getComponent={redeemBitcoinDetailScreen}
         options={{
           title: LL.RedeemBitcoinScreen.title(),
         }}
       />
       <RootNavigator.Screen
         name="redeemBitcoinResult"
-        getComponent={() => RedeemBitcoinResultScreen}
+        getComponent={redeemBitcoinResultScreen}
         options={{
           title: LL.RedeemBitcoinScreen.title(),
         }}
@@ -420,7 +436,7 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="Contacts"
-        getComponent={() => Contacts}
+        getComponent={contacts}
         options={{ title: "Contacts" }}
       />
       <RootNavigator.Screen
@@ -640,12 +656,12 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="makeNostrPost"
-        getComponent={() => MakeNostrPost}
+        getComponent={makeNostrPost}
         options={{ title: LL.Social.postTitle() }}
       />
       <RootNavigator.Screen
         name="irisBrowser"
-        getComponent={() => IrisBrowser}
+        getComponent={irisBrowser}
         options={{ title: LL.Social.socialFeedTitle(), headerShown: false }}
       />
       <RootNavigator.Screen
@@ -785,7 +801,7 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="EditNostrProfile"
-        getComponent={() => EditNostrProfileScreen}
+        getComponent={editNostrProfileScreen}
         options={{ headerShown: true, title: LL.Nostr.editProfile() }}
       />
       <RootNavigator.Screen
@@ -939,7 +955,7 @@ export const ChatNavigator = () => {
       />
       <StackChats.Screen
         name="contactDetails"
-        getComponent={() => ContactDetailsScreen}
+        getComponent={contactDetailsScreen}
         options={{
           headerShown: true,
           title: LL.ChatScreen.profile(),
@@ -993,9 +1009,9 @@ const Tab = createBottomTabNavigator<PrimaryStackParamList>()
 // The screens most often opened from Home. Naming one reads its file, so its
 // first opening is as quick as the next ones.
 const commonScreens = [
-  () => SendBitcoinDestinationScreen,
-  () => SendBitcoinDetailsScreen,
-  () => ReceiveScreen,
+  sendBitcoinDestinationScreen,
+  sendBitcoinDetailsScreen,
+  receiveScreen,
   () => ScanningQRCodeScreen,
   () => TransactionDetailScreen,
   () => TransactionHistoryTabs,

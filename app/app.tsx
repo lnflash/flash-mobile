@@ -28,7 +28,10 @@ import { GaloyClient } from "./graphql/client"
 import TypesafeI18n from "./i18n/i18n-react"
 import { loadLocale } from "./i18n/load-locale"
 import { AppStateWrapper } from "./navigation/app-state"
-import { NavigationContainerWrapper } from "./navigation/navigation-container-wrapper"
+import {
+  NavigationContainerWrapper,
+  useAuthenticationContext,
+} from "./navigation/navigation-container-wrapper"
 import { RootStack } from "./navigation/root-navigator"
 import { InviteDeepLinkHandler } from "./screens/invite-friend/InviteDeepLinkHandler"
 import theme from "./rne-theme/theme"
@@ -79,8 +82,10 @@ const CardTopUpMinter = () => {
 }
 
 // GaloyClient configures network reachability before mounting its children.
+// After the unlock: a refresh that is due must not hold up the PIN screen.
 const MerchantDirectoryUpdates = () => {
-  useEffect(startDirectoryRefresh, [])
+  const { isAppLocked } = useAuthenticationContext()
+  useEffect(() => (isAppLocked ? undefined : startDirectoryRefresh()), [isAppLocked])
   return null
 }
 

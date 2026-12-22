@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react"
+import { useEffect, useSyncExternalStore } from "react"
 import { AppState } from "react-native"
 import NetInfo from "@react-native-community/netinfo"
 import AsyncStorage from "@react-native-async-storage/async-storage"
@@ -9,6 +9,9 @@ import { refreshChanges, type Changes, type PackedPlace } from "./world-changes"
 
 const cachePath = () => `${RNFS.DocumentDirectoryPath}/btc-map-v1`
 const activeKey = "btc-map-v1:slot"
+// When the saved places were last checked, kept apart from them: reading the
+// whole file only to find that nothing is due blocked the app for 0.4 s.
+const checkedKey = "btc-map-v1:checked"
 const day = 24 * 60 * 60_000
 let active = 0
 let current: Changes | undefined
@@ -95,10 +98,16 @@ async function getPage(url: string) {
     clearTimeout(timer)
   }
 }
+async function isCheckDue() {
+  const checked = current?.checked ?? Number(await AsyncStorage.getItem(checkedKey))
+  return Date.now() - checked >= day
+}
 export function refreshDirectory(manual = false) {
   if (pending) return pending
   pending = (async () => {
+    if (!manual && !(await isCheckDue())) return
     await hydrate()
+    if (current) await AsyncStorage.setItem(checkedKey, String(current.checked))
     if (Date.now() < retryAt || (!manual && Date.now() - (current?.checked ?? 0) < day))
       return
     const state = await NetInfo.fetch()
@@ -118,6 +127,7 @@ export function refreshDirectory(manual = false) {
     )
     // Only this pointer commits the new cursor and its matching records.
     await AsyncStorage.setItem(activeKey, String(slot))
+    await AsyncStorage.setItem(checkedKey, String(next.checked))
     // The shared pending promise serializes writers across all refresh triggers.
     // eslint-disable-next-line require-atomic-updates
     active = slot
@@ -140,7 +150,6 @@ export function startDirectoryRefresh() {
   const run = () => {
     if (AppState.currentState === "active") refreshDirectory()
   }
-  hydrate()
   const app = AppState.addEventListener("change", (state) => {
     if (state === "active") run()
   })
@@ -159,5 +168,8 @@ export function startDirectoryRefresh() {
 }
 export function useWorldDirectory() {
   useSyncExternalStore(subscribe, getVersion)
+  useEffect(() => {
+    hydrate()
+  }, [])
   return { places: getPlaces(), busy, failed: manualFailure }
 }
