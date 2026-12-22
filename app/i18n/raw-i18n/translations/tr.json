@@ -1001,6 +1001,7 @@
     "scanCard": "eCash Card"
   },
   "PinScreen": {
+    "lastAttemptBackupWarning": "Bitcoin cüzdanınız yedeklenmemiş. Bir kez daha yanlış PIN girilirse bu telefondan silinir.",
     "attemptsRemaining": "Yanlış PIN kodu. Kalan deneme hakkınız: {attemptsRemaining: number}",
     "oneAttemptRemaining": "Yanlış PIN kodu. Kalan deneme hakkınız: 1. ",
     "setPin": "PIN kodunu ayarla",
@@ -1304,6 +1305,8 @@
     }
   },
   "AccountScreen": {
+    "logoutBackupWarning": "Bitcoin cüzdanınız yedeklenmemiş. Çıkış yapmak, kurtarma ifadesini bu telefondan siler. İfade olmadan içindeki bitcoin kurtarılamaz.",
+    "logoutBackUpFirst": "Önce yedekle",
     "fundsMoreThan5Dollars": "Hesabınızda 5 dolardan fazla paranız var.",
     "itsATrialAccount": "Deneme hesaplarında işlem sınırları azalmıştır ve kurtarma yöntemi yoktur.Eğer telefonunuzu kaybederseniz veya uygulamayı kaldırırsanız, paranız geri alınamayacaktır.",
     "accountBeingDeleted": "Hesabınız siliniyor, lütfen bekleyin...",

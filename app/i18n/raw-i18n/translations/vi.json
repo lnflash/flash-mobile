@@ -1001,6 +1001,7 @@
     "scanCard": "eCash Card"
   },
   "PinScreen": {
+    "lastAttemptBackupWarning": "Ví Bitcoin của bạn chưa được sao lưu. Nhập sai mã PIN một lần nữa sẽ xóa ví khỏi điện thoại này.",
     "attemptsRemaining": "Mã PIN không chính xác. Còn lại {attemptsRemaining: number} lần thử.",
     "oneAttemptRemaining": "Mã PIN không chính xác. Còn lại 1 lần thử .",
     "setPin": "Đặt mã PIN của bạn",
@@ -1304,6 +1305,8 @@
     }
   },
   "AccountScreen": {
+    "logoutBackupWarning": "Ví Bitcoin của bạn chưa được sao lưu. Đăng xuất sẽ xóa cụm từ khôi phục khỏi điện thoại này. Không có cụm từ đó, bitcoin trong ví không thể khôi phục được.",
+    "logoutBackUpFirst": "Sao lưu trước",
     "fundsMoreThan5Dollars": "Tài khoản của bạn có hơn $5",
     "itsATrialAccount": "Tài khoản thử nghiệm đã giảm giới hạn giao dịch và không có phương pháp phục hồi.Nếu bạn mất điện thoại hoặc gỡ cài đặt ứng dụng, tiền của bạn sẽ không thể phục hồi được.",
     "accountBeingDeleted": "Tài khoản của bạn đang bị xóa, vui lòng chờ...",

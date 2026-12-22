@@ -11,6 +11,8 @@ import { LogOut } from "@app/screens/settings-screen/account/settings/logout"
 
 const mockLogout = jest.fn().mockResolvedValue(undefined)
 const mockReset = jest.fn()
+const mockNavigate = jest.fn()
+const mockUnsaved = jest.fn()
 const mockToast = jest.fn()
 
 jest.mock("@app/hooks/use-logout", () => ({
@@ -18,10 +20,16 @@ jest.mock("@app/hooks/use-logout", () => ({
   default: () => ({ logout: mockLogout }),
 }))
 jest.mock("@react-navigation/native", () => ({
-  useNavigation: () => ({ reset: mockReset }),
+  useNavigation: () => ({ reset: mockReset, navigate: mockNavigate }),
 }))
 jest.mock("@app/i18n/i18n-react", () => ({
   useI18nContext: () => ({ LL: i18nObject("en") }),
+}))
+jest.mock("@app/store/persistent-state", () => ({
+  usePersistentStateContext: () => ({ persistentState: { backedUpBtcWallet: false } }),
+}))
+jest.mock("@app/utils/recovery-phrase", () => ({
+  hasUnsavedRecoveryPhrase: () => mockUnsaved(),
 }))
 jest.mock("@app/utils/toast", () => ({
   toastShow: (...args: unknown[]) => mockToast(...args),
@@ -38,6 +46,11 @@ jest.mock("@app/screens/settings-screen/account/login-methods-hook", () => ({
 loadLocale("en")
 const en = i18nObject("en")
 
+beforeEach(() => {
+  jest.clearAllMocks()
+  mockUnsaved.mockResolvedValue(false)
+})
+
 it("asks once, logs out, and shows no second pop-up", async () => {
   const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined)
   const screen = render(
@@ -46,7 +59,8 @@ it("asks once, logs out, and shows no second pop-up", async () => {
     </ThemeProvider>,
   )
   fireEvent.press(screen.getByText(en.AccountScreen.logOutAndDeleteLocalData()))
-  expect(alert).toHaveBeenCalledTimes(1)
+  await waitFor(() => expect(alert).toHaveBeenCalledTimes(1))
+  expect(alert.mock.calls[0][1]).not.toContain(en.AccountScreen.logoutBackupWarning())
   expect(mockLogout).not.toHaveBeenCalled()
 
   const buttons = alert.mock.calls[0][2] ?? []
@@ -66,4 +80,22 @@ it("asks once, logs out, and shows no second pop-up", async () => {
   const toast = mockToast.mock.calls[0][0]
   expect(toast.type).toBe("success")
   expect(toast.message(en)).toBe(en.common.loggedOut())
+})
+
+it("warns when the Bitcoin wallet is not backed up, and offers to back it up first", async () => {
+  mockUnsaved.mockResolvedValue(true)
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined)
+  const screen = render(
+    <ThemeProvider theme={createTheme({})}>
+      <LogOut />
+    </ThemeProvider>,
+  )
+  fireEvent.press(screen.getByText(en.AccountScreen.logOutAndDeleteLocalData()))
+  await waitFor(() => expect(alert).toHaveBeenCalledTimes(1))
+  expect(alert.mock.calls[0][1]).toContain(en.AccountScreen.logoutBackupWarning())
+
+  const buttons = alert.mock.calls[0][2] ?? []
+  buttons.find((b) => b.text === en.AccountScreen.logoutBackUpFirst())?.onPress?.()
+  expect(mockNavigate).toHaveBeenCalledWith("BackupSeedPhrase")
+  expect(mockLogout).not.toHaveBeenCalled()
 })

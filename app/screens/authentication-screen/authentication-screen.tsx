@@ -13,6 +13,7 @@ import KeyStoreWrapper from "../../utils/storage/secureStorage"
 
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useAuthenticationContext } from "@app/navigation/navigation-container-wrapper"
+import { useConfirmWalletLoss } from "@app/hooks/use-confirm-wallet-loss"
 import { makeStyles } from "@rneui/themed"
 import useLogout from "../../hooks/use-logout"
 import { FlashLogo } from "@app/components/style-guide/flash-logo"
@@ -29,6 +30,7 @@ export const AuthenticationScreen: React.FC<Props> = ({ route }) => {
 
   const styles = useStyles()
   const { logout } = useLogout()
+  const confirmWalletLoss = useConfirmWalletLoss()
   const { screenPurpose, isPinEnabled } = route.params
   const { setAppUnlocked } = useAuthenticationContext()
   const { LL } = useI18nContext()
@@ -115,7 +117,7 @@ export const AuthenticationScreen: React.FC<Props> = ({ route }) => {
         {PinButtonContent}
         <GaloySecondaryButton
           title={LL.common.logout()}
-          onPress={logoutAndNavigateToPrimary}
+          onPress={() => confirmWalletLoss(logoutAndNavigateToPrimary)}
           containerStyle={styles.buttonContainer}
         />
       </>
