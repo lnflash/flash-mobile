@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage"
 import { loadJson, saveJson } from "@app/utils/storage"
 import { createContext, useContext, PropsWithChildren } from "react"
 import {
@@ -23,7 +24,17 @@ const savePersistentState = async (state: PersistentState) => {
  * Put the signed-out state on disk now. resetState() saves too, but later, from
  * an effect: a sign-out has to know that the session is gone from the phone.
  */
-export const saveSignedOutState = () => savePersistentState(defaultPersistentState)
+export const saveSignedOutState = async (): Promise<boolean> => {
+  if (await savePersistentState(defaultPersistentState)) return true
+  // A full disk refuses the write but not the delete, and no state on disk
+  // reads as signed out.
+  try {
+    await AsyncStorage.removeItem(PERSISTENT_STATE_KEY)
+    return true
+  } catch {
+    return false
+  }
+}
 
 // TODO: should not be exported
 export type PersistentStateContextType = {

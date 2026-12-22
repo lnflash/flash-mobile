@@ -204,7 +204,7 @@ const connectToSDK = async (generation: number): Promise<void> => {
     loggingInitialized = true
   }
 
-  const mnemonic = await getMnemonic()
+  const mnemonic = await getMnemonic(generation)
 
   const seed = new Seed.Mnemonic({ mnemonic, passphrase: undefined })
 
@@ -222,9 +222,18 @@ const connectToSDK = async (generation: number): Promise<void> => {
   const sdk = await builder.build()
   if (generation !== walletGeneration) {
     await settleWithin(() => sdk.disconnect(), DISCONNECT_TIMEOUT_MS)
+    // It wrote its files again after they were deleted.
+    if (!sdkInstance && !breezSDKInitializing) await removeWalletFiles()
     return
   }
   sdkInstance = sdk
+}
+
+const removeWalletFiles = async (): Promise<void> => {
+  const storageDir = `${RNFS.DocumentDirectoryPath}/${STORAGE_DIR}`
+  if (await RNFS.exists(storageDir)) {
+    await RNFS.unlink(storageDir)
+  }
 }
 
 export const disconnectToSDK = async (): Promise<void> => {
@@ -241,10 +250,7 @@ export const disconnectToSDK = async (): Promise<void> => {
 
     if (sdk) await settleWithin(() => sdk.disconnect(), DISCONNECT_TIMEOUT_MS)
 
-    const storageDir = `${RNFS.DocumentDirectoryPath}/${STORAGE_DIR}`
-    if (await RNFS.exists(storageDir)) {
-      await RNFS.unlink(storageDir)
-    }
+    await removeWalletFiles()
   } catch (error) {
     console.error("Disconnect error:", error)
     throw error
@@ -252,11 +258,13 @@ export const disconnectToSDK = async (): Promise<void> => {
 }
 
 // Mnemonic Management
-const getMnemonic = async (): Promise<string> => {
+const getMnemonic = async (generation: number): Promise<string> => {
   const credentials = await Keychain.getInternetCredentials(KEYCHAIN_MNEMONIC_KEY)
   if (credentials) {
     return credentials.password
   }
+  // A cleared wallet's start must not store a phrase over the next wallet's.
+  if (generation !== walletGeneration) throw new Error("Wallet cleared during start")
 
   const mnemonic = bip39.generateMnemonic(128)
   await Keychain.setInternetCredentials(

@@ -1,7 +1,6 @@
 /**
  * useLogout — signing out clears the phone whatever the server says, the lock
- * goes last, and an expired session alone clears nothing: clean-up deletes the
- * Bitcoin wallet's recovery phrase.
+ * goes last.
  *
  * cleanUp must wipe the ENG-608 ID captures from disk.
  *
@@ -110,12 +109,6 @@ const expectPhoneCleared = () => {
   expect(mockRemovePin).toHaveBeenCalledTimes(1)
 }
 
-const expectNothingCleared = () => {
-  expect(mockDisconnect).not.toHaveBeenCalled()
-  expect(mockResetState).not.toHaveBeenCalled()
-  expect(mockRemovePin).not.toHaveBeenCalled()
-}
-
 describe("useLogout logout", () => {
   const serverSays: [string, () => void][] = [
     ["agrees", () => undefined],
@@ -156,9 +149,9 @@ describe("useLogout logout", () => {
     )
   })
 
-  it("goes on when one step fails and another hangs", async () => {
+  it("goes on when a step hangs", async () => {
     jest.useFakeTimers()
-    mockDisconnect.mockRejectedValue(new Error("no network"))
+    mockGetToken.mockImplementation(never)
     mockRemoveIdentityDir.mockImplementation(never)
     const { result } = renderHook(() => useLogout())
     await act(async () => {
@@ -167,6 +160,29 @@ describe("useLogout logout", () => {
       await done
     })
     expectPhoneCleared()
+  })
+
+  it("tries the Bitcoin wallet once more when it could not be cleared", async () => {
+    mockDisconnect.mockRejectedValueOnce(new Error("keychain busy"))
+    const { result } = renderHook(() => useLogout())
+    await act(async () => {
+      await result.current.logout()
+    })
+    expect(mockDisconnect).toHaveBeenCalledTimes(2)
+    expect(mockRemovePin).toHaveBeenCalledTimes(1)
+  })
+
+  it("tells the server only once the phone is cleared", async () => {
+    mockRemovePin.mockImplementation(async () => {
+      expect(mockMutate).not.toHaveBeenCalled()
+      return true
+    })
+    const { result } = renderHook(() => useLogout())
+    await act(async () => {
+      await result.current.logout()
+    })
+    expect(mockRemovePin).toHaveBeenCalledTimes(1)
+    expect(mockMutate).toHaveBeenCalledTimes(1)
   })
 
   it("takes the lock off last, once the session is off the disk", async () => {
@@ -200,36 +216,8 @@ describe("useLogout logout", () => {
     await act(async () => {
       await result.current.logout()
     })
-    expect(mockSaveSignedOutState).toHaveBeenCalledTimes(2)
+    expect(mockSaveSignedOutState).toHaveBeenCalledTimes(1)
     expect(mockRemovePin).not.toHaveBeenCalled()
-  })
-})
-
-describe("useLogout logoutIfServerConfirms", () => {
-  const serverSays: [string, () => void][] = [
-    ["cannot be reached", () => mockMutate.mockRejectedValue(new Error("401"))],
-    [
-      "refuses",
-      () => mockMutate.mockResolvedValue({ data: { userLogout: { success: false } } }),
-    ],
-  ]
-  serverSays.forEach(([name, arrange]) =>
-    it(`clears nothing when the server ${name}`, async () => {
-      arrange()
-      const { result } = renderHook(() => useLogout())
-      await act(async () => {
-        await result.current.logoutIfServerConfirms()
-      })
-      expectNothingCleared()
-    }),
-  )
-
-  it("clears the phone when the server ended the session", async () => {
-    const { result } = renderHook(() => useLogout())
-    await act(async () => {
-      await result.current.logoutIfServerConfirms()
-    })
-    expectPhoneCleared()
   })
 })
 

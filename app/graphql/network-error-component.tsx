@@ -1,4 +1,3 @@
-import useLogout from "@app/hooks/use-logout"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { toastShow } from "@app/utils/toast"
 import React, { useState } from "react"
@@ -14,7 +13,6 @@ export const NetworkErrorComponent: React.FC = () => {
   const { networkError, clearNetworkError } = useNetworkError()
   const { LL } = useI18nContext()
   const isAuthed = useIsAuthed()
-  const { logoutIfServerConfirms } = useLogout()
 
   const [showedAlert, setShowedAlert] = useState(false)
 
@@ -58,8 +56,8 @@ export const NetworkErrorComponent: React.FC = () => {
           // behind, and there is no session to expire.
           if (!isAuthed) break
 
-          logoutIfServerConfirms()
-
+          // Only ask to sign in again. Signing out deletes the Bitcoin wallet's
+          // recovery phrase, and a 401 can be a passing fault of the server.
           if (!showedAlert) {
             setShowedAlert(true)
             Alert.alert(LL.common.reauth(), "", [
@@ -110,7 +108,6 @@ export const NetworkErrorComponent: React.FC = () => {
     clearNetworkError,
     LL,
     isAuthed,
-    logoutIfServerConfirms,
     showedAlert,
     setShowedAlert,
     navigation,

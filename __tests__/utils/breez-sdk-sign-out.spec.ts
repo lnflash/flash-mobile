@@ -7,13 +7,15 @@
 type SparkModule = typeof import("@app/utils/breez-sdk/spark")
 
 const mockResetCredentials = jest.fn()
+const mockGetCredentials = jest.fn()
+const mockSetCredentials = jest.fn()
 const mockDisconnect = jest.fn()
 const mockSdk = { disconnect: mockDisconnect }
 let mockBuild: () => Promise<unknown>
 
 jest.mock("react-native-keychain", () => ({
-  getInternetCredentials: async () => ({ password: "phrase" }),
-  setInternetCredentials: jest.fn(),
+  getInternetCredentials: () => mockGetCredentials(),
+  setInternetCredentials: (...args: unknown[]) => mockSetCredentials(...args),
   resetInternetCredentials: (...args: unknown[]) => mockResetCredentials(...args),
 }))
 jest.mock("@breeztech/breez-sdk-spark-react-native", () => ({
@@ -43,6 +45,7 @@ beforeEach(() => {
   jest.clearAllMocks()
   mockBuild = () => Promise.resolve(mockSdk)
   mockResetCredentials.mockResolvedValue(undefined)
+  mockGetCredentials.mockResolvedValue({ password: "phrase" })
   mockDisconnect.mockResolvedValue(undefined)
 })
 
@@ -107,4 +110,25 @@ it("drops a start that was still connecting", async () => {
   // The next account's wallet starts as usual.
   mockBuild = () => Promise.resolve(mockSdk)
   expect(await spark.initializeBreezSDK()).toBe(true)
+})
+
+it("a start that finds no phrase after sign-out stores none", async () => {
+  let readPhrase: (none: false) => void = () => undefined
+  mockGetCredentials.mockReturnValueOnce(
+    new Promise((resolve) => {
+      readPhrase = resolve
+    }),
+  )
+  const spark = load()
+  const starting = spark.initializeBreezSDK()
+  await new Promise((resolve) => {
+    setTimeout(resolve, 0)
+  })
+  await spark.disconnectToSDK()
+  jest.useFakeTimers()
+  readPhrase(false)
+  await jest.advanceTimersByTimeAsync(5000)
+
+  expect(await starting).toBe(false)
+  expect(mockSetCredentials).not.toHaveBeenCalled()
 })

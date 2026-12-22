@@ -8,16 +8,12 @@ import { NetworkErrorComponent } from "@app/graphql/network-error-component"
 
 let mockIsAuthed = true
 const mockLogout = jest.fn()
-const mockLogoutIfServerConfirms = jest.fn()
 const mockClear = jest.fn()
 const mockError = { statusCode: 401, message: "Unauthorized" }
 
 jest.mock("@app/hooks/use-logout", () => ({
   __esModule: true,
-  default: () => ({
-    logout: mockLogout,
-    logoutIfServerConfirms: mockLogoutIfServerConfirms,
-  }),
+  default: () => ({ logout: mockLogout, cleanUp: mockLogout }),
 }))
 jest.mock("@app/graphql/is-authed-context", () => ({ useIsAuthed: () => mockIsAuthed }))
 jest.mock("@app/graphql/network-error-context", () => ({
@@ -40,9 +36,8 @@ beforeEach(() => {
   alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined)
 })
 
-it("a 401 asks to sign in again and clears the phone only if the server confirms", () => {
+it("a 401 asks to sign in again and clears nothing", () => {
   render(<NetworkErrorComponent />)
-  expect(mockLogoutIfServerConfirms).toHaveBeenCalled()
   expect(mockLogout).not.toHaveBeenCalled()
   expect(alert).toHaveBeenCalledTimes(1)
 })
@@ -50,7 +45,6 @@ it("a 401 asks to sign in again and clears the phone only if the server confirms
 it("a late 401 after signing out says nothing", () => {
   mockIsAuthed = false
   render(<NetworkErrorComponent />)
-  expect(mockLogoutIfServerConfirms).not.toHaveBeenCalled()
   expect(alert).not.toHaveBeenCalled()
   expect(mockClear).toHaveBeenCalled()
 })

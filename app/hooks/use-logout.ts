@@ -41,14 +41,24 @@ const STEP_TIMEOUT_MS = 5000
 
 const attempt = (step: () => unknown) => settleWithin(async () => step(), STEP_TIMEOUT_MS)
 
+const clearBitcoinWallet = async () => {
+  const clear = () =>
+    attempt(async () => {
+      await disconnectToSDK()
+      return true
+    })
+  // Once more if it failed: the next account must not find this wallet.
+  if (!(await clear())) await clear()
+}
+
 const useLogout = () => {
   const client = useApolloClient()
   const dispatch = useAppDispatch()
   const { resetState } = usePersistentStateContext()
   const { resetFlashcard, forgetCashuCard } = useFlashcard()
 
-  /** Ask the server to end this session. Answers whether it did; never rejects. */
-  const endServerSession = async (): Promise<boolean> => {
+  /** Ask the server to end this session, if it can be reached. Never rejects. */
+  const endServerSession = async (): Promise<void> => {
     try {
       // Without a push token the server can still end the session.
       const deviceToken = (await attempt(() => getMessaging().getToken())) as
@@ -56,37 +66,25 @@ const useLogout = () => {
         | undefined
       // On this client, not the hook's current one: it keeps the session's
       // token after the phone has forgotten it.
-      const { data } = await client.mutate<
-        UserLogoutMutation,
-        UserLogoutMutationVariables
-      >({
+      await client.mutate<UserLogoutMutation, UserLogoutMutationVariables>({
         mutation: UserLogoutDocument,
         variables: { input: { deviceToken: deviceToken ?? "" } },
         fetchPolicy: "no-cache",
       })
-      return Boolean(data?.userLogout.success)
     } catch {
-      return false
+      // The phone is signed out all the same.
     }
   }
 
   /**
    * Sign out, whatever the server says: for a person who asked to, and for too
-   * many wrong PINs. The phone is cleared when this resolves; the server is
-   * told in the background.
+   * many wrong PINs. Never for an expired session alone: this deletes the
+   * Bitcoin wallet's recovery phrase. The phone is cleared when this resolves;
+   * the server is told after that, in the background.
    */
   const logout = async (clearDeviceCred?: boolean) => {
-    endServerSession()
     await cleanUp(clearDeviceCred)
-  }
-
-  /**
-   * For a session the server turned down (401), which nobody asked to end.
-   * Clean-up deletes the Bitcoin wallet's recovery phrase, so an expired
-   * session alone must never cause it.
-   */
-  const logoutIfServerConfirms = async () => {
-    if (await endServerSession()) await cleanUp()
+    endServerSession()
   }
 
   // The order matters if the app is closed half way: the lock goes last, and
@@ -96,8 +94,9 @@ const useLogout = () => {
       attempt(stopAllUsdtLockScreens),
       attempt(clearUsdtReceiptsOnLogout),
       attempt(clearUsdtSendsOnLogout),
-      attempt(disconnectToSDK),
-      attempt(() => client.cache.reset()),
+      clearBitcoinWallet(),
+      // Without its watches: they would fetch the account's data again.
+      attempt(() => client.cache.reset({ discardWatches: true })),
       attempt(() => AsyncStorage.multiRemove([SCHEMA_VERSION_KEY])),
       // ENG-608: ID captures live under <documents>/idv/. Resetting the slice
       // below drops every reference to them, so wipe the directory first or the
@@ -119,9 +118,7 @@ const useLogout = () => {
     dispatch(resetFlashcardV2())
 
     resetState()
-    const sessionGone =
-      (await attempt(saveSignedOutState)) || (await attempt(saveSignedOutState))
-    if (!sessionGone) return
+    if (!(await attempt(saveSignedOutState))) return
     await attempt(KeyStoreWrapper.removeIsBiometricsEnabled)
     await attempt(KeyStoreWrapper.removePin)
     await attempt(KeyStoreWrapper.removePinAttempts)
@@ -129,7 +126,6 @@ const useLogout = () => {
 
   return {
     logout,
-    logoutIfServerConfirms,
     cleanUp,
   }
 }
