@@ -260,7 +260,6 @@ export const PhoneLoginValidationScreen: React.FC<Props> = ({ navigation, route 
       } catch (err) {
         if (err instanceof Error) {
           getCrashlytics().recordError(err)
-          console.debug({ err })
         }
         setError(ValidatePhoneCodeErrors.UnknownError)
         _setCode("")

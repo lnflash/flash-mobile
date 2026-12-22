@@ -48,8 +48,6 @@ export async function uploadToNostrBuild(
   isVideo: boolean = false,
 ): Promise<string> {
   try {
-    console.log("Uploading media to nostr.build:", mediaUri, "isVideo:", isVideo)
-
     const uploadUrl = "https://nostr.build/api/v2/upload/files"
     const authHeader = await generateNIP98AuthHeader(uploadUrl, "POST", flashNostrNsec)
 
@@ -68,13 +66,10 @@ export async function uploadToNostrBuild(
       },
     })
 
-    console.log("Upload response status:", response.status)
     const data = await response.json()
-    console.log("Upload response data:", JSON.stringify(data, null, 2))
 
     if (data.status === "success" && data.data && data.data.length > 0) {
       const uploadedUrl = data.data[0].url
-      console.log("Extracted URL:", uploadedUrl)
       return uploadedUrl
     }
 

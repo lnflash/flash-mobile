@@ -43,16 +43,13 @@ const useLogout = () => {
       const deviceToken = await getMessaging().getToken()
       userLogoutMutation({ variables: { input: { deviceToken } } })
         .then(async (res) => {
-          console.log("USER LOGOUT MUTATION RES: ", res.data?.userLogout)
           if (res.data?.userLogout.success) {
             await cleanUp(clearDeviceCred)
           }
         })
-        .catch((err) => {
-          console.log("USER LOGOUT MUTATION ERR: ", err)
-        })
-    } catch (err: unknown) {
-      console.log("USER LOGOUT MUTATION ERR CATCH: ", err)
+        .catch(() => undefined)
+    } catch {
+      // The local sign-out does not depend on the server's answer.
     }
   }
 

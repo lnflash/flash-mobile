@@ -338,7 +338,6 @@ export const sendPayment = async (
 
     try {
       if (paymentType === "lightning") {
-        console.log("Starting payLightningBreez")
         // ENG-720: a rejection from the rail is an unknown outcome too.
         // payLightningBreez answers every refusal before sdk.sendPayment, and
         // sdk.sendPayment's own rejection, instead of rejecting. So a
@@ -356,7 +355,6 @@ export const sendPayment = async (
             errorsMessage: CHECK_TRANSACTION_HISTORY_MESSAGE,
           }
         }
-        console.log("Response payLightningBreez: ", response)
         // ENG-720: sdk.sendPayment itself rejected, so the payment may have
         // left, and the next tap could pay again. No finish(): inFlightRef
         // and hasAttemptedSend keep the true set above, so Confirm stays
@@ -398,7 +396,6 @@ export const sendPayment = async (
           errorsMessage: sent ? undefined : BREEZ_PAYMENT_FAILED_MESSAGE,
         })
       } else if (paymentType === "lnurl" || paymentType === "intraledger") {
-        console.log("Starting payLnurlBreez", memo)
         const updatedDestination =
           paymentType === "intraledger"
             ? destination + `@${lnAddressHostname}`
@@ -408,7 +405,6 @@ export const sendPayment = async (
           settlementAmount?.amount,
           "",
         )
-        console.log("Response payLnurlBreez: ", response)
         // ENG-694: read the answer, as the lightning branch reads its own: the
         // payment's status says whether it went out. A rejection before
         // sdk.lnurlPay dispatches (parse, prepare, "Unsupported input type")
@@ -427,7 +423,6 @@ export const sendPayment = async (
           errorsMessage: sent ? undefined : BREEZ_PAYMENT_FAILED_MESSAGE,
         })
       } else if (paymentType === "onchain") {
-        console.log("Starting payOnchainBreez")
         // ENG-714: one key per attempt, minted here as the GraphQL branch mints
         // its own, and sent with the withdrawal. An attempt kept from an
         // earlier call keeps its key.
@@ -458,7 +453,6 @@ export const sendPayment = async (
             errorsMessage: CHECK_TRANSACTION_HISTORY_MESSAGE,
           }
         }
-        console.log("Response payOnchainBreez: ", response)
 
         // ENG-714: sdk.sendPayment itself rejected, so the withdrawal may have
         // left, and the next tap could withdraw again. No finish():
@@ -509,7 +503,6 @@ export const sendPayment = async (
       })
     }
   } else {
-    console.log("Starting sendPaymentMutation using GraphQL")
     // Repeat of an unresolved attempt → the retained closure and key.
     // First tap of a new attempt → freeze the CURRENT closure with a
     // fresh key. See Attempt above for why this is the whole design.

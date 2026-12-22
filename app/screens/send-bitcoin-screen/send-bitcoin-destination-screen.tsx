@@ -57,7 +57,7 @@ import {
 } from "./send-bitcoin-reducer"
 import { nip19 } from "nostr-tools"
 import { Network as NetworkGaloyClient, parsePaymentDestination } from "@flash/client"
-import { useChatContext } from "../chat/chatContext"
+import { useChatContext, useNostrAccountSync } from "../chat/chatContext"
 import {
   useApolloClient,
   type ApolloClient,
@@ -145,6 +145,8 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
     [accountDefaultWalletQuery],
   )
   const { getContactPubkeys } = useChatContext()
+  // With chat off and no saved contact list, fetch it: people on it are not new.
+  useNostrAccountSync(getContactPubkeys() === null)
   const apolloClient = useApolloClient() as ApolloClient<NormalizedCacheObject>
 
   const { data } = useSendBitcoinDestinationQuery({

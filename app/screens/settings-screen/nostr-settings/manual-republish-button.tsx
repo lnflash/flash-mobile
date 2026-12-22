@@ -53,13 +53,6 @@ export const ManualRepublishButton: React.FC<ManualRepublishButtonProps> = ({
       const lud16 = `${username}@${lnDomain}`
       const nip05 = `${username}@${lnDomain}`
 
-      console.log("\n🔄 MANUAL PROFILE REPUBLISH")
-      console.log("=".repeat(60))
-      console.log("Username:", username)
-      console.log("Lightning address:", lud16)
-      console.log("NIP-05:", nip05)
-      console.log("Pubkey:", pubKey)
-
       // A kind 0 is replaced whole, so start from the profile on the relays
       // and fill only what is blank: a name, NIP-05 or Lightning address the
       // owner set elsewhere is theirs to keep. Nothing is published when the
@@ -105,11 +98,9 @@ export const ManualRepublishButton: React.FC<ManualRepublishButtonProps> = ({
       }
 
       const signedEvent = await signer.signEvent(kind0Event)
-      console.log("Event signed with ID:", signedEvent.id)
 
       // Get relays and publish
       const relays = getPublishingRelays("profile")
-      console.log(`Will publish to ${relays.length} relays`)
 
       const result = await publishEventToRelays(
         pool,
@@ -117,8 +108,6 @@ export const ManualRepublishButton: React.FC<ManualRepublishButtonProps> = ({
         relays,
         "Manual Profile Republish",
       )
-
-      console.log(`\n✅ Published to ${result.successCount}/${relays.length} relays`)
 
       // Verify after 2 seconds
       setTimeout(async () => {

@@ -397,7 +397,7 @@ export const useReceiveBitcoin = (initPRParams = {}) => {
 
       if (result.ok) {
         if (lnurlResponse?.status?.toLowerCase() !== "ok") {
-          console.error(lnurlResponse, "error with redeeming")
+          console.error("error with redeeming", lnurlResponse?.status)
           Alert.alert(lnurlResponse.reason || LL.RedeemBitcoinScreen.redeemingError())
         }
       } else if (

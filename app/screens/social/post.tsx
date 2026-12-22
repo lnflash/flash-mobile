@@ -119,8 +119,6 @@ const MakeNostrPost = () => {
     isVideo: boolean = false,
   ): Promise<string | null> => {
     try {
-      console.log("Uploading media to nostr.build:", mediaUri, "isVideo:", isVideo)
-
       const uploadUrl = "https://nostr.build/api/v2/upload/files"
       const authHeader = await generateNIP98AuthHeader(uploadUrl, "POST")
 
@@ -139,18 +137,14 @@ const MakeNostrPost = () => {
         },
       })
 
-      console.log("Upload response status:", response.status)
       const data = await response.json()
-      console.log("Upload response data:", JSON.stringify(data, null, 2))
 
       if (data.status === "success" && data.data && data.data.length > 0) {
         // nostr.build API v2 returns an array of objects with url property
         const uploadedUrl = data.data[0].url
-        console.log("Extracted URL:", uploadedUrl)
         return uploadedUrl
       }
 
-      console.log("Upload failed: no URL found in response")
       return null
     } catch (error) {
       console.error("Error uploading media:", error)
@@ -273,41 +267,24 @@ const MakeNostrPost = () => {
         try {
           const uploadedUrls: string[] = []
 
-          console.log(
-            "Starting media upload. Images:",
-            selectedImages.length,
-            "Video:",
-            Boolean(selectedVideo),
-          )
-
           // Upload images
           for (const imageUri of selectedImages) {
-            console.log("Uploading image:", imageUri)
             const url = await uploadMediaToNostrBuild(imageUri, false)
             if (url) {
-              console.log("Image uploaded successfully:", url)
               uploadedUrls.push(url)
-            } else {
-              console.log("Image upload failed")
             }
           }
 
           // Upload video
           if (selectedVideo) {
-            console.log("Uploading video:", selectedVideo)
             const url = await uploadMediaToNostrBuild(selectedVideo, true)
             if (url) {
-              console.log("Video uploaded successfully:", url)
               uploadedUrls.push(url)
-            } else {
-              console.log("Video upload failed")
             }
           }
 
-          console.log("Total uploaded URLs:", uploadedUrls.length)
           if (uploadedUrls.length > 0) {
             finalContent = content + "\n\n" + uploadedUrls.join("\n")
-            console.log("Final content with media:", finalContent)
           } else if (selectedImages.length > 0 || selectedVideo) {
             // Only show alert if we actually tried to upload media
             Alert.alert("Upload Failed", "Media upload failed. Posting without media.")
@@ -326,9 +303,6 @@ const MakeNostrPost = () => {
       const hashtags = extractHashtags(finalContent)
       const tags: string[][] = hashtags.map((tag) => ["t", tag])
 
-      console.log("Extracted hashtags:", hashtags)
-      console.log("Created tags:", tags)
-
       const event = {
         kind: 1, // kind 1 = short text note
         pubkey,
@@ -338,10 +312,6 @@ const MakeNostrPost = () => {
       }
 
       const signedEvent = await signer.signEvent(event)
-
-      console.log("Publishing kind-1 note to relays...")
-      console.log("Author pubkey:", pubkey)
-      console.log("Event ID:", signedEvent.id)
 
       // Use the new helper for reliable publishing
       const publishResult = await publishEventToRelays(
@@ -354,10 +324,6 @@ const MakeNostrPost = () => {
       if (publishResult.successCount === 0) {
         throw new Error("Failed to publish note to any relay")
       }
-
-      console.log(
-        `✅ Note successfully published to ${publishResult.successCount}/${RELAYS.length} relays`,
-      )
 
       // Mark that user has posted to Nostr
       updateState((state: any) => {
@@ -389,7 +355,6 @@ const MakeNostrPost = () => {
 
   const onPost = async () => {
     if (loading) {
-      console.log("Already posting, ignoring duplicate press")
       return
     }
 

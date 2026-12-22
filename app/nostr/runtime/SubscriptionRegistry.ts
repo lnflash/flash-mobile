@@ -13,6 +13,9 @@ type SubscriptionEntry = {
   onEvent: (event: Event) => void
   onEose?: () => void
   relays?: string[]
+  // Which of the entry's subscriptions is the live one. A replaced one closing
+  // must not start another.
+  generation: number
 }
 
 export class SubscriptionRegistry {
@@ -41,6 +44,7 @@ export class SubscriptionRegistry {
       onEvent,
       onEose,
       relays,
+      generation: 0,
     }
     this.subs.set(key, entry)
     this._subscribe(key, entry)
@@ -77,13 +81,17 @@ export class SubscriptionRegistry {
       ? { ...entry.filter, since: Math.floor(Date.now() / 1000) - RECONNECT_SINCE_WINDOW }
       : entry.filter
 
+    entry.generation += 1
+    const { generation } = entry
+    const replaced = entry.closer
+
     const closer = this.relayManager.subscribe(
       filter,
       {
         onevent: entry.onEvent,
         onclose: () => {
           // Only reconnect if this was an unexpected drop, not an intentional release/clear
-          if (this.subs.has(key)) {
+          if (this.subs.get(key) === entry && entry.generation === generation) {
             this._subscribe(key, entry, true)
           }
         },
@@ -95,5 +103,8 @@ export class SubscriptionRegistry {
     )
 
     entry.closer = closer
+    // Without this, coming back to the foreground left the earlier one open
+    // with nothing holding it, and release() could never close it.
+    replaced?.close()
   }
 }
