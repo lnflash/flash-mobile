@@ -1,4 +1,4 @@
-import { useCallback } from "react"
+import { useCallback, useRef } from "react"
 
 import {
   useLnUsdInvoiceAmountMutation,
@@ -12,6 +12,7 @@ import {
   DestinationDirection,
   ParseDestinationResult,
 } from "@app/screens/send-bitcoin-screen/payment-destination/index.types"
+import { createKeyedAsyncMemo } from "@app/utils/keyed-async-memo"
 
 /**
  * What paying a Lightning invoice from the Cash wallet takes from it, before
@@ -29,11 +30,25 @@ import {
 /** How long a screen waits for the quote before it goes on with the estimate. */
 export const CASH_QUOTE_TIMEOUT_MS = 4000
 
+/**
+ * How old a quote may be when a screen takes it. Long enough to ask while the
+ * first-payment warning is being read, short enough that the amount on Confirm
+ * is still what IBEX charges; past it the quote is asked for again.
+ */
+export const CASH_QUOTE_REUSE_MS = 10_000
+
 export const useCashInvoiceAmount = () => {
   const isAuthed = useIsAuthed()
   const { data } = useSendBitcoinConfirmationScreenQuery({ skip: !isAuthed })
   const cashWallet = getCashWallet(data?.me?.defaultAccount?.wallets)
   const [lnUsdInvoiceAmount] = useLnUsdInvoiceAmountMutation()
+
+  const quotes = useRef(
+    createKeyedAsyncMemo<MoneyAmount<WalletCurrency> | undefined>({
+      keepMs: CASH_QUOTE_REUSE_MS,
+      isUsable: (quote) => quote !== undefined,
+    }),
+  )
 
   return useCallback(
     async (
@@ -45,30 +60,34 @@ export const useCashInvoiceAmount = () => {
       const parsed = destination.validDestination
       if (parsed.paymentType !== "lightning") return undefined
       if (!(typeof parsed.amount === "number" && parsed.amount > 0)) return undefined
-      try {
-        let timer: ReturnType<typeof setTimeout> | undefined
-        const timedOut = new Promise<undefined>((resolve) => {
-          timer = setTimeout(() => resolve(undefined), CASH_QUOTE_TIMEOUT_MS)
-        })
-        const answer = await Promise.race([
-          lnUsdInvoiceAmount({
-            variables: {
-              input: { paymentRequest: parsed.paymentRequest, walletId: cashWallet.id },
-            },
-          }),
-          timedOut,
-        ]).finally(() => clearTimeout(timer))
-        if (!answer) return undefined
-        const res = answer.data
-        const cents = res?.lnUsdInvoiceFeeProbe.invoiceAmount
-        if (res?.lnUsdInvoiceFeeProbe.errors?.length) return undefined
-        if (typeof cents !== "number" || !Number.isFinite(cents) || cents <= 0) {
+      const { paymentRequest } = parsed
+      const ask = async (): Promise<MoneyAmount<WalletCurrency> | undefined> => {
+        try {
+          let timer: ReturnType<typeof setTimeout> | undefined
+          const timedOut = new Promise<undefined>((resolve) => {
+            timer = setTimeout(() => resolve(undefined), CASH_QUOTE_TIMEOUT_MS)
+          })
+          const answer = await Promise.race([
+            lnUsdInvoiceAmount({
+              variables: {
+                input: { paymentRequest, walletId: cashWallet.id },
+              },
+            }),
+            timedOut,
+          ]).finally(() => clearTimeout(timer))
+          if (!answer) return undefined
+          const res = answer.data
+          const cents = res?.lnUsdInvoiceFeeProbe.invoiceAmount
+          if (res?.lnUsdInvoiceFeeProbe.errors?.length) return undefined
+          if (typeof cents !== "number" || !Number.isFinite(cents) || cents <= 0) {
+            return undefined
+          }
+          return toUsdMoneyAmount(cents) as MoneyAmount<WalletCurrency>
+        } catch {
           return undefined
         }
-        return toUsdMoneyAmount(cents) as MoneyAmount<WalletCurrency>
-      } catch {
-        return undefined
       }
+      return quotes.current(`${cashWallet.id}:${paymentRequest}`, ask)
     },
     [cashWallet, lnUsdInvoiceAmount],
   )

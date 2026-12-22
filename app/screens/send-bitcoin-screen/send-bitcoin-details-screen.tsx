@@ -69,8 +69,9 @@ import {
   makeLnurlProbeCache,
   mintProbeInvoice,
 } from "./lnurl-fee-probe"
+import { mintLnurlSendInvoice } from "./lnurl-send-invoice"
 import { MaxAmountButton } from "@app/components/amount-input-screen"
-import { requestInvoice, utils } from "lnurl-pay"
+import { utils } from "lnurl-pay"
 import {
   fetchBreezFee,
   fetchBreezOnchainFees,
@@ -416,10 +417,14 @@ const SendBitcoinDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
 
             const requestInvoiceParams: {
               lnUrlOrAddress: string
+              params?: LnUrlPayServiceResponse
               tokens: Satoshis
               comment?: string
             } = {
               lnUrlOrAddress: paymentDetail.destination,
+              // A card's service may round the amount, which the direct
+              // request would take for a wrong invoice.
+              params: isFromFlashcard ? undefined : lnurlParams,
               tokens: utils.toSats(btcAmount.amount),
             }
 
@@ -428,7 +433,10 @@ const SendBitcoinDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
             }
 
             // Add timeout to LNURL request (30 seconds)
-            const result = await withTimeout(requestInvoice(requestInvoiceParams), 30000)
+            const result = await withTimeout(
+              mintLnurlSendInvoice(requestInvoiceParams),
+              30000,
+            )
 
             setIsLoadingLnurl(false)
             const invoice = result.invoice
