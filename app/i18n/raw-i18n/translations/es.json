@@ -1001,6 +1001,7 @@
     "scanCard": "eCash Card"
   },
   "PinScreen": {
+    "lastAttemptBackupWarning": "Tu billetera de Bitcoin no tiene copia de seguridad. Otro PIN incorrecto la borrará de este teléfono.",
     "attemptsRemaining": "PIN incorrecto. Quedan {attemptsRemaining} intentos.",
     "oneAttemptRemaining": "PIN incorrecto. Queda 1 intento.",
     "setPin": "Establezca su PIN",
@@ -1304,6 +1305,8 @@
     }
   },
   "AccountScreen": {
+    "logoutBackupWarning": "Tu billetera de Bitcoin no tiene copia de seguridad. Al cerrar sesión se borra su frase de recuperación de este teléfono. Sin la frase, los bitcoins que contiene no se pueden recuperar.",
+    "logoutBackUpFirst": "Hacer copia primero",
     "fundsMoreThan5Dollars": "Tu cuenta tiene más de $5",
     "itsATrialAccount": "Las cuentas de prueba han reducido los límites de transacción y no hay método de recuperación.Si pierde su teléfono o desinstala la aplicación, sus fondos serán irrecuperables.",
     "accountBeingDeleted": "Su cuenta se está eliminando, por favor espere...",

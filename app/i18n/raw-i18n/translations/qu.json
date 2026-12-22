@@ -1001,6 +1001,7 @@
     "scanCard": "eCash Card"
   },
   "PinScreen": {
+    "lastAttemptBackupWarning": "Bitcoin billeteraykiqa manam waqaychasqachu. Huk pantasqa PIN kay telefonomanta chinkachinqa.",
     "attemptsRemaining": "Mana kani PIN. {attemptsRemaining: number} rantiq kani.",
     "oneAttemptRemaining": "Mana kani PIN. 1 rantiq kani.",
     "setPin": "PIN kodiyan kani",
@@ -1304,6 +1305,8 @@
     }
   },
   "AccountScreen": {
+    "logoutBackupWarning": "Bitcoin billeteraykiqa manam waqaychasqachu. Lluqsiptiykiqa kay telefonomanta kutichinapaq rimaynin chinkanqa. Mana chay rimaywanqa, ukhunpi kaq bitcoin manam kutichiy atikunchu.",
+    "logoutBackUpFirst": "Ñawpaqta waqaychay",
     "fundsMoreThan5Dollars": "Qawasqaykimantaqa aswanqa 5 dolarokunatam chaskinki.",
     "itsATrialAccount": "Pruwinsya nisqakunaqa pisipichinku transacción limitasninkuta, mana kutichipunankupaqpas, chayrayku celularta chinkachispayki otaq appta usuchispaykiqa, qolqeykikunatam mana kutichipunqakuchu.",
     "accountBeingDeleted": "Qawasqaykimantaqa qhichwapunin, suyasqaykimantaqa...",
