@@ -19,6 +19,12 @@ const savePersistentState = async (state: PersistentState) => {
   return saveJson(PERSISTENT_STATE_KEY, state)
 }
 
+/**
+ * Put the signed-out state on disk now. resetState() saves too, but later, from
+ * an effect: a sign-out has to know that the session is gone from the phone.
+ */
+export const saveSignedOutState = () => savePersistentState(defaultPersistentState)
+
 // TODO: should not be exported
 export type PersistentStateContextType = {
   persistentState: PersistentState

@@ -4,6 +4,7 @@ import { toastShow } from "@app/utils/toast"
 import React, { useState } from "react"
 import { NetworkErrorCode } from "./error-code"
 import { Alert } from "react-native"
+import { useIsAuthed } from "./is-authed-context"
 import { useNetworkError } from "./network-error-context"
 import { CommonActions, useNavigation } from "@react-navigation/native"
 
@@ -12,7 +13,8 @@ export const NetworkErrorComponent: React.FC = () => {
 
   const { networkError, clearNetworkError } = useNetworkError()
   const { LL } = useI18nContext()
-  const { logout } = useLogout()
+  const isAuthed = useIsAuthed()
+  const { logoutIfServerConfirms } = useLogout()
 
   const [showedAlert, setShowedAlert] = useState(false)
 
@@ -52,7 +54,11 @@ export const NetworkErrorComponent: React.FC = () => {
 
       switch (errorCode) {
         case NetworkErrorCode.InvalidAuthentication:
-          logout()
+          // Signed out already: this answers a request the last session left
+          // behind, and there is no session to expire.
+          if (!isAuthed) break
+
+          logoutIfServerConfirms()
 
           if (!showedAlert) {
             setShowedAlert(true)
@@ -103,7 +109,8 @@ export const NetworkErrorComponent: React.FC = () => {
     networkError,
     clearNetworkError,
     LL,
-    logout,
+    isAuthed,
+    logoutIfServerConfirms,
     showedAlert,
     setShowedAlert,
     navigation,

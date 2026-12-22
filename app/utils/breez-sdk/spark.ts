@@ -38,6 +38,7 @@ import type {
 } from "@breeztech/breez-sdk-spark-react-native"
 import { API_KEY, BREEZ_LNURL_DOMAIN } from "@env"
 import { getCrashlytics } from "@react-native-firebase/crashlytics"
+import { settleWithin } from "../settle-within"
 import { appendLog, initLogBuffer } from "./log-buffer"
 import {
   BreezFeeError,
@@ -69,6 +70,10 @@ let breezSDKInitFailed = false
 // still be running, or a start still retrying, and this flag, not the
 // instance, is what says the wallet is off (ENG-687).
 let breezSDKSwitchedOff = false
+// Goes up each time disconnectToSDK clears the wallet. A start that was still
+// connecting then belongs to the wallet that was cleared, and is dropped.
+let walletGeneration = 0
+const DISCONNECT_TIMEOUT_MS = 3000
 
 const notRunningReason = (): BreezSdkNotRunningReason => {
   // Off by the user's choice comes first: a start still connecting, or one
@@ -143,19 +148,22 @@ export const initializeBreezSDK = async (): Promise<boolean> => {
     return breezSDKInitializing
   }
 
+  const generation = walletGeneration
   breezSDKInitializing = (async () => {
     try {
-      await retry(() => connectToSDK(), 5000, 3)
+      await retry(() => connectToSDK(generation), 5000, 3)
+      if (generation !== walletGeneration) return false
       breezSDKInitialized = true
       breezSDKInitFailed = false
       return true
     } catch (error: unknown) {
+      if (generation !== walletGeneration) return false
       breezSDKInitFailed = true
       const message = error instanceof Error ? error.message : String(error)
       console.error("Failed to connect to Breez SDK after retries:", message)
       throw new Error(`Failed to connect to Breez SDK: ${message}`)
     } finally {
-      breezSDKInitializing = null
+      if (generation === walletGeneration) breezSDKInitializing = null
     }
   })()
 
@@ -187,7 +195,9 @@ const breezLogger: Logger = {
 
 let loggingInitialized = false
 
-const connectToSDK = async (): Promise<void> => {
+const connectToSDK = async (generation: number): Promise<void> => {
+  if (generation !== walletGeneration) return
+
   if (!loggingInitialized && !__DEV__) {
     await initLogBuffer()
     initLogging(undefined, breezLogger, undefined)
@@ -209,26 +219,32 @@ const connectToSDK = async (): Promise<void> => {
   const builder = new SdkBuilder(config, seed)
   await builder.withDefaultStorage(storageDir)
 
-  sdkInstance = await builder.build()
+  const sdk = await builder.build()
+  if (generation !== walletGeneration) {
+    await settleWithin(() => sdk.disconnect(), DISCONNECT_TIMEOUT_MS)
+    return
+  }
+  sdkInstance = sdk
 }
 
 export const disconnectToSDK = async (): Promise<void> => {
+  const sdk = sdkInstance
+  walletGeneration += 1
+  sdkInstance = null
+  breezSDKInitialized = false
+  breezSDKInitializing = null
+  breezSDKInitFailed = false
   try {
-    if (sdkInstance && breezSDKInitialized) {
-      await sdkInstance.disconnect()
-      sdkInstance = null
-    }
-
+    // The recovery phrase first: an SDK that cannot disconnect (no network)
+    // must not leave it on the phone.
     await Keychain.resetInternetCredentials({ server: KEYCHAIN_MNEMONIC_KEY })
+
+    if (sdk) await settleWithin(() => sdk.disconnect(), DISCONNECT_TIMEOUT_MS)
 
     const storageDir = `${RNFS.DocumentDirectoryPath}/${STORAGE_DIR}`
     if (await RNFS.exists(storageDir)) {
       await RNFS.unlink(storageDir)
     }
-
-    breezSDKInitialized = false
-    breezSDKInitializing = null
-    breezSDKInitFailed = false
   } catch (error) {
     console.error("Disconnect error:", error)
     throw error
