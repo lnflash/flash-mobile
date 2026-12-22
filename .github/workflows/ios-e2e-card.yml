@@ -298,13 +298,14 @@ jobs:
         if: matrix.flows
         run: bundle install --jobs 4 --retry 3
 
+      # No restore-keys: pods from another Podfile.lock hold old local podspecs, and
+      # `pod install` refuses to go on when a React Native upgrade changes them.
       - name: Cache CocoaPods
         if: matrix.flows
         uses: actions/cache@v6
         with:
           path: ios/Pods
           key: pods-${{ runner.os }}-${{ hashFiles('ios/Podfile.lock') }}
-          restore-keys: pods-${{ runner.os }}-
 
       # From ios/, not `--project-directory=ios` from the root: the Podfile's
       # post_install resolves its paths against Dir.pwd (Pods/Target Support

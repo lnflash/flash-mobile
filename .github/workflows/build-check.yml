@@ -73,12 +73,13 @@ jobs:
       - name: Install JS dependencies
         run: yarn install --frozen-lockfile
 
+      # No restore-keys: pods from another Podfile.lock hold old local podspecs, and
+      # `pod install` refuses to go on when a React Native upgrade changes them.
       - name: Cache CocoaPods
         uses: actions/cache@v6
         with:
           path: ios/Pods
           key: pods-${{ runner.os }}-${{ hashFiles('ios/Podfile.lock') }}
-          restore-keys: pods-${{ runner.os }}-
 
       - name: Install CocoaPods
         run: bundle exec pod install --project-directory=ios
