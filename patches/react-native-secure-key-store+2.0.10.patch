@@ -1,0 +1,20 @@
+diff --git a/node_modules/react-native-secure-key-store/android/build.gradle b/node_modules/react-native-secure-key-store/android/build.gradle
+index 335a1de..2778f25 100644
+--- a/node_modules/react-native-secure-key-store/android/build.gradle
++++ b/node_modules/react-native-secure-key-store/android/build.gradle
+@@ -14,7 +14,6 @@ buildscript {
+             // JCenter is going read-only repository indefinitely
+             // Gradle is discouraging jcenter to avoid to avoid build issues - pipeline
+             // ref: https://blog.gradle.org/jcenter-shutdown
+-            jcenter()
+         }
+ 
+         dependencies {
+@@ -43,7 +42,6 @@ android {
+ repositories {
+     google()
+     mavenCentral()
+-    jcenter()
+ }
+ 
+ dependencies {

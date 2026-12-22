@@ -2,12 +2,12 @@
 
 buildscript {
     ext {
-        buildToolsVersion = "36.0.0"
+        buildToolsVersion = "37.0.0"
         minSdkVersion = 26
-        compileSdkVersion = 36
+        compileSdkVersion = 37
         targetSdkVersion = 36
         ndkVersion = "27.1.12297006"
-        kotlinVersion = "2.0.21"
+        kotlinVersion = "2.2.0"
 
         androidXAnnotation = "1.2.0"
         androidXBrowser = "1.3.0"
@@ -20,14 +20,14 @@ buildscript {
         }
     }
     dependencies {
-        classpath("com.android.tools.build:gradle:8.9.3")
-        classpath 'com.google.firebase:perf-plugin:1.4.2'
-        classpath 'com.google.gms:google-services:4.4.0'
-        classpath 'com.google.firebase:firebase-crashlytics-gradle:2.9.9'
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion")
+        // React Native's Gradle plugin sets the versions of these three.
+        classpath("com.android.tools.build:gradle")
+        classpath("com.facebook.react:react-native-gradle-plugin")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin")
+        classpath 'com.google.firebase:perf-plugin:2.0.2'
+        classpath 'com.google.gms:google-services:4.4.4'
+        classpath 'com.google.firebase:firebase-crashlytics-gradle:3.0.8'
     }
 }
 
-plugins {
-    id("com.facebook.react") apply false
-}
+apply plugin: "com.facebook.react.rootproject"

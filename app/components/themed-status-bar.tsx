@@ -68,7 +68,5 @@ export const ThemedStatusBar: React.FC = () => {
     )
   }
 
-  return (
-    <StatusBar barStyle={mode === "dark" ? "light-content" : "dark-content"} />
-  )
+  return <StatusBar barStyle={mode === "dark" ? "light-content" : "dark-content"} />
 }

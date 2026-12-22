@@ -160,10 +160,10 @@ describe("usePriceConversion", () => {
         wrapper: wrapWithMocks(mocksJpy),
       })
 
-      await waitFor(
-        () =>
-          result.current.displayCurrency === "JPY" && result.current.fractionDigits === 0,
-      )
+      await waitFor(() => {
+        expect(result.current.displayCurrency).toBe("JPY")
+        expect(result.current.fractionDigits).toBe(0)
+      })
 
       const res = result.current.moneyAmountToMajorUnitOrSats({
         amount: 100,
@@ -215,7 +215,11 @@ describe("usePriceConversion", () => {
     })
 
     // Let the (unmocked, so failing) price query settle.
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)))
+    await act(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0)
+      })
+    })
 
     expect(result.current).toMatchObject({
       fractionDigits: 2,
@@ -235,12 +239,9 @@ describe("usePriceConversion", () => {
       displayCurrency: "USD",
     })
 
-    await waitFor(
-      () => expect(result.current.displayCurrency).toBe("NGN"),
-      {
-        timeout: 4000,
-      },
-    )
+    await waitFor(() => expect(result.current.displayCurrency).toBe("NGN"), {
+      timeout: 4000,
+    })
 
     expect(result.current).toMatchObject({
       fractionDigits: 2,
@@ -254,12 +255,9 @@ describe("usePriceConversion", () => {
       wrapper: wrapWithMocks(mocksNgn),
     })
 
-    await waitFor(
-      () => expect(result.current.displayCurrency).toBe("NGN"),
-      {
-        timeout: 4000,
-      },
-    )
+    await waitFor(() => expect(result.current.displayCurrency).toBe("NGN"), {
+      timeout: 4000,
+    })
 
     const displayAmount = result.current.moneyAmountToDisplayCurrencyString({
       moneyAmount: {

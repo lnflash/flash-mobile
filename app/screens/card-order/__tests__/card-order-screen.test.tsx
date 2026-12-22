@@ -292,12 +292,10 @@ describe("CardOrderScreen: Back never traps the person (finding 4)", () => {
   it("in the error state, Android's hardware Back leaves", () => {
     const os = jest.replaceProperty(Platform, "OS", "android")
     const handlers: Array<() => void> = []
-    jest
-      .spyOn(BackHandler, "addEventListener")
-      .mockImplementation((_event, handler) => {
-        handlers.push(() => handler({} as Parameters<typeof handler>[0]))
-        return { remove: jest.fn() }
-      })
+    jest.spyOn(BackHandler, "addEventListener").mockImplementation((_event, handler) => {
+      handlers.push(() => handler({} as Parameters<typeof handler>[0]))
+      return { remove: jest.fn() }
+    })
     const { navigation } = renderScreen()
     loaded()
     message({ type: "nav", canGoBack: true })

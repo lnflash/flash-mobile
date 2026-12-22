@@ -44,7 +44,9 @@ loadLocale("en")
 // covers the thread's turns.
 
 const render = (runtime: AssistantRuntime, turnEnv: TurnEnv = env()) =>
-  renderHook(({ e }: { e: TurnEnv }) => useThread(runtime, e), { initialProps: { e: turnEnv } })
+  renderHook(({ e }: { e: TurnEnv }) => useThread(runtime, e), {
+    initialProps: { e: turnEnv },
+  })
 
 type Hook = ReturnType<typeof render>
 
