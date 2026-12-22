@@ -27,6 +27,7 @@ import { createCache } from "./cache"
 import { createCounterpartyCapabilityLink } from "./transaction-counterparty-capability"
 
 import { useI18nContext } from "@app/i18n/i18n-react"
+import { loadLocale } from "@app/i18n/load-locale"
 import { isIos } from "../utils/helper"
 import { loadString, saveString } from "../utils/storage"
 import { AnalyticsContainer } from "./analytics"
@@ -65,6 +66,7 @@ const GaloyClient: React.FC<PropsWithChildren> = ({ children }) => {
 
   const [networkError, setNetworkError] = useState<NetworkError | undefined>(undefined)
   const hasNetworkErrorRef = useRef<boolean>(false)
+  const lastToken = useRef<string>()
 
   const clearNetworkError = useCallback(() => {
     setNetworkError(undefined)
@@ -317,6 +319,11 @@ const GaloyClient: React.FC<PropsWithChildren> = ({ children }) => {
         // If the current version matches the latest version,
         // we're good to go and can restore the cache.
         await persistor.restore()
+        // Another account signed in without a logout: its first screens must not
+        // show what was saved for the last one. Settings kept here stay.
+        if (token && lastToken.current && lastToken.current !== token) {
+          cache.evict({ id: "ROOT_QUERY", fieldName: "me" })
+        }
       } else {
         // Otherwise, we'll want to purge the outdated persisted cache
         // and mark ourselves as having updated to the latest version.
@@ -325,6 +332,8 @@ const GaloyClient: React.FC<PropsWithChildren> = ({ children }) => {
         await persistor.purge()
         await saveString(SCHEMA_VERSION_KEY, SCHEMA_VERSION)
       }
+
+      lastToken.current = token
 
       client.onClearStore(persistor.purge)
 
@@ -403,6 +412,7 @@ const LanguageSync = () => {
 
   useEffect(() => {
     if (userPreferredLocale !== locale) {
+      loadLocale(userPreferredLocale)
       setLocale(userPreferredLocale)
     }
     // setLocale is not set as a dependency because it changes every render

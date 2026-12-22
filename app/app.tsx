@@ -26,14 +26,17 @@ import { DepositWatcher } from "./live-status/deposit-watcher"
 import { ThemedStatusBar } from "./components/themed-status-bar"
 import { GaloyClient } from "./graphql/client"
 import TypesafeI18n from "./i18n/i18n-react"
-import { loadAllLocales } from "./i18n/i18n-util.sync"
+import { loadLocale } from "./i18n/load-locale"
 import { AppStateWrapper } from "./navigation/app-state"
 import { NavigationContainerWrapper } from "./navigation/navigation-container-wrapper"
 import { RootStack } from "./navigation/root-navigator"
 import { InviteDeepLinkHandler } from "./screens/invite-friend/InviteDeepLinkHandler"
 import theme from "./rne-theme/theme"
 import { ErrorScreen } from "./screens/error-screen"
-import { PersistentStateProvider } from "./store/persistent-state"
+import {
+  PersistentStateProvider,
+  startLoadingPersistentState,
+} from "./store/persistent-state"
 import { detectDefaultLocale } from "./utils/locale-detector"
 import { ThemeSyncGraphql } from "./utils/theme-sync"
 import NostrKeyEnsurer from "./components/nostr-key-ensurer"
@@ -59,13 +62,13 @@ import { nostrRuntime } from "./nostr/runtime/NostrRuntime"
 import { reportOnDeviceModelCoverage } from "./utils/on-device-model-coverage"
 import { AppState } from "react-native"
 
-// FIXME should we only load the currently used local?
-// this would help to make the app load faster
-// this will become more important when we add more languages
-// and when the earn section will be added
-//
-// alternatively, could try loadAllLocalesAsync()
-loadAllLocales()
+// English is what every other language falls back to. A language picked in
+// settings loads when it is switched to (LanguageSync, graphql/client.tsx).
+loadLocale("en")
+loadLocale(detectDefaultLocale())
+
+// Read now, so it is ready when the store below has loaded.
+startLoadingPersistentState()
 
 /**
  * Mints a paid Cashu card top-up without the card, while the mint still

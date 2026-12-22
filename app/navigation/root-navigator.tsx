@@ -100,20 +100,28 @@ import {
   BackupSeedPhrase,
   BackupShowSeedPhrase,
   BackupVerify,
+  BackupOptions,
+} from "@app/screens/backup-screen"
+import {
   ImportWalletOptions,
   ImportWallet,
-  BackupOptions,
+  SignInViaQRCode,
+} from "@app/screens/import-wallet-screen"
+import {
   TransactionHistoryTabs,
   USDTransactionHistory,
-  SignInViaQRCode,
+} from "@app/screens/transaction-history"
+import {
   InviteFriend,
   InviteFriendSuccess,
   MyReferrals,
+} from "@app/screens/invite-friend"
+import {
   VisaCardScreen,
   VisaCardGalleryScreen,
-  MoreIslandsGalleryScreen,
   VisaCardHistoryScreen,
-} from "@app/screens"
+} from "@app/screens/visa-card-screen"
+import { MoreIslandsGalleryScreen } from "@app/screens/home-screen/more-islands-gallery"
 import { usePersistentStateContext } from "@app/store/persistent-state"
 import { NotificationSettingsScreen } from "@app/screens/settings-screen/notifications-screen"
 import { ReconciliationReport } from "@app/screens/reports"
@@ -187,6 +195,10 @@ const useStackAppearance = () => {
 
 const RootNavigator = createStackNavigator<RootStackParamList>()
 
+// A screen that is not part of a launch is given as `getComponent={() => X}`,
+// not `component={X}`: Metro's inline requires (metro.config.js) then read its
+// file, and what only it uses, when it is first opened.
+
 export const RootStack = () => {
   const { persistentState } = usePersistentStateContext()
   const { LL } = useI18nContext()
@@ -209,7 +221,7 @@ export const RootStack = () => {
       {/* Intro Screen route */}
       <RootNavigator.Screen
         name="Reconciliation"
-        component={ReconciliationReport}
+        getComponent={() => ReconciliationReport}
         options={{ headerShown: true, title: LL.reports.reconciliation() }}
       />
       <RootNavigator.Screen
@@ -219,12 +231,12 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="UsernameSet"
-        component={UsernameSet}
+        getComponent={() => UsernameSet}
         options={{ headerShown: false, animationEnabled: false }}
       />
       <RootNavigator.Screen
         name="Welcome"
-        component={Welcome}
+        getComponent={() => Welcome}
         options={{ headerShown: false, animationEnabled: false }}
       />
       <RootNavigator.Screen
@@ -253,7 +265,7 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="scanningQRCode"
-        component={ScanningQRCodeScreen}
+        getComponent={() => ScanningQRCodeScreen}
         options={{
           title: LL.ScanningQRCodeScreen.title(),
           headerShown: false,
@@ -262,7 +274,7 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="sendBitcoinDestination"
-        component={SendBitcoinDestinationScreen}
+        getComponent={() => SendBitcoinDestinationScreen}
         options={{
           title: persistentState.isAdvanceMode
             ? LL.SendBitcoinScreen.title()
@@ -271,7 +283,7 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="sendBitcoinDetails"
-        component={SendBitcoinDetailsScreen}
+        getComponent={() => SendBitcoinDetailsScreen}
         options={{
           title: persistentState.isAdvanceMode
             ? LL.SendBitcoinScreen.title()
@@ -280,7 +292,7 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="sendBitcoinConfirmation"
-        component={SendBitcoinConfirmationScreen}
+        getComponent={() => SendBitcoinConfirmationScreen}
         options={{
           title: persistentState.isAdvanceMode
             ? LL.SendBitcoinScreen.title()
@@ -289,71 +301,71 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="sendBitcoinSuccess"
-        component={SendBitcoinSuccessScreen}
+        getComponent={() => SendBitcoinSuccessScreen}
         options={{
           headerShown: false,
         }}
       />
       <RootNavigator.Screen
         name="receiveUsdt"
-        component={UsdtReceiveScreen}
+        getComponent={() => UsdtReceiveScreen}
         options={{ title: "Receive USDT" }}
       />
       <RootNavigator.Screen
         name="usdtSend"
-        component={UsdtSendScreen}
+        getComponent={() => UsdtSendScreen}
         options={{ title: LL.UsdtSend.title() }}
       />
       <RootNavigator.Screen
         name="usdtSendDetail"
-        component={UsdtSendDetailScreen}
+        getComponent={() => UsdtSendDetailScreen}
         options={{ title: LL.UsdtSend.detailTitle() }}
       />
       <RootNavigator.Screen
         name="receiveBitcoin"
-        component={ReceiveScreen}
+        getComponent={() => ReceiveScreen}
         options={{
           title: LL.ReceiveScreen.title(),
         }}
       />
       <RootNavigator.Screen
         name="flashcardTopup"
-        component={FlashcardTopup}
+        getComponent={() => FlashcardTopup}
         options={{
           title: LL.ReceiveScreen.topupFlashcard(),
         }}
       />
       <RootNavigator.Screen
         name="redeemBitcoinDetail"
-        component={RedeemBitcoinDetailScreen}
+        getComponent={() => RedeemBitcoinDetailScreen}
         options={{
           title: LL.RedeemBitcoinScreen.title(),
         }}
       />
       <RootNavigator.Screen
         name="redeemBitcoinResult"
-        component={RedeemBitcoinResultScreen}
+        getComponent={() => RedeemBitcoinResultScreen}
         options={{
           title: LL.RedeemBitcoinScreen.title(),
         }}
       />
       <RootNavigator.Screen
         name="conversionDetails"
-        component={ConversionDetailsScreen}
+        getComponent={() => ConversionDetailsScreen}
         options={{
           title: LL.ConversionDetailsScreen.title(),
         }}
       />
       <RootNavigator.Screen
         name="conversionConfirmation"
-        component={ConversionConfirmationScreen}
+        getComponent={() => ConversionConfirmationScreen}
         options={{
           title: LL.ConversionConfirmationScreen.title(),
         }}
       />
       <RootNavigator.Screen
         name="conversionProgress"
-        component={ConversionProgressScreen}
+        getComponent={() => ConversionProgressScreen}
         options={{
           headerShown: false,
           // A swipe back would leave a payment in flight with no screen.
@@ -363,7 +375,7 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="conversionSuccess"
-        component={ConversionSuccessScreen}
+        getComponent={() => ConversionSuccessScreen}
         options={{
           headerShown: false,
           title: LL.ConversionSuccessScreen.title(),
@@ -371,7 +383,7 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="earnsSection"
-        component={EarnSection}
+        getComponent={() => EarnSection}
         options={{
           cardStyleInterpolator: CardStyleInterpolators.forHorizontalIOS,
           headerStyle: { backgroundColor: colors?._gold },
@@ -385,7 +397,7 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="earnsQuiz"
-        component={EarnQuiz}
+        getComponent={() => EarnQuiz}
         options={{
           headerShown: false,
           cardStyleInterpolator: CardStyleInterpolators.forVerticalIOS,
@@ -393,14 +405,14 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="settings"
-        component={SettingsScreen}
+        getComponent={() => SettingsScreen}
         options={() => ({
           title: LL.SettingsScreen.title(),
         })}
       />
       <RootNavigator.Screen
         name="NostrSettingsScreen"
-        component={NostrSettingsScreen}
+        getComponent={() => NostrSettingsScreen}
         options={{
           title: LL.SettingsScreen.showNostrSecret() || "Chat Settings",
           headerBackTitleVisible: false,
@@ -408,24 +420,24 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="Contacts"
-        component={Contacts}
+        getComponent={() => Contacts}
         options={{ title: "Contacts" }}
       />
       <RootNavigator.Screen
         name="addressScreen"
-        component={GaloyAddressScreen}
+        getComponent={() => GaloyAddressScreen}
         options={() => ({
           title: "",
         })}
       />
       <RootNavigator.Screen
         name="BankAccounts"
-        component={BankAccountsScreen}
+        getComponent={() => BankAccountsScreen}
         options={{ title: LL.BankAccountsScreen.title() }}
       />
       <RootNavigator.Screen
         name="EditBankAccount"
-        component={EditBankAccountScreen}
+        getComponent={() => EditBankAccountScreen}
         options={({ route }) => ({
           title:
             route.params.mode === "add"
@@ -435,37 +447,37 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="defaultWallet"
-        component={DefaultWalletScreen}
+        getComponent={() => DefaultWalletScreen}
         options={() => ({
           title: LL.DefaultWalletScreen.title(),
         })}
       />
       <RootNavigator.Screen
         name="theme"
-        component={ThemeScreen}
+        getComponent={() => ThemeScreen}
         options={() => ({
           title: LL.ThemeScreen.title(),
         })}
       />
       <RootNavigator.Screen
         name="language"
-        component={LanguageScreen}
+        getComponent={() => LanguageScreen}
         options={{ title: LL.common.languagePreference() }}
       />
       <RootNavigator.Screen
         name="currency"
-        component={DisplayCurrencyScreen}
+        getComponent={() => DisplayCurrencyScreen}
         options={{ title: LL.common.currency() }}
       />
       <RootNavigator.Screen
         name="security"
-        component={SecurityScreen}
+        getComponent={() => SecurityScreen}
         options={{ title: LL.common.security() }}
       />
-      <RootNavigator.Screen name="developerScreen" component={DeveloperScreen} />
+      <RootNavigator.Screen name="developerScreen" getComponent={() => DeveloperScreen} />
       <RootNavigator.Screen
         name="sectionCompleted"
-        component={SectionCompleted}
+        getComponent={() => SectionCompleted}
         options={{
           headerShown: false,
           cardStyleInterpolator: CardStyleInterpolators.forVerticalIOS,
@@ -483,18 +495,18 @@ export const RootStack = () => {
         options={{
           title: LL.common.phoneNumber(),
         }}
-        component={PhoneRegistrationInitiateScreen}
+        getComponent={() => PhoneRegistrationInitiateScreen}
       />
       <RootNavigator.Screen
         name="phoneRegistrationValidate"
-        component={PhoneRegistrationValidateScreen}
+        getComponent={() => PhoneRegistrationValidateScreen}
         options={{
           title: LL.common.codeConfirmation(),
         }}
       />
       <RootNavigator.Screen
         name="transactionDetail"
-        component={TransactionDetailScreen}
+        getComponent={() => TransactionDetailScreen}
         options={{
           headerShown: false,
           cardStyleInterpolator: CardStyleInterpolators.forModalPresentationIOS,
@@ -502,7 +514,7 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="breezTransactionDetail"
-        component={BreezTransactionDetailScreen}
+        getComponent={() => BreezTransactionDetailScreen}
         options={{
           headerShown: false,
           cardStyleInterpolator: CardStyleInterpolators.forModalPresentationIOS,
@@ -511,7 +523,7 @@ export const RootStack = () => {
 
       <RootNavigator.Screen
         name="priceHistory"
-        component={PriceHistoryScreen}
+        getComponent={() => PriceHistoryScreen}
         options={{
           cardStyleInterpolator: CardStyleInterpolators.forHorizontalIOS,
           title: LL.common.bitcoinPrice(),
@@ -522,7 +534,7 @@ export const RootStack = () => {
       {assistantInThisBuild() && (
         <RootNavigator.Screen
           name="askFlash"
-          component={AskFlashGate}
+          getComponent={() => AskFlashGate}
           options={{
             cardStyleInterpolator: CardStyleInterpolators.forHorizontalIOS,
             title: LL.AskFlash.title(),
@@ -531,70 +543,70 @@ export const RootStack = () => {
       )}
       <RootNavigator.Screen
         name="accountScreen"
-        component={AccountScreen}
+        getComponent={() => AccountScreen}
         options={{
           title: LL.common.account(),
         }}
       />
       <RootNavigator.Screen
         name="notificationSettingsScreen"
-        component={NotificationSettingsScreen}
+        getComponent={() => NotificationSettingsScreen}
         options={{
           title: LL.NotificationSettingsScreen.title(),
         }}
       />
       <RootNavigator.Screen
         name="transactionLimitsScreen"
-        component={TransactionLimitsScreen}
+        getComponent={() => TransactionLimitsScreen}
         options={{
           title: LL.common.transactionLimits(),
         }}
       />
       <RootNavigator.Screen
         name="emailRegistrationInitiate"
-        component={EmailRegistrationInitiateScreen}
+        getComponent={() => EmailRegistrationInitiateScreen}
         options={{
           title: LL.EmailRegistrationInitiateScreen.title(),
         }}
       />
       <RootNavigator.Screen
         name="emailRegistrationValidate"
-        component={EmailRegistrationValidateScreen}
+        getComponent={() => EmailRegistrationValidateScreen}
         options={{
           title: LL.common.codeConfirmation(),
         }}
       />
       <RootNavigator.Screen
         name="emailLoginInitiate"
-        component={EmailLoginInitiateScreen}
+        getComponent={() => EmailLoginInitiateScreen}
         options={{
           title: LL.EmailLoginInitiateScreen.title(),
         }}
       />
       <RootNavigator.Screen
         name="emailLoginValidate"
-        component={EmailLoginValidateScreen}
+        getComponent={() => EmailLoginValidateScreen}
         options={{
           title: LL.common.codeConfirmation(),
         }}
       />
       <RootNavigator.Screen
         name="totpRegistrationInitiate"
-        component={TotpRegistrationInitiateScreen}
+        getComponent={() => TotpRegistrationInitiateScreen}
         options={{
           title: LL.TotpRegistrationInitiateScreen.title(),
         }}
       />
       <RootNavigator.Screen
         name="totpRegistrationValidate"
-        component={TotpRegistrationValidateScreen}
+        getComponent={() => TotpRegistrationValidateScreen}
         options={{
           title: LL.TotpRegistrationValidateScreen.title(),
         }}
       />
       <RootNavigator.Screen
         name="totpLoginValidate"
-        component={TotpLoginValidateScreen}
+        getComponent={() => TotpLoginValidateScreen}
         options={{
           title: LL.TotpLoginValidateScreen.title(),
         }}
@@ -605,82 +617,85 @@ export const RootStack = () => {
           headerShadowVisible: false,
         }}
       >
-        <RootNavigator.Screen name="BackupOptions" component={BackupOptions} />
-        <RootNavigator.Screen name="BackupSeedPhrase" component={BackupSeedPhrase} />
-        <RootNavigator.Screen name="BackupVerify" component={BackupVerify} />
+        <RootNavigator.Screen name="BackupOptions" getComponent={() => BackupOptions} />
+        <RootNavigator.Screen
+          name="BackupSeedPhrase"
+          getComponent={() => BackupSeedPhrase}
+        />
+        <RootNavigator.Screen name="BackupVerify" getComponent={() => BackupVerify} />
         <RootNavigator.Screen
           name="BackupShowSeedPhrase"
-          component={BackupShowSeedPhrase}
+          getComponent={() => BackupShowSeedPhrase}
         />
-        <RootNavigator.Screen name="ImportWallet" component={ImportWallet} />
+        <RootNavigator.Screen name="ImportWallet" getComponent={() => ImportWallet} />
         <RootNavigator.Screen
           name="ImportWalletOptions"
-          component={ImportWalletOptions}
+          getComponent={() => ImportWalletOptions}
         />
       </RootNavigator.Group>
       <RootNavigator.Screen
         name="TransactionHistoryTabs"
-        component={TransactionHistoryTabs}
+        getComponent={() => TransactionHistoryTabs}
         options={{ title: LL.TransactionScreen.transactionHistoryTitle() }}
       />
       <RootNavigator.Screen
         name="makeNostrPost"
-        component={MakeNostrPost}
+        getComponent={() => MakeNostrPost}
         options={{ title: LL.Social.postTitle() }}
       />
       <RootNavigator.Screen
         name="irisBrowser"
-        component={IrisBrowser}
+        getComponent={() => IrisBrowser}
         options={{ title: LL.Social.socialFeedTitle(), headerShown: false }}
       />
       <RootNavigator.Screen
         name="USDTransactionHistory"
-        component={USDTransactionHistory}
+        getComponent={() => USDTransactionHistory}
         options={{ title: LL.TransactionScreen.transactionHistoryTitle() }}
       />
       <RootNavigator.Screen
         name="UnclaimedDepositsList"
-        component={UnclaimedDepositsList}
+        getComponent={() => UnclaimedDepositsList}
         options={{ title: LL.RefundFlow.refundListTitle() }}
       />
       <RootNavigator.Screen
         name="UnclaimedDepositDetails"
-        component={UnclaimedDepositDetails}
+        getComponent={() => UnclaimedDepositDetails}
         options={{ title: "Deposit Details" }}
       />
       <RootNavigator.Screen
         name="RefundDeposit"
-        component={RefundDeposit}
+        getComponent={() => RefundDeposit}
         options={{ title: "Refund Deposit" }}
       />
       <RootNavigator.Screen
         name="Card"
-        component={CardScreen}
+        getComponent={() => CardScreen}
         options={{ title: "", headerStyle: { backgroundColor: colors.background } }}
       />
       <RootNavigator.Screen
         name="VisaCard"
-        component={VisaCardScreen}
+        getComponent={() => VisaCardScreen}
         options={{ title: "", headerStyle: { backgroundColor: colors.background } }}
       />
       <RootNavigator.Screen
         name="VisaCardHistory"
-        component={VisaCardHistoryScreen}
+        getComponent={() => VisaCardHistoryScreen}
         options={{ title: "", headerStyle: { backgroundColor: colors.background } }}
       />
       <RootNavigator.Screen
         name="VisaCardGallery"
-        component={VisaCardGalleryScreen}
+        getComponent={() => VisaCardGalleryScreen}
         options={{ title: "", headerStyle: { backgroundColor: colors.background } }}
       />
       <RootNavigator.Screen
         name="MoreIslandsGallery"
-        component={MoreIslandsGalleryScreen}
+        getComponent={() => MoreIslandsGalleryScreen}
         options={{ title: "", headerStyle: { backgroundColor: colors.background } }}
       />
       <RootNavigator.Screen
         name="FedimintCard"
-        component={FedimintCardScreen}
+        getComponent={() => FedimintCardScreen}
         options={{
           title: "Fedimint Card",
           headerStyle: { backgroundColor: colors.background },
@@ -688,7 +703,7 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="FlashcardV2"
-        component={FlashcardV2Screen}
+        getComponent={() => FlashcardV2Screen}
         options={{
           title: LL.FlashcardV2.title(),
           headerStyle: { backgroundColor: colors.background },
@@ -696,7 +711,7 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="CardOrder"
-        component={CardOrderRoute}
+        getComponent={() => CardOrderRoute}
         options={{
           title: LL.FlashcardV2.title(),
           headerStyle: { backgroundColor: colors.background },
@@ -704,7 +719,7 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="CardOrders"
-        component={CardOrdersRoute}
+        getComponent={() => CardOrdersRoute}
         options={{
           title: LL.CardOrderScreen.myOrders(),
           headerStyle: { backgroundColor: colors.background },
@@ -712,7 +727,7 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="FlashcardV2Pin"
-        component={FlashcardV2PinScreen}
+        getComponent={() => FlashcardV2PinScreen}
         options={({ route }) => ({
           title: {
             set: LL.FlashcardV2.setPinTitle(),
@@ -723,7 +738,7 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="FlashcardV2Setup"
-        component={FlashcardV2SetupScreen}
+        getComponent={() => FlashcardV2SetupScreen}
         options={{
           title: LL.FlashcardV2.setUpTitle(),
           headerStyle: { backgroundColor: colors.background },
@@ -731,7 +746,7 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="FlashcardV2Reset"
-        component={FlashcardV2ResetScreen}
+        getComponent={() => FlashcardV2ResetScreen}
         options={{
           title: LL.FlashcardV2.pinOnlyReset(),
           headerStyle: { backgroundColor: colors.background },
@@ -739,7 +754,7 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="FlashcardV2Limits"
-        component={FlashcardV2LimitsScreen}
+        getComponent={() => FlashcardV2LimitsScreen}
         options={{
           title: LL.FlashcardV2.limitsTitle(),
           headerStyle: { backgroundColor: colors.background },
@@ -747,7 +762,7 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="FlashcardV2TopUp"
-        component={FlashcardV2TopUpScreen}
+        getComponent={() => FlashcardV2TopUpScreen}
         options={{
           title: LL.FlashcardV2.topUpTitle(),
           headerStyle: { backgroundColor: colors.background },
@@ -755,27 +770,27 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="CashoutDetails"
-        component={CashoutDetails}
+        getComponent={() => CashoutDetails}
         options={{ title: LL.Cashout.title() }}
       />
       <RootNavigator.Screen
         name="CashoutConfirmation"
-        component={CashoutConfirmation}
+        getComponent={() => CashoutConfirmation}
         options={{ title: LL.Cashout.reviewTitle() }}
       />
       <RootNavigator.Screen
         name="CashoutSuccess"
-        component={CashoutSuccess}
+        getComponent={() => CashoutSuccess}
         options={{ headerShown: false }}
       />
       <RootNavigator.Screen
         name="EditNostrProfile"
-        component={EditNostrProfileScreen}
+        getComponent={() => EditNostrProfileScreen}
         options={{ headerShown: true, title: LL.Nostr.editProfile() }}
       />
       <RootNavigator.Screen
         name="SignInViaQRCode"
-        component={SignInViaQRCode}
+        getComponent={() => SignInViaQRCode}
         options={{
           headerStyle: { backgroundColor: "#000" },
           cardStyleInterpolator: CardStyleInterpolators.forHorizontalIOS,
@@ -783,60 +798,60 @@ export const RootStack = () => {
       />
       <RootNavigator.Screen
         name="Nip29GroupChat"
-        component={SupportGroupChatScreen}
+        getComponent={() => SupportGroupChatScreen}
         options={{ headerShown: false }}
       />
       <RootNavigator.Screen
         name="AccountType"
-        component={AccountType}
+        getComponent={() => AccountType}
         // The capabilities hub carries its own header block ("Do more with
         // Flash"); the nav bar stays untitled.
         options={{ title: "" }}
       />
       <RootNavigator.Screen
         name="PersonalInformation"
-        component={PersonalInformation}
+        getComponent={() => PersonalInformation}
         options={{ title: LL.AccountUpgrade.personalInfo() }}
       />
       <RootNavigator.Screen
         name="BusinessInformation"
-        component={BusinessInformation}
+        getComponent={() => BusinessInformation}
         options={{ title: LL.AccountUpgrade.businessInfo() }}
       />
       <RootNavigator.Screen
         name="BankInformation"
-        component={BankInformation}
+        getComponent={() => BankInformation}
         options={{ title: LL.AccountUpgrade.bankingInfo() }}
       />
       <RootNavigator.Screen
         name="Validation"
-        component={Validation}
+        getComponent={() => Validation}
         options={{ title: LL.AccountUpgrade.validation() }}
       />
       <RootNavigator.Screen
         name="IdentityDocumentType"
-        component={IdentityDocumentType}
+        getComponent={() => IdentityDocumentType}
         options={{ title: LL.AccountUpgrade.identityInfo() }}
       />
       <RootNavigator.Screen
         name="IdentityCapture"
-        component={IdentityCapture}
+        getComponent={() => IdentityCapture}
         options={{ headerShown: false }}
       />
       <RootNavigator.Screen
         name="IdentityReview"
-        component={IdentityReview}
+        getComponent={() => IdentityReview}
         options={{ title: LL.AccountUpgrade.identityInfo() }}
       />
       <RootNavigator.Screen
         name="AccountUpgradeSuccess"
-        component={Success}
+        getComponent={() => Success}
         options={{ headerShown: false }}
       />
       {/* Featured profile WebView entry */}
       <RootNavigator.Screen
         name="FeaturedProfileView"
-        component={FeaturedProfileView}
+        getComponent={() => FeaturedProfileView}
         options={{
           headerShown: false,
           cardStyleInterpolator: CardStyleInterpolators.forFadeFromBottomAndroid,
@@ -849,10 +864,10 @@ export const RootStack = () => {
           headerShadowVisible: false,
         }}
       >
-        <RootNavigator.Screen name="TopupCashout" component={TopupCashout} />
+        <RootNavigator.Screen name="TopupCashout" getComponent={() => TopupCashout} />
         <RootNavigator.Screen
           name="BridgeKycWebView"
-          component={BridgeKycWebView}
+          getComponent={() => BridgeKycWebView}
           options={{
             headerShown: false,
             cardStyleInterpolator: CardStyleInterpolators.forModalPresentationIOS,
@@ -860,7 +875,7 @@ export const RootStack = () => {
         />
         <RootNavigator.Screen
           name="BridgeExternalAccountWebView"
-          component={BridgeExternalAccountWebView}
+          getComponent={() => BridgeExternalAccountWebView}
           options={{
             headerShown: false,
             cardStyleInterpolator: CardStyleInterpolators.forModalPresentationIOS,
@@ -868,33 +883,33 @@ export const RootStack = () => {
         />
         <RootNavigator.Screen
           name="BridgeAddExternalAccount"
-          component={BridgeAddExternalAccount}
+          getComponent={() => BridgeAddExternalAccount}
           options={{
             headerShown: false,
             cardStyleInterpolator: CardStyleInterpolators.forModalPresentationIOS,
           }}
         />
-        <RootNavigator.Screen name="TopupDetails" component={TopupDetails} />
-        <RootNavigator.Screen name="BankTransfer" component={BankTransfer} />
-        <RootNavigator.Screen name="CardPayment" component={CardPayment} />
+        <RootNavigator.Screen name="TopupDetails" getComponent={() => TopupDetails} />
+        <RootNavigator.Screen name="BankTransfer" getComponent={() => BankTransfer} />
+        <RootNavigator.Screen name="CardPayment" getComponent={() => CardPayment} />
         <RootNavigator.Screen
           name="paymentSuccess"
-          component={PaymentSuccessScreen}
+          getComponent={() => PaymentSuccessScreen}
           options={{ headerShown: false }}
         />
         <RootNavigator.Screen
           name="InviteFriend"
-          component={InviteFriend}
+          getComponent={() => InviteFriend}
           options={{ headerShown: true, title: "Invitation" }}
         />
         <RootNavigator.Screen
           name="InviteFriendSuccess"
-          component={InviteFriendSuccess}
+          getComponent={() => InviteFriendSuccess}
           options={{ headerShown: false }}
         />
         <RootNavigator.Screen
           name="MyReferrals"
-          component={MyReferrals}
+          getComponent={() => MyReferrals}
           options={{ headerShown: true, title: "My Referrals" }}
         />
       </RootNavigator.Group>
@@ -911,7 +926,7 @@ export const ChatNavigator = () => {
     <StackChats.Navigator screenOptions={appearance}>
       <StackChats.Screen
         name="chatList"
-        component={ChatList}
+        getComponent={() => ChatList}
         options={{
           title: LL.ChatScreen.title(),
           headerShown: false,
@@ -919,12 +934,12 @@ export const ChatNavigator = () => {
       />
       <StackChats.Screen
         name="messages"
-        component={Messages}
+        getComponent={() => Messages}
         options={{ headerShown: false }}
       />
       <StackChats.Screen
         name="contactDetails"
-        component={ContactDetailsScreen}
+        getComponent={() => ContactDetailsScreen}
         options={{
           headerShown: true,
           title: LL.ChatScreen.profile(),
@@ -944,7 +959,7 @@ export const ContactNavigator = () => {
     <StackContacts.Navigator screenOptions={appearance}>
       <StackContacts.Screen
         name="contactList"
-        component={ContactsScreen}
+        getComponent={() => ContactsScreen}
         options={{
           title: LL.ContactsScreen.title(),
           headerShown: false,
@@ -952,7 +967,7 @@ export const ContactNavigator = () => {
       />
       <StackContacts.Screen
         name="contactDetail"
-        component={ContactsDetailScreen}
+        getComponent={() => ContactsDetailScreen}
         options={{ headerShown: false }}
       />
     </StackContacts.Navigator>
@@ -964,18 +979,46 @@ export const PhoneLoginNavigator = () => (
   <StackPhoneValidation.Navigator screenOptions={{ headerShown: false }}>
     <StackPhoneValidation.Screen
       name="phoneLoginInitiate"
-      component={PhoneLoginInitiateScreen}
+      getComponent={() => PhoneLoginInitiateScreen}
     />
     <StackPhoneValidation.Screen
       name="phoneLoginValidate"
-      component={PhoneLoginValidationScreen}
+      getComponent={() => PhoneLoginValidationScreen}
     />
   </StackPhoneValidation.Navigator>
 )
 
 const Tab = createBottomTabNavigator<PrimaryStackParamList>()
 
+// The screens most often opened from Home. Naming one reads its file, so its
+// first opening is as quick as the next ones.
+const commonScreens = [
+  () => SendBitcoinDestinationScreen,
+  () => SendBitcoinDetailsScreen,
+  () => ReceiveScreen,
+  () => ScanningQRCodeScreen,
+  () => TransactionDetailScreen,
+  () => TransactionHistoryTabs,
+  () => SettingsScreen,
+]
+const COMMON_SCREENS_DELAY_MS = 2000
+const COMMON_SCREENS_GAP_MS = 100
+
+// One at a time, once Home has settled, so a tap never waits for all of them.
+const useReadCommonScreens = () => {
+  React.useEffect(() => {
+    let next = 0
+    let timer = setTimeout(function read() {
+      commonScreens[next]()
+      next += 1
+      if (next < commonScreens.length) timer = setTimeout(read, COMMON_SCREENS_GAP_MS)
+    }, COMMON_SCREENS_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [])
+}
+
 export const PrimaryNavigator = () => {
+  useReadCommonScreens()
   const styles = useStyles()
   const { colors } = useTheme().theme
   const { LL } = useI18nContext()
@@ -1041,7 +1084,7 @@ export const PrimaryNavigator = () => {
       ) : null}
       <Tab.Screen
         name="Map"
-        component={MapScreen}
+        getComponent={() => MapScreen}
         options={{
           title: LL.MapScreen.title(),
           headerShown: false,
@@ -1052,7 +1095,7 @@ export const PrimaryNavigator = () => {
       />
       <Tab.Screen
         name="Scan"
-        component={ScanningQRCodeScreen}
+        getComponent={() => ScanningQRCodeScreen}
         options={{
           title: LL.ScanningQRCodeScreen.title(),
           headerShown: true,
@@ -1066,7 +1109,7 @@ export const PrimaryNavigator = () => {
       />
       {/* <Tab.Screen
         name="Earn"
-        component={EarnMapScreen}
+        getComponent={() => EarnMapScreen}
         options={{
           title: LL.EarnScreen.title(),
           headerShown: false,

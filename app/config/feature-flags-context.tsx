@@ -120,7 +120,7 @@ getRemoteConfig().setConfigSettings({
 })
 
 // How long a signed-out cold start waits on Remote Config before showing the
-// app anyway. Past this, the app runs on the values already active
+// app anyway, when no earlier launch fetched any (`hasFetchedValues`). Past this, the app runs on the values already active
 // (`readActive`): what a previous launch fetched and activated, else the
 // defaults above. The fetch keeps going and updates the flags in-session when
 // it lands. Without the bound, a slow or dead network held the splash for the
@@ -151,6 +151,12 @@ const readActive = (): RemoteConfig => {
     [AssistantOnDeviceModelKey]: read(AssistantOnDeviceModelKey),
   }
 }
+
+/** Whether an earlier launch fetched and activated values on this phone. */
+const hasFetchedValues = (): boolean =>
+  Object.keys(defaultRemoteConfig).some(
+    (key) => getRemoteConfig().getValue(key).getSource() === "remote",
+  )
 
 export const FeatureFlagContext = createContext<FeatureFlags>(defaultFeatureFlags)
 
@@ -186,7 +192,11 @@ export const FeatureFlagContextProvider: React.FC<React.PropsWithChildren> = ({
     // whenever it lands: the JS cache always holds the latest active values.
     nativeValuesLoaded.then(
       () => {
-        if (mounted.current) setRemoteConfig(readActive())
+        if (!mounted.current) return
+        setRemoteConfig(readActive())
+        // A launch before this one fetched values: good enough to open with,
+        // while the fetch below brings any change in-session.
+        if (hasFetchedValues()) setRemoteConfigReady(true)
       },
       () => undefined,
     )
