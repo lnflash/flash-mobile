@@ -55,6 +55,7 @@ jest.mock("@react-navigation/native", () => ({
   useFocusEffect: () => undefined,
 }))
 jest.mock("../chatContext", () => ({
+  useProfileArrivals: () => 0,
   useChatContext: () => ({
     profileMap: new Map<string, object>([
       ["a".repeat(64), { name: "Maya" }],
