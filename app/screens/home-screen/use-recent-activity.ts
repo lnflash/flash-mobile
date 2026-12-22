@@ -49,7 +49,9 @@ export const useRecentActivity = ({
   }, [refreshTriggered, breezSDKInitialized, persistentState.isAdvanceMode])
 
   useEffect(() => {
-    if (!loadingAuthed && !breezTxsLoading) {
+    // Saved Cash payments show while fresh ones load. In advanced mode the
+    // Bitcoin wallet's payments join them as soon as they are read.
+    if (transactionsEdges.length > 0 || (!loadingAuthed && !breezTxsLoading)) {
       mergeTransactions(breezPayments)
     }
   }, [transactionsEdges, breezPayments, loadingAuthed, breezTxsLoading])

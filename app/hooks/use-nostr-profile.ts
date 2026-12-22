@@ -1,4 +1,5 @@
 import * as Keychain from "react-native-keychain"
+import { forgetPublicKey } from "@app/nostr/signer/public-key-memo"
 import { nip19, generateSecretKey, getPublicKey } from "nostr-tools"
 import { clearAllDmCaches } from "@app/utils/nostr/dm-cache"
 import {
@@ -84,6 +85,7 @@ const useNostrProfile = () => {
   const deleteNostrKeys = async () => {
     await Keychain.resetInternetCredentials({ server: KEYCHAIN_NOSTRCREDS_KEY })
     await clearNostrKeyOwners()
+    await forgetPublicKey()
     // With the key gone, its decrypted direct messages go too.
     await clearAllDmCaches()
   }

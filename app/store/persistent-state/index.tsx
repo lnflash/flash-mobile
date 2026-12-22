@@ -16,6 +16,13 @@ const loadPersistentState = async (): Promise<PersistentState> => {
   return migrateAndGetPersistentState(data)
 }
 
+let firstLoad: Promise<PersistentState> | undefined
+
+/** Starts the read before the provider mounts; the provider then picks it up. */
+export const startLoadingPersistentState = () => {
+  firstLoad = loadPersistentState()
+}
+
 const savePersistentState = async (state: PersistentState) => {
   return saveJson(PERSISTENT_STATE_KEY, state)
 }
@@ -64,7 +71,10 @@ export const PersistentStateProvider: React.FC<PropsWithChildren> = ({ children 
 
   React.useEffect(() => {
     ;(async () => {
-      const loadedState = await loadPersistentState()
+      // Only the first mount: a later one must read what was saved since.
+      const load = firstLoad ?? loadPersistentState()
+      firstLoad = undefined
+      const loadedState = await load
       setPersistentState(loadedState)
     })()
   }, [])

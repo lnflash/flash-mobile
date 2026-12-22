@@ -1,5 +1,5 @@
 import { i18nObject } from "@app/i18n/i18n-util"
-import { loadLocale } from "@app/i18n/i18n-util.sync"
+import { loadLocale } from "@app/i18n/load-locale"
 import type { TranslationFunctions } from "@app/i18n/i18n-types"
 import { replyText } from "../cards/card-parts"
 import { helpAnswerText } from "./reply-presentation"

@@ -113,6 +113,7 @@ git push origin v1.0.0
 - `ios/*/Info.plist` – iOS display version (optional, shown to users)
 - Xcode Build Settings – iOS version/build config
 - `release-keystore.jks` – Android keystore (not committed)
+- `~/.gradle/gradle.properties` – `MYAPP_UPLOAD_*` signing values for release builds made by hand (never in the repo)
 - `GoogleService-Info.plist` / `google-services.json` – Firebase config
 - `.env.production` – Environment variables (if used)
 

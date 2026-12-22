@@ -75,7 +75,7 @@ describe("app/assistant", () => {
 
     expect(source.split('name="askFlash"').length - 1).toBe(1)
     expect(source).toContain(
-      '{assistantInThisBuild() && ( <RootNavigator.Screen name="askFlash" component={AskFlashGate}',
+      '{assistantInThisBuild() && ( <RootNavigator.Screen name="askFlash" getComponent={() => AskFlashGate}',
     )
     expect(source).not.toContain("AskFlashScreen")
     expect(source).toContain('import { AskFlashGate } from "@app/assistant/ui"')
