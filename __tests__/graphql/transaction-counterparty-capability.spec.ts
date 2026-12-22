@@ -63,6 +63,41 @@ describe("counterparty capability link", () => {
     await flush()
     expect(await run(offline)).toBe(true)
   })
+  const refusal = {
+    errors: [{ message: 'Cannot query field "flashCounterpartyUsername"' }],
+  }
+  const resendsWithoutTheField = async (refuse: () => Observable<object>) => {
+    await run(async () => true)
+    const sent: boolean[] = []
+    const server = new ApolloLink((op) => {
+      const withField = print(op.query).includes("flashCounterpartyUsername")
+      sent.push(withField)
+      return withField ? refuse() : Observable.of({ data: { me: { id: "1" } } })
+    })
+    const offline = async () => Promise.reject(new Error("offline"))
+    const capability = createCounterpartyCapabilityLink("u", offline)
+    const results: unknown[] = []
+    await new Promise<void>((resolve, reject) => {
+      execute(ApolloLink.from([capability, server]), { query }).subscribe({
+        next: (result) => results.push(result),
+        complete: resolve,
+        error: reject,
+      })
+    })
+    expect(sent).toEqual([true, false])
+    expect(results).toEqual([{ data: { me: { id: "1" } } }])
+    // Forgotten: the next offline launch leaves the field out.
+    expect(await run(offline)).toBe(false)
+  }
+  it("sends again without the field when the server refuses it", () =>
+    resendsWithoutTheField(() => Observable.of(refusal)))
+  it("sends again without the field when the refusal is an HTTP error", () =>
+    resendsWithoutTheField(
+      () =>
+        new Observable((observer) =>
+          observer.error(Object.assign(new Error("400"), { result: refusal })),
+        ),
+    ))
   it("remembers per server", async () => {
     await run(async () => true)
     const other = createCounterpartyCapabilityLink("other", async () => false)

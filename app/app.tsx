@@ -65,7 +65,6 @@ import { AppState } from "react-native"
 // English is what every other language falls back to. A language picked in
 // settings loads when it is switched to (LanguageSync, graphql/client.tsx).
 loadLocale("en")
-loadLocale(detectDefaultLocale())
 
 // Read now, so it is ready when the store below has loaded.
 startLoadingPersistentState()
@@ -89,6 +88,11 @@ const MerchantDirectoryUpdates = () => {
  * This is the root component of our app.
  */
 export const App = () => {
+  // Here and not above: Android mounts App again when the phone's language is
+  // changed while the app is open.
+  const deviceLocale = detectDefaultLocale()
+  loadLocale(deviceLocale)
+
   useEffect(() => {
     nostrRuntime.start()
 
@@ -120,7 +124,7 @@ export const App = () => {
               <ChatContextProvider>
                 {/* NIP-29 group chat is mounted per-group by the chat screen, not globally. */}
                 <ActivityIndicatorProvider>
-                  <TypesafeI18n locale={detectDefaultLocale()}>
+                  <TypesafeI18n locale={deviceLocale}>
                     <ThemeProvider theme={theme}>
                       {/* Inside ThemeProvider: the icon tint follows the
                           theme. See ENG-609. */}

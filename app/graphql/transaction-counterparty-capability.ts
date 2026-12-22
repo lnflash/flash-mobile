@@ -12,7 +12,8 @@ import { loadString, remove, saveString } from "@app/utils/storage"
 // Asking costs a round trip in front of Home's first request, so a yes is
 // remembered per server. The next launch sends the field at once and asks
 // again in the background, which forgets the yes if the server went back to a
-// version without the field.
+// version without the field. A query that server rejects in the meantime is
+// sent again without it.
 
 export const FLASH_COUNTERPARTY_FIELD = "flashCounterpartyUsername"
 
@@ -20,6 +21,15 @@ const PROBE_QUERY =
   'query FlashCounterpartyProbe { __type(name: "Transaction") { fields { name } } }'
 const PROBE_TIMEOUT_MS = 4000
 const PROBE_RETRY_MS = 60_000
+
+// A server that does not know the field answers with errors that name it, and
+// no data: with a 200, or as the body of an HTTP error.
+const refusesField = (answer?: {
+  data?: unknown
+  errors?: readonly { message?: string }[]
+}): boolean =>
+  !answer?.data &&
+  Boolean(answer?.errors?.some((e) => e.message?.includes(FLASH_COUNTERPARTY_FIELD)))
 
 type Probe = (uri: string) => Promise<boolean>
 
@@ -107,16 +117,47 @@ export const createCounterpartyCapabilityLink = (
     return supported
   }
 
+  const forget = () => {
+    supported = Promise.resolve(false)
+    remove(storageKey(uri))
+  }
+
   return new ApolloLink((operation, forward) => {
     if (!hasCounterpartyField(operation.query)) return forward(operation)
     return new Observable((observer) => {
       let inner: { unsubscribe: () => void } | undefined
       let closed = false
+
+      const send = (withField: boolean) => {
+        if (!withField) operation.query = stripCounterpartyField(operation.query)
+        let refused = false
+        const sendWithout = () => {
+          refused = true
+          forget()
+          send(false)
+        }
+        const subscription = forward(operation).subscribe({
+          next: (result) => {
+            if (refused) return
+            if (withField && refusesField(result)) sendWithout()
+            else observer.next(result)
+          },
+          error: (error) => {
+            if (refused) return
+            if (withField && refusesField(error?.result)) sendWithout()
+            else observer.error(error)
+          },
+          complete: () => {
+            if (!refused) observer.complete()
+          },
+        })
+        // Refused while subscribing: `inner` is already the second request.
+        if (!refused) inner = subscription
+      }
+
       isSupported()
         .then((ok) => {
-          if (closed) return
-          if (!ok) operation.query = stripCounterpartyField(operation.query)
-          inner = forward(operation).subscribe(observer)
+          if (!closed) send(ok)
         })
         .catch((error) => observer.error(error))
       return () => {

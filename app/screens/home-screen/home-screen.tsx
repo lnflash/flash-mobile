@@ -82,14 +82,15 @@ export const HomeScreen: React.FC = () => {
 
   const transactions = dataAuthed?.me?.defaultAccount.transactions?.edges || []
 
-  // Not on the saved copy that shows while the request is out: the default
-  // wallet kept on the phone may be newer than it.
+  // Not on the saved copy that shows while the request is out, or after it
+  // failed to arrive: the default wallet kept on the phone may be newer.
+  const hasFreshAnswer = !loadingAuthed && !error?.networkError
   useEffect(() => {
-    if (dataAuthed?.me && !loadingAuthed) {
+    if (dataAuthed?.me && hasFreshAnswer) {
       dispatch(setUserData(dataAuthed.me))
       saveDefaultWallet()
     }
-  }, [dataAuthed?.me, loadingAuthed])
+  }, [dataAuthed?.me, hasFreshAnswer])
 
   const saveDefaultWallet = () => {
     const defaultWallet = getDefaultWallet(

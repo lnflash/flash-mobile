@@ -1,5 +1,9 @@
 import { useApolloClient } from "@apollo/client"
-import { HomeAuthedDocument, WalletOverviewScreenDocument } from "@app/graphql/generated"
+import {
+  HomeAuthedDocument,
+  NostrKeyCheckDocument,
+  WalletOverviewScreenDocument,
+} from "@app/graphql/generated"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { logEnterBackground, logEnterForeground } from "@app/utils/analytics"
 import React, { useCallback, useEffect } from "react"
@@ -20,10 +24,16 @@ export const AppStateWrapper: React.FC = () => {
         // Home's balance comes from the WalletOverviewScreen query, so it is
         // refetched by name rather than through the HomeAuthed wallets it
         // shares. A failed refetch leaves the cache, and the screen, as it was.
+        // The chat key check is here for a launch that had no signal: it runs
+        // once per account, on the first answer.
         if (isAuthed) {
           client
             .refetchQueries({
-              include: [HomeAuthedDocument, WalletOverviewScreenDocument],
+              include: [
+                HomeAuthedDocument,
+                WalletOverviewScreenDocument,
+                NostrKeyCheckDocument,
+              ],
             })
             .catch((err: unknown) => {
               console.warn("Foreground refetch failed", err)
