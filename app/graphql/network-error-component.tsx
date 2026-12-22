@@ -1,9 +1,9 @@
-import useLogout from "@app/hooks/use-logout"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { toastShow } from "@app/utils/toast"
 import React, { useState } from "react"
 import { NetworkErrorCode } from "./error-code"
 import { Alert } from "react-native"
+import { useIsAuthed } from "./is-authed-context"
 import { useNetworkError } from "./network-error-context"
 import { CommonActions, useNavigation } from "@react-navigation/native"
 
@@ -12,7 +12,7 @@ export const NetworkErrorComponent: React.FC = () => {
 
   const { networkError, clearNetworkError } = useNetworkError()
   const { LL } = useI18nContext()
-  const { logout } = useLogout()
+  const isAuthed = useIsAuthed()
 
   const [showedAlert, setShowedAlert] = useState(false)
 
@@ -52,8 +52,12 @@ export const NetworkErrorComponent: React.FC = () => {
 
       switch (errorCode) {
         case NetworkErrorCode.InvalidAuthentication:
-          logout()
+          // Signed out already: this answers a request the last session left
+          // behind, and there is no session to expire.
+          if (!isAuthed) break
 
+          // Only ask to sign in again. Signing out deletes the Bitcoin wallet's
+          // recovery phrase, and a 401 can be a passing fault of the server.
           if (!showedAlert) {
             setShowedAlert(true)
             Alert.alert(LL.common.reauth(), "", [
@@ -103,7 +107,7 @@ export const NetworkErrorComponent: React.FC = () => {
     networkError,
     clearNetworkError,
     LL,
-    logout,
+    isAuthed,
     showedAlert,
     setShowedAlert,
     navigation,

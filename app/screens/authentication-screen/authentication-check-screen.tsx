@@ -1,5 +1,5 @@
 import { styleGuideFor } from "@app/rne-theme/style-guide"
-import React, { useEffect } from "react"
+import React, { useEffect, useState } from "react"
 import { Image, StyleSheet, View } from "react-native"
 import { StackScreenProps } from "@react-navigation/stack"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
@@ -25,32 +25,49 @@ export const AuthenticationCheckScreen: React.FC<Props> = ({ navigation }) => {
     skip: !isAuthed,
   })
 
+  // Set only once this phone is known to have no PIN and no biometric lock.
+  // Until then nothing below may open the app.
+  const [hasNoLock, setHasNoLock] = useState(false)
+
+  // The lock is kept on the phone, so its screen does not wait for the server.
   useEffect(() => {
-    if (!loading && data) {
-      handleNextScreen()
+    if (!isAuthed) return undefined
+    let live = true
+    ;(async () => {
+      const [isPinEnabled, isBiometricsEnabled] = await Promise.all([
+        KeyStoreWrapper.getIsPinEnabled(),
+        KeyStoreWrapper.getIsBiometricsEnabled(),
+      ])
+      const useBiometrics =
+        isBiometricsEnabled && (await BiometricWrapper.isSensorAvailable())
+      if (!live) return
+
+      if (useBiometrics) {
+        navigation.replace("authentication", {
+          screenPurpose: AuthenticationScreenPurpose.Authenticate,
+          isPinEnabled,
+        })
+      } else if (isPinEnabled) {
+        navigation.replace("pin", { screenPurpose: PinScreenPurpose.AuthenticatePin })
+      } else {
+        setHasNoLock(true)
+      }
+    })()
+    return () => {
+      live = false
     }
-  }, [isAuthed, loading, data, setAppUnlocked])
+  }, [isAuthed, navigation])
 
-  const handleNextScreen = async () => {
-    const isPinEnabled = await KeyStoreWrapper.getIsPinEnabled()
-
-    if (
-      (await BiometricWrapper.isSensorAvailable()) &&
-      (await KeyStoreWrapper.getIsBiometricsEnabled())
-    ) {
-      navigation.replace("authentication", {
-        screenPurpose: AuthenticationScreenPurpose.Authenticate,
-        isPinEnabled,
-      })
-    } else if (isPinEnabled) {
-      navigation.replace("pin", { screenPurpose: PinScreenPurpose.AuthenticatePin })
-    } else if (data?.me?.username) {
+  // Without a lock, the account decides: no username yet means onboarding.
+  useEffect(() => {
+    if (!isAuthed || !hasNoLock || loading || !data) return
+    if (data.me?.username) {
       setAppUnlocked()
       navigation.replace("Primary")
     } else {
       navigation.replace("UsernameSet")
     }
-  }
+  }, [isAuthed, hasNoLock, loading, data, setAppUnlocked, navigation])
 
   return (
     <View style={styles.container}>

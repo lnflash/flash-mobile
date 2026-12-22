@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react"
+import { useEffect, useSyncExternalStore } from "react"
 import { AppState } from "react-native"
 import NetInfo from "@react-native-community/netinfo"
 import AsyncStorage from "@react-native-async-storage/async-storage"
@@ -9,6 +9,10 @@ import { refreshChanges, type Changes, type PackedPlace } from "./world-changes"
 
 const cachePath = () => `${RNFS.DocumentDirectoryPath}/btc-map-v1`
 const activeKey = "btc-map-v1:slot"
+// When the saved places were last checked, kept apart from them: reading the
+// whole file only to find that nothing is due blocked the app for 0.4 s. It
+// names the bundled list it goes with, as the file does.
+const checkedKey = "btc-map-v1:checked"
 const day = 24 * 60 * 60_000
 let active = 0
 let current: Changes | undefined
@@ -95,10 +99,30 @@ async function getPage(url: string) {
     clearTimeout(timer)
   }
 }
+async function readChecked(): Promise<number> {
+  if (current) return current.checked
+  const saved = JSON.parse((await AsyncStorage.getItem(checkedKey)) ?? "null")
+  return saved?.seed === seed.cursor ? Number(saved.checked) : 0
+}
+// Best effort: without it, the next launch reads the file to find out.
+const saveChecked = () =>
+  (current
+    ? AsyncStorage.setItem(
+        checkedKey,
+        JSON.stringify({ seed: seed.cursor, checked: current.checked }),
+      )
+    : AsyncStorage.removeItem(checkedKey)
+  ).catch(() => undefined)
+const isCheckDue = async () => {
+  const checked = await readChecked().catch(() => 0)
+  return !(Date.now() - checked < day)
+}
 export function refreshDirectory(manual = false) {
   if (pending) return pending
   pending = (async () => {
+    if (!manual && !(await isCheckDue())) return
     await hydrate()
+    await saveChecked()
     if (Date.now() < retryAt || (!manual && Date.now() - (current?.checked ?? 0) < day))
       return
     const state = await NetInfo.fetch()
@@ -122,6 +146,7 @@ export function refreshDirectory(manual = false) {
     // eslint-disable-next-line require-atomic-updates
     active = slot
     installChanges(next)
+    await saveChecked()
   })()
     .catch(() => {
       manualFailure = manual
@@ -140,7 +165,6 @@ export function startDirectoryRefresh() {
   const run = () => {
     if (AppState.currentState === "active") refreshDirectory()
   }
-  hydrate()
   const app = AppState.addEventListener("change", (state) => {
     if (state === "active") run()
   })
@@ -159,5 +183,11 @@ export function startDirectoryRefresh() {
 }
 export function useWorldDirectory() {
   useSyncExternalStore(subscribe, getVersion)
+  useEffect(() => {
+    // Nothing usable was saved: refresh now, whatever the saved time says.
+    hydrate().then(() => {
+      if (!current) saveChecked().then(() => refreshDirectory())
+    })
+  }, [])
   return { places: getPlaces(), busy, failed: manualFailure }
 }

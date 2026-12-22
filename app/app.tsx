@@ -19,21 +19,23 @@ import ErrorBoundary from "react-native-error-boundary"
 import { RootSiblingParent } from "react-native-root-siblings"
 import { GaloyToast } from "./components/galoy-toast"
 import { PushNotificationComponent } from "./components/push-notification"
-import { startDirectoryRefresh } from "./components/map-screen/world-directory"
 import { UsdtWalletScope } from "./screens/usdt-receive/usdt-wallet-scope"
 import { PaymentFlightWatcher } from "./live-status/flight-watcher"
 import { DepositWatcher } from "./live-status/deposit-watcher"
 import { ThemedStatusBar } from "./components/themed-status-bar"
 import { GaloyClient } from "./graphql/client"
 import TypesafeI18n from "./i18n/i18n-react"
-import { loadAllLocales } from "./i18n/i18n-util.sync"
+import { loadLocale } from "./i18n/load-locale"
 import { AppStateWrapper } from "./navigation/app-state"
 import { NavigationContainerWrapper } from "./navigation/navigation-container-wrapper"
 import { RootStack } from "./navigation/root-navigator"
 import { InviteDeepLinkHandler } from "./screens/invite-friend/InviteDeepLinkHandler"
 import theme from "./rne-theme/theme"
 import { ErrorScreen } from "./screens/error-screen"
-import { PersistentStateProvider } from "./store/persistent-state"
+import {
+  PersistentStateProvider,
+  startLoadingPersistentState,
+} from "./store/persistent-state"
 import { detectDefaultLocale } from "./utils/locale-detector"
 import { ThemeSyncGraphql } from "./utils/theme-sync"
 import NostrKeyEnsurer from "./components/nostr-key-ensurer"
@@ -59,13 +61,12 @@ import { nostrRuntime } from "./nostr/runtime/NostrRuntime"
 import { reportOnDeviceModelCoverage } from "./utils/on-device-model-coverage"
 import { AppState } from "react-native"
 
-// FIXME should we only load the currently used local?
-// this would help to make the app load faster
-// this will become more important when we add more languages
-// and when the earn section will be added
-//
-// alternatively, could try loadAllLocalesAsync()
-loadAllLocales()
+// English is what every other language falls back to. A language picked in
+// settings loads when it is switched to (LanguageSync, graphql/client.tsx).
+loadLocale("en")
+
+// Read now, so it is ready when the store below has loaded.
+startLoadingPersistentState()
 
 /**
  * Mints a paid Cashu card top-up without the card, while the mint still
@@ -76,16 +77,15 @@ const CardTopUpMinter = () => {
   return null
 }
 
-// GaloyClient configures network reachability before mounting its children.
-const MerchantDirectoryUpdates = () => {
-  useEffect(startDirectoryRefresh, [])
-  return null
-}
-
 /**
  * This is the root component of our app.
  */
 export const App = () => {
+  // Here and not above: Android mounts App again when the phone's language is
+  // changed while the app is open.
+  const deviceLocale = detectDefaultLocale()
+  loadLocale(deviceLocale)
+
   useEffect(() => {
     nostrRuntime.start()
 
@@ -117,7 +117,7 @@ export const App = () => {
               <ChatContextProvider>
                 {/* NIP-29 group chat is mounted per-group by the chat screen, not globally. */}
                 <ActivityIndicatorProvider>
-                  <TypesafeI18n locale={detectDefaultLocale()}>
+                  <TypesafeI18n locale={deviceLocale}>
                     <ThemeProvider theme={theme}>
                       {/* Inside ThemeProvider: the icon tint follows the
                           theme. See ENG-609. */}
@@ -144,7 +144,6 @@ export const App = () => {
                                         gate. */}
                                     <NostrKeyEnsurer />
                                     <PushNotificationComponent />
-                                    <MerchantDirectoryUpdates />
                                     <PaymentFlightWatcher />
                                     <DepositWatcher />
                                     <UsdtWalletScope />

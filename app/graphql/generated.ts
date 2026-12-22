@@ -3764,6 +3764,11 @@ export type MobileUpdateQueryVariables = Exact<{ [key: string]: never; }>;
 
 export type MobileUpdateQuery = { readonly __typename: 'Query', readonly mobileVersions?: ReadonlyArray<{ readonly __typename: 'MobileVersions', readonly platform: string, readonly currentSupported: number, readonly minSupported: number } | null> | null };
 
+export type NostrKeyCheckQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type NostrKeyCheckQuery = { readonly __typename: 'Query', readonly me?: { readonly __typename: 'User', readonly id: string, readonly username?: string | null, readonly npub?: string | null } | null };
+
 export type BtcPriceListQueryVariables = Exact<{
   range: PriceGraphRange;
 }>;
@@ -5086,6 +5091,42 @@ export function useMobileUpdateLazyQuery(baseOptions?: Apollo.LazyQueryHookOptio
 export type MobileUpdateQueryHookResult = ReturnType<typeof useMobileUpdateQuery>;
 export type MobileUpdateLazyQueryHookResult = ReturnType<typeof useMobileUpdateLazyQuery>;
 export type MobileUpdateQueryResult = Apollo.QueryResult<MobileUpdateQuery, MobileUpdateQueryVariables>;
+export const NostrKeyCheckDocument = gql`
+    query nostrKeyCheck {
+  me {
+    id
+    username
+    npub
+  }
+}
+    `;
+
+/**
+ * __useNostrKeyCheckQuery__
+ *
+ * To run a query within a React component, call `useNostrKeyCheckQuery` and pass it any options that fit your needs.
+ * When your component renders, `useNostrKeyCheckQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useNostrKeyCheckQuery({
+ *   variables: {
+ *   },
+ * });
+ */
+export function useNostrKeyCheckQuery(baseOptions?: Apollo.QueryHookOptions<NostrKeyCheckQuery, NostrKeyCheckQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<NostrKeyCheckQuery, NostrKeyCheckQueryVariables>(NostrKeyCheckDocument, options);
+      }
+export function useNostrKeyCheckLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<NostrKeyCheckQuery, NostrKeyCheckQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<NostrKeyCheckQuery, NostrKeyCheckQueryVariables>(NostrKeyCheckDocument, options);
+        }
+export type NostrKeyCheckQueryHookResult = ReturnType<typeof useNostrKeyCheckQuery>;
+export type NostrKeyCheckLazyQueryHookResult = ReturnType<typeof useNostrKeyCheckLazyQuery>;
+export type NostrKeyCheckQueryResult = Apollo.QueryResult<NostrKeyCheckQuery, NostrKeyCheckQueryVariables>;
 export const BtcPriceListDocument = gql`
     query btcPriceList($range: PriceGraphRange!) {
   btcPriceList(range: $range) {

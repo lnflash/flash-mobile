@@ -5,6 +5,7 @@ import {
   createCounterpartyCapabilityLink,
   stripCounterpartyField,
 } from "@app/graphql/transaction-counterparty-capability"
+import AsyncStorage from "@react-native-async-storage/async-storage"
 import { getFlashCounterpartyUsername } from "@app/types/transactions"
 
 const query = gql`
@@ -32,7 +33,76 @@ const request = async (capability: ApolloLink) => {
 const run = (probe: () => Promise<boolean>) =>
   request(createCounterpartyCapabilityLink("u", probe))
 
+const flush = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 0)
+  })
+
 describe("counterparty capability link", () => {
+  beforeEach(() => AsyncStorage.clear())
+
+  it("remembers a yes, so the next launch does not wait for the probe", async () => {
+    expect(await run(async () => true)).toBe(true)
+    const neverAnswers = () => new Promise<boolean>(() => {})
+    expect(await run(neverAnswers)).toBe(true)
+  })
+  it("asks again behind a remembered yes, and forgets it when the field is gone", async () => {
+    await run(async () => true)
+    const probe = jest.fn().mockResolvedValue(false)
+    const link = createCounterpartyCapabilityLink("u", probe)
+    expect(await request(link)).toBe(true)
+    await flush()
+    expect(probe).toHaveBeenCalledTimes(1)
+    expect(await request(link)).toBe(false)
+    expect(await run(async () => Promise.reject(new Error("offline")))).toBe(false)
+  })
+  it("keeps a remembered yes through an offline launch", async () => {
+    await run(async () => true)
+    const offline = async () => Promise.reject(new Error("offline"))
+    expect(await run(offline)).toBe(true)
+    await flush()
+    expect(await run(offline)).toBe(true)
+  })
+  const refusal = {
+    errors: [{ message: 'Cannot query field "flashCounterpartyUsername"' }],
+  }
+  const resendsWithoutTheField = async (refuse: () => Observable<object>) => {
+    await run(async () => true)
+    const sent: boolean[] = []
+    const server = new ApolloLink((op) => {
+      const withField = print(op.query).includes("flashCounterpartyUsername")
+      sent.push(withField)
+      return withField ? refuse() : Observable.of({ data: { me: { id: "1" } } })
+    })
+    const offline = async () => Promise.reject(new Error("offline"))
+    const capability = createCounterpartyCapabilityLink("u", offline)
+    const results: unknown[] = []
+    await new Promise<void>((resolve, reject) => {
+      execute(ApolloLink.from([capability, server]), { query }).subscribe({
+        next: (result) => results.push(result),
+        complete: resolve,
+        error: reject,
+      })
+    })
+    expect(sent).toEqual([true, false])
+    expect(results).toEqual([{ data: { me: { id: "1" } } }])
+    // Forgotten: the next offline launch leaves the field out.
+    expect(await run(offline)).toBe(false)
+  }
+  it("sends again without the field when the server refuses it", () =>
+    resendsWithoutTheField(() => Observable.of(refusal)))
+  it("sends again without the field when the refusal is an HTTP error", () =>
+    resendsWithoutTheField(
+      () =>
+        new Observable((observer) =>
+          observer.error(Object.assign(new Error("400"), { result: refusal })),
+        ),
+    ))
+  it("remembers per server", async () => {
+    await run(async () => true)
+    const other = createCounterpartyCapabilityLink("other", async () => false)
+    expect(await request(other)).toBe(false)
+  })
   it("sends the field only to a server that has it", async () => {
     expect(await run(async () => true)).toBe(true)
   })

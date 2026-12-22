@@ -1,12 +1,26 @@
-import { getPublicKey, finalizeEvent, nip04, nip44, nip19 } from "nostr-tools"
-import { EventTemplate } from "nostr-tools"
+import {
+  getPublicKey,
+  finalizeEvent,
+  nip04,
+  nip44,
+  nip19,
+  EventTemplate,
+} from "nostr-tools"
 import { NostrSigner } from "./types"
 
 export class LocalSigner implements NostrSigner {
-  constructor(private readonly sk: Uint8Array) {}
+  private publicKey?: Promise<string>
+  private readonly sk: Uint8Array
+  private readonly derive: (sk: Uint8Array) => string | Promise<string>
+
+  constructor(sk: Uint8Array, derive: LocalSigner["derive"] = getPublicKey) {
+    this.sk = sk
+    this.derive = derive
+  }
 
   async getPublicKey() {
-    return getPublicKey(this.sk)
+    if (!this.publicKey) this.publicKey = Promise.resolve(this.derive(this.sk))
+    return this.publicKey
   }
 
   async signEvent(event: EventTemplate) {
