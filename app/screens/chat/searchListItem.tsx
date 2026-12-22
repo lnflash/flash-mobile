@@ -12,6 +12,7 @@ import { useState } from "react"
 import { ActivityIndicator } from "react-native"
 import { getSigner } from "@app/nostr/signer"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
+import { saveJson } from "@app/utils/storage"
 
 // Featured profile detection
 import { isFeaturedPubkey } from "@app/utils/featured-profile"
@@ -60,7 +61,10 @@ export const SearchListItem: React.FC<SearchListItemProps> = ({ item }) => {
         contactsEvent,
         createIfNone: true,
       })
-      if (updatedContacts) setContactsEvent(updatedContacts)
+      if (updatedContacts) {
+        setContactsEvent(updatedContacts)
+        await saveJson(`contacts_event:${updatedContacts.pubkey}`, updatedContacts)
+      }
     } catch (error) {
       console.error("Error adding contact:", error)
     } finally {

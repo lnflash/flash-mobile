@@ -420,20 +420,25 @@ export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) =
 
     // A key brought in from another app may name inbox relays of its own
     // (kind 10050). Listen on the ones the fixed set does not cover.
+    const onRelayList = (relayList: Event) => {
+      if (relayList.kind !== 10050 || relayList.pubkey !== publicKey) return
+      if (!chatOn.current || !isCurrentKey(publicKey)) return
+      const extra = extraInboxRelays(relayList, getDmInboxRelays(relayUrl))
+      if (extra.length === 0) return
+      subscribe(
+        inboxKeys.current,
+        `giftwraps:${publicKey}:${[...extra].sort().join(",")}`,
+        { filter: giftWraps, onEvent: onGiftWrap, relays: extra },
+      )
+    }
     subscribe(inboxKeys.current, `dmRelays:${publicKey}`, {
       filter: { kinds: [10050], authors: [publicKey] },
-      onEvent: (relayList) => {
-        if (relayList.kind !== 10050 || relayList.pubkey !== publicKey) return
-        if (!chatOn.current || !isCurrentKey(publicKey)) return
-        const extra = extraInboxRelays(relayList, getDmInboxRelays(relayUrl))
-        if (extra.length === 0) return
-        subscribe(
-          inboxKeys.current,
-          `giftwraps:${publicKey}:${[...extra].sort().join(",")}`,
-          { filter: giftWraps, onEvent: onGiftWrap, relays: extra },
-        )
-      },
+      onEvent: onRelayList,
     })
+    // As in openAccount: a list seen before chat was last turned off is
+    // already in the runtime's store and will not be handed over again.
+    const relayList = nostrRuntime.getEvent(`10050:${publicKey}`)
+    if (relayList) onRelayList(relayList)
   }
 
   // Opens what is wanted now and closes the rest.

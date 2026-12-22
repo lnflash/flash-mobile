@@ -49,7 +49,7 @@ const useLogout = () => {
         })
         .catch(() => undefined)
     } catch {
-      // The local sign-out does not depend on the server's answer.
+      // No push token: the server was not asked and nothing was cleared.
     }
   }
 

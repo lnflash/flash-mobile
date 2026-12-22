@@ -145,8 +145,9 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
     [accountDefaultWalletQuery],
   )
   const { getContactPubkeys } = useChatContext()
-  // With chat off and no saved contact list, fetch it: people on it are not new.
-  useNostrAccountSync(getContactPubkeys() === null)
+  // With chat off nothing else keeps the contact list current, and people on it
+  // are not new. The first relay to answer may hold an old copy, so keep listening.
+  useNostrAccountSync()
   const apolloClient = useApolloClient() as ApolloClient<NormalizedCacheObject>
 
   const { data } = useSendBitcoinDestinationQuery({

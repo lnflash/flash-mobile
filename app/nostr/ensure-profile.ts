@@ -108,16 +108,17 @@ const answersCoverPublicRelays = (answered: string[]) =>
  * Saves the newest of these profiles as the phone's copy. With chat off
  * nothing else does, and every launch would ask the relays again.
  */
-const rememberProfile = async (events: (Event | undefined)[]) => {
-  const [newest] = events
+const rememberProfile = async (pubkey: string, events: (Event | undefined)[]) => {
+  const [newest] = [...events, nostrRuntime.getEvent(`0:${pubkey}`)]
     .filter((event): event is Event => Boolean(event))
     .sort((a, b) => b.created_at - a.created_at)
   if (!newest) return
+  const key = profileEventCacheKey(pubkey)
   try {
-    await AsyncStorage.setItem(
-      profileEventCacheKey(newest.pubkey),
-      JSON.stringify(newest),
-    )
+    // ChatContext may have saved a newer one while the relays were answering.
+    const saved = await AsyncStorage.getItem(key)
+    if (saved && (JSON.parse(saved) as Event).created_at >= newest.created_at) return
+    await AsyncStorage.setItem(key, JSON.stringify(newest))
   } catch {
     // Only means the relays are asked again next time.
   }
@@ -151,7 +152,10 @@ export const checkProfile = async (
   )
   const found = answers.filter((a) => a.answer === "found")
   if (found.length > 0) {
-    await rememberProfile(found.map((a) => a.event))
+    await rememberProfile(
+      pubkey,
+      found.map((a) => a.event),
+    )
     return "exists"
   }
   const empty = answers.filter((a) => a.answer === "empty").map((a) => a.relay)
@@ -359,7 +363,7 @@ const checkAndPublish = async (
   )
   if (!result.successfulRelays.some(isCore)) return "failed"
   knownProfiles.add(pubkey)
-  await rememberProfile([signed])
+  await rememberProfile(pubkey, [signed])
   return "published"
 }
 

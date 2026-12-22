@@ -132,6 +132,21 @@ describe("chat connections", () => {
     expect(openKeys()).toEqual([])
   })
 
+  it("listens on the key's own inbox relays again after chat is turned back on", async () => {
+    mockChatEnabled = true
+    const { rerender } = render(tree())
+    await settle()
+    // The runtime keeps the list it was given and does not hand it over twice.
+    mockStored.set(`10050:${KEY_A}`, event(10050, 1))
+    mockChatEnabled = false
+    rerender(tree())
+    await settle()
+    mockChatEnabled = true
+    rerender(tree())
+    await settle()
+    expect(openKeys()).toContain(`giftwraps:${KEY_A}:wss://extra`)
+  })
+
   it("opens each subscription once however often chat is initialized", async () => {
     mockChatEnabled = true
     render(tree())

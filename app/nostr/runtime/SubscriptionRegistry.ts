@@ -16,6 +16,9 @@ type SubscriptionEntry = {
   // Which of the entry's subscriptions is the live one. A replaced one closing
   // must not start another.
   generation: number
+  // The relays have sent everything they had stored. Until then a replacement
+  // must ask for all of it again, not only for the last days.
+  historyLoaded: boolean
 }
 
 export class SubscriptionRegistry {
@@ -45,6 +48,7 @@ export class SubscriptionRegistry {
       onEose,
       relays,
       generation: 0,
+      historyLoaded: false,
     }
     this.subs.set(key, entry)
     this._subscribe(key, entry)
@@ -77,9 +81,13 @@ export class SubscriptionRegistry {
 
   private _subscribe(key: string, entry: SubscriptionEntry, isReconnect = false) {
     // On reconnect, backfill the past 2 days to cover NIP-17's created_at randomization window
-    const filter: Filter = isReconnect
-      ? { ...entry.filter, since: Math.floor(Date.now() / 1000) - RECONNECT_SINCE_WINDOW }
-      : entry.filter
+    const filter: Filter =
+      isReconnect && entry.historyLoaded
+        ? {
+            ...entry.filter,
+            since: Math.floor(Date.now() / 1000) - RECONNECT_SINCE_WINDOW,
+          }
+        : entry.filter
 
     entry.generation += 1
     const { generation } = entry
@@ -96,6 +104,8 @@ export class SubscriptionRegistry {
           }
         },
         oneose: () => {
+          // Closing a replaced subscription also reports this.
+          if (entry.generation === generation) entry.historyLoaded = true
           entry.onEose?.()
         },
       },

@@ -2,7 +2,7 @@ import type { Filter } from "nostr-tools"
 import type { RelayManager } from "@app/nostr/runtime/RelayManager"
 import { SubscriptionRegistry } from "@app/nostr/runtime/SubscriptionRegistry"
 
-type Handlers = { onclose: () => void }
+type Handlers = { onclose: () => void; oneose: () => void }
 
 /** Relays that call onclose when a subscription is closed, as nostr-tools does. */
 const fakeRelays = () => {
@@ -11,7 +11,9 @@ const fakeRelays = () => {
     open.add(handlers)
     return {
       close: () => {
-        if (open.delete(handlers)) handlers.onclose()
+        if (!open.delete(handlers)) return
+        handlers.oneose()
+        handlers.onclose()
       },
     }
   })
@@ -32,6 +34,21 @@ describe("SubscriptionRegistry", () => {
     registry.release("a")
     expect(open.size).toBe(0)
     expect(subscribe).toHaveBeenCalledTimes(3)
+  })
+
+  it("asks for the whole history again until it has arrived once", () => {
+    const { open, subscribe, manager } = fakeRelays()
+    const registry = new SubscriptionRegistry(manager)
+    registry.ensure("a", { kinds: [1059] }, jest.fn())
+
+    registry.restore()
+    expect(subscribe.mock.calls[1][0].since).toBeUndefined()
+    registry.restore()
+    expect(subscribe.mock.calls[2][0].since).toBeUndefined()
+
+    Array.from(open)[0].oneose()
+    registry.restore()
+    expect(subscribe.mock.calls[3][0].since).toEqual(expect.any(Number))
   })
 
   it("still reconnects when a relay drops the live subscription", () => {
