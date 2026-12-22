@@ -586,7 +586,9 @@ export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) =
         addEventToProfiles: (event: Event) => {
           try {
             profileMap.current.set(event.pubkey, JSON.parse(event.content))
-          } catch {}
+          } catch {
+            // Not readable as a profile: the last readable one stays.
+          }
         },
         resetChat,
         initializeChat,
