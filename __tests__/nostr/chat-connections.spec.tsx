@@ -8,6 +8,7 @@ import React from "react"
 import { act, render, waitFor } from "@testing-library/react-native"
 import AsyncStorage from "@react-native-async-storage/async-storage"
 
+import { markAppEntered } from "@app/navigation/app-entered"
 import {
   ChatContextProvider,
   useChatContext,
@@ -97,6 +98,19 @@ beforeEach(async () => {
 })
 
 describe("chat connections", () => {
+  // First: entering the app lasts for the rest of the launch.
+  it("waits for the lock screen to be passed before it connects", async () => {
+    mockChatEnabled = true
+    render(tree())
+    await waitFor(() => expect(chat.userPublicKey).toBe(KEY_A))
+    await settle()
+    expect(openKeys()).toEqual([])
+
+    act(() => markAppEntered())
+    await settle()
+    expect(openKeys()).toEqual([...account(KEY_A), ...inbox(KEY_A)].sort())
+  })
+
   it("opens nothing while chat is off, and still knows the key and saved copies", async () => {
     await AsyncStorage.setItem(`contacts_event:${KEY_A}`, JSON.stringify(event(3, 5)))
     await AsyncStorage.setItem(

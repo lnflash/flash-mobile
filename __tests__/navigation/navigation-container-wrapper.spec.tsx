@@ -16,6 +16,7 @@ import {
   useAuthenticationContext,
 } from "../../app/navigation/navigation-container-wrapper"
 import { RootStackParamList } from "../../app/navigation/stack-param-lists"
+import { markAppEntered } from "../../app/navigation/app-entered"
 
 type Linkingish = LinkingOptions<RootStackParamList>
 let mockLinking: Linkingish | undefined
@@ -41,6 +42,7 @@ jest.mock("@rneui/themed", () => ({
   ...jest.requireActual("@rneui/themed"),
   useTheme: () => ({ theme: { mode: "light" } }),
 }))
+jest.mock("../../app/navigation/app-entered", () => ({ markAppEntered: jest.fn() }))
 jest.mock("react-native-bootsplash", () => ({ hide: jest.fn() }))
 jest.mock("@react-native-firebase/analytics", () => ({
   getAnalytics: () => ({ logScreenView: jest.fn() }),
@@ -312,6 +314,24 @@ describe("NavigationContainerWrapper linking, behind the lock screen", () => {
     goTo("UsernameSet")
     expect(listener).toHaveBeenCalledWith("flash://widget/receive")
     if (typeof unsubscribe === "function") unsubscribe()
+  })
+
+  it("lets waiting work start only once the gate has handed over", () => {
+    jest.useFakeTimers()
+    ;(markAppEntered as jest.Mock).mockClear()
+    try {
+      renderLocked()
+      goTo("pin")
+      jest.runAllTimers()
+      expect(markAppEntered).not.toHaveBeenCalled()
+
+      goTo("Primary")
+      expect(markAppEntered).not.toHaveBeenCalled()
+      jest.runAllTimers()
+      expect(markAppEntered).toHaveBeenCalledTimes(1)
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it("does not open a launch link before the unlock", async () => {

@@ -28,6 +28,7 @@ import {
 } from "@app/utils/nostr/dm-cache"
 import { nostrRuntime } from "@app/nostr/runtime/NostrRuntime"
 import { getSigner, clearSigner, NostrSigner } from "@app/nostr/signer"
+import { hasEnteredApp, onAppEntered } from "@app/navigation/app-entered"
 import { usePersistentStateContext } from "@app/store/persistent-state"
 import { loadJson, saveJson } from "@app/utils/storage"
 
@@ -443,7 +444,8 @@ export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) =
 
   // Opens what is wanted now and closes the rest.
   const updateConnections = async () => {
-    const current = identity.current
+    // Nothing before the lock screen is passed. The effect below comes back.
+    const current = hasEnteredApp() ? identity.current : null
     if (current && (chatOn.current || accountFollowers.current > 0)) openAccount(current)
     else unsubscribeAll(accountKeys.current)
     if (current && chatOn.current) await openInbox(current)
@@ -565,6 +567,8 @@ export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) =
   useEffect(() => {
     initializeChat()
   }, [])
+
+  useEffect(() => onAppEntered(() => updateConnectionsRef.current()), [])
 
   // Turning chat on connects at once; turning it off disconnects.
   useEffect(() => {
