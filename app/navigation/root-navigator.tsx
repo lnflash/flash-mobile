@@ -36,6 +36,7 @@ import { PriceHistoryScreen } from "../screens/price/price-history-screen"
 import { AskFlashGate } from "@app/assistant/ui"
 import { assistantInThisBuild } from "@app/config/assistant-dev-override"
 import { FloatingTabBar, TabSymbol } from "@app/components/style-guide"
+import { startDirectoryRefresh } from "@app/components/map-screen/world-directory"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import {
@@ -1035,6 +1036,9 @@ const useReadCommonScreens = () => {
 
 export const PrimaryNavigator = () => {
   useReadCommonScreens()
+  // Here because this mounts once the start-up lock is passed, for everyone: a
+  // map refresh that is due must not hold up the PIN screen.
+  React.useEffect(startDirectoryRefresh, [])
   const styles = useStyles()
   const { colors } = useTheme().theme
   const { LL } = useI18nContext()

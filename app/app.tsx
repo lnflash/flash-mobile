@@ -19,7 +19,6 @@ import ErrorBoundary from "react-native-error-boundary"
 import { RootSiblingParent } from "react-native-root-siblings"
 import { GaloyToast } from "./components/galoy-toast"
 import { PushNotificationComponent } from "./components/push-notification"
-import { startDirectoryRefresh } from "./components/map-screen/world-directory"
 import { UsdtWalletScope } from "./screens/usdt-receive/usdt-wallet-scope"
 import { PaymentFlightWatcher } from "./live-status/flight-watcher"
 import { DepositWatcher } from "./live-status/deposit-watcher"
@@ -28,10 +27,7 @@ import { GaloyClient } from "./graphql/client"
 import TypesafeI18n from "./i18n/i18n-react"
 import { loadLocale } from "./i18n/load-locale"
 import { AppStateWrapper } from "./navigation/app-state"
-import {
-  NavigationContainerWrapper,
-  useAuthenticationContext,
-} from "./navigation/navigation-container-wrapper"
+import { NavigationContainerWrapper } from "./navigation/navigation-container-wrapper"
 import { RootStack } from "./navigation/root-navigator"
 import { InviteDeepLinkHandler } from "./screens/invite-friend/InviteDeepLinkHandler"
 import theme from "./rne-theme/theme"
@@ -78,14 +74,6 @@ startLoadingPersistentState()
  */
 const CardTopUpMinter = () => {
   useTopUpMinter()
-  return null
-}
-
-// GaloyClient configures network reachability before mounting its children.
-// After the unlock: a refresh that is due must not hold up the PIN screen.
-const MerchantDirectoryUpdates = () => {
-  const { isAppLocked } = useAuthenticationContext()
-  useEffect(() => (isAppLocked ? undefined : startDirectoryRefresh()), [isAppLocked])
   return null
 }
 
@@ -156,7 +144,6 @@ export const App = () => {
                                         gate. */}
                                     <NostrKeyEnsurer />
                                     <PushNotificationComponent />
-                                    <MerchantDirectoryUpdates />
                                     <PaymentFlightWatcher />
                                     <DepositWatcher />
                                     <UsdtWalletScope />

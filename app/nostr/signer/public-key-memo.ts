@@ -27,3 +27,6 @@ export const readOrDerivePublicKey = async (sk: Uint8Array): Promise<string> => 
   )
   return publicKey
 }
+
+/** With the key itself: when it is deleted from the phone, so is this. */
+export const forgetPublicKey = () => AsyncStorage.removeItem(STORAGE_KEY)
