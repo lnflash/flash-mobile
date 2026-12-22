@@ -7,7 +7,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage"
 
 import { i18nObject } from "@app/i18n/i18n-util"
-import { loadLocale } from "@app/i18n/i18n-util.sync"
+import { loadLocale } from "@app/i18n/load-locale"
 import type { TranslationFunctions } from "@app/i18n/i18n-types"
 import { detectDefaultLocale } from "@app/utils/locale-detector"
 

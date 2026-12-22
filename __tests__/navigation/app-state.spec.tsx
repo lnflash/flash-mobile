@@ -8,6 +8,7 @@ import { AppState, AppStateStatus } from "react-native"
 import {
   HomeAuthedDocument,
   WalletOverviewScreenDocument,
+  NostrKeyCheckDocument,
 } from "../../app/graphql/generated"
 import { AppStateWrapper } from "../../app/navigation/app-state"
 
@@ -69,12 +70,12 @@ afterEach(() => {
 })
 
 describe("the foreground refresh (ENG-488)", () => {
-  it("refetches both Home queries once on background to active while signed in", async () => {
+  it("refetches Home and the chat key check once on background to active while signed in", async () => {
     mount()
     await go("background", "active")
     expect(mockRefetchQueries).toHaveBeenCalledTimes(1)
     expect(mockRefetchQueries).toHaveBeenCalledWith({
-      include: [HomeAuthedDocument, WalletOverviewScreenDocument],
+      include: [HomeAuthedDocument, WalletOverviewScreenDocument, NostrKeyCheckDocument],
     })
   })
 

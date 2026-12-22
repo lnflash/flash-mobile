@@ -21,7 +21,8 @@ GeetestModule_targetSdkVersion=31
 GeetestModule_minSdkVersion=26
 GeetestModule_buildToolsVersion=31.0.0
 
-# Release signing config (fill in your values)
+# Release signing config. Placeholders only: this file is public. Put real
+# values in ~/.gradle/gradle.properties, which overrides them.
 MYAPP_UPLOAD_STORE_FILE=release-keystore.jks
 MYAPP_UPLOAD_KEY_ALIAS=flash-release
 MYAPP_UPLOAD_STORE_PASSWORD=your_store_password

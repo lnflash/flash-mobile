@@ -27,6 +27,8 @@ export type ResolveLnurlDestinationParams = {
   myWalletIds: string[]
 }
 
+const isLightningAddress = (lnurl: string) => /^[^\s@:/?]+@[^\s@/?]+$/.test(lnurl)
+
 export const resolveLnurlDestination = async ({
   parsedLnurlDestination,
   lnurlDomains,
@@ -37,10 +39,16 @@ export const resolveLnurlDestination = async ({
   // but lnurl withdraw is handled here
 
   if (parsedLnurlDestination.valid) {
-    const lnurlParams = await getParams(parsedLnurlDestination.lnurl)
+    // A Lightning address (name@domain) can only be paid, so only an LNURL is
+    // asked whether it is a withdraw request: that is a request of its own to
+    // the same service. The two are never sent together, because a withdraw
+    // link (a card tap) may answer only once.
+    const lnurlParams = isLightningAddress(parsedLnurlDestination.lnurl)
+      ? undefined
+      : await getParams(parsedLnurlDestination.lnurl)
 
     // Check for lnurl withdraw request
-    if ("tag" in lnurlParams && lnurlParams.tag === "withdrawRequest") {
+    if (lnurlParams && "tag" in lnurlParams && lnurlParams.tag === "withdrawRequest") {
       return createLnurlWithdrawDestination({
         lnurl: parsedLnurlDestination.lnurl,
         callback: lnurlParams.callback,

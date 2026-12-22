@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import {
   BaseCreatePaymentRequestCreationDataParams,
   Invoice,
@@ -29,6 +29,7 @@ import { createPaymentRequest } from "./payment/payment-request"
 import { MoneyAmount, WalletOrDisplayCurrency } from "@app/types/amounts"
 import { useLnUpdateHashPaid } from "@app/graphql/ln-update-context"
 import { lightningInvoiceValidity } from "./payment/helpers"
+import { createKeyedAsyncMemo } from "@app/utils/keyed-async-memo"
 import { toastShow } from "@app/utils/toast"
 import { useI18nContext } from "@app/i18n/i18n-react"
 
@@ -123,7 +124,25 @@ export const useReceiveBitcoin = (initPRParams = {}) => {
   const [lnNoAmountInvoiceCreate] = useLnNoAmountInvoiceCreateMutation()
   const [lnUsdInvoiceCreate] = useLnUsdInvoiceCreateMutation()
   const [lnInvoiceCreate] = useLnInvoiceCreateMutation()
-  const [onChainAddressCurrent] = useOnChainAddressCurrentMutation()
+  const [requestOnChainAddress] = useOnChainAddressCurrentMutation()
+
+  // The server makes a new address on every request, and an address does not
+  // depend on the amount or the note. One per wallet serves the whole visit, so
+  // changing either, or coming back to the tab, does not wait for another.
+  const onChainAddresses = useRef(
+    createKeyedAsyncMemo<Awaited<ReturnType<typeof requestOnChainAddress>>>({
+      keepMs: Infinity,
+      isUsable: ({ data, errors }) =>
+        !errors?.length &&
+        !data?.onChainAddressCurrent.errors?.length &&
+        Boolean(data?.onChainAddressCurrent.address),
+    }),
+  )
+  const onChainAddressCurrent = ((options) => {
+    const walletId = options?.variables?.input.walletId
+    if (!walletId) return requestOnChainAddress(options)
+    return onChainAddresses.current(walletId, () => requestOnChainAddress(options))
+  }) as typeof requestOnChainAddress
 
   const mutations = {
     lnNoAmountInvoiceCreate,

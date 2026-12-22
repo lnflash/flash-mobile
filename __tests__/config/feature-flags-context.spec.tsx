@@ -167,18 +167,13 @@ describe("FeatureFlagContextProvider startup gate", () => {
     )
   })
 
-  it("picks up the activated values once the native side loads them, before the gate", async () => {
+  it("opens on an earlier launch's values without waiting for the fetch", async () => {
     // First render: the JS cache is still empty, so the defaults.
     deferFetch()
     const screen = renderProvider()
     // Then setDefaults answers with a previous launch's activated values.
     active = { deviceAccountEnabledRestAuth: false, bridgeTopupEnabled: true }
     await flush()
-    expect(screen.queryByTestId("flags")).toBeNull()
-
-    await act(async () => {
-      jest.advanceTimersByTime(REMOTE_CONFIG_GATE_MS)
-    })
 
     expect(screen.getByTestId("flags").props.children).toBe(
       "device:false bridge:true usd:false",

@@ -66,9 +66,9 @@ export const HomeScreen: React.FC = () => {
     refetch: refetchAuthed,
   } = useHomeAuthedQuery({
     skip: !isAuthed,
-    fetchPolicy: "network-only",
+    // The saved activity and username show at once; the fresh answer follows.
+    fetchPolicy: "cache-and-network",
     errorPolicy: "all",
-    nextFetchPolicy: "cache-and-network", // this enables offline mode use-case
   })
   const { refetch: refetchRealtimePrice } = useRealtimePriceQuery({
     skip: !isAuthed,
@@ -82,12 +82,18 @@ export const HomeScreen: React.FC = () => {
 
   const transactions = dataAuthed?.me?.defaultAccount.transactions?.edges || []
 
+  // The saved copy will do here: other screens read the user from the store,
+  // also after an offline launch.
   useEffect(() => {
-    if (dataAuthed?.me) {
-      dispatch(setUserData(dataAuthed.me))
-      saveDefaultWallet()
-    }
-  }, [dataAuthed?.me])
+    if (dataAuthed?.me) dispatch(setUserData(dataAuthed.me))
+  }, [dataAuthed?.me, dispatch])
+
+  // Not on the saved copy that shows while the request is out, or after it
+  // failed to arrive: the default wallet kept on the phone may be newer.
+  const hasFreshAnswer = !loadingAuthed && !error?.networkError
+  useEffect(() => {
+    if (dataAuthed?.me && hasFreshAnswer) saveDefaultWallet()
+  }, [dataAuthed?.me, hasFreshAnswer])
 
   const saveDefaultWallet = () => {
     const defaultWallet = getDefaultWallet(

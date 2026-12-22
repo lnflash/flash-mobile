@@ -77,6 +77,54 @@ describe("resolve lnurl destination", () => {
     })
   })
 
+  describe("how often the receiver's service is asked", () => {
+    const paramsFor = (lnurl: string) => ({
+      parsedLnurlDestination: {
+        paymentType: PaymentType.Lnurl,
+        valid: true,
+        lnurl,
+      } as const,
+      lnurlDomains: ["ourdomain.com"],
+      accountDefaultWalletQuery: jest.fn(),
+      myWalletIds: ["testwalletid"],
+    })
+
+    beforeEach(() => {
+      mockGetParams.mockReset()
+      mockRequestPayServiceParams.mockReset()
+      mockRequestPayServiceParams.mockResolvedValue(
+        createMock<LnUrlPayServiceResponse>({ identifier: "test@domain.com" }),
+      )
+    })
+
+    it("asks once for a Lightning address, which cannot be a withdraw request", async () => {
+      const destination = await resolveLnurlDestination(paramsFor("test@domain.com"))
+      expect(destination.valid).toBe(true)
+      expect(mockGetParams).not.toHaveBeenCalled()
+      expect(mockRequestPayServiceParams).toHaveBeenCalledTimes(1)
+    })
+
+    it("answers with an invalid destination when the address does not resolve", async () => {
+      mockRequestPayServiceParams.mockRejectedValue(new Error("404"))
+      const destination = await resolveLnurlDestination(paramsFor("test@domain.com"))
+      expect(destination).toEqual(expect.objectContaining({ valid: false }))
+    })
+    ;["lnurlw://card.example/ln?p=a@b&c=1", "https://user@card.example/ln"].forEach(
+      (lnurl) => {
+        it(`never sends a pay request to a withdraw link: ${lnurl}`, async () => {
+          mockGetParams.mockResolvedValue(createMock<LNURLWithdrawParams>())
+          const destination = await resolveLnurlDestination(paramsFor(lnurl))
+          expect(destination).toEqual(
+            expect.objectContaining({
+              destinationDirection: DestinationDirection.Receive,
+            }),
+          )
+          expect(mockRequestPayServiceParams).not.toHaveBeenCalled()
+        })
+      },
+    )
+  })
+
   describe("with lnurl pay string", () => {
     const lnurlPaymentDestinationParams = {
       parsedLnurlDestination: {
