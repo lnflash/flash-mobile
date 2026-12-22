@@ -376,6 +376,7 @@ jobs:
       # build runs without the session token in its environment, so neither
       # the log nor anything the build embeds can carry it.
       - name: Build iOS (Debug, simulator, bundled)
+        id: build
         if: matrix.flows
         run: |
           set -o pipefail
@@ -399,6 +400,10 @@ jobs:
             echo "::error::Flash.app has no simulated entitlements: the Keychain will refuse it"
             exit 1
           fi
+
+      - name: Show the build errors
+        if: failure() && steps.build.outcome == 'failure'
+        run: scripts/ci/show-xcode-errors.sh build/xcodebuild-e2e.log
 
       - name: Boot the simulator and install the app
         if: matrix.flows

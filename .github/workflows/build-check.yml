@@ -93,7 +93,9 @@ jobs:
         run: bash scripts/voice-pack/test-ios-pack.sh
 
       - name: Build iOS (Debug)
+        id: build
         run: |
+          set -o pipefail
           xcodebuild \
             -workspace ios/LNFlash.xcworkspace \
             -scheme LNFlash \
@@ -101,7 +103,11 @@ jobs:
             -sdk iphonesimulator \
             -destination 'platform=iOS Simulator,name=iPhone 16' \
             CODE_SIGNING_ALLOWED=NO \
-            build | xcpretty --color
+            build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | xcpretty --color
+
+      - name: Show the build errors
+        if: failure() && steps.build.outcome == 'failure'
+        run: scripts/ci/show-xcode-errors.sh "$RUNNER_TEMP/xcodebuild.log"
 
   android-build:
     name: Android Build Check
