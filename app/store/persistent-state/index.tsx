@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage"
 import { loadJson, saveJson } from "@app/utils/storage"
 import { createContext, useContext, PropsWithChildren } from "react"
 import {
@@ -15,8 +16,31 @@ const loadPersistentState = async (): Promise<PersistentState> => {
   return migrateAndGetPersistentState(data)
 }
 
+let firstLoad: Promise<PersistentState> | undefined
+
+/** Starts the read before the provider mounts; the provider then picks it up. */
+export const startLoadingPersistentState = () => {
+  firstLoad = loadPersistentState()
+}
+
 const savePersistentState = async (state: PersistentState) => {
   return saveJson(PERSISTENT_STATE_KEY, state)
+}
+
+/**
+ * Put the signed-out state on disk now. resetState() saves too, but later, from
+ * an effect: a sign-out has to know that the session is gone from the phone.
+ */
+export const saveSignedOutState = async (): Promise<boolean> => {
+  if (await savePersistentState(defaultPersistentState)) return true
+  // A full disk refuses the write but not the delete, and no state on disk
+  // reads as signed out.
+  try {
+    await AsyncStorage.removeItem(PERSISTENT_STATE_KEY)
+    return true
+  } catch {
+    return false
+  }
 }
 
 // TODO: should not be exported
@@ -47,7 +71,10 @@ export const PersistentStateProvider: React.FC<PropsWithChildren> = ({ children 
 
   React.useEffect(() => {
     ;(async () => {
-      const loadedState = await loadPersistentState()
+      // Only the first mount: a later one must read what was saved since.
+      const load = firstLoad ?? loadPersistentState()
+      firstLoad = undefined
+      const loadedState = await load
       setPersistentState(loadedState)
     })()
   }, [])

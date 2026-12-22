@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from "react"
 import { Alert } from "react-native"
+import { gql } from "@apollo/client"
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import { nip19 } from "nostr-tools"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
-import { useHomeAuthedQuery, useUserUpdateNpubMutation } from "@app/graphql/generated"
+import { useNostrKeyCheckQuery, useUserUpdateNpubMutation } from "@app/graphql/generated"
 import { useAuthenticationContext } from "@app/navigation/navigation-container-wrapper"
 import { useChatContext } from "@app/screens/chat/chatContext"
 import { useI18nContext } from "@app/i18n/i18n-react"
@@ -14,6 +15,18 @@ import { useAppConfig } from "@app/hooks/use-app-config"
 import { npubLinkState } from "@app/nostr/npub-link"
 import { getNostrKeyOwner, keyOwnerState, setNostrKeyOwner } from "@app/nostr/key-owner"
 import { relinkRefusedMessage } from "@app/nostr/relink-refused-message"
+
+// Only what the check reads. Home's whole query here made every launch fetch
+// the balances and recent payments twice.
+gql`
+  query nostrKeyCheck {
+    me {
+      id
+      username
+      npub
+    }
+  }
+`
 
 /**
  * Per-device marker: the user has already been asked whether this device
@@ -90,7 +103,7 @@ const NostrKeyEnsurer: React.FC = () => {
   // install registered since — the silent overwrite this component exists to
   // avoid. With network-only, `data` stays undefined until the live answer
   // arrives; an offline cold start simply does nothing.
-  const { data: dataAuthed } = useHomeAuthedQuery({
+  const { data: dataAuthed } = useNostrKeyCheckQuery({
     skip: !isAuthed,
     fetchPolicy: "network-only",
   })

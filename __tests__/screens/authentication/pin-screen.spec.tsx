@@ -29,6 +29,7 @@ const mockLogout = jest.fn()
 const mockGetPin = jest.fn()
 const mockSetPin = jest.fn()
 const mockSetPinAttempts = jest.fn()
+const mockGetPinAttempts = jest.fn()
 
 jest.mock("@app/i18n/i18n-react", () => ({
   // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -48,7 +49,7 @@ jest.mock("../../../app/hooks/use-logout", () => ({
 jest.mock("../../../app/utils/storage/secureStorage", () => ({
   __esModule: true,
   default: {
-    getPinAttemptsOrZero: async () => 0,
+    getPinAttemptsOrZero: () => mockGetPinAttempts(),
     getPinOrEmptyString: (...args: unknown[]) => mockGetPin(...args),
     setPin: (...args: unknown[]) => mockSetPin(...args),
     setPinAttempts: (...args: unknown[]) => mockSetPinAttempts(...args),
@@ -99,6 +100,9 @@ describe("PinScreen", () => {
     jest.clearAllMocks()
     mockGetPin.mockResolvedValue("1234")
     mockSetPin.mockResolvedValue(true)
+    mockGetPinAttempts.mockResolvedValue(0)
+    mockSetPinAttempts.mockResolvedValue(true)
+    mockLogout.mockResolvedValue(undefined)
   })
 
   it("draws the card pad's keys: no library Button, no ripple, no Clear, a back key read as Delete", async () => {
@@ -165,6 +169,56 @@ describe("PinScreen", () => {
     press("<")
     await settle(press("1234"))
     await waitFor(() => expect(mockSetAppUnlocked).toHaveBeenCalledTimes(1))
+  })
+
+  it("the third wrong PIN is stored before anything is cleared", async () => {
+    mockGetPinAttempts.mockResolvedValue(2)
+    let stored: (ok: boolean) => void = () => undefined
+    mockSetPinAttempts.mockReturnValue(
+      new Promise<boolean>((resolve) => {
+        stored = resolve
+      }),
+    )
+    await show(PinScreenPurpose.AuthenticatePin)
+
+    await settle(press("5555"))
+    expect(mockSetPinAttempts).toHaveBeenCalledWith("3")
+    expect(mockLogout).not.toHaveBeenCalled()
+
+    await act(async () => stored(true))
+    expect(mockLogout).toHaveBeenCalledWith(true)
+    expect(screen.getByText(LL.PinScreen.tooManyAttempts())).toBeTruthy()
+    await waitFor(
+      () =>
+        expect(mockReset).toHaveBeenCalledWith({
+          index: 0,
+          routes: [{ name: "getStarted" }],
+        }),
+      { timeout: 3000 },
+    )
+    expect(mockSetAppUnlocked).not.toHaveBeenCalled()
+  })
+
+  it("finishes a lockout the app was closed on, and takes no further PIN", async () => {
+    mockGetPinAttempts.mockResolvedValue(3)
+    await show(PinScreenPurpose.AuthenticatePin)
+    expect(mockLogout).toHaveBeenCalledTimes(1)
+
+    await settle(press("1234"))
+    expect(mockLogout).toHaveBeenCalledTimes(1)
+    expect(mockSetAppUnlocked).not.toHaveBeenCalled()
+  })
+
+  it("a PIN typed before the stored count is read still counts from it", async () => {
+    mockGetPinAttempts.mockReturnValueOnce(
+      new Promise(() => {
+        // Never settles.
+      }),
+    )
+    mockGetPinAttempts.mockResolvedValue(2)
+    await show(PinScreenPurpose.AuthenticatePin)
+    await settle(press("5555"))
+    expect(mockLogout).toHaveBeenCalledWith(true)
   })
 
   it("setting a PIN asks for it twice, then stores it", async () => {

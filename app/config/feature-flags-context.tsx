@@ -1,4 +1,11 @@
-import React, { useState, createContext, useContext, useEffect, useRef } from "react"
+import React, {
+  useState,
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+} from "react"
 import { getRemoteConfig } from "@react-native-firebase/remote-config"
 import { useAppConfig } from "@app/hooks"
 import { useLevel } from "@app/graphql/level-context"
@@ -120,7 +127,7 @@ getRemoteConfig().setConfigSettings({
 })
 
 // How long a signed-out cold start waits on Remote Config before showing the
-// app anyway. Past this, the app runs on the values already active
+// app anyway, when no earlier launch fetched any (`hasFetchedValues`). Past this, the app runs on the values already active
 // (`readActive`): what a previous launch fetched and activated, else the
 // defaults above. The fetch keeps going and updates the flags in-session when
 // it lands. Without the bound, a slow or dead network held the splash for the
@@ -151,6 +158,12 @@ const readActive = (): RemoteConfig => {
     [AssistantOnDeviceModelKey]: read(AssistantOnDeviceModelKey),
   }
 }
+
+/** Whether an earlier launch fetched and activated values on this phone. */
+const hasFetchedValues = (): boolean =>
+  Object.keys(defaultRemoteConfig).some(
+    (key) => getRemoteConfig().getValue(key).getSource() === "remote",
+  )
 
 export const FeatureFlagContext = createContext<FeatureFlags>(defaultFeatureFlags)
 
@@ -186,7 +199,11 @@ export const FeatureFlagContextProvider: React.FC<React.PropsWithChildren> = ({
     // whenever it lands: the JS cache always holds the latest active values.
     nativeValuesLoaded.then(
       () => {
-        if (mounted.current) setRemoteConfig(readActive())
+        if (!mounted.current) return
+        setRemoteConfig(readActive())
+        // A launch before this one fetched values: good enough to open with,
+        // while the fetch below brings any change in-session.
+        if (hasFetchedValues()) setRemoteConfigReady(true)
       },
       () => undefined,
     )
@@ -209,33 +226,43 @@ export const FeatureFlagContextProvider: React.FC<React.PropsWithChildren> = ({
     }
   }, [])
 
-  const featureFlags: FeatureFlags = {
-    deviceAccountEnabled:
-      remoteConfig.deviceAccountEnabledRestAuth || galoyInstance.id === "Local",
-    bridgeTopupEnabled: remoteConfig.bridgeTopupEnabled || galoyInstance.id === "Local",
-    cardOrderEnabled: cardOrderEnabledFor({
-      remote: remoteConfig.cardOrderEnabled,
-      testBuild: isTestBuild(),
+  const featureFlags = useMemo<FeatureFlags>(
+    () => ({
+      deviceAccountEnabled:
+        remoteConfig.deviceAccountEnabledRestAuth || galoyInstance.id === "Local",
+      bridgeTopupEnabled: remoteConfig.bridgeTopupEnabled || galoyInstance.id === "Local",
+      cardOrderEnabled: cardOrderEnabledFor({
+        remote: remoteConfig.cardOrderEnabled,
+        testBuild: isTestBuild(),
+      }),
+      virtualCardEnabled: remoteConfig.virtualCardEnabled,
+      cashuCardUsdEnabled:
+        remoteConfig.cashuCardUsdEnabled || galoyInstance.id === "Local",
+      // No Local override for the assistant flags (spec §1, rule 7). A debug
+      // or e2e build, or a local phone build with ASSISTANT_DEV_LINK, may turn
+      // the assistant itself on with a dev link (assistant-dev-override.ts,
+      // ENG-689 decision 3, ENG-734), never meant for a store build.
+      // Debug links can explicitly opt into voice atomically with the assistant;
+      // a Remote Config fetch cannot overwrite that test-session choice.
+      // A store build leaves the assistant out, whatever Remote Config says
+      // (assistantInThisBuild); voice, replies and the model are read only
+      // together with assistantEnabled (ask-flash-screen.tsx).
+      assistantEnabled:
+        assistantInThisBuild() && (remoteConfig.assistantEnabled || assistantDevOverride),
+      assistantVoice: remoteConfig.assistantVoice || assistantVoiceDevOverride,
+      assistantVoiceReplies:
+        remoteConfig.assistantVoiceReplies || assistantRepliesDevOverride,
+      assistantServerFallback: remoteConfig.assistantServerFallback,
+      assistantOnDeviceModel: remoteConfig.assistantOnDeviceModel,
     }),
-    virtualCardEnabled: remoteConfig.virtualCardEnabled,
-    cashuCardUsdEnabled: remoteConfig.cashuCardUsdEnabled || galoyInstance.id === "Local",
-    // No Local override for the assistant flags (spec §1, rule 7). A debug
-    // or e2e build, or a local phone build with ASSISTANT_DEV_LINK, may turn
-    // the assistant itself on with a dev link (assistant-dev-override.ts,
-    // ENG-689 decision 3, ENG-734), never meant for a store build.
-    // Debug links can explicitly opt into voice atomically with the assistant;
-    // a Remote Config fetch cannot overwrite that test-session choice.
-    // A store build leaves the assistant out, whatever Remote Config says
-    // (assistantInThisBuild); voice, replies and the model are read only
-    // together with assistantEnabled (ask-flash-screen.tsx).
-    assistantEnabled:
-      assistantInThisBuild() && (remoteConfig.assistantEnabled || assistantDevOverride),
-    assistantVoice: remoteConfig.assistantVoice || assistantVoiceDevOverride,
-    assistantVoiceReplies:
-      remoteConfig.assistantVoiceReplies || assistantRepliesDevOverride,
-    assistantServerFallback: remoteConfig.assistantServerFallback,
-    assistantOnDeviceModel: remoteConfig.assistantOnDeviceModel,
-  }
+    [
+      remoteConfig,
+      galoyInstance.id,
+      assistantDevOverride,
+      assistantVoiceDevOverride,
+      assistantRepliesDevOverride,
+    ],
+  )
 
   if (!remoteConfigReady && currentLevel === "NonAuth") {
     return null

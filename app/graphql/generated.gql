@@ -2240,6 +2240,15 @@ query network {
   }
 }
 
+query nostrKeyCheck {
+  me {
+    id
+    username
+    npub
+    __typename
+  }
+}
+
 query notificationSettings {
   me {
     id

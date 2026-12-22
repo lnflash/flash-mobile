@@ -1,6 +1,6 @@
 import { styleGuideFor } from "@app/rne-theme/style-guide"
 import * as React from "react"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Alert, Text, View } from "react-native"
 
 import { PinPad } from "@app/components/card/PinPad"
@@ -20,6 +20,8 @@ type Props = {
   route: RouteProp<RootStackParamList, "pin">
 }
 
+const MAX_PIN_ATTEMPTS = 3
+
 export const PinScreen: React.FC<Props> = ({ route }) => {
   const styles = useStyles()
 
@@ -36,16 +38,39 @@ export const PinScreen: React.FC<Props> = ({ route }) => {
   const [previousPIN, setPreviousPIN] = useState("")
   const [pinAttempts, setPinAttempts] = useState(0)
 
-  const MAX_PIN_ATTEMPTS = 3
+  const lockingOut = useRef(false)
+
+  const lockOut = async () => {
+    if (lockingOut.current) return
+    lockingOut.current = true
+    setHelperText(LL.PinScreen.tooManyAttempts())
+    await logout(true)
+    await sleep(1000)
+    navigation.reset({
+      index: 0,
+      routes: [{ name: "getStarted" }],
+    })
+  }
 
   useEffect(() => {
     ;(async () => {
-      setPinAttempts(await KeyStoreWrapper.getPinAttemptsOrZero())
+      const attempts = await KeyStoreWrapper.getPinAttemptsOrZero()
+      setPinAttempts(attempts)
+      // The app was closed before the last lockout had finished.
+      if (attempts >= MAX_PIN_ATTEMPTS && screenPurpose !== PinScreenPurpose.SetPin) {
+        lockOut()
+      }
     })()
+    // Once, when the screen opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const handleCompletedPinForAuthenticatePin = async (newEnteredPIN: string) => {
-    if (newEnteredPIN === (await KeyStoreWrapper.getPinOrEmptyString())) {
+    // The stored count too: this screen may not have read it yet.
+    const failed = Math.max(pinAttempts, await KeyStoreWrapper.getPinAttemptsOrZero())
+    if (lockingOut.current || failed >= MAX_PIN_ATTEMPTS) {
+      await lockOut()
+    } else if (newEnteredPIN === (await KeyStoreWrapper.getPinOrEmptyString())) {
       KeyStoreWrapper.resetPinAttempts()
       setAppUnlocked()
       if (screenPurpose === PinScreenPurpose.ShowSeedPhrase) {
@@ -59,9 +84,9 @@ export const PinScreen: React.FC<Props> = ({ route }) => {
           routes: [{ name: "Primary" }],
         })
       }
-    } else if (pinAttempts < MAX_PIN_ATTEMPTS - 1) {
-      const newPinAttempts = pinAttempts + 1
-      KeyStoreWrapper.setPinAttempts(newPinAttempts.toString())
+    } else if (failed < MAX_PIN_ATTEMPTS - 1) {
+      const newPinAttempts = failed + 1
+      await KeyStoreWrapper.setPinAttempts(newPinAttempts.toString())
       setPinAttempts(newPinAttempts)
       setEnteredPIN("")
       if (newPinAttempts === MAX_PIN_ATTEMPTS - 1) {
@@ -71,13 +96,10 @@ export const PinScreen: React.FC<Props> = ({ route }) => {
         setHelperText(LL.PinScreen.attemptsRemaining({ attemptsRemaining }))
       }
     } else {
-      setHelperText(LL.PinScreen.tooManyAttempts())
-      await logout(true)
-      await sleep(1000)
-      navigation.reset({
-        index: 0,
-        routes: [{ name: "getStarted" }],
-      })
+      // Counted before anything is cleared, so closing the app now gives no
+      // further guess.
+      await KeyStoreWrapper.setPinAttempts(MAX_PIN_ATTEMPTS.toString())
+      await lockOut()
     }
   }
 
