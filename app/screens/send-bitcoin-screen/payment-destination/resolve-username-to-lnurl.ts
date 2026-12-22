@@ -32,11 +32,16 @@ export const maybeResolveManualUsernameToLnurl = async ({
   myWalletIds,
   lnAddressHostname,
   accountDefaultWalletQuery,
+  requestPayParams = requestPayServiceParams,
 }: {
   rawInput: string
   myWalletIds: string[]
   lnAddressHostname: string
   accountDefaultWalletQuery: AccountDefaultWalletLazyQueryHookResult[0]
+  /** Lets a screen that already asked hand over the answer. */
+  requestPayParams?: (args: {
+    lnUrlOrAddress: string
+  }) => ReturnType<typeof requestPayServiceParams>
 }): Promise<ParseDestinationResult | null> => {
   const parsedDestination = parsePaymentDestination({
     destination: rawInput,
@@ -70,7 +75,7 @@ export const maybeResolveManualUsernameToLnurl = async ({
   const lnurl = `${handle}@${lnAddressHostname}`
 
   try {
-    const lnurlParams = await requestPayServiceParams({
+    const lnurlParams = await requestPayParams({
       lnUrlOrAddress: lnurl,
     })
 
