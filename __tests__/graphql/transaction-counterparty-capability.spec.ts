@@ -5,6 +5,7 @@ import {
   createCounterpartyCapabilityLink,
   stripCounterpartyField,
 } from "@app/graphql/transaction-counterparty-capability"
+import AsyncStorage from "@react-native-async-storage/async-storage"
 import { getFlashCounterpartyUsername } from "@app/types/transactions"
 
 const query = gql`
@@ -32,7 +33,41 @@ const request = async (capability: ApolloLink) => {
 const run = (probe: () => Promise<boolean>) =>
   request(createCounterpartyCapabilityLink("u", probe))
 
+const flush = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 0)
+  })
+
 describe("counterparty capability link", () => {
+  beforeEach(() => AsyncStorage.clear())
+
+  it("remembers a yes, so the next launch does not wait for the probe", async () => {
+    expect(await run(async () => true)).toBe(true)
+    const neverAnswers = () => new Promise<boolean>(() => {})
+    expect(await run(neverAnswers)).toBe(true)
+  })
+  it("asks again behind a remembered yes, and forgets it when the field is gone", async () => {
+    await run(async () => true)
+    const probe = jest.fn().mockResolvedValue(false)
+    const link = createCounterpartyCapabilityLink("u", probe)
+    expect(await request(link)).toBe(true)
+    await flush()
+    expect(probe).toHaveBeenCalledTimes(1)
+    expect(await request(link)).toBe(false)
+    expect(await run(async () => Promise.reject(new Error("offline")))).toBe(false)
+  })
+  it("keeps a remembered yes through an offline launch", async () => {
+    await run(async () => true)
+    const offline = async () => Promise.reject(new Error("offline"))
+    expect(await run(offline)).toBe(true)
+    await flush()
+    expect(await run(offline)).toBe(true)
+  })
+  it("remembers per server", async () => {
+    await run(async () => true)
+    const other = createCounterpartyCapabilityLink("other", async () => false)
+    expect(await request(other)).toBe(false)
+  })
   it("sends the field only to a server that has it", async () => {
     expect(await run(async () => true)).toBe(true)
   })

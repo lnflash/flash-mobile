@@ -28,7 +28,7 @@ let mockMe: { id?: string; npub?: string | null; username?: string | null } | nu
 
 jest.mock("@app/graphql/is-authed-context", () => ({ useIsAuthed: () => true }))
 jest.mock("@app/graphql/generated", () => ({
-  useHomeAuthedQuery: () => ({ data: { me: mockMe } }),
+  useNostrKeyCheckQuery: () => ({ data: { me: mockMe } }),
   useUserUpdateNpubMutation: () => [mockUserUpdateNpub],
 }))
 jest.mock("@app/navigation/navigation-container-wrapper", () => ({

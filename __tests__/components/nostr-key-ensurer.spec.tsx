@@ -39,7 +39,7 @@ import { loadLocale } from "@app/i18n/i18n-util.sync"
 
 const mockUserUpdateNpub = jest.fn()
 const mockInitializeChat = jest.fn()
-const mockUseHomeAuthedQuery = jest.fn()
+const mockUseNostrKeyCheckQuery = jest.fn()
 const mockFetchSecret = jest.fn()
 const mockGetSigner = jest.fn()
 const mockGenerateAndStoreKey = jest.fn()
@@ -52,8 +52,8 @@ jest.mock("@app/graphql/is-authed-context", () => ({
 }))
 
 jest.mock("@app/graphql/generated", () => ({
-  useHomeAuthedQuery: (options: { skip?: boolean }) => {
-    mockUseHomeAuthedQuery(options)
+  useNostrKeyCheckQuery: (options: { skip?: boolean }) => {
+    mockUseNostrKeyCheckQuery(options)
     return { data: options?.skip ? undefined : { me: mockMe } }
   },
   useUserUpdateNpubMutation: () => [mockUserUpdateNpub],
@@ -161,7 +161,7 @@ describe("NostrKeyEnsurer", () => {
     withLocalKey()
     mockMe = { id: ACCOUNT_A, npub: LOCAL_NPUB }
     render(<NostrKeyEnsurer />)
-    expect(mockUseHomeAuthedQuery).toHaveBeenCalledWith(
+    expect(mockUseNostrKeyCheckQuery).toHaveBeenCalledWith(
       expect.objectContaining({ fetchPolicy: "network-only" }),
     )
   })
