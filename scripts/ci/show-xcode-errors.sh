@@ -11,6 +11,8 @@ if [ ! -f "$log" ]; then
 fi
 
 echo "== Errors =="
-grep -nE -A6 '(^|[[:space:]])(fatal )?error:|Command [A-Za-z]+ failed' "$log" | cut -c1-600 | head -n 200 || true
+grep -nE -A6 '(^|[[:space:]])(fatal )?error:' "$log" | cut -c1-600 | head -n 200 || true
+echo "== Failed script phases =="
+grep -nE -B25 '^Command [A-Za-z]+ failed' "$log" | cut -c1-600 | head -n 200 || true
 echo "== Failed commands =="
 grep -n -A30 'The following build commands failed' "$log" | cut -c1-600 | head -n 60 || true
