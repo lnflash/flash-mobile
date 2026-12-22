@@ -68,9 +68,9 @@ gql`
 
 type RowProps = {
   entry: string
-  value?: string | JSX.Element
+  value?: string | React.JSX.Element
   __typename?: "SettlementViaIntraLedger" | "SettlementViaLn" | "SettlementViaOnChain"
-  content?: JSX.Element
+  content?: React.JSX.Element
 }
 
 const Row = ({ entry, value, __typename, content }: RowProps) => {

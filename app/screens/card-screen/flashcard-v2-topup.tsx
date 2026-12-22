@@ -1692,7 +1692,7 @@ const useUnfinishedRead = (
 
 /** The done step returns by itself after `DONE_RETURN_MS`; the returned `finish` goes at once. */
 const useDoneReturn = (done: boolean, goBack: () => void) => {
-  const timer = useRef<ReturnType<typeof setTimeout>>()
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const goBackRef = useRef(goBack)
   goBackRef.current = goBack
   const stop = () => {

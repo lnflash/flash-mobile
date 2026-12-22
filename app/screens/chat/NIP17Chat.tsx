@@ -4,7 +4,6 @@ import { useState } from "react"
 import { ActivityIndicator, Text, View } from "react-native"
 
 import { Screen } from "../../components/screen"
-import { FocusedStatusBar } from "../../components/themed-status-bar"
 
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { nip19 } from "nostr-tools"
@@ -97,15 +96,6 @@ export const NIP17Chat: React.FC = () => {
   // ------------------------
   return (
     <Screen style={styles.flex}>
-      {/* `translucent` makes the window edge-to-edge at the top on Android 14
-          and older; Screen's SafeAreaView then pads by the status-bar inset on
-          every Android version, so no manual StatusBar.currentHeight here.
-          Focus-scoped, not a bare StatusBar: the entry would otherwise outlive
-          this route and leave the status bar translucent over screens pushed on
-          top of it (ENG-609). It sets no barStyle on purpose — the themed
-          default still applies. `Screen`'s `statusBar` prop can only express a
-          barStyle, which is why this pushes its own entry. */}
-      <FocusedStatusBar translucent backgroundColor="transparent" />
       {userPublicKey && !showImportModal ? (
         <ChatInbox />
       ) : (

@@ -636,6 +636,8 @@ describe("VisaCardScreen", () => {
     const atExit = queryCount(query)
     await advancePolling(10_000)
     expect(queryCount(query)).toBe(atExit)
+    // React's own act() leaves one microtask in the count. Timers would stay.
+    jest.runAllTicks()
     expect(jest.getTimerCount()).toBe(0)
   })
 

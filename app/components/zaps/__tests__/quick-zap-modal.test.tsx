@@ -9,6 +9,11 @@ import { ThemeProvider } from "@rneui/themed"
 import theme from "@app/rne-theme/theme"
 import { QuickZapModal } from "../quick-zap-modal"
 
+jest.mock("react-native-safe-area-context", () => ({
+  ...jest.requireActual("react-native-safe-area-context"),
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}))
+
 jest.mock("@app/i18n/i18n-react", () => {
   const { i18nObject } = jest.requireActual("@app/i18n/i18n-util")
   jest.requireActual("@app/i18n/i18n-util.sync").loadLocale("en")

@@ -540,7 +540,7 @@ export const FlashcardV2SetupScreen = () => {
   authenticated.current = isAuthed
   const mounted = useRef(true)
   const tapInFlight = useRef(false)
-  const tipRequest = useRef<ReturnType<typeof refreshTipHeader>>()
+  const tipRequest = useRef<ReturnType<typeof refreshTipHeader> | undefined>(undefined)
   const [holdStage, setHoldStage] = useState<HoldStage>("waiting")
   const dispatch = useAppDispatch()
   // The wallet's record of this card's setup (ENG-826), as it stood when the

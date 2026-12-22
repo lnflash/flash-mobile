@@ -15,7 +15,7 @@
  */
 
 import { useEffect } from "react"
-import { renderHook, act } from "@testing-library/react-hooks"
+import { renderHook, act } from "@testing-library/react-native"
 
 const mockUseNetInfo = jest.fn()
 jest.mock("@react-native-community/netinfo", () => ({
@@ -80,12 +80,12 @@ describe("useConnectivity", () => {
     const { result, rerender } = renderConnectivity(onReconnect)
 
     setReachable(false)
-    rerender()
+    rerender({})
     act(() => jest.advanceTimersByTime(FAILED_PROBE_CYCLE_MS))
     expect(result.current.isOffline).toBe(false)
 
     setReachable(true)
-    rerender()
+    rerender({})
     act(() => jest.advanceTimersByTime(SETTLE_MS))
 
     expect(result.current.isOffline).toBe(false)
@@ -98,7 +98,7 @@ describe("useConnectivity", () => {
     const { result, rerender } = renderConnectivity(jest.fn())
 
     setReachable(false)
-    rerender()
+    rerender({})
     act(() => jest.advanceTimersByTime(OFFLINE_DEBOUNCE_MS - 1))
     expect(result.current.isOffline).toBe(false)
 
@@ -112,18 +112,18 @@ describe("useConnectivity", () => {
     const { result, rerender } = renderConnectivity(onReconnect)
 
     setReachable(false)
-    rerender()
+    rerender({})
     act(() => jest.advanceTimersByTime(OFFLINE_DEBOUNCE_MS))
     expect(result.current.isOffline).toBe(true)
 
     setReachable(true)
-    rerender()
+    rerender({})
 
     expect(result.current.isOffline).toBe(false)
     expect(onReconnect).toHaveBeenCalledTimes(1)
 
     // The pulse self-resets and does not re-fire on later renders
-    rerender()
+    rerender({})
     act(() => jest.advanceTimersByTime(SETTLE_MS))
     expect(onReconnect).toHaveBeenCalledTimes(1)
     expect(result.current.justReconnected).toBe(false)
@@ -136,10 +136,10 @@ describe("useConnectivity", () => {
 
     for (let i = 0; i < 2; i += 1) {
       setReachable(false)
-      rerender()
+      rerender({})
       act(() => jest.advanceTimersByTime(OFFLINE_DEBOUNCE_MS))
       setReachable(true)
-      rerender()
+      rerender({})
     }
 
     expect(onReconnect).toHaveBeenCalledTimes(2)
@@ -154,18 +154,18 @@ describe("useConnectivity", () => {
 
     // real offline period → exactly one pulse
     setReachable(false)
-    rerender()
+    rerender({})
     act(() => jest.advanceTimersByTime(OFFLINE_DEBOUNCE_MS))
     setReachable(true)
-    rerender()
+    rerender({})
     expect(onReconnect).toHaveBeenCalledTimes(1)
 
     // later blip shorter than the debounce → must NOT pulse again
     setReachable(false)
-    rerender()
+    rerender({})
     act(() => jest.advanceTimersByTime(OFFLINE_DEBOUNCE_MS - 1_000))
     setReachable(true)
-    rerender()
+    rerender({})
     act(() => jest.advanceTimersByTime(SETTLE_MS))
     expect(result.current.isOffline).toBe(false)
     expect(onReconnect).toHaveBeenCalledTimes(1)
@@ -179,19 +179,19 @@ describe("useConnectivity", () => {
     const { result, rerender } = renderConnectivity(onReconnect)
 
     setReachable(false)
-    rerender()
+    rerender({})
     act(() => jest.advanceTimersByTime(OFFLINE_DEBOUNCE_MS))
     expect(result.current.isOffline).toBe(true)
 
     // probe running: banner clears, but no reconnect pulse yet
     setReachable(null)
-    rerender()
+    rerender({})
     expect(result.current.isOffline).toBe(false)
     expect(onReconnect).not.toHaveBeenCalled()
 
     // probe confirms: exactly one pulse
     setReachable(true)
-    rerender()
+    rerender({})
     expect(onReconnect).toHaveBeenCalledTimes(1)
   })
 
@@ -201,15 +201,15 @@ describe("useConnectivity", () => {
     const { result, rerender } = renderConnectivity(onReconnect)
 
     setReachable(false)
-    rerender()
+    rerender({})
     act(() => jest.advanceTimersByTime(OFFLINE_DEBOUNCE_MS))
     expect(result.current.isOffline).toBe(true)
 
     // probe starts (null) but fails — back to false, still no pulse
     setReachable(null)
-    rerender()
+    rerender({})
     setReachable(false)
-    rerender()
+    rerender({})
     expect(onReconnect).not.toHaveBeenCalled()
 
     // continuous false re-latches the banner after the debounce
@@ -218,7 +218,7 @@ describe("useConnectivity", () => {
 
     // eventual confirmed recovery still pulses exactly once
     setReachable(true)
-    rerender()
+    rerender({})
     expect(onReconnect).toHaveBeenCalledTimes(1)
   })
 
@@ -229,12 +229,12 @@ describe("useConnectivity", () => {
     // two sub-debounce false windows separated by a recovery: never a
     // continuous OFFLINE_DEBOUNCE_MS window
     setReachable(false)
-    rerender()
+    rerender({})
     act(() => jest.advanceTimersByTime(OFFLINE_DEBOUNCE_MS - 1_000))
     setReachable(true)
-    rerender()
+    rerender({})
     setReachable(false)
-    rerender()
+    rerender({})
     act(() => jest.advanceTimersByTime(OFFLINE_DEBOUNCE_MS - 1_000))
     expect(result.current.isOffline).toBe(false)
 

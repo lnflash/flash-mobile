@@ -35,7 +35,7 @@ const IMPORTANCE = {
 // push's screen on top of it.
 const OPEN_AFTER_UNLOCK_MS = 300
 
-export const PushNotificationComponent = (): JSX.Element => {
+export const PushNotificationComponent = (): React.JSX.Element => {
   const client = useApolloClient()
   const isAuthed = useIsAuthed()
   const { isAppLocked } = useAuthenticationContext()

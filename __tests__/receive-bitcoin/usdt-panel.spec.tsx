@@ -107,7 +107,7 @@ test("the receipt follows the same payment after returning to the foreground", a
     expect(view.queryByTestId("qr")).toBeNull()
   }
   view.unmount()
-  add.mockRestore()
+  add.mockClear()
 })
 
 test("the credited receipt respects hidden amounts", async () => {

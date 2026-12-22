@@ -20,7 +20,7 @@
 import * as React from "react"
 import { PropsWithChildren } from "react"
 import { MockedProvider, MockedResponse } from "@apollo/client/testing"
-import { act, renderHook } from "@testing-library/react-hooks"
+import { act, renderHook, waitFor } from "@testing-library/react-native"
 
 import {
   BankAccountDeleteDocument,
@@ -151,7 +151,7 @@ beforeEach(() => {
 
 describe("useBankAccounts — merge", () => {
   it("groups by rail, US first, default first", async () => {
-    const { result, waitFor } = renderBankAccounts(baseMocks())
+    const { result } = renderBankAccounts(baseMocks())
     await waitFor(() => {
       expect(accountCount(result)).toBe(ALL_ACCOUNTS)
     })
@@ -184,7 +184,7 @@ describe("useBankAccounts — merge", () => {
   })
 
   it("takes the default from the server flags on both rails", async () => {
-    const { result, waitFor } = renderBankAccounts(baseMocks())
+    const { result } = renderBankAccounts(baseMocks())
     await waitFor(() => {
       expect(accountCount(result)).toBe(ALL_ACCOUNTS)
     })
@@ -199,7 +199,7 @@ describe("useBankAccounts — merge", () => {
   it("never shows two defaults in one group: Bridge default + ERPNext USD default", async () => {
     // Both rails pay out in USD and both have a server default. Grouped by
     // currency they collided into one radio group with two radios on.
-    const { result, waitFor } = renderBankAccounts([
+    const { result } = renderBankAccounts([
       kycMock(),
       virtualAccountMock,
       externalAccountsMock(initialExternals),
@@ -229,7 +229,7 @@ describe("useBankAccounts — merge", () => {
   })
 
   it("marks nothing default when the server flags nothing (no client fallback)", async () => {
-    const { result, waitFor } = renderBankAccounts([
+    const { result } = renderBankAccounts([
       kycMock(),
       virtualAccountMock,
       externalAccountsMock([]),
@@ -246,7 +246,7 @@ describe("useBankAccounts — merge", () => {
   })
 
   it("sets canRemove for erpnext + bridge-external, not the receive account", async () => {
-    const { result, waitFor } = renderBankAccounts(baseMocks())
+    const { result } = renderBankAccounts(baseMocks())
     await waitFor(() => {
       expect(result.current.receiveAccount).not.toBeNull()
     })
@@ -282,7 +282,7 @@ describe("useBankAccounts — merge", () => {
       currency: "JMD",
       rejectionReason: null,
     }
-    const { result, waitFor } = renderBankAccounts([
+    const { result } = renderBankAccounts([
       kycMock("not_started"),
       bankAccountsMock([{ ...bank({ id: "jm-1", isDefault: true }), pendingUpdate }]),
     ])
@@ -301,7 +301,7 @@ describe("useBankAccounts — merge", () => {
     const externals = jest.fn(() => ({
       data: { bridgeExternalAccounts: initialExternals },
     }))
-    const { result, waitFor } = renderBankAccounts([
+    const { result } = renderBankAccounts([
       { request: { query: BridgeKycStatusDocument }, result: kyc },
       { request: { query: BridgeExternalAccountsDocument }, result: externals },
       virtualAccountMock,
@@ -332,7 +332,7 @@ describe("useBankAccounts — setDefault", () => {
         },
       },
     }))
-    const { result, waitFor } = renderBankAccounts([
+    const { result } = renderBankAccounts([
       ...baseMocks(),
       {
         request: {
@@ -385,7 +385,7 @@ describe("useBankAccounts — setDefault", () => {
         },
       },
     }))
-    const { result, waitFor } = renderBankAccounts([
+    const { result } = renderBankAccounts([
       ...baseMocks(),
       {
         request: {
@@ -412,7 +412,7 @@ describe("useBankAccounts — setDefault", () => {
   })
 
   it("returns the server error code and exposes it in setDefaultState", async () => {
-    const { result, waitFor } = renderBankAccounts([
+    const { result } = renderBankAccounts([
       ...baseMocks(),
       {
         request: {
@@ -461,7 +461,7 @@ describe("useBankAccounts — setDefault", () => {
   })
 
   it("turns a thrown (network) error into { ok: false } instead of rejecting", async () => {
-    const { result, waitFor } = renderBankAccounts([
+    const { result } = renderBankAccounts([
       ...baseMocks(),
       {
         request: {
@@ -486,7 +486,7 @@ describe("useBankAccounts — setDefault", () => {
   })
 
   it("still succeeds when the follow-up refetch fails (the change is applied)", async () => {
-    const { result, waitFor } = renderBankAccounts([
+    const { result } = renderBankAccounts([
       ...baseMocks(),
       {
         request: {
@@ -523,7 +523,7 @@ describe("useBankAccounts — setDefault", () => {
   })
 
   it("refuses the receive (bridge-virtual) account without calling anything", async () => {
-    const { result, waitFor } = renderBankAccounts(baseMocks())
+    const { result } = renderBankAccounts(baseMocks())
     await waitFor(() => {
       expect(result.current.receiveAccount).not.toBeNull()
     })
@@ -549,7 +549,7 @@ describe("useBankAccounts — remove", () => {
         },
       },
     }))
-    const { result, waitFor } = renderBankAccounts([
+    const { result } = renderBankAccounts([
       ...baseMocks(),
       {
         request: {
@@ -584,7 +584,7 @@ describe("useBankAccounts — remove", () => {
   })
 
   it("erpnext: success=false without errors is a failure", async () => {
-    const { result, waitFor } = renderBankAccounts([
+    const { result } = renderBankAccounts([
       ...baseMocks(),
       {
         request: {
@@ -624,7 +624,7 @@ describe("useBankAccounts — remove", () => {
         },
       },
     }))
-    const { result, waitFor } = renderBankAccounts([
+    const { result } = renderBankAccounts([
       ...baseMocks(),
       {
         request: {
@@ -651,7 +651,7 @@ describe("useBankAccounts — remove", () => {
   })
 
   it("bridge-external: returns the payload error and keeps the account", async () => {
-    const { result, waitFor } = renderBankAccounts([
+    const { result } = renderBankAccounts([
       ...baseMocks(),
       {
         request: {

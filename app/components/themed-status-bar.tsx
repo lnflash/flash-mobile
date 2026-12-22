@@ -15,10 +15,9 @@ import { StatusBar, StatusBarProps } from "react-native"
  * scoped to the screen that asked for it.
  *
  * Every per-screen override goes through this, not through a bare `StatusBar`:
- * `Screen`'s `statusBar` prop, and the two screens that push their own entry
- * directly because they don't route through `Screen`'s props (FeaturedProfileView
- * has no `Screen` at all, NIP17Chat needs `translucent`/`transparent`, which the
- * prop can't express).
+ * `Screen`'s `statusBar` prop, and the one screen that pushes its own entry
+ * directly because it doesn't route through `Screen`'s props (FeaturedProfileView
+ * has no `Screen` at all).
  *
  * `useIsFocused` throws outside a navigator, and ErrorScreen renders `Screen`
  * above NavigationContainerWrapper, so fall back to an unscoped entry when there
@@ -40,31 +39,18 @@ export const FocusedStatusBar: React.FC<StatusBarProps> = (props) => {
 }
 
 /**
- * Status-bar icon tint and background, taken from the active theme.
+ * Status-bar icon tint, taken from the active theme.
  *
- * The tint used to be hard-coded to "light-content" while the background was
- * hard-coded to black. On Android 15+ edge-to-edge is enforced and
- * StatusBar.setBackgroundColor is a no-op for apps targeting SDK 35+, so the
- * black band stopped rendering, the app's own white content showed through, and
- * the white icons went invisible (ENG-609).
- *
- * Both props are therefore driven from the theme rather than dropped: the tint
- * flips with the mode, and the background is painted with the same `colors.white`
- * token `Screen` uses for its own background. That matters because minSdkVersion
- * is 26 (android/build.gradle) and the app theme sets no android:statusBarColor
- * (android/app/src/main/res/values/styles.xml), so on Android 8-14 the window
- * still paints a real, opaque band. With no entry in the StatusBar stack setting
- * a background, RN would fall back to the platform default (#757575 grey) there.
- * Painting `colors.white` keeps the band matching the content underneath on
- * Android <= 14 and reproduces the Android 15+ look. On iOS the prop is ignored,
- * and the barStyle fix also covers iOS dark mode, where leaving barStyle
- * undefined gave dark icons on a dark background.
+ * The app is edge-to-edge on every Android version (`edgeToEdgeEnabled` in
+ * android/gradle.properties), so the bar is always transparent and shows the
+ * app's own content underneath: there is no background left to paint, and React
+ * Native 0.87 removed the prop that painted it. What remains is the tint, which
+ * has to follow the theme or the icons vanish into the page (ENG-609). The same
+ * goes for iOS dark mode, where an undefined barStyle gives dark icons on a dark
+ * background.
  *
  * FeaturedProfileView owns a dark header (#0a0a0a) and pushes its own
- * light-content entry via FocusedStatusBar, so it is unaffected. NIP17Chat is a
- * light-in-light-theme screen that sets only `translucent`/`transparent` and no
- * barStyle; React Native merges the mounted StatusBar stack per prop, so it
- * inherits this barStyle and is fixed by this change rather than exempted from it.
+ * light-content entry via FocusedStatusBar, so it is unaffected.
  *
  * Must be rendered inside ThemeProvider — it reads the theme.
  */
@@ -83,9 +69,6 @@ export const ThemedStatusBar: React.FC = () => {
   }
 
   return (
-    <StatusBar
-      barStyle={mode === "dark" ? "light-content" : "dark-content"}
-      backgroundColor={theme?.colors.white}
-    />
+    <StatusBar barStyle={mode === "dark" ? "light-content" : "dark-content"} />
   )
 }

@@ -356,7 +356,7 @@ describe("useCardTidy", () => {
   it("taps with the PIN and no owner key, and with neither on a card with no PIN", async () => {
     mockOwnerKeyFor.mockResolvedValue(undefined)
     const withPin = card({ pinState: "set" })
-    const { result, rerender } = renderHook(({ c }) => useCardTidy(c), {
+    const { result, rerender } = renderHook(({ c }: { c: CashuCardState }) => useCardTidy(c), {
       wrapper,
       initialProps: { c: withPin },
     })

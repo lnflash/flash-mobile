@@ -3,7 +3,6 @@ import React, { useState } from "react"
 import { TextInput, View } from "react-native"
 import { makeStyles, useTheme, Text } from "@rneui/themed"
 import { TouchableOpacity } from "react-native-gesture-handler"
-import { FlagButtonProps } from "react-native-country-picker-modal/lib/FlagButton"
 import {
   CountryCode as PhoneNumberCountryCode,
   getCountryCallingCode,
@@ -13,6 +12,7 @@ import CountryPicker, {
   DARK_THEME,
   DEFAULT_THEME,
   Flag,
+  FlagButtonProps,
 } from "react-native-country-picker-modal"
 
 // hooks

@@ -8,7 +8,7 @@
  * fields (pre lnflash/flash#452).
  */
 
-import { renderHook } from "@testing-library/react-hooks"
+import { renderHook } from "@testing-library/react-native"
 
 const mockUseAccountStatusQuery = jest.fn()
 const mockUseBridgeKycStatusQuery = jest.fn()

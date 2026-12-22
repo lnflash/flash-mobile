@@ -2,8 +2,9 @@ import { makeStyles } from "@rneui/themed"
 import * as React from "react"
 import { View } from "react-native"
 import Animated, {
-  Extrapolate,
+  Extrapolation,
   interpolate,
+  SharedValue,
   useAnimatedStyle,
 } from "react-native-reanimated"
 
@@ -23,7 +24,7 @@ export const PaginationItem: React.FC<{
   index: number
   backgroundColor: string
   length: number
-  animValue: Animated.SharedValue<number>
+  animValue: SharedValue<number>
   isRotate?: boolean
 }> = (props) => {
   const styles = useStyles()
@@ -56,7 +57,7 @@ export const PaginationItem: React.FC<{
             animValue?.value,
             inputRange,
             outputRange,
-            Extrapolate.CLAMP,
+            Extrapolation.CLAMP,
           ),
         },
       ],

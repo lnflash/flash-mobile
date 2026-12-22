@@ -3,7 +3,7 @@
  * and a second phone answering the same code ends the session with nothing
  * sent.
  */
-import { act, renderHook } from "@testing-library/react-hooks"
+import { act, renderHook } from "@testing-library/react-native"
 import * as Keychain from "react-native-keychain"
 import type { Event } from "nostr-tools"
 

@@ -155,7 +155,7 @@ export const FlashcardV2LimitsScreen = () => {
   const keyboardPadding = useKeyboardPaddingStyle(insets.bottom)
   const scroller = useRef<ScrollView>(null)
   const fieldTops = useRef<Record<string, number>>({})
-  const focusedField = useRef<string>()
+  const focusedField = useRef<string | undefined>(undefined)
   const showFocusedField = () => {
     const id = focusedField.current
     const top = id === undefined ? undefined : fieldTops.current[id]

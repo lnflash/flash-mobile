@@ -184,7 +184,7 @@ export const ContactActionAnswer: React.FC<{
     "loading" | "missing" | "ready" | "working" | "done" | "error"
   >("loading")
   const handle = `${username}@${entry.hostname}`
-  const verifiedHandle = useRef<string>()
+  const verifiedHandle = useRef<string | undefined>(undefined)
   const remember = useRef(onResolved)
   remember.current = onResolved
   useEffect(() => {

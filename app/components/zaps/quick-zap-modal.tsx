@@ -14,6 +14,7 @@ import { makeStyles, Text } from "@rneui/themed"
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import Icon from "react-native-vector-icons/Ionicons"
 import { useI18nContext } from "@app/i18n/i18n-react"
+import { useModalInsetStyle } from "@app/hooks/use-modal-insets"
 
 const STORAGE_KEY = "@quick_zap_presets"
 const TRANSPARENT = "transparent"
@@ -37,6 +38,7 @@ export const QuickZapModal: React.FC<Props> = ({
   const guide = useStyleGuide()
   const styles = useStyles(guide)
   const { LL } = useI18nContext()
+  const insetStyle = useModalInsetStyle(styles.sheet)
 
   const inputRef = useRef<TextInput>(null)
   const inFlightRef = useRef(false)
@@ -108,15 +110,13 @@ export const QuickZapModal: React.FC<Props> = ({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView
         style={styles.flex}
-        // Android: `undefined` on purpose. This sheet lives in a core Modal;
-        // RN's dialog window uses SOFT_INPUT_ADJUST_RESIZE with a
-        // fitsSystemWindows root, so the framework pads for the IME (and the
-        // system bars) even under edge-to-edge. A JS behavior here would
-        // stack on top of that. ENG-605.
+        // Android: `undefined` on purpose. This sheet lives in a core Modal,
+        // and ModalKeyboardInsets.kt lifts every Modal window above the
+        // keyboard. A JS behavior here would stack on top of that. ENG-605.
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <Pressable style={styles.backdrop} onPress={onClose}>
-          <Pressable style={styles.sheet} onPress={() => {}}>
+          <Pressable style={[styles.sheet, insetStyle]} onPress={() => {}}>
             {/* Header */}
             <View style={styles.header}>
               <View style={styles.headerText}>

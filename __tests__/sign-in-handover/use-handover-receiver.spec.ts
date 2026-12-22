@@ -2,7 +2,7 @@
  * The new phone's side of the sign-in handover: one key per scanned code,
  * so a rescan or several camera frames never look like a second phone.
  */
-import { act, renderHook } from "@testing-library/react-hooks"
+import { act, renderHook } from "@testing-library/react-native"
 import type { Event } from "nostr-tools"
 
 import {

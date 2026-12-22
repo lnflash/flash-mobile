@@ -43,15 +43,18 @@ import { usePersistentStateContext } from "@app/store/persistent-state"
 
 // types
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
-import { PaymentDetail } from "./payment-details/index.types"
-import { Satoshis } from "lnurl-pay/dist/types/types"
+import { GetFee, PaymentDetail } from "./payment-details/index.types"
+import { LnUrlPayServiceResponse, Satoshis } from "lnurl-pay/dist/types/types"
 
 // utils
 import {
+  BtcMoneyAmount,
   DisplayCurrency,
+  MoneyAmount,
   toBtcMoneyAmount,
   toSpendableBalance,
   toUsdMoneyAmount,
+  WalletOrDisplayCurrency,
 } from "@app/types/amounts"
 import {
   cashCentsToDeliverSats,
@@ -527,7 +530,12 @@ const SendBitcoinDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
     // basis for a number (ENG-554). This invoice is only ever priced, never
     // paid — pressing Next mints a fresh one for the actual send, which
     // matters because these expire in 60s.
-    const probeLnurlFee = makeLnurlFeeProbe({
+    const probeLnurlFee = makeLnurlFeeProbe<
+      MoneyAmount<WalletOrDisplayCurrency>,
+      BtcMoneyAmount,
+      GetFee<WalletCurrency> | null,
+      LnUrlPayServiceResponse
+    >({
       detail: pd,
       destination: pd.destination,
       walletCurrency,

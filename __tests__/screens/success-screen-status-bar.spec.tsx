@@ -4,6 +4,7 @@ import { StatusBar } from "react-native"
 import { createTheme, ThemeMode, ThemeProvider } from "@rneui/themed"
 import { render } from "@testing-library/react-native"
 
+import { Screen } from "../../app/components/screen"
 import appTheme from "../../app/rne-theme/theme"
 import { styleGuideFor } from "../../app/rne-theme/style-guide"
 import { relativeLuminance, statusBarTintFor } from "../../app/utils/status-bar-tint"
@@ -149,15 +150,16 @@ describe("success receipt status-bar contrast", () => {
         const bar = tree
           .UNSAFE_getAllByType(StatusBar)
           .map((node) => node.props)
-          .filter(({ barStyle, backgroundColor }) => barStyle && backgroundColor)
+          .filter(({ barStyle }) => barStyle)
           .pop()
         expect(bar).toBeDefined()
         if (!bar) throw Error("Receipt has no focused status bar")
+        const field = tree.UNSAFE_getByType(Screen).props.backgroundColor
         if (name === "SendBitcoinSuccess") {
-          expect(bar.backgroundColor).toBe(styleGuideFor(mode).color.page)
+          expect(field).toBe(styleGuideFor(mode).color.page)
         }
-        expect(bar.barStyle).toBe(statusBarTintFor(bar.backgroundColor))
-        const background = relativeLuminance(bar.backgroundColor)
+        expect(bar.barStyle).toBe(statusBarTintFor(field))
+        const background = relativeLuminance(field)
         expect(background).toBeDefined()
         if (background === undefined) throw Error("Unsupported receipt field colour")
         const icon = bar.barStyle === "dark-content" ? 0 : 1

@@ -1173,10 +1173,12 @@ describe("FlashcardProvider shows the balance before AUTH, verified only after i
     await mountWithHistory({ isAuthed })
     const clone = createFakeCard(128, { badAuth: true })
     clone.slots[0] = slotOf(1, KEYSET, 1_000_000)
-    requestTechnology.mockResolvedValue(NfcTech.IsoDep)
-    transceive.mockImplementation((bytes: number[]) => clone.transceive(bytes))
+    const release = holdAuth(clone)
 
-    await finish(startTap())
+    const done = startTap()
+    await waitFor(() => expect(latest?.cashuCardPreview?.balance).toBe(1_000_000))
+    release()
+    await finish(done)
 
     expect(
       history.some((snapshot) => snapshot.cashuCardPreview?.balance === 1_000_000),
@@ -1210,12 +1212,22 @@ describe("FlashcardProvider shows the balance before AUTH, verified only after i
     // Card B says its balance, then leaves the field while it signs.
     const cardB = createFakeCard(128, { cardKey: OTHER_CARD_KEY })
     cardB.slots[0] = slotOf(1, KEYSET, 42)
+    let leaveField: () => void = () => {}
+    const left = new Promise<void>((resolve) => {
+      leaveField = resolve
+    })
     transceive.mockImplementation(async (bytes: number[]) => {
-      if (bytes[1] === INS_AUTH) throw new Error("Tag was lost")
+      if (bytes[1] === INS_AUTH) {
+        await left
+        throw new Error("Tag was lost")
+      }
       return cardB.transceive(bytes)
     })
     history = []
-    await finish(startTap())
+    const done = startTap()
+    await waitFor(() => expect(latest?.cashuCardPreview?.pubkey).toBe(cardB.pubkey))
+    leaveField()
+    await finish(done)
 
     expect(cardB.pubkey).not.toBe(PUBKEY_HEX)
     // B's figure showed over A while it verified...

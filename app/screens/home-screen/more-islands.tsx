@@ -690,7 +690,7 @@ const VisaPicture: React.FC<{ width: number; height: number }> = ({ width, heigh
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   stack: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: "center",
     justifyContent: "flex-end",
   },

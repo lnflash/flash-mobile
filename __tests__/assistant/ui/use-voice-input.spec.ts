@@ -37,7 +37,7 @@ const emit = (type: VoiceEvent["type"], text?: string, sessionId?: string) => {
 }
 const render = async (enabled = true) => {
   const hook = renderHook(
-    ({ busy, on }) => useVoiceInput({ enabled: on, busy, onSubmit: submit }),
+    ({ busy, on }: { busy: boolean; on: boolean }) => useVoiceInput({ enabled: on, busy, onSubmit: submit }),
     { initialProps: { busy: false, on: enabled } },
   )
   if (enabled) await waitFor(() => expect(hook.result.current.available).toBe(true))

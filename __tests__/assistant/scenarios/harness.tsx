@@ -4,7 +4,7 @@ import React from "react"
 import { Alert } from "react-native"
 import {
   act,
-  cleanup,
+  cleanupAsync,
   fireEvent,
   render,
   renderHook,
@@ -699,8 +699,8 @@ export async function replay(
     await act(async () => fireEvent.press(searchButton))
     return readContact(lastContact, text.trim().replace(/^@/, "").toLowerCase())
   }
-  const restartSession = (nextScope?: string) => {
-    cleanup()
+  const restartSession = async (nextScope?: string) => {
+    await cleanupAsync()
     const saved = JSON.parse(JSON.stringify(client.cache.extract()))
     client.stop()
     if (nextScope) {
@@ -790,7 +790,7 @@ export async function replay(
           row.actual = await readContact(lastContact, step.select)
         }
         if ("restart" in step || "switchAccount" in step) {
-          restartSession("switchAccount" in step ? step.switchAccount : undefined)
+          await restartSession("switchAccount" in step ? step.switchAccount : undefined)
           await act(async () => undefined)
         }
         if ("offline" in step) {
@@ -854,7 +854,7 @@ export async function replay(
   } catch (error) {
     errors.push(error instanceof Error ? error.message : String(error))
   } finally {
-    cleanup()
+    await cleanupAsync()
     allHarnesses.forEach((h) => h.runtime.executor.leaveThread(h.runtime.threadId))
     client!.stop()
     jest.restoreAllMocks()

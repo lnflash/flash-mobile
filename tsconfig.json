@@ -1,9 +1,10 @@
 {
-  "extends": "@react-native/typescript-config/tsconfig.json",
+  "extends": "@react-native/typescript-config",
   "compilerOptions": {
     "target": "ES2017",
     "module": "esnext",
     "moduleResolution": "bundler",
+    "customConditions": ["react-native", "react-native-legacy-deep-imports"],
     "esModuleInterop": true,
     "allowJs": false,
     "sourceMap": true,
@@ -25,7 +26,6 @@
     ],
     "types": [
       "node",
-      "react-native",
       "@wdio/globals/types",
       "@wdio/mocha-framework",
       "@wdio/devtools-service",

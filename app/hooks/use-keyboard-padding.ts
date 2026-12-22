@@ -4,31 +4,20 @@ import Animated, { useAnimatedKeyboard, useAnimatedStyle } from "react-native-re
 const IS_ANDROID = Platform.OS === "android"
 
 /**
- * Android 15 (API 35) and newer draw the app edge-to-edge by platform rule at
- * our targetSdk, so the hook asks reanimated for the edge-to-edge (translucent)
- * mode there and only there. Read once at module scope: the API level cannot
- * change while the process runs, and the worklet below captures plain values.
+ * The app draws edge-to-edge on every Android version (`edgeToEdgeEnabled` in
+ * android/gradle.properties), so the hook always asks reanimated for the
+ * edge-to-edge (translucent) mode there.
  */
-const EDGE_TO_EDGE = IS_ANDROID && Number(Platform.Version) >= 35
+const EDGE_TO_EDGE = IS_ANDROID
 
 /**
  * Bottom padding that keeps input-at-bottom content above the Android
  * keyboard, given the bottom safe-area inset an ancestor already applies.
  *
- * `heightIncludesNavigationBar` is the navigation-bar translucent flag the
- * keyboard height was measured with (reanimated's `Keyboard.updateHeight`):
- *
- * - true (edge-to-edge, Android 15+): the height is the IME inset measured
- *   from the physical window edge, so it includes the navigation-bar band.
- *   Any inset already padded by an ancestor (`Screen`'s SafeAreaView, or a
- *   sheet's own `insets.bottom`) sits inside that band and is subtracted, or
- *   the two would stack.
- * - false (Android 14 and older): reanimated has already taken the whole
- *   navigation-bar band out of the height. Whatever covers that band below
- *   the content (reanimated's own root margin, or the ancestor's inset when
- *   the margin is absent) adds up to exactly that band, so the height is the
- *   padding as it stands; subtracting the ancestor's inset again would leave
- *   the composer under the keyboard by that inset.
+ * Edge-to-edge, the height is the IME inset measured from the physical window
+ * edge, so it includes the navigation-bar band. Any inset already padded by an
+ * ancestor (`Screen`'s SafeAreaView, or a sheet's own `insets.bottom`) sits
+ * inside that band and is subtracted, or the two would stack.
  *
  * Clamped at 0 so a closed keyboard contributes nothing and the ancestor's
  * inset alone remains. Pure so the arithmetic can be unit-tested without a
@@ -37,10 +26,8 @@ const EDGE_TO_EDGE = IS_ANDROID && Number(Platform.Version) >= 35
 export const keyboardPaddingFor = (
   keyboardHeight: number,
   appliedBottomInset: number,
-  heightIncludesNavigationBar: boolean,
 ): number => {
   "worklet"
-  if (!heightIncludesNavigationBar) return Math.max(keyboardHeight, 0)
   return Math.max(keyboardHeight - appliedBottomInset, 0)
 }
 
@@ -61,24 +48,9 @@ export const keyboardPaddingFor = (
  * on the UI thread, so the padding tracks every keyboard height change,
  * suggestion strip included.
  *
- * Window mode (ENG-570): while the first subscriber is mounted, reanimated
- * takes over keyboard handling on every Android version
- * (`setDecorFitsSystemWindows(false)`), and when the last one unmounts it
- * sets `decorFitsSystemWindows` back to true only if neither translucent flag
- * was set. So the flags are set only on Android 15+, where the window is
- * edge-to-edge anyway.
- * On Android 14 and older they are false: reanimated keeps the app's content
- * between the system bars with a root margin while a screen using this hook
- * is open, and puts the window back the way it was when the screen closes,
- * so the rest of the app keeps its normal (not edge-to-edge) layout.
- * `keyboardPaddingFor` handles the two height conventions.
- *
- * Reanimated's JS (`src/core.ts`, the `EDGE_TO_EDGE || (flag ?? false)`
- * arguments to `subscribeForKeyboardEvents`) forces both flags true on every
- * API level whenever a native module named `RNEdgeToEdge` is registered, which
- * is what installing the `react-native-edge-to-edge` package does. That would
- * silently bring ENG-570 back, so revisit this API gate before adding that
- * package.
+ * Window mode (ENG-570): when the last subscriber unmounts, reanimated sets
+ * `decorFitsSystemWindows` back to true only if neither translucent flag was
+ * set. Both are set, so the window stays edge-to-edge as React Native left it.
  *
  * iOS deliberately contributes nothing: the Screen wrapper's
  * KeyboardAvoidingView behavior="padding" already moves content there, and
@@ -97,11 +69,7 @@ export const useKeyboardPaddingStyle = (appliedBottomInset: number) => {
   return useAnimatedStyle(() => {
     if (!IS_ANDROID) return { paddingBottom: 0 }
     return {
-      paddingBottom: keyboardPaddingFor(
-        keyboard.height.value,
-        appliedBottomInset,
-        EDGE_TO_EDGE,
-      ),
+      paddingBottom: keyboardPaddingFor(keyboard.height.value, appliedBottomInset),
     }
   })
 }

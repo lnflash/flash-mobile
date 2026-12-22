@@ -1,4 +1,4 @@
-import { renderHook } from "@testing-library/react-hooks"
+import { act, renderHook, waitFor } from "@testing-library/react-native"
 
 import { useDisplayCurrency } from "@app/hooks/use-display-currency"
 import { MockedProvider } from "@apollo/client/testing"
@@ -156,7 +156,7 @@ describe("usePriceConversion", () => {
     })
 
     it("with 0 digits", async () => {
-      const { result, waitFor } = renderHook(useDisplayCurrency, {
+      const { result } = renderHook(useDisplayCurrency, {
         wrapper: wrapWithMocks(mocksJpy),
       })
 
@@ -175,11 +175,11 @@ describe("usePriceConversion", () => {
     })
 
     it("with 2 digits", async () => {
-      const { result, waitForNextUpdate } = renderHook(useDisplayCurrency, {
+      const { result } = renderHook(useDisplayCurrency, {
         wrapper: wrapWithMocks(mocksNgn),
       })
 
-      await waitForNextUpdate()
+      await waitFor(() => expect(result.current.displayCurrency).toBe("NGN"))
 
       const res = result.current.moneyAmountToMajorUnitOrSats({
         amount: 10,
@@ -204,7 +204,7 @@ describe("usePriceConversion", () => {
   })
 
   it("authed but empty query should return default value", async () => {
-    const { result, waitForNextUpdate } = renderHook(useDisplayCurrency, {
+    const { result } = renderHook(useDisplayCurrency, {
       wrapper: wrapWithMocks([]),
     })
 
@@ -214,7 +214,8 @@ describe("usePriceConversion", () => {
       displayCurrency: "USD",
     })
 
-    await waitForNextUpdate()
+    // Let the (unmocked, so failing) price query settle.
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)))
 
     expect(result.current).toMatchObject({
       fractionDigits: 2,
@@ -224,7 +225,7 @@ describe("usePriceConversion", () => {
   })
 
   it("authed should return NGN from mock", async () => {
-    const { result, waitFor } = renderHook(useDisplayCurrency, {
+    const { result } = renderHook(useDisplayCurrency, {
       wrapper: wrapWithMocks(mocksNgn),
     })
 
@@ -234,14 +235,8 @@ describe("usePriceConversion", () => {
       displayCurrency: "USD",
     })
 
-    // ultimately this is what we want
-    // but this is failing in CI
-    // await waitForNextUpdate()
-
     await waitFor(
-      () => {
-        return result.current.displayCurrency === "NGN"
-      },
+      () => expect(result.current.displayCurrency).toBe("NGN"),
       {
         timeout: 4000,
       },
@@ -255,14 +250,12 @@ describe("usePriceConversion", () => {
   })
 
   it("converts USDT cents to display currency using USD-cent price", async () => {
-    const { result, waitFor } = renderHook(useDisplayCurrency, {
+    const { result } = renderHook(useDisplayCurrency, {
       wrapper: wrapWithMocks(mocksNgn),
     })
 
     await waitFor(
-      () => {
-        return result.current.displayCurrency === "NGN"
-      },
+      () => expect(result.current.displayCurrency).toBe("NGN"),
       {
         timeout: 4000,
       },

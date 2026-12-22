@@ -153,10 +153,7 @@ const FeaturedProfileView: React.FC = () => {
           comes from that rather than from the theme mode. There is no `Screen`
           here to hang the `statusBar` prop on: the WebView is full-bleed and the
           header is an absolutely positioned SafeAreaView over it. */}
-      <FocusedStatusBar
-        barStyle={statusBarTintFor(sg.color.page)}
-        backgroundColor={sg.color.page}
-      />
+      <FocusedStatusBar barStyle={statusBarTintFor(sg.color.page)} />
 
       {/* WebView - rendered behind overlay */}
       {showWebView && !isOffline && !hasError && (
@@ -331,7 +328,7 @@ const styles = StyleSheet.create({
     width: sg.size.headerButton,
   },
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: sg.color.page,
     justifyContent: "center",
     alignItems: "center",
@@ -356,7 +353,7 @@ const styles = StyleSheet.create({
     color: sg.color.textMuted,
   },
   loadingContainer: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: sg.color.page,
@@ -369,7 +366,7 @@ const styles = StyleSheet.create({
     color: sg.color.textMuted,
   },
   offlineContainer: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     justifyContent: "center",
     backgroundColor: sg.color.page,
     paddingHorizontal: sg.space.page,
