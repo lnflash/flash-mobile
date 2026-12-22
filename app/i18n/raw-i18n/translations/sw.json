@@ -868,6 +868,8 @@
     }
   },
   "AccountScreen": {
+    "logoutBackupWarning": "Pochi yako ya Bitcoin haijahifadhiwa nakala. Kutoka kwenye akaunti kunafuta kirai chake cha urejeshaji kwenye simu hii. Bila kirai hicho, bitcoin iliyomo haiwezi kurejeshwa.",
+    "logoutBackUpFirst": "Hifadhi nakala kwanza",
     "accountLevel": "Account Level",
     "logIn": "Log in",
     "upgrade": "Upgrade your account",

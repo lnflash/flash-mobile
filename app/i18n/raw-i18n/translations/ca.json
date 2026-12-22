@@ -1304,6 +1304,8 @@
     }
   },
   "AccountScreen": {
+    "logoutBackupWarning": "La teva cartera de Bitcoin no té còpia de seguretat. En tancar la sessió s'esborra la frase de recuperació d'aquest telèfon. Sense la frase, els bitcoins que conté no es poden recuperar.",
+    "logoutBackUpFirst": "Fes primer la còpia",
     "fundsMoreThan5Dollars": "El teu compte té més de $5",
     "itsATrialAccount": "Els comptes d'assaig han reduït els límits de transacció i no hi ha mètode de recuperació.Si perds el teu telèfon o desinstales l'aplicació, els teus fons seran irrecuperables.",
     "accountBeingDeleted": "El seu compte s'està cancel·lant, si us plau espereu...",

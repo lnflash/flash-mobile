@@ -1304,6 +1304,8 @@
     }
   },
   "AccountScreen": {
+    "logoutBackupWarning": "Din Bitcoin-wallet er ikke sikkerhedskopieret. Når du logger ud, slettes dens gendannelsessætning fra denne telefon. Uden sætningen kan bitcoin i den ikke gendannes.",
+    "logoutBackUpFirst": "Sikkerhedskopiér først",
     "fundsMoreThan5Dollars": "Din konto har mere end $5",
     "itsATrialAccount": "Hvis du mister din telefon eller uninstallerer appen, vil dine midler være uopnåelige.",
     "accountBeingDeleted": "Din konto bliver slettet, vent venligst...",

@@ -1304,6 +1304,8 @@
     }
   },
   "AccountScreen": {
+    "logoutBackupWarning": "Vaš Bitcoin novčanik nije sigurnosno kopiran. Odjavom se s ovog telefona briše njegova fraza za oporavak. Bez te fraze bitcoin u njemu nije moguće vratiti.",
+    "logoutBackUpFirst": "Prvo sigurnosna kopija",
     "fundsMoreThan5Dollars": "Vaš račun ima više od $5",
     "itsATrialAccount": "Probavi računi imaju smanjene ograničenja transakcija i ne postoje metode oporavka.Ako izgubite telefon ili deinstalirate aplikaciju, vaša sredstva će biti nepovratna.",
     "accountBeingDeleted": "Vaš račun se briše, molim vas, sačekajte...",

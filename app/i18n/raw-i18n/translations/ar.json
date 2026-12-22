@@ -868,6 +868,8 @@
     }
   },
   "AccountScreen": {
+    "logoutBackupWarning": "محفظة البيتكوين الخاصة بك غير محفوظة احتياطيًا. تسجيل الخروج يحذف عبارة الاسترداد من هذا الهاتف. بدون العبارة لا يمكن استرداد البيتكوين الموجود فيها.",
+    "logoutBackUpFirst": "النسخ الاحتياطي أولاً",
     "accountLevel": "Account Level",
     "logIn": "Log in",
     "upgrade": "Upgrade your account",

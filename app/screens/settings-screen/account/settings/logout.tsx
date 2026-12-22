@@ -5,6 +5,8 @@ import useLogout from "@app/hooks/use-logout"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
+import { usePersistentStateContext } from "@app/store/persistent-state"
+import { hasUnsavedRecoveryPhrase } from "@app/utils/recovery-phrase"
 import { toastShow } from "@app/utils/toast"
 import { useNavigation } from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
@@ -21,7 +23,10 @@ export const LogOut = () => {
 
   const { logout } = useLogout()
 
-  const logoutAlert = () => {
+  const { persistentState } = usePersistentStateContext()
+
+  const logoutAlert = async () => {
+    const atRisk = await hasUnsavedRecoveryPhrase(persistentState.backedUpBtcWallet)
     const logAlertContent = () => {
       if (phone && email && bothEmailAndPhoneVerified) {
         return LL.AccountScreen.logoutAlertContentPhoneEmail({
@@ -36,11 +41,25 @@ export const LogOut = () => {
       console.error("Phone and email both not verified - Impossible to reach")
     }
 
-    Alert.alert(LL.AccountScreen.logoutAlertTitle(), logAlertContent(), [
+    const content = atRisk
+      ? [LL.AccountScreen.logoutBackupWarning(), logAlertContent()]
+          .filter(Boolean)
+          .join("\n\n")
+      : logAlertContent()
+
+    Alert.alert(LL.AccountScreen.logoutAlertTitle(), content, [
       {
         text: LL.common.cancel(),
         style: "cancel",
       },
+      ...(atRisk
+        ? [
+            {
+              text: LL.AccountScreen.logoutBackUpFirst(),
+              onPress: () => navigation.navigate("BackupSeedPhrase"),
+            },
+          ]
+        : []),
       {
         text: LL.AccountScreen.IUnderstand(),
         onPress: logoutAction,

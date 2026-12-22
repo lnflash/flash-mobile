@@ -1304,6 +1304,8 @@
     }
   },
   "AccountScreen": {
+    "logoutBackupWarning": "Vaše bitcoinová peněženka není zálohovaná. Odhlášením se z tohoto telefonu smaže její fráze pro obnovení. Bez této fráze nelze bitcoiny v ní obnovit.",
+    "logoutBackUpFirst": "Nejdřív zálohovat",
     "fundsMoreThan5Dollars": "Váš účet má více než 5 dolarů",
     "itsATrialAccount": "Zkušební účty mají snížené transakční limity a žádnou metodu obnovy.Pokud ztratíte telefon nebo odinstalujete aplikaci, vaše prostředky nebudou možné získat zpět.",
     "accountBeingDeleted": "Váš účet je vymazán, počkejte prosím...",

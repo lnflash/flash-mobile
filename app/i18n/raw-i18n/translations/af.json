@@ -874,6 +874,8 @@
     }
   },
   "AccountScreen": {
+    "logoutBackupWarning": "Jou Bitcoin-beursie is nie gerugsteun nie. As jy afmeld, word die herstelfrase van hierdie foon uitgevee. Sonder die frase kan die bitcoin daarin nie herwin word nie.",
+    "logoutBackUpFirst": "Rugsteun eers",
     "accountLevel": "Rekeningvlak",
     "upgrade": "Opgradeer jou rekening",
     "logOutAndDeleteLocalData": "Teken uit en verwyder alle plaaslike data",

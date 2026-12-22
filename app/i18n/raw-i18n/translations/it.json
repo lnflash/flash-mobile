@@ -1304,6 +1304,8 @@
     }
   },
   "AccountScreen": {
+    "logoutBackupWarning": "Il tuo portafoglio Bitcoin non ha un backup. Uscendo, la sua frase di recupero viene eliminata da questo telefono. Senza la frase, i bitcoin che contiene non possono essere recuperati.",
+    "logoutBackUpFirst": "Fai prima il backup",
     "fundsMoreThan5Dollars": "Il tuo account ha più di $5",
     "itsATrialAccount": "Gli account di prova hanno ridotto i limiti delle transazioni e non hanno alcun metodo di recupero.Se perdi il telefono o disinstalla l'app, i tuoi fondi non saranno recuperabili.",
     "accountBeingDeleted": "Il tuo account viene cancellato, ti preghiamo di aspettare...",

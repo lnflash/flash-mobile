@@ -1304,6 +1304,8 @@
     }
   },
   "AccountScreen": {
+    "logoutBackupWarning": "Bitcoin cüzdanınız yedeklenmemiş. Çıkış yapmak, kurtarma ifadesini bu telefondan siler. İfade olmadan içindeki bitcoin kurtarılamaz.",
+    "logoutBackUpFirst": "Önce yedekle",
     "fundsMoreThan5Dollars": "Hesabınızda 5 dolardan fazla paranız var.",
     "itsATrialAccount": "Deneme hesaplarında işlem sınırları azalmıştır ve kurtarma yöntemi yoktur.Eğer telefonunuzu kaybederseniz veya uygulamayı kaldırırsanız, paranız geri alınamayacaktır.",
     "accountBeingDeleted": "Hesabınız siliniyor, lütfen bekleyin...",

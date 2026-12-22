@@ -1795,6 +1795,8 @@ const en: BaseTranslation = {
     upgrade: "Upgrade your account",
     logOutAndDeleteLocalData: "Log out",
     IUnderstand: "I understand. Please log me out.",
+    logoutBackupWarning: "Your Bitcoin wallet is not backed up. Logging out deletes its recovery phrase from this phone. Without the phrase, the bitcoin in it cannot be recovered.",
+    logoutBackUpFirst: "Back up first",
     logoutAlertTitle: "Are you sure you want to log out and delete all local data?",
     logoutAlertContentPhone: "You will need to re-enter your phone number to log back in.\nyour phone number is {phoneNumber: string} so make sure you have access to it to log back in",
     logoutAlertContentEmail: "You will need to re-enter your email to log back in.\nyour email is {email: string} so make sure you have access to it to log back in",

@@ -1304,6 +1304,8 @@
     }
   },
   "AccountScreen": {
+    "logoutBackupWarning": "Votre portefeuille Bitcoin n'est pas sauvegardé. La déconnexion supprime sa phrase de récupération de ce téléphone. Sans cette phrase, les bitcoins qu'il contient sont irrécupérables.",
+    "logoutBackUpFirst": "Sauvegarder d'abord",
     "fundsMoreThan5Dollars": "Votre compte a plus de 5$",
     "itsATrialAccount": "Les comptes d'essai ont réduit les limites de transaction et aucune méthode de récupération.Si vous perdez votre téléphone ou désinstallez l'application, vos fonds seront irrécupérables.",
     "accountBeingDeleted": "Votre compte est en train d'être supprimé, s'il vous plaît attendez...",

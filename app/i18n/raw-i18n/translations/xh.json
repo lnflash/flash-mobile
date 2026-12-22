@@ -1304,6 +1304,8 @@
     }
   },
   "AccountScreen": {
+    "logoutBackupWarning": "Iwallet yakho yeBitcoin ayinayo ikopi yogcino. Ukuphuma kucima ibinzana layo lokubuyisela kule fowuni. Ngaphandle kwelo binzana, ibitcoin ekuyo ayinakubuyiselwa.",
+    "logoutBackUpFirst": "Gcina ikopi kuqala",
     "fundsMoreThan5Dollars": "Iakhawunti yakho ingaphezulu kwe-$5",
     "itsATrialAccount": "Iiakhawunti zovavanyo zinemida ephantsi yentengiselwano kwaye akukho ndlela yokubuyisela kwimeko yesiqhelo.Ukuba ulahlekelwa yifowuni yakho okanye ucime ukufaka usetyenziso, imali yakho ayizukubuyiselwa.",
     "accountBeingDeleted": "Iakhawunti yakho iyacinywa, nceda ulinde...",
