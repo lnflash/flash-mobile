@@ -232,8 +232,17 @@ export const useCardTopUp = (
    * `onWait`: told each time a 3.x card says to keep holding it during a
    * tap (a PIN try that waits), for the screen to say so.
    */
-  { onWait }: { onWait?: () => void } = {},
+  {
+    onWait,
+    wallets,
+  }: {
+    onWait?: () => void
+    /** The signed-in account's wallets; undefined until they are read. */
+    wallets?: readonly { id: string }[]
+  } = {},
 ) => {
+  const ownWallets = useRef(wallets)
+  ownWallets.current = wallets
   const { LL } = useI18nContext()
   const { runCardOperation } = useFlashcard()
   const [payInvoice] = useCardTopUpInvoicePaymentSendMutation({
@@ -264,6 +273,15 @@ export const useCardTopUp = (
           return {
             kind: "failed",
             message: "the card bridge no longer points at this top-up's dev mint",
+          }
+        }
+        // A top-up outlives a sign-out, and names the wallet of the account that
+        // started it. Asked for by another account the server refuses it and
+        // locks that account at once, so it is never sent.
+        if (!ownWallets.current?.some(({ id }) => id === walletId)) {
+          return {
+            kind: "failed",
+            message: "this top-up's wallet is not one of the signed-in account's",
           }
         }
         let answer
