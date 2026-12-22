@@ -13,8 +13,7 @@ import KeyStoreWrapper from "../../utils/storage/secureStorage"
 
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useAuthenticationContext } from "@app/navigation/navigation-container-wrapper"
-import { usePersistentStateContext } from "@app/store/persistent-state"
-import { hasUnsavedRecoveryPhrase } from "@app/utils/recovery-phrase"
+import { useConfirmWalletLoss } from "@app/hooks/use-confirm-wallet-loss"
 import { makeStyles } from "@rneui/themed"
 import useLogout from "../../hooks/use-logout"
 import { FlashLogo } from "@app/components/style-guide/flash-logo"
@@ -31,7 +30,7 @@ export const AuthenticationScreen: React.FC<Props> = ({ route }) => {
 
   const styles = useStyles()
   const { logout } = useLogout()
-  const { persistentState } = usePersistentStateContext()
+  const confirmWalletLoss = useConfirmWalletLoss()
   const { screenPurpose, isPinEnabled } = route.params
   const { setAppUnlocked } = useAuthenticationContext()
   const { LL } = useI18nContext()
@@ -87,23 +86,6 @@ export const AuthenticationScreen: React.FC<Props> = ({ route }) => {
     ])
   }
 
-  // One tap signs out here, so ask first when it would delete the only copy of
-  // the Bitcoin wallet's recovery phrase.
-  const confirmLogout = async () => {
-    if (!(await hasUnsavedRecoveryPhrase(persistentState.backedUpBtcWallet))) {
-      await logoutAndNavigateToPrimary()
-      return
-    }
-    Alert.alert(
-      LL.AccountScreen.logoutAlertTitle(),
-      LL.AccountScreen.logoutBackupWarning(),
-      [
-        { text: LL.common.cancel(), style: "cancel" },
-        { text: LL.AccountScreen.IUnderstand(), onPress: logoutAndNavigateToPrimary },
-      ],
-    )
-  }
-
   let PinButtonContent
   let AlternateContent
 
@@ -135,7 +117,7 @@ export const AuthenticationScreen: React.FC<Props> = ({ route }) => {
         {PinButtonContent}
         <GaloySecondaryButton
           title={LL.common.logout()}
-          onPress={confirmLogout}
+          onPress={() => confirmWalletLoss(logoutAndNavigateToPrimary)}
           containerStyle={styles.buttonContainer}
         />
       </>
