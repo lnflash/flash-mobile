@@ -1001,6 +1001,7 @@
     "scanCard": "eCash Card"
   },
   "PinScreen": {
+    "lastAttemptBackupWarning": "Ví Bitcoin của bạn chưa được sao lưu. Nhập sai mã PIN một lần nữa sẽ xóa ví khỏi điện thoại này.",
     "attemptsRemaining": "Mã PIN không chính xác. Còn lại {attemptsRemaining: number} lần thử.",
     "oneAttemptRemaining": "Mã PIN không chính xác. Còn lại 1 lần thử .",
     "setPin": "Đặt mã PIN của bạn",

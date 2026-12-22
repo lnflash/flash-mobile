@@ -1001,6 +1001,7 @@
     "scanCard": "eCash Card"
   },
   "PinScreen": {
+    "lastAttemptBackupWarning": "Tu billetera de Bitcoin no tiene copia de seguridad. Otro PIN incorrecto la borrará de este teléfono.",
     "attemptsRemaining": "PIN incorrecto. Quedan {attemptsRemaining} intentos.",
     "oneAttemptRemaining": "PIN incorrecto. Queda 1 intento.",
     "setPin": "Establezca su PIN",

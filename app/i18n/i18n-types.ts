@@ -4699,6 +4699,10 @@ type RootTranslation = {
 		 */
 		oneAttemptRemaining: string
 		/**
+		 * Y​o​u​r​ ​B​i​t​c​o​i​n​ ​w​a​l​l​e​t​ ​i​s​ ​n​o​t​ ​b​a​c​k​e​d​ ​u​p​.​ ​O​n​e​ ​m​o​r​e​ ​w​r​o​n​g​ ​P​I​N​ ​d​e​l​e​t​e​s​ ​i​t​ ​f​r​o​m​ ​t​h​i​s​ ​p​h​o​n​e​.
+		 */
+		lastAttemptBackupWarning: string
+		/**
 		 * S​e​t​ ​y​o​u​r​ ​P​I​N​ ​c​o​d​e
 		 */
 		setPin: string
@@ -15248,6 +15252,10 @@ export type TranslationFunctions = {
 		 * Incorrect PIN. 1 attempt remaining.
 		 */
 		oneAttemptRemaining: () => LocalizedString
+		/**
+		 * Your Bitcoin wallet is not backed up. One more wrong PIN deletes it from this phone.
+		 */
+		lastAttemptBackupWarning: () => LocalizedString
 		/**
 		 * Set your PIN code
 		 */

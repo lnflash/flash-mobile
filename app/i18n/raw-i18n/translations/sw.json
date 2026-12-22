@@ -563,6 +563,7 @@
     "scanCard": "eCash Card"
   },
   "PinScreen": {
+    "lastAttemptBackupWarning": "Pochi yako ya Bitcoin haijahifadhiwa nakala. PIN moja zaidi isiyo sahihi itaifuta kwenye simu hii.",
     "attemptsRemaining": "Pini sahihi. {attemptsRemaining: number} yamesalia.",
     "oneAttemptRemaining": "Pini si sahihi. Jaribio 1 limesalia.",
     "setPin": "Andikisha pini yako",

@@ -571,6 +571,7 @@
     "scanCard": "eCash Card"
   },
   "PinScreen": {
+    "lastAttemptBackupWarning": "Jou Bitcoin-beursie is nie gerugsteun nie. Nog een verkeerde PIN vee dit van hierdie foon uit.",
     "attemptsRemaining": "Verkeerde PIN. {attemptsRemaining: number} probeerslae oor. ",
     "oneAttemptRemaining": "Verkeerde PIN, 1 probeerslag oor.",
     "setPin": "Stel jou PIN-kode in",

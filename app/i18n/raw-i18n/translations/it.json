@@ -1001,6 +1001,7 @@
     "scanCard": "eCash Card"
   },
   "PinScreen": {
+    "lastAttemptBackupWarning": "Il tuo portafoglio Bitcoin non ha un backup. Un altro PIN errato lo eliminerà da questo telefono.",
     "attemptsRemaining": "PIN errato. Hai {attemptsRemaining: number} tentativi rimanenti.",
     "oneAttemptRemaining": "PIN errato. 1 tentativo rimasto.",
     "setPin": "Imposta il tuo codice PIN",

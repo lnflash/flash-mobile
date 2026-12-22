@@ -1259,6 +1259,7 @@
     "PinScreen": {
         "attemptsRemaining": "Incorrect PIN. {attemptsRemaining: number} attempts remaining.",
         "oneAttemptRemaining": "Incorrect PIN. 1 attempt remaining.",
+        "lastAttemptBackupWarning": "Your Bitcoin wallet is not backed up. One more wrong PIN deletes it from this phone.",
         "setPin": "Set your PIN code",
         "setPinFailedMatch": "Pins didn't match - Set your PIN code",
         "storePinFailed": "Unable to store your pin.",

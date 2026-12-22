@@ -1001,6 +1001,7 @@
     "scanCard": "eCash Card"
   },
   "PinScreen": {
+    "lastAttemptBackupWarning": "Dompet Bitcoin anda belum disandarkan. Satu lagi PIN yang salah akan memadamkannya daripada telefon ini.",
     "attemptsRemaining": "Salah No PIN. {Percubaan yang tinggal: number} kali lagi percubaan.",
     "oneAttemptRemaining": "Salah no PIN. 1 lagi percubaan.",
     "setPin": "Tetapkan kod PIN anda",

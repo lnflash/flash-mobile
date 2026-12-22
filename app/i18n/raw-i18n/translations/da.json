@@ -1001,6 +1001,7 @@
     "scanCard": "eCash Card"
   },
   "PinScreen": {
+    "lastAttemptBackupWarning": "Din Bitcoin-wallet er ikke sikkerhedskopieret. Endnu en forkert pinkode sletter den fra denne telefon.",
     "attemptsRemaining": "Forkert PIN-kode. {attemptsRemaining: number} forsøg tilbage.",
     "oneAttemptRemaining": "Forkert PIN-kode. 1 forsøg tilbage.",
     "setPin": "Vælg din PIN-kode.",

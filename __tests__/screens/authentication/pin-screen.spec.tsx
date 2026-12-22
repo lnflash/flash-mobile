@@ -30,6 +30,7 @@ const mockGetPin = jest.fn()
 const mockSetPin = jest.fn()
 const mockSetPinAttempts = jest.fn()
 const mockGetPinAttempts = jest.fn()
+const mockUnsaved = jest.fn()
 
 jest.mock("@app/i18n/i18n-react", () => ({
   // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -55,6 +56,12 @@ jest.mock("../../../app/utils/storage/secureStorage", () => ({
     setPinAttempts: (...args: unknown[]) => mockSetPinAttempts(...args),
     resetPinAttempts: jest.fn(),
   },
+}))
+jest.mock("@app/store/persistent-state", () => ({
+  usePersistentStateContext: () => ({ persistentState: {} }),
+}))
+jest.mock("@app/utils/recovery-phrase", () => ({
+  hasUnsavedRecoveryPhrase: () => mockUnsaved(),
 }))
 jest.mock("../../../app/components/screen", () => ({
   Screen: ({ children }: { children: React.ReactNode }) => children,
@@ -101,6 +108,7 @@ describe("PinScreen", () => {
     mockGetPin.mockResolvedValue("1234")
     mockSetPin.mockResolvedValue(true)
     mockGetPinAttempts.mockResolvedValue(0)
+    mockUnsaved.mockResolvedValue(false)
     mockSetPinAttempts.mockResolvedValue(true)
     mockLogout.mockResolvedValue(undefined)
   })
@@ -169,6 +177,31 @@ describe("PinScreen", () => {
     press("<")
     await settle(press("1234"))
     await waitFor(() => expect(mockSetAppUnlocked).toHaveBeenCalledTimes(1))
+  })
+
+  it("before the last attempt, warns that a wallet with no backup would be deleted", async () => {
+    mockUnsaved.mockResolvedValue(true)
+    mockGetPinAttempts.mockResolvedValue(1)
+    await show(PinScreenPurpose.AuthenticatePin)
+    expect(screen.queryByText(LL.PinScreen.lastAttemptBackupWarning())).toBeNull()
+
+    await settle(press("5555"))
+    expect(screen.getByText(LL.PinScreen.oneAttemptRemaining())).toBeTruthy()
+    expect(screen.getByText(LL.PinScreen.lastAttemptBackupWarning())).toBeTruthy()
+  })
+
+  it("repeats the warning when the app is opened again on the last attempt", async () => {
+    mockUnsaved.mockResolvedValue(true)
+    mockGetPinAttempts.mockResolvedValue(2)
+    await show(PinScreenPurpose.AuthenticatePin)
+    expect(screen.getByText(LL.PinScreen.lastAttemptBackupWarning())).toBeTruthy()
+  })
+
+  it("says nothing about the wallet when it is backed up", async () => {
+    mockGetPinAttempts.mockResolvedValue(2)
+    await show(PinScreenPurpose.AuthenticatePin)
+    expect(screen.getByText(LL.PinScreen.oneAttemptRemaining())).toBeTruthy()
+    expect(screen.queryByText(LL.PinScreen.lastAttemptBackupWarning())).toBeNull()
   })
 
   it("the third wrong PIN is stored before anything is cleared", async () => {

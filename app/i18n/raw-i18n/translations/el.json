@@ -1001,6 +1001,7 @@
     "scanCard": "eCash Card"
   },
   "PinScreen": {
+    "lastAttemptBackupWarning": "Το πορτοφόλι Bitcoin σας δεν έχει αντίγραφο ασφαλείας. Ένα ακόμη λάθος PIN θα το διαγράψει από αυτό το τηλέφωνο.",
     "attemptsRemaining": "Λανθασμένο PIN. {attemptsRemaining: number} προσπάθειες που απομένουν.",
     "oneAttemptRemaining": "Λανθασμένο PIN. Απομένει 1 προσπάθεια.",
     "setPin": "Ορίστε τον κωδικό σας PIN ",

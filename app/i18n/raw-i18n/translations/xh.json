@@ -1001,6 +1001,7 @@
     "scanCard": "eCash Card"
   },
   "PinScreen": {
+    "lastAttemptBackupWarning": "Iwallet yakho yeBitcoin ayinayo ikopi yogcino. Enye iPIN engachanekanga iya kuyicima kule fowuni.",
     "attemptsRemaining": "I-PIN engalunganga. {attemptsRemaining: number} imizamo eseleyo.",
     "oneAttemptRemaining": "PIN engalunganga. Kushiyeke umzamo “1”.",
     "setPin": "Seta ikhowudi yakho ye-PIN",
