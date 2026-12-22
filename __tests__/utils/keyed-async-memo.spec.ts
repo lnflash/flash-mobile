@@ -39,6 +39,24 @@ describe("createKeyedAsyncMemo", () => {
     await expect(memo("a", async () => 2)).resolves.toBe(2)
   })
 
+  it("stops sharing a request that never answers, however long answers are kept", async () => {
+    const memo = createKeyedAsyncMemo<number>({ keepMs: Infinity, pendingMs: 100 })
+    const stuck = jest.fn(
+      () =>
+        new Promise<number>(() => {
+          // never answers
+        }),
+    )
+    memo("a", stuck)
+    now += 99
+    memo("a", stuck)
+    expect(stuck).toHaveBeenCalledTimes(1)
+    now += 1
+    await expect(memo("a", async () => 2)).resolves.toBe(2)
+    now += 1_000_000
+    await expect(memo("a", stuck)).resolves.toBe(2)
+  })
+
   it("asks again after a clock set back", async () => {
     const memo = createKeyedAsyncMemo<number>({ keepMs: 100 })
     await memo("a", async () => 1)

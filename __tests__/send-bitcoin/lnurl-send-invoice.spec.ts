@@ -1,7 +1,10 @@
 import { requestInvoice, requestInvoiceWithServiceParams } from "lnurl-pay"
 import type { LnUrlPayServiceResponse, Satoshis } from "lnurl-pay/dist/types/types"
 
-import { mintLnurlSendInvoice } from "@app/screens/send-bitcoin-screen/lnurl-send-invoice"
+import {
+  DIRECT_MINT_TIMEOUT_MS,
+  mintLnurlSendInvoice,
+} from "@app/screens/send-bitcoin-screen/lnurl-send-invoice"
 
 jest.mock("lnurl-pay", () => ({
   requestInvoice: jest.fn(),
@@ -17,14 +20,14 @@ const lnUrlOrAddress = "someone@pay.example"
 
 beforeEach(() => {
   full.mockReset().mockResolvedValue({ invoice: "full" })
-  direct.mockReset().mockResolvedValue({ invoice: "direct" })
+  direct.mockReset().mockResolvedValue({ invoice: "direct", hasValidAmount: true })
 })
 
 describe("mintLnurlSendInvoice", () => {
   it("asks for the invoice directly when the service was already resolved", async () => {
     await expect(
       mintLnurlSendInvoice({ lnUrlOrAddress, params, tokens, comment: "hi" }),
-    ).resolves.toEqual({ invoice: "direct" })
+    ).resolves.toMatchObject({ invoice: "direct" })
     expect(direct).toHaveBeenCalledWith({ params, tokens, comment: "hi" })
     expect(full).not.toHaveBeenCalled()
   })
@@ -35,6 +38,26 @@ describe("mintLnurlSendInvoice", () => {
       mintLnurlSendInvoice({ lnUrlOrAddress, params, tokens }),
     ).resolves.toEqual({ invoice: "full" })
     expect(full).toHaveBeenCalledWith({ lnUrlOrAddress, tokens })
+  })
+
+  it("resolves the service again when the invoice is for another amount", async () => {
+    direct.mockResolvedValue({ invoice: "earlier one", hasValidAmount: false })
+    await expect(
+      mintLnurlSendInvoice({ lnUrlOrAddress, params, tokens }),
+    ).resolves.toEqual({ invoice: "full" })
+  })
+
+  it("resolves the service again when the direct request hangs", async () => {
+    jest.useFakeTimers()
+    direct.mockReturnValue(
+      new Promise(() => {
+        // never answers
+      }),
+    )
+    const minted = mintLnurlSendInvoice({ lnUrlOrAddress, params, tokens })
+    jest.advanceTimersByTime(DIRECT_MINT_TIMEOUT_MS)
+    await expect(minted).resolves.toEqual({ invoice: "full" })
+    jest.useRealTimers()
   })
 
   it("reports the full request's error when both fail", async () => {

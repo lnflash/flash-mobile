@@ -109,16 +109,18 @@ describe("resolve lnurl destination", () => {
       const destination = await resolveLnurlDestination(paramsFor("test@domain.com"))
       expect(destination).toEqual(expect.objectContaining({ valid: false }))
     })
-
-    it.each(["lnurlw://card.example/ln?p=a@b&c=1", "https://user@card.example/ln"])(
-      "never sends a pay request to a withdraw link: %s",
-      async (lnurl) => {
-        mockGetParams.mockResolvedValue(createMock<LNURLWithdrawParams>())
-        const destination = await resolveLnurlDestination(paramsFor(lnurl))
-        expect(destination).toEqual(
-          expect.objectContaining({ destinationDirection: DestinationDirection.Receive }),
-        )
-        expect(mockRequestPayServiceParams).not.toHaveBeenCalled()
+    ;["lnurlw://card.example/ln?p=a@b&c=1", "https://user@card.example/ln"].forEach(
+      (lnurl) => {
+        it(`never sends a pay request to a withdraw link: ${lnurl}`, async () => {
+          mockGetParams.mockResolvedValue(createMock<LNURLWithdrawParams>())
+          const destination = await resolveLnurlDestination(paramsFor(lnurl))
+          expect(destination).toEqual(
+            expect.objectContaining({
+              destinationDirection: DestinationDirection.Receive,
+            }),
+          )
+          expect(mockRequestPayServiceParams).not.toHaveBeenCalled()
+        })
       },
     )
   })

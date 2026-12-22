@@ -9,14 +9,35 @@ type MintLnurlSendInvoiceArgs = {
   comment?: string
 }
 
+/** How long the direct request may take before the full one is made instead. */
+export const DIRECT_MINT_TIMEOUT_MS = 8000
+
+const mintDirectly = async (
+  args: Parameters<typeof requestInvoiceWithServiceParams>[0],
+): Promise<{ invoice: string } | undefined> => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timedOut = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => resolve(undefined), DIRECT_MINT_TIMEOUT_MS)
+  })
+  try {
+    const minted = await Promise.race([requestInvoiceWithServiceParams(args), timedOut])
+    return minted?.hasValidAmount ? minted : undefined
+  } catch {
+    return undefined
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 /**
  * The invoice an LNURL send pays.
  *
  * The receiver's service was already asked for its details when the
  * destination was checked, so the invoice is asked for directly: one request
- * instead of two. Should that fail (the details went stale, a one-time
- * callback), the details are asked for again and the invoice after them. The
- * caller checks the invoice's amount either way.
+ * instead of two. Should that fail, hang or answer with another amount (the
+ * details went stale, a callback good for one invoice), the details are asked
+ * for again and the invoice after them, and that answer or error is the one the
+ * caller gets. The caller checks the invoice's amount either way.
  */
 export const mintLnurlSendInvoice = async ({
   lnUrlOrAddress,
@@ -26,11 +47,8 @@ export const mintLnurlSendInvoice = async ({
 }: MintLnurlSendInvoiceArgs): Promise<{ invoice: string }> => {
   const withComment = comment === undefined ? {} : { comment }
   if (params) {
-    try {
-      return await requestInvoiceWithServiceParams({ params, tokens, ...withComment })
-    } catch {
-      // Fall through to the full request below; its error is the one reported.
-    }
+    const minted = await mintDirectly({ params, tokens, ...withComment })
+    if (minted) return minted
   }
   return requestInvoice({ lnUrlOrAddress, tokens, ...withComment })
 }

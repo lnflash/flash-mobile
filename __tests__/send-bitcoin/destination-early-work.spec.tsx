@@ -8,11 +8,13 @@ import {
   recipientKey,
   rememberRecipient,
 } from "@app/screens/send-bitcoin-screen/known-recipients"
-import en from "@app/i18n/en"
+import baseTranslation from "@app/i18n/en"
+import type { Translation } from "@app/i18n/i18n-types"
 import { loadLocale } from "@app/i18n/i18n-util.sync"
 import { ContextForScreen } from "../screens/helper"
 
 loadLocale("en")
+const en = baseTranslation as Translation
 
 const mockQuote = jest.fn(async () => ({
   data: { lnUsdInvoiceFeeProbe: { errors: [], invoiceAmount: 1701, amount: 1 } },

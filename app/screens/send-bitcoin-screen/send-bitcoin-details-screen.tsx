@@ -419,7 +419,9 @@ const SendBitcoinDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
               comment?: string
             } = {
               lnUrlOrAddress: paymentDetail.destination,
-              params: lnurlParams,
+              // A card's service may round the amount, which the direct
+              // request would take for a wrong invoice.
+              params: isFromFlashcard ? undefined : lnurlParams,
               tokens: utils.toSats(btcAmount.amount),
             }
 
