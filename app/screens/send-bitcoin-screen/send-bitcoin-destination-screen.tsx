@@ -25,6 +25,7 @@ import {
   useNpubByUsernameLazyQuery,
   useRealtimePriceQuery,
   useSendBitcoinDestinationQuery,
+  WalletCurrency,
 } from "@app/graphql/generated"
 import { useActivityIndicator, useAppConfig } from "@app/hooks"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
@@ -44,6 +45,8 @@ import { LNURL_DOMAINS } from "@app/config"
 import { useCashInvoiceAmount } from "@app/hooks/use-cash-invoice-amount"
 import { parseDestination } from "./payment-destination"
 import { maybeResolveManualUsernameToLnurl } from "./payment-destination/resolve-username-to-lnurl"
+import { requestPayServiceParams } from "lnurl-pay"
+import { createKeyedAsyncMemo } from "@app/utils/keyed-async-memo"
 import { logParseDestinationResult } from "@app/utils/analytics"
 import { clearSendFlowOpened, markSendFlowOpened } from "@app/utils/send-open-to-confirm"
 
@@ -144,6 +147,45 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
     }) as typeof accountDefaultWalletQuery,
     [accountDefaultWalletQuery],
   )
+
+  // Likewise for a Flash user who is paid through their Lightning address: what
+  // their pay service answers is asked for once per minute.
+  const payParamsLookups = useRef(
+    createKeyedAsyncMemo<Awaited<ReturnType<typeof requestPayServiceParams>>>({
+      keepMs: LOOKUP_KEEP_MS,
+    }),
+  )
+  const cachedRequestPayParams = useCallback(
+    ({ lnUrlOrAddress }: { lnUrlOrAddress: string }) =>
+      payParamsLookups.current(lnUrlOrAddress, () =>
+        requestPayServiceParams({ lnUrlOrAddress }),
+      ),
+    [],
+  )
+
+  // Starts every lookup a username needs, side by side, and holds up nothing:
+  // whoever needs an answer finds it in hand or on its way. A failure here is
+  // dropped, because the check itself asks again and reports it. Does nothing
+  // for anything that is not a username.
+  const startUsernameLookups = (input: string) => {
+    const lookUpPayee = async () => {
+      const parsed = parsePaymentDestination({
+        destination: input,
+        network: "mainnet" as NetworkGaloyClient,
+        lnAddressDomains: LNURL_DOMAINS,
+      })
+      if (parsed.paymentType !== PaymentType.Intraledger || !parsed.valid) return
+      const { handle } = parsed
+      npubByUsernameQuery({ variables: { username: input } }).catch(() => undefined)
+      const wallet = await cachedAccountDefaultWalletQuery({
+        variables: { username: handle },
+      })
+      if (wallet?.data?.accountDefaultWallet?.walletCurrency === WalletCurrency.Btc) {
+        await cachedRequestPayParams({ lnUrlOrAddress: `${handle}@${lnDomain}` })
+      }
+    }
+    lookUpPayee().catch(() => undefined)
+  }
   const { getContactPubkeys } = useChatContext()
   const apolloClient = useApolloClient() as ApolloClient<NormalizedCacheObject>
 
@@ -330,6 +372,7 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
           unparsedDestination: rawInput,
         },
       })
+      startUsernameLookups(rawInput)
       // An Ethereum address opens USDT Send, but only where this account has
       // it (the server's capability, or this build's opted-in simulation).
       // Everywhere else it falls through to the usual "invalid destination".
@@ -355,6 +398,7 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
           myWalletIds: wallets.map((wallet) => wallet.id),
           lnAddressHostname: lnDomain,
           accountDefaultWalletQuery: cachedAccountDefaultWalletQuery,
+          requestPayParams: cachedRequestPayParams,
         })) ??
         (await parseDestination({
           rawInput,
@@ -401,28 +445,39 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
         destination.destinationDirection === DestinationDirection.Send &&
         destination.validDestination.paymentType === PaymentType.Intraledger
       ) {
-        const queryResult = await npubByUsernameQuery({
-          variables: { username: rawInput },
-        })
-        const destinationNpub = queryResult.data?.npubByUsername?.npub || ""
         logParseDestinationResult(destination)
         setFlashUserAddress(destination.validDestination.handle + "@" + lnDomain)
         const handle = destination.validDestination.handle
         // Someone is a known recipient when any record says so. Asking the
         // Nostr contact list alone repeated the warning whenever that list
         // was missing or had not caught up (known-recipients.ts).
-        const isKnown = isKnownFlashRecipient({
+        const records = {
           handle,
           lnAddressHostname: lnDomain,
           paidRecipients: await loadKnownRecipients(accountId),
           accountContactUsernames: (serverContacts ?? []).map(
             (contact) => contact.username,
           ),
-          recipientNostrPubkey: destinationNpub
-            ? (nip19.decode(destinationNpub).data as string)
-            : undefined,
           nostrContactPubkeys: getContactPubkeys() || [],
+        }
+        // Their Nostr key matters only for someone the first two records do
+        // not know, so nobody paid before waits for it.
+        const knownWithoutNostr = isKnownFlashRecipient({
+          ...records,
+          recipientNostrPubkey: undefined,
         })
+        const destinationNpub = knownWithoutNostr
+          ? ""
+          : (await npubByUsernameQuery({ variables: { username: rawInput } })).data
+              ?.npubByUsername?.npub || ""
+        const isKnown =
+          knownWithoutNostr ||
+          isKnownFlashRecipient({
+            ...records,
+            recipientNostrPubkey: destinationNpub
+              ? (nip19.decode(destinationNpub).data as string)
+              : undefined,
+          })
         if (destinationNpub && !isKnown) {
           dispatchDestinationStateAction({
             type: SendBitcoinActions.SetRequiresConfirmation,
@@ -438,6 +493,9 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
           return
         }
       } else if (!(await hasPaidBefore(destination))) {
+        // Asked while the warning is being read. A quote that is too old by the
+        // time the person goes on is asked for again (CASH_QUOTE_REUSE_MS).
+        cashInvoiceAmount(destination).catch(() => undefined)
         dispatchDestinationStateAction({
           type: SendBitcoinActions.SetRequiresConfirmation,
           payload: {
@@ -465,6 +523,7 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
     wallets,
     destinationState.destinationState,
     cachedAccountDefaultWalletQuery,
+    cachedRequestPayParams,
     lnDomain,
     persistentState.isAdvanceMode,
     dispatchDestinationStateAction,
@@ -473,6 +532,7 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
     appConfig.galoyInstance.graphqlUri,
     accountId,
     serverContacts,
+    cashInvoiceAmount,
   ])
 
   // A username is looked up as typing stops, so the answer is already in hand
@@ -485,16 +545,7 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
     const typed = destinationState.unparsedDestination
     if (typed.length < 3) return undefined
     const timer = setTimeout(() => {
-      const parsed = parsePaymentDestination({
-        destination: typed,
-        network: "mainnet" as NetworkGaloyClient,
-        lnAddressDomains: LNURL_DOMAINS,
-      })
-      if (parsed.paymentType !== PaymentType.Intraledger || !parsed.valid) return
-      cachedAccountDefaultWalletQuery({ variables: { username: parsed.handle } })
-        .then(() => undefined)
-        .catch(() => undefined)
-      npubByUsernameQuery({ variables: { username: typed } }).catch(() => undefined)
+      startUsernameLookups(typed)
     }, LOOKUP_AFTER_TYPING_MS)
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps

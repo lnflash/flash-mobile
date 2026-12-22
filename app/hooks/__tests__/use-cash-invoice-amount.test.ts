@@ -1,6 +1,6 @@
 import { renderHook } from "@testing-library/react-native"
 
-import { useCashInvoiceAmount } from "../use-cash-invoice-amount"
+import { CASH_QUOTE_REUSE_MS, useCashInvoiceAmount } from "../use-cash-invoice-amount"
 
 const mockProbe = jest.fn()
 const mockWallets: { current: unknown } = { current: undefined }
@@ -85,5 +85,38 @@ describe("useCashInvoiceAmount", () => {
     jest.advanceTimersByTime(4000)
     await expect(pending).resolves.toBeUndefined()
     jest.useRealTimers()
+  })
+
+  describe("asked early", () => {
+    let now = 1_000_000
+    const quoteOf = (cents: number) => ({
+      data: { lnUsdInvoiceFeeProbe: { errors: [], invoiceAmount: cents, amount: 1 } },
+    })
+    beforeEach(() => {
+      now = 1_000_000
+      jest.spyOn(Date, "now").mockImplementation(() => now)
+    })
+    afterEach(() => jest.restoreAllMocks())
+
+    it("hands over a quote asked for a moment ago", async () => {
+      mockProbe.mockResolvedValue(quoteOf(1701))
+      const { result } = renderHook(() => useCashInvoiceAmount())
+      await result.current(lightning(36850))
+      now += CASH_QUOTE_REUSE_MS - 1
+      await expect(result.current(lightning(36850))).resolves.toMatchObject({
+        amount: 1701,
+      })
+      expect(mockProbe).toHaveBeenCalledTimes(1)
+    })
+
+    it("asks IBEX again once the quote is too old to show on Confirm", async () => {
+      mockProbe.mockResolvedValueOnce(quoteOf(1701)).mockResolvedValueOnce(quoteOf(1755))
+      const { result } = renderHook(() => useCashInvoiceAmount())
+      await result.current(lightning(36850))
+      now += CASH_QUOTE_REUSE_MS
+      await expect(result.current(lightning(36850))).resolves.toMatchObject({
+        amount: 1755,
+      })
+    })
   })
 })

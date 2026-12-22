@@ -44,7 +44,7 @@ import { usePersistentStateContext } from "@app/store/persistent-state"
 // types
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { PaymentDetail } from "./payment-details/index.types"
-import { Satoshis } from "lnurl-pay/dist/types/types"
+import { LnUrlPayServiceResponse, Satoshis } from "lnurl-pay/dist/types/types"
 
 // utils
 import {
@@ -66,8 +66,9 @@ import {
   makeLnurlProbeCache,
   mintProbeInvoice,
 } from "./lnurl-fee-probe"
+import { mintLnurlSendInvoice } from "./lnurl-send-invoice"
 import { MaxAmountButton } from "@app/components/amount-input-screen"
-import { requestInvoice, utils } from "lnurl-pay"
+import { utils } from "lnurl-pay"
 import {
   fetchBreezFee,
   fetchBreezOnchainFees,
@@ -413,10 +414,12 @@ const SendBitcoinDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
 
             const requestInvoiceParams: {
               lnUrlOrAddress: string
+              params?: LnUrlPayServiceResponse
               tokens: Satoshis
               comment?: string
             } = {
               lnUrlOrAddress: paymentDetail.destination,
+              params: lnurlParams,
               tokens: utils.toSats(btcAmount.amount),
             }
 
@@ -425,7 +428,10 @@ const SendBitcoinDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
             }
 
             // Add timeout to LNURL request (30 seconds)
-            const result = await withTimeout(requestInvoice(requestInvoiceParams), 30000)
+            const result = await withTimeout(
+              mintLnurlSendInvoice(requestInvoiceParams),
+              30000,
+            )
 
             setIsLoadingLnurl(false)
             const invoice = result.invoice
