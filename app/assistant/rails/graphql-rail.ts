@@ -169,15 +169,14 @@ const saysNoAccount = ({ message, code, extensions }: WireGraphqlError): boolean
  * arguments apart, and a cache-only read finds only a list asked for with
  * the very same ones:
  *
- * - the history screen's first page: USDTransactionHistory asks with no
- *   variables at all;
+ * - the history screen's list: USDTransactionHistory asks for `first: 20`
+ *   and adds each further page it loads to that same list;
  * - the home screen's three rows: homeAuthed asks for `first: 3`
  *   (app/graphql/front-end-queries.ts);
  * - and the assistant's own page, as an online read of it left it.
  *
- * A page after the first is cached only where the history screen's
- * fetchMore put it, under `after` alone, or where an online read of this
- * rail did.
+ * A page after the first is cached on its own only where an online read of
+ * this rail put it.
  *
  * Each is the start of the account's list as it stood when it was read, so
  * a newer copy whose oldest row is in an older one continues into it: home
@@ -187,7 +186,7 @@ const saysNoAccount = ({ message, code, extensions }: WireGraphqlError): boolean
 export const CACHED_TRANSACTION_PAGES: Readonly<
   Record<"historyScreen" | "homeScreen", TransactionListForDefaultAccountQueryVariables>
 > = {
-  historyScreen: {},
+  historyScreen: { first: 20 },
   homeScreen: { first: 3 },
 }
 
@@ -304,7 +303,7 @@ export const createGraphqlRail = (
           { first },
         ])
       }
-      return cachedPage([{ after }, { first, after }])
+      return cachedPage([{ first, after }])
     },
 
     transactionDetails: async (transactionId) => {

@@ -2633,6 +2633,28 @@ query totpRegistrationScreen {
   }
 }
 
+query transactionCounterparties($first: Int, $after: String) {
+  me {
+    id
+    defaultAccount {
+      id
+      transactions(first: $first, after: $after) {
+        edges {
+          node {
+            id
+            flashCounterpartyUsername
+            __typename
+          }
+          __typename
+        }
+        __typename
+      }
+      __typename
+    }
+    __typename
+  }
+}
+
 query transactionDetails($input: TransactionDetailsInput!) {
   transactionDetails(input: $input) {
     errors {

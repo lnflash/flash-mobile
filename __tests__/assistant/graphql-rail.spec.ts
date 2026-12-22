@@ -435,11 +435,11 @@ describe("createGraphqlRail's fetch policy (ENG-689)", () => {
       query.mock.calls
         .filter(([options]) => options.query === TransactionListForDefaultAccountDocument)
         .map(([options]) => options.variables),
-    ).toEqual([{}, { first: 3 }, { first: 20 }])
+    ).toEqual([{ first: 20 }, { first: 3 }, { first: 20 }])
     expect(mutate).not.toHaveBeenCalled()
   })
 
-  it("reads a later page from the cache where the history screen's fetchMore put it", async () => {
+  it("reads a later page from the cache where an online read put it", async () => {
     const { query, client } = fakeClient()
     query.mockResolvedValue({ data: {}, partial: true })
 
@@ -450,7 +450,6 @@ describe("createGraphqlRail's fetch policy (ENG-689)", () => {
       }),
     ).rejects.toThrow(new GraphqlRailError("No answer in the cache"))
     expect(query.mock.calls.map(([options]) => options.variables)).toEqual([
-      { after: "cursor-1" },
       { first: 20, after: "cursor-1" },
     ])
   })
