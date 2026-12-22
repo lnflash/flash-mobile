@@ -110,6 +110,21 @@ describe("the Android scan sheet", () => {
     )
   })
 
+  // Every screen kept in the stack that reads the card would redraw with it.
+  it("opens and closes without giving the card's readers a new value", async () => {
+    const os = jest.replaceProperty(Platform, "OS", "android")
+    try {
+      await startRead()
+      const before = latest
+      await waitFor(() => expect(sheet().props.isVisible).toBe(true))
+      fireEvent.press(screen.getByText("Cancel"))
+      await waitFor(() => expect(sheet().props.isVisible).toBe(false))
+      expect(latest).toBe(before)
+    } finally {
+      os.restore()
+    }
+  })
+
   it("renders inline while a read waits, and its Cancel ends the read", async () => {
     const os = jest.replaceProperty(Platform, "OS", "android")
     try {

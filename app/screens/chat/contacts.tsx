@@ -28,6 +28,8 @@ const Contacts: React.FC = () => {
   const { LL } = useI18nContext()
 
   const [showAltMessage, setShowAltMessage] = useState(false)
+  // profileMap is a plain Map that does not re-render anything by itself.
+  const [, setProfilesSeen] = useState(0)
 
   // Show alternative message if loading takes too long
   useEffect(() => {
@@ -47,6 +49,7 @@ const Contacts: React.FC = () => {
       { kinds: [0], authors: contactPubkeys },
       (event: Event) => {
         addEventToProfiles(event)
+        setProfilesSeen((n) => n + 1)
       },
     )
   }, [contactsEvent])

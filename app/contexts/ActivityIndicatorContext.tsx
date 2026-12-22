@@ -1,15 +1,13 @@
-import React, { createContext, useState } from "react"
+import React, { createContext, useMemo, useState } from "react"
 import { ActivityIndicator } from "react-native"
 import styled from "styled-components/native"
 
 interface ActivityIndicatorInterface {
   toggleActivityIndicator: (loading: boolean) => void
-  loadableVisible: boolean
 }
 
 export const ActivityIndicatorContext = createContext<ActivityIndicatorInterface>({
   toggleActivityIndicator: () => {},
-  loadableVisible: false,
 })
 
 type Props = {
@@ -19,10 +17,12 @@ type Props = {
 export const ActivityIndicatorProvider = ({ children }: Props) => {
   const [visible, toggleActivityIndicator] = useState<boolean>(false)
 
+  // Never changes: showing the spinner redraws the spinner, not the screens
+  // that can ask for it.
+  const value = useMemo(() => ({ toggleActivityIndicator }), [])
+
   return (
-    <ActivityIndicatorContext.Provider
-      value={{ loadableVisible: visible, toggleActivityIndicator }}
-    >
+    <ActivityIndicatorContext.Provider value={value}>
       {children}
       {visible && <Loading />}
     </ActivityIndicatorContext.Provider>

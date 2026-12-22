@@ -35,6 +35,7 @@ jest.mock("@app/store/persistent-state", () => ({
     persistentState: mockPersistentState,
     updateState: mockUpdateState,
   }),
+  useSavedBalances: () => mockPersistentState,
 }))
 
 jest.mock("@app/hooks/use-app-config", () => ({
