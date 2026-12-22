@@ -22,7 +22,14 @@ import { createPersistedQueryLink } from "@apollo/client/link/persisted-queries"
 import { useAppConfig } from "@app/hooks"
 import { AsyncStorageWrapper, CachePersistor } from "apollo3-cache-persist"
 import jsSha256 from "js-sha256"
-import React, { PropsWithChildren, useCallback, useEffect, useRef, useState } from "react"
+import React, {
+  PropsWithChildren,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 import { createCache } from "./cache"
 import { createCounterpartyCapabilityLink } from "./transaction-counterparty-capability"
 
@@ -72,6 +79,10 @@ const GaloyClient: React.FC<PropsWithChildren> = ({ children }) => {
     setNetworkError(undefined)
     hasNetworkErrorRef.current = false
   }, [])
+  const networkErrorContext = useMemo(
+    () => ({ networkError, clearNetworkError }),
+    [networkError, clearNetworkError],
+  )
 
   const [apolloClient, setApolloClient] = useState<{
     client: ApolloClient<NormalizedCacheObject>
@@ -363,12 +374,7 @@ const GaloyClient: React.FC<PropsWithChildren> = ({ children }) => {
     <ApolloProvider client={apolloClient.client}>
       <IsAuthedContextProvider value={apolloClient.isAuthed}>
         <LevelContainer>
-          <NetworkErrorContextProvider
-            value={{
-              networkError,
-              clearNetworkError,
-            }}
-          >
+          <NetworkErrorContextProvider value={networkErrorContext}>
             <MessagingContainer />
             <LanguageSync />
             <AnalyticsContainer />
