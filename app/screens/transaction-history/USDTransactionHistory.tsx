@@ -56,12 +56,17 @@ export const USDTransactionHistory: React.FC = () => {
   }, [loading, transactions, nameCounterparties])
 
   const [moreState, setMoreState] = useState<"idle" | "loading" | "failed">("idle")
-  const fetchingMore = useRef(false)
+  // The cursor being loaded after, and the one the list ends at now. They part
+  // when a refresh replaces the list, which makes the running load stale.
+  const loadingAfter = useRef<string>()
+  const listEnd = useRef<string | null>()
+  listEnd.current = transactions?.pageInfo.endCursor
   const endReached = useRef(false)
 
   const loadMore = useCallback(() => {
     const pageInfo = transactions?.pageInfo
-    if (!pageInfo?.hasNextPage || !pageInfo.endCursor || fetchingMore.current) return
+    if (!pageInfo?.hasNextPage || !pageInfo.endCursor) return
+    if (loadingAfter.current === pageInfo.endCursor) return
     // The first page is being refreshed and will replace this list: its own end
     // is where to go on from. The list does not report its end again by itself.
     if (loading) {
@@ -70,7 +75,7 @@ export const USDTransactionHistory: React.FC = () => {
     }
 
     const after = pageInfo.endCursor
-    fetchingMore.current = true
+    loadingAfter.current = after
     setMoreState("loading")
     fetchMore({
       variables: { first: HISTORY_PAGE_SIZE, after },
@@ -83,14 +88,16 @@ export const USDTransactionHistory: React.FC = () => {
           edges.map(({ node }) => node),
           { first: HISTORY_PAGE_SIZE, after },
         )
-        setMoreState("idle")
+        return "idle" as const
       })
       .catch((err) => {
         getCrashlytics().recordError(err)
-        setMoreState("failed")
+        return listEnd.current === after ? ("failed" as const) : ("idle" as const)
       })
-      .finally(() => {
-        fetchingMore.current = false
+      .then((outcome) => {
+        if (loadingAfter.current !== after) return
+        loadingAfter.current = undefined
+        setMoreState(outcome)
       })
   }, [transactions, loading, fetchMore, nameCounterparties])
 

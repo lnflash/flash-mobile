@@ -262,6 +262,38 @@ describe("history paging", () => {
     await settle()
     expect(screen.listed()).toEqual(fresh)
   })
+
+  it("goes on from a refreshed list while the old one's page is still loading, and ignores its failure", async () => {
+    const old = ids(0, 20)
+    const fresh = ids(100, 40)
+    let refreshed = false
+    let answerOld: (answer: Answer) => void = () => undefined
+    const screen = show({
+      list: ({ after }) => {
+        if (after === "old")
+          return new Promise<Answer>((resolve) => {
+            answerOld = resolve
+          })
+        if (after === "fresh") return { rows: fresh.slice(20) }
+        return refreshed
+          ? { rows: fresh.slice(0, 20), next: "fresh" }
+          : { rows: old, next: "old" }
+      },
+    })
+    await waitFor(() => expect(screen.listed()).toEqual(old))
+    await screen.scrollToEnd()
+
+    refreshed = true
+    await act(async () => screen.UNSAFE_getByType(RefreshControl).props.onRefresh())
+    await waitFor(() => expect(screen.listed()).toEqual(fresh.slice(0, 20)))
+    await screen.scrollToEnd()
+    await waitFor(() => expect(screen.listed()).toEqual(fresh))
+
+    await act(async () => answerOld(new Error("down")))
+    await settle()
+    expect(screen.queryByText(TRY_AGAIN)).toBeNull()
+    expect(screen.listed()).toEqual(fresh)
+  })
 })
 
 describe("names on new rows", () => {

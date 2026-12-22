@@ -93,6 +93,8 @@ export const useCounterpartyNames = () => {
               edges.forEach(({ node }) => {
                 const username = node.flashCounterpartyUsername
                 if (!username || !ids.includes(node.id)) return
+                // Should a later read lose the name, it may be asked for again.
+                askedIds.delete(node.id)
                 // Does nothing for a row no longer cached, as after a logout.
                 cache.modify({
                   id: cache.identify({ __typename: "Transaction", id: node.id }),
