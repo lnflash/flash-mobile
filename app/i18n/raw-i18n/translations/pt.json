@@ -1001,6 +1001,7 @@
     "scanCard": "eCash Card"
   },
   "PinScreen": {
+    "lastAttemptBackupWarning": "Sua carteira Bitcoin não tem backup. Mais um PIN incorreto vai apagá-la deste telefone.",
     "attemptsRemaining": "PIN incorreto. {attemptsRemaining} tentativas restantes.",
     "oneAttemptRemaining": "PIN incorreto. 1 tentativa restante.",
     "setPin": "Defina seu código PIN",
@@ -1304,6 +1305,8 @@
     }
   },
   "AccountScreen": {
+    "logoutBackupWarning": "Sua carteira Bitcoin não tem backup. Sair apaga a frase de recuperação deste telefone. Sem a frase, os bitcoins que estão nela não podem ser recuperados.",
+    "logoutBackUpFirst": "Fazer backup primeiro",
     "fundsMoreThan5Dollars": "Sua conta tem mais de $5",
     "itsATrialAccount": "As contas de teste têm limites reduzidos de transações e nenhum método de recuperação.Se você perder seu telefone ou desinstalar o aplicativo, seus fundos serão irrecuperáveis.",
     "accountBeingDeleted": "Sua conta está sendo excluída, por favor espere...",

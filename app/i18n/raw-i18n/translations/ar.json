@@ -563,6 +563,7 @@
     "scanCard": "eCash Card"
   },
   "PinScreen": {
+    "lastAttemptBackupWarning": "محفظة البيتكوين الخاصة بك غير محفوظة احتياطيًا. إدخال رمز PIN خاطئ مرة أخرى سيحذفها من هذا الهاتف.",
     "attemptsRemaining": "رمز شخصي خاطئ. بقي {attemptsRemaining} محاولات.",
     "oneAttemptRemaining": "رمز شخصي خاطئ. بقيت محاولة واحدة.",
     "setPin": "عيّن رمزك الشخصي (PIN)",
@@ -868,6 +869,8 @@
     }
   },
   "AccountScreen": {
+    "logoutBackupWarning": "محفظة البيتكوين الخاصة بك غير محفوظة احتياطيًا. تسجيل الخروج يحذف عبارة الاسترداد من هذا الهاتف. بدون العبارة لا يمكن استرداد البيتكوين الموجود فيها.",
+    "logoutBackUpFirst": "النسخ الاحتياطي أولاً",
     "accountLevel": "Account Level",
     "logIn": "Log in",
     "upgrade": "Upgrade your account",

@@ -14,6 +14,8 @@ import { RouteProp, useNavigation } from "@react-navigation/native"
 import useLogout from "../../hooks/use-logout"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useAuthenticationContext } from "@app/navigation/navigation-container-wrapper"
+import { usePersistentStateContext } from "@app/store/persistent-state"
+import { hasUnsavedRecoveryPhrase } from "@app/utils/recovery-phrase"
 import { makeStyles } from "@rneui/themed"
 
 type Props = {
@@ -38,11 +40,24 @@ export const PinScreen: React.FC<Props> = ({ route }) => {
   const [previousPIN, setPreviousPIN] = useState("")
   const [pinAttempts, setPinAttempts] = useState(0)
 
+  const [backupWarning, setBackupWarning] = useState("")
+  const { persistentState } = usePersistentStateContext()
   const lockingOut = useRef(false)
+
+  // The next wrong PIN signs out, which deletes the Bitcoin wallet's recovery
+  // phrase: say so while there is still a guess left.
+  const warnLastAttempt = async () => {
+    setHelperText(LL.PinScreen.oneAttemptRemaining())
+    const atRisk = await hasUnsavedRecoveryPhrase(persistentState.backedUpBtcWallet)
+    if (atRisk && !lockingOut.current) {
+      setBackupWarning(LL.PinScreen.lastAttemptBackupWarning())
+    }
+  }
 
   const lockOut = async () => {
     if (lockingOut.current) return
     lockingOut.current = true
+    setBackupWarning("")
     setHelperText(LL.PinScreen.tooManyAttempts())
     await logout(true)
     await sleep(1000)
@@ -56,9 +71,12 @@ export const PinScreen: React.FC<Props> = ({ route }) => {
     ;(async () => {
       const attempts = await KeyStoreWrapper.getPinAttemptsOrZero()
       setPinAttempts(attempts)
-      // The app was closed before the last lockout had finished.
-      if (attempts >= MAX_PIN_ATTEMPTS && screenPurpose !== PinScreenPurpose.SetPin) {
+      if (screenPurpose === PinScreenPurpose.SetPin) return
+      if (attempts >= MAX_PIN_ATTEMPTS) {
+        // The app was closed before the last lockout had finished.
         lockOut()
+      } else if (attempts === MAX_PIN_ATTEMPTS - 1) {
+        warnLastAttempt()
       }
     })()
     // Once, when the screen opens.
@@ -90,7 +108,7 @@ export const PinScreen: React.FC<Props> = ({ route }) => {
       setPinAttempts(newPinAttempts)
       setEnteredPIN("")
       if (newPinAttempts === MAX_PIN_ATTEMPTS - 1) {
-        setHelperText(LL.PinScreen.oneAttemptRemaining())
+        await warnLastAttempt()
       } else {
         const attemptsRemaining = MAX_PIN_ATTEMPTS - newPinAttempts
         setHelperText(LL.PinScreen.attemptsRemaining({ attemptsRemaining }))
@@ -172,8 +190,16 @@ export const PinScreen: React.FC<Props> = ({ route }) => {
         {circleComponentForDigit(2)}
         {circleComponentForDigit(3)}
       </View>
-      <View style={styles.helperTextContainer}>
+      <View
+        style={[
+          styles.helperTextContainer,
+          Boolean(backupWarning) && styles.helperTextContainerWarning,
+        ]}
+      >
         <Text style={styles.helperText}>{helperText}</Text>
+        {Boolean(backupWarning) && (
+          <Text style={styles.backupWarning}>{backupWarning}</Text>
+        )}
       </View>
       {/* The style guide's round keys, shared with the card PIN pad. The
           RNE buttons drawn here before showed a square grey ripple on every
@@ -234,10 +260,28 @@ const useStyles = makeStyles(({ mode }) => {
       fontFamily: g.font.regular,
       color: g.color.text,
       fontSize: 20,
+      textAlign: "center",
     },
 
     helperTextContainer: {
       flex: 1,
+    },
+
+    // As tall as its text, so the warning never runs under the keys.
+    helperTextContainerWarning: {
+      flexGrow: 0,
+      flexShrink: 0,
+      flexBasis: "auto",
+      paddingHorizontal: g.space.page,
+      paddingBottom: g.space.md,
+    },
+
+    backupWarning: {
+      fontFamily: g.font.regular,
+      color: g.nameCard.danger,
+      fontSize: g.type.label.size,
+      textAlign: "center",
+      marginTop: g.space.md,
     },
 
     pinPad: {

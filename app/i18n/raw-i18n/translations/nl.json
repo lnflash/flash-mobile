@@ -1001,6 +1001,7 @@
     "scanCard": "eCash Card"
   },
   "PinScreen": {
+    "lastAttemptBackupWarning": "Er is geen back-up van je Bitcoin-wallet. Nog een verkeerde pincode verwijdert de wallet van deze telefoon.",
     "attemptsRemaining": "Onjuiste pincode. {attemptsRemaining: number} resterende pogingen.",
     "oneAttemptRemaining": "Onjuiste pincode. 1 poging over.",
     "setPin": "Stel uw PIN code in",
@@ -1304,6 +1305,8 @@
     }
   },
   "AccountScreen": {
+    "logoutBackupWarning": "Er is geen back-up van je Bitcoin-wallet. Bij uitloggen wordt de herstelzin van deze telefoon verwijderd. Zonder die zin kan de bitcoin erin niet worden hersteld.",
+    "logoutBackUpFirst": "Eerst een back-up maken",
     "fundsMoreThan5Dollars": "Uw account heeft meer dan $5",
     "itsATrialAccount": "Als je je telefoon verliest of de app verwijdert, zijn je fondsen onherstelbaar.",
     "accountBeingDeleted": "Uw account wordt verwijderd, wacht alsjeblieft...",

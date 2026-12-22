@@ -1001,6 +1001,7 @@
     "scanCard": "eCash Card"
   },
   "PinScreen": {
+    "lastAttemptBackupWarning": "Dompet Bitcoin anda belum disandarkan. Satu lagi PIN yang salah akan memadamkannya daripada telefon ini.",
     "attemptsRemaining": "Salah No PIN. {Percubaan yang tinggal: number} kali lagi percubaan.",
     "oneAttemptRemaining": "Salah no PIN. 1 lagi percubaan.",
     "setPin": "Tetapkan kod PIN anda",
@@ -1304,6 +1305,8 @@
     }
   },
   "AccountScreen": {
+    "logoutBackupWarning": "Dompet Bitcoin anda belum disandarkan. Log keluar akan memadam frasa pemulihannya daripada telefon ini. Tanpa frasa itu, bitcoin di dalamnya tidak dapat dipulihkan.",
+    "logoutBackUpFirst": "Sandarkan dahulu",
     "fundsMoreThan5Dollars": "Akaun anda mempunyai lebih daripada $5",
     "itsATrialAccount": "Akaun percubaan mempunyai had transaksi yang berkurangan dan tiada kaedah pemulihan.Jika anda kehilangan telefon anda atau menghapuskan aplikasi, dana anda tidak dapat dipulihkan.",
     "accountBeingDeleted": "Akaun anda sedang dipadamkan, sila tunggu...",

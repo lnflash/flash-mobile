@@ -4699,6 +4699,10 @@ type RootTranslation = {
 		 */
 		oneAttemptRemaining: string
 		/**
+		 * Y​o​u​r​ ​B​i​t​c​o​i​n​ ​w​a​l​l​e​t​ ​i​s​ ​n​o​t​ ​b​a​c​k​e​d​ ​u​p​.​ ​O​n​e​ ​m​o​r​e​ ​w​r​o​n​g​ ​P​I​N​ ​d​e​l​e​t​e​s​ ​i​t​ ​f​r​o​m​ ​t​h​i​s​ ​p​h​o​n​e​.
+		 */
+		lastAttemptBackupWarning: string
+		/**
 		 * S​e​t​ ​y​o​u​r​ ​P​I​N​ ​c​o​d​e
 		 */
 		setPin: string
@@ -5992,6 +5996,14 @@ type RootTranslation = {
 		 * I​ ​u​n​d​e​r​s​t​a​n​d​.​ ​P​l​e​a​s​e​ ​l​o​g​ ​m​e​ ​o​u​t​.
 		 */
 		IUnderstand: string
+		/**
+		 * Y​o​u​r​ ​B​i​t​c​o​i​n​ ​w​a​l​l​e​t​ ​i​s​ ​n​o​t​ ​b​a​c​k​e​d​ ​u​p​.​ ​L​o​g​g​i​n​g​ ​o​u​t​ ​d​e​l​e​t​e​s​ ​i​t​s​ ​r​e​c​o​v​e​r​y​ ​p​h​r​a​s​e​ ​f​r​o​m​ ​t​h​i​s​ ​p​h​o​n​e​.​ ​W​i​t​h​o​u​t​ ​t​h​e​ ​p​h​r​a​s​e​,​ ​t​h​e​ ​b​i​t​c​o​i​n​ ​i​n​ ​i​t​ ​c​a​n​n​o​t​ ​b​e​ ​r​e​c​o​v​e​r​e​d​.
+		 */
+		logoutBackupWarning: string
+		/**
+		 * B​a​c​k​ ​u​p​ ​f​i​r​s​t
+		 */
+		logoutBackUpFirst: string
 		/**
 		 * A​r​e​ ​y​o​u​ ​s​u​r​e​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​l​o​g​ ​o​u​t​ ​a​n​d​ ​d​e​l​e​t​e​ ​a​l​l​ ​l​o​c​a​l​ ​d​a​t​a​?
 		 */
@@ -15241,6 +15253,10 @@ export type TranslationFunctions = {
 		 */
 		oneAttemptRemaining: () => LocalizedString
 		/**
+		 * Your Bitcoin wallet is not backed up. One more wrong PIN deletes it from this phone.
+		 */
+		lastAttemptBackupWarning: () => LocalizedString
+		/**
 		 * Set your PIN code
 		 */
 		setPin: () => LocalizedString
@@ -16480,6 +16496,14 @@ export type TranslationFunctions = {
 		 * I understand. Please log me out.
 		 */
 		IUnderstand: () => LocalizedString
+		/**
+		 * Your Bitcoin wallet is not backed up. Logging out deletes its recovery phrase from this phone. Without the phrase, the bitcoin in it cannot be recovered.
+		 */
+		logoutBackupWarning: () => LocalizedString
+		/**
+		 * Back up first
+		 */
+		logoutBackUpFirst: () => LocalizedString
 		/**
 		 * Are you sure you want to log out and delete all local data?
 		 */

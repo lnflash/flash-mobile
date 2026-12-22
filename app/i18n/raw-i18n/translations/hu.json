@@ -1001,6 +1001,7 @@
     "scanCard": "eCash Card"
   },
   "PinScreen": {
+    "lastAttemptBackupWarning": "A Bitcoin-tárcádról nincs biztonsági mentés. Még egy hibás PIN-kód törli erről a telefonról.",
     "attemptsRemaining": "Helytelen PIN. {attemptsRemaining: number} próbálkozás maradt.",
     "oneAttemptRemaining": "Helytelen PIN. 1 próbálkozás maradt.",
     "setPin": "Állítsd be a PIN kódodat",
@@ -1304,6 +1305,8 @@
     }
   },
   "AccountScreen": {
+    "logoutBackupWarning": "A Bitcoin-tárcádról nincs biztonsági mentés. A kijelentkezés törli a helyreállítási kifejezését erről a telefonról. A kifejezés nélkül a benne lévő bitcoin nem állítható helyre.",
+    "logoutBackUpFirst": "Előbb biztonsági mentés",
     "fundsMoreThan5Dollars": "A számládon több mint 5 dollár van",
     "itsATrialAccount": "A próba felhasználói fiókok korlátozott tranzakciós kerettel rendelkeznek, és nincs visszaállításukra lehetőség. Ha elveszíted a telefonodat vagy eltávolítod az alkalmazást, a pénzedhez többé nem férsz hozzá.",
     "accountBeingDeleted": "A felhasználói fiókod törlése folyamatban van, kérlek várj...",
