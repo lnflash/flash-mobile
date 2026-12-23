@@ -2,6 +2,7 @@ import React, {
   PropsWithChildren,
   createContext,
   useContext,
+  useMemo,
   useState,
   useRef,
   useCallback,
@@ -9,6 +10,7 @@ import React, {
 } from "react"
 import { Event, Filter } from "nostr-tools"
 import { useAppConfig } from "@app/hooks"
+import { useStableCallback } from "@app/hooks/use-stable-callback"
 
 import {
   Rumor,
@@ -109,11 +111,22 @@ export const mergeRumors = (current: Rumor[], incoming: Rumor[]): Rumor[] => {
 export const settleLoadedRumors = (rumors: Rumor[]): Rumor[] =>
   rumors.map((r) => (sendStateOf(r) === "pending" ? withSendState(r, "failed") : r))
 
-type ChatContextType = {
+/**
+ * The messages, apart from the rest: they change with every one that arrives,
+ * and only the chat screens and the unread badge show them.
+ */
+type ChatMessagesContextType = {
   rumors: Rumor[]
   setRumors: React.Dispatch<React.SetStateAction<Rumor[]>>
   reactions: ReactionMap
   addOptimisticReaction: (messageId: string, emoji: string, reactor: string) => void
+}
+
+type ChatContextType = {
+  /**
+   * Filled in place: a profile added to it redraws nothing by itself. A screen
+   * that shows people calls `useProfileArrivals` to be redrawn for them.
+   */
   profileMap: Map<string, any>
   addEventToProfiles: (event: Event) => void
   resetChat: () => Promise<void>
@@ -132,11 +145,14 @@ type ChatContextType = {
   getContactPubkeys: () => string[] | null
 }
 
-const ChatContext = createContext<ChatContextType>({
+const ChatMessagesContext = createContext<ChatMessagesContextType>({
   rumors: [],
   setRumors: () => {},
   reactions: new Map(),
   addOptimisticReaction: () => {},
+})
+
+const ChatContext = createContext<ChatContextType>({
   profileMap: new Map(),
   addEventToProfiles: () => {},
   resetChat: async () => {},
@@ -150,7 +166,16 @@ const ChatContext = createContext<ChatContextType>({
   getContactPubkeys: () => null,
 })
 
+/** The chat account: its key, profile and contacts. Not redrawn by messages. */
 export const useChatContext = () => useContext(ChatContext)
+
+const ProfileArrivalsContext = createContext(0)
+
+/** Redraws the caller whenever a profile lands in `profileMap`, whoever asked for it. */
+export const useProfileArrivals = () => useContext(ProfileArrivalsContext)
+
+/** The messages and reactions. Redraws with every message that arrives. */
+export const useChatMessages = () => useContext(ChatMessagesContext)
 
 /**
  * For screens that show or edit the user's Nostr profile or contact list and
@@ -575,33 +600,58 @@ export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) =
     updateConnectionsRef.current()
   }, [chatEnabled])
 
+  const [profileArrivals, setProfileArrivals] = useState(0)
+  const addEventToProfiles = (event: Event) => {
+    try {
+      profileMap.current.set(event.pubkey, JSON.parse(event.content))
+      setProfileArrivals((n) => n + 1)
+    } catch {
+      // Not readable as a profile: the last readable one stays.
+    }
+  }
+
+  const actions = {
+    addEventToProfiles: useStableCallback(addEventToProfiles),
+    resetChat: useStableCallback(resetChat),
+    initializeChat: useStableCallback(initializeChat),
+    refreshUserProfile: useStableCallback(refreshUserProfile),
+    getContactPubkeys: useStableCallback(getContactPubkeys),
+    followAccount,
+  }
+  // The actions never change, so the account's own state is all there is to
+  // redraw for.
+  const account = useMemo(
+    () => ({
+      ...actions,
+      profileMap: profileMap.current,
+      userProfileEvent,
+      userPublicKey,
+      contactsEvent,
+      setContactsEvent,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [userProfileEvent, userPublicKey, contactsEvent],
+  )
+
+  const stableSetRumors = useStableCallback(setRumors)
+  const stableAddReaction = useStableCallback(addOptimisticReaction)
+  const messages = useMemo(
+    () => ({
+      rumors,
+      setRumors: stableSetRumors,
+      reactions,
+      addOptimisticReaction: stableAddReaction,
+    }),
+    [rumors, reactions, stableSetRumors, stableAddReaction],
+  )
+
   return (
-    <ChatContext.Provider
-      value={{
-        rumors,
-        setRumors,
-        reactions,
-        addOptimisticReaction,
-        profileMap: profileMap.current,
-        addEventToProfiles: (event: Event) => {
-          try {
-            profileMap.current.set(event.pubkey, JSON.parse(event.content))
-          } catch {
-            // Not readable as a profile: the last readable one stays.
-          }
-        },
-        resetChat,
-        initializeChat,
-        followAccount,
-        userProfileEvent,
-        userPublicKey,
-        refreshUserProfile,
-        contactsEvent,
-        setContactsEvent,
-        getContactPubkeys,
-      }}
-    >
-      {children}
+    <ChatContext.Provider value={account}>
+      <ProfileArrivalsContext.Provider value={profileArrivals}>
+        <ChatMessagesContext.Provider value={messages}>
+          {children}
+        </ChatMessagesContext.Provider>
+      </ProfileArrivalsContext.Provider>
     </ChatContext.Provider>
   )
 }

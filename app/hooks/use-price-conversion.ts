@@ -50,10 +50,15 @@ export const usePriceConversion = () => {
     })
   }, [priceOfCurrencyInCurrency, displayCurrency])
 
+  const toDisplayMoneyAmount = useMemo(
+    () => createToDisplayAmount(displayCurrency),
+    [displayCurrency],
+  )
+
   return {
     convertMoneyAmount,
     displayCurrency,
-    toDisplayMoneyAmount: createToDisplayAmount(displayCurrency),
+    toDisplayMoneyAmount,
     usdPerSat: priceOfCurrencyInCurrency
       ? (priceOfCurrencyInCurrency(WalletCurrency.Btc, WalletCurrency.Usd) / 100).toFixed(
           8,

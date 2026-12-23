@@ -6,7 +6,7 @@ import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { useWalletOverviewScreenQuery, WalletCurrency } from "@app/graphql/generated"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { getCashWallet } from "@app/graphql/wallets-utils"
-import { usePersistentStateContext } from "@app/store/persistent-state"
+import { usePersistentStateContext, useSavedBalances } from "@app/store/persistent-state"
 import { useDisplayCurrency } from "@app/hooks/use-display-currency"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import {
@@ -99,6 +99,7 @@ export const useHomeWallets = (): HomeWallets => {
   const tapFlashcard = useTapFlashcard()
 
   const { persistentState, updateState } = usePersistentStateContext()
+  const savedBalances = useSavedBalances()
   const { formatMoneyAmount, displayCurrency, moneyAmountToDisplayCurrencyString } =
     useDisplayCurrency()
 
@@ -110,28 +111,28 @@ export const useHomeWallets = (): HomeWallets => {
   // Each figure starts from the last one remembered, or undefined when there is
   // none: a balance that has not loaded is blank on Home, never 0 (ENG-488).
   const [btcBalance, setBtcBalance] = useState<string | undefined>(
-    persistentState?.btcBalance || undefined,
+    savedBalances.btcBalance || undefined,
   )
   const [btcDisplayBalance, setBtcDisplayBalance] = useState<string | undefined>(
-    rememberedDisplay(persistentState?.btcDisplayBalance),
+    rememberedDisplay(savedBalances.btcDisplayBalance),
   )
   const [cashBalance, setCashBalance] = useState<string | undefined>(
-    persistentState?.cashBalance || undefined,
+    savedBalances.cashBalance || undefined,
   )
   const [cashDisplayBalance, setCashDisplayBalance] = useState<string | undefined>(
-    rememberedDisplay(persistentState?.cashDisplayBalance),
+    rememberedDisplay(savedBalances.cashDisplayBalance),
   )
   const [cardDisplayBalance, setCardDisplayBalance] = useState<string | undefined>(
-    persistentState?.cardDisplayBalance || undefined,
+    savedBalances.cardDisplayBalance || undefined,
   )
 
   useEffect(() => {
     if (
-      persistentState.btcDisplayBalance !== btcDisplayBalance ||
-      persistentState.cashDisplayBalance !== cashDisplayBalance ||
-      persistentState.btcBalance !== btcBalance ||
-      persistentState.cashBalance !== cashBalance ||
-      persistentState.cardDisplayBalance !== cardDisplayBalance
+      savedBalances.btcDisplayBalance !== btcDisplayBalance ||
+      savedBalances.cashDisplayBalance !== cashDisplayBalance ||
+      savedBalances.btcBalance !== btcBalance ||
+      savedBalances.cashBalance !== cashBalance ||
+      savedBalances.cardDisplayBalance !== cardDisplayBalance
     ) {
       updateState((state) => {
         if (state)

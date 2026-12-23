@@ -684,9 +684,7 @@ describe("duplicate-tap spinner contract", () => {
 
     const screen = render(
       <ContextForScreen>
-        <ActivityIndicatorContext.Provider
-          value={{ toggleActivityIndicator, loadableVisible: false }}
-        >
+        <ActivityIndicatorContext.Provider value={{ toggleActivityIndicator }}>
           <SendBitcoinConfirmationScreen
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             route={route as any}

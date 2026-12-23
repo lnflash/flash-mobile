@@ -33,7 +33,8 @@ const mockSetRumors = jest.fn((update: (prev: Rumor[]) => Rumor[]) => {
   mockRumors = update(mockRumors)
 })
 jest.mock("../chatContext", () => ({
-  useChatContext: () => ({
+  useChatContext: () => ({}),
+  useChatMessages: () => ({
     rumors: mockRumors,
     setRumors: mockSetRumors,
     reactions: new Map(),

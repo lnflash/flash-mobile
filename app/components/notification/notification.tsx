@@ -162,14 +162,13 @@ export const NotificationsProvider: React.FC<React.PropsWithChildren> = ({
     }
   }, [activeCard, dismissCard, cardIsLoading])
 
+  const value = useMemo(
+    () => ({ notifyModal, notifyCard, cardInfo }),
+    [notifyModal, notifyCard, cardInfo],
+  )
+
   return (
-    <NotificationModalContext.Provider
-      value={{
-        notifyModal,
-        notifyCard,
-        cardInfo,
-      }}
-    >
+    <NotificationModalContext.Provider value={value}>
       {children}
 
       {modalInfo && (
