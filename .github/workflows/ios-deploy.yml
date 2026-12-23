@@ -55,7 +55,9 @@ jobs:
           cache: "yarn"
 
       - name: Create .env from secrets
-        run: echo "${{ secrets.DOT_ENV }}" > .env
+        env:
+          DOT_ENV: ${{ secrets.DOT_ENV }}
+        run: printenv DOT_ENV > .env
 
       # ENG-734: ASSISTANT_DEV_LINK is for local phone builds only (it makes a
       # production-mode bundle honour the assistant's dev link). Stop here,
@@ -114,7 +116,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: ios-build-artifacts
+          # Logs and reports only: a build that failed a check must not be published here.
           path: |
-            build/
             fastlane/report.xml
             ~/Library/Logs/gym/

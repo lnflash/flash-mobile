@@ -1,0 +1,99 @@
+diff --git a/node_modules/react-native-config/android/dotenv.gradle b/node_modules/react-native-config/android/dotenv.gradle
+index 2225375..c1503af 100644
+--- a/node_modules/react-native-config/android/dotenv.gradle
++++ b/node_modules/react-native-config/android/dotenv.gradle
+@@ -61,17 +61,35 @@ def loadDotEnv(flavor = getCurrentFlavor()) {
+         println("**************************")
+     }
+ 
+-    project.ext.set("env", env)
++    // Flash: only the settings listed in config/embedded-settings.json reach the
++    // app, and its debugOnly ones only debug builds. No list, no build.
++    def listFile = new File("$project.rootDir/../config/embedded-settings.json")
++    if (!listFile.exists()) {
++        throw new GradleException("Missing config/embedded-settings.json, the list of settings a build may embed")
++    }
++    def allowed = new groovy.json.JsonSlurper().parse(listFile)
++    def everyBuild = env.findAll { k, v -> allowed.every.contains(k) }
++    def debugOnly = env.findAll { k, v -> allowed.debugOnly.contains(k) }
++    def leftOut = env.size() - everyBuild.size() - debugOnly.size()
++    if (leftOut > 0) {
++        println("Left $leftOut unlisted setting(s) out of the app")
++    }
++
++    project.ext.set("env", everyBuild)
++    project.ext.set("debugEnv", debugOnly)
+ }
+ 
+ loadDotEnv()
+ 
+-android {
+-    defaultConfig {
+-        project.env.each { k, v ->
+-            def escaped = v.replaceAll("%","\\\\u0025")
+-            buildConfigField "String", k, "\"$v\""
+-            resValue "string", k, "\"$escaped\""
+-        }
++def embedSettings = { target, settings ->
++    settings.each { k, v ->
++        def escaped = v.replaceAll("%","\\\\u0025")
++        target.buildConfigField "String", k, "\"$v\""
++        target.resValue "string", k, "\"$escaped\""
+     }
+ }
++
++android {
++    embedSettings(defaultConfig, project.env)
++    embedSettings(buildTypes.getByName("debug"), project.debugEnv)
++}
+diff --git a/node_modules/react-native-config/ios/ReactNativeConfig/BuildDotenvConfig.rb b/node_modules/react-native-config/ios/ReactNativeConfig/BuildDotenvConfig.rb
+index 2fa392b..6e56403 100755
+--- a/node_modules/react-native-config/ios/ReactNativeConfig/BuildDotenvConfig.rb
++++ b/node_modules/react-native-config/ios/ReactNativeConfig/BuildDotenvConfig.rb
+@@ -13,7 +13,7 @@ Encoding.default_external = Encoding::UTF_8
+ Encoding.default_internal = Encoding::UTF_8
+ 
+ dotenv, custom_env, resolution = read_dot_env(envs_root)
+-puts "read dotenv #{dotenv}"
++puts "read dotenv #{dotenv.keys}"
+ 
+ # create obj file that sets DOT_ENV as a NSDictionary
+ dotenv_objc = dotenv.map { |k, v| %(@"#{k}":@"#{v.chomp}") }.join(',')
+diff --git a/node_modules/react-native-config/ios/ReactNativeConfig/ReadDotEnv.rb b/node_modules/react-native-config/ios/ReactNativeConfig/ReadDotEnv.rb
+index 19afd03..b96e24e 100755
+--- a/node_modules/react-native-config/ios/ReactNativeConfig/ReadDotEnv.rb
++++ b/node_modules/react-native-config/ios/ReactNativeConfig/ReadDotEnv.rb
+@@ -1,6 +1,8 @@
+ #!/usr/bin/env ruby
+ # frozen_string_literal: true
+ 
++require 'json'
++
+ # Allow utf-8 charactor in config value
+ # For example, APP_NAME=中文字符
+ Encoding.default_external = Encoding::UTF_8
+@@ -126,8 +128,24 @@ def read_dot_env(envs_root)
+                            requested: file, fell_back: false }]
+   end
+ 
++  dotenv = listed_settings(dotenv, envs_root)
+   [dotenv, custom_env, { found: true, path: resolved_path, tried: tried,
+                          source: selection[:source], requested: file,
+                          fell_back: selection[:source] == :envfile &&
+                                     !requested_paths.include?(resolved_path) }]
+ end
++
++# Flash: only the settings listed in config/embedded-settings.json reach the
++# app, and its debugOnly ones only debug builds. No list, no build.
++def listed_settings(dotenv, envs_root)
++  list = File.expand_path(File.join(envs_root, 'config', 'embedded-settings.json'))
++  abort('Missing config/embedded-settings.json, the list of settings a build may embed') unless File.exist?(list)
++
++  allowed = JSON.parse(File.read(list))
++  names = allowed.fetch('every')
++  names += allowed.fetch('debugOnly') if ENV['CONFIGURATION'] == 'Debug'
++  kept = dotenv.select { |key, _| names.include?(key) }
++  left_out = dotenv.size - kept.size
++  puts "Left #{left_out} unlisted setting(s) out of the app" if left_out.positive?
++  kept
++end

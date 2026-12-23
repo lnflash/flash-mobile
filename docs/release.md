@@ -38,7 +38,7 @@ yarn aab-android
 
 ```json
 "scripts": {
-  "aab-android": "bash scripts/ci/check-store-env.sh .env && cd android && ./gradlew bundleRelease && cd .."
+  "aab-android": "bash scripts/ci/check-store-env.sh .env && cd android && ./gradlew bundleRelease && cd .. && python3 scripts/ci/check_embedded_settings.py android"
 }
 ```
 
@@ -76,6 +76,7 @@ In Xcode:
 - Select a real device or `Any iOS Device (arm64)`
 - Go to **Product** > **Archive**
 - Wait for the build to complete and archive to appear in Organizer
+- Run `python3 scripts/ci/check_embedded_settings.py ios` and upload only if it passes (see [build-settings.md](build-settings.md))
 
 ### 3. **Upload via Xcode or Transporter**
 
