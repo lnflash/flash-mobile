@@ -15,7 +15,9 @@ loadLocale("en")
 const LL = i18nObject("en")
 
 export const clickBackButton = async () => {
-  await clickButton("Go back")
+  // The native header's own back button: its label is the system's.
+  if (process.env.E2E_DEVICE === "ios") await clickButton("Back")
+  else await driver.back()
 }
 
 export const clickIcon = async (titleOrName: string) => {
@@ -64,7 +66,8 @@ export const enter2CentsIntoNumberPad = async (LL: TranslationFunctions) => {
 
 const screenTitleSelector = (title: string) => {
   if (process.env.E2E_DEVICE === "ios") {
-    return `(//XCUIElementTypeOther[@name="${title}"])[2]`
+    // The native header: a navigation bar with the title as text inside it.
+    return `//XCUIElementTypeNavigationBar//XCUIElementTypeStaticText[@name="${title}"]`
   }
   return `android=new UiSelector().text("${title}")`
 }

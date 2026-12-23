@@ -1,7 +1,7 @@
 import React, { useState } from "react"
 import { Alert, TextInput, View } from "react-native"
 import { Text, makeStyles } from "@rneui/themed"
-import { StackNavigationProp } from "@react-navigation/stack"
+import { NativeStackNavigationProp } from "@react-navigation/native-stack"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import Modal from "react-native-modal"
 
@@ -33,7 +33,7 @@ import {
 } from "@app/types/amounts"
 
 export const Delete = () => {
-  const navigation = useNavigation<StackNavigationProp<RootStackParamList>>()
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
   const styles = useStyles()
   const { LL } = useI18nContext()
   const { btcWallet } = useBreez()
@@ -104,7 +104,7 @@ export const Delete = () => {
   const deleteUserAccount = async () => {
     try {
       navigation.setOptions({
-        headerLeft: () => null, // Hides the default back button
+        headerBackVisible: false, // Hides the native back button
         gestureEnabled: false, // Disables swipe to go back gesture
       })
       setAccountIsBeingDeleted(true)
