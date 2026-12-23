@@ -11,12 +11,7 @@ type Provider = { library: string; className: string }
 
 /** The native modules a library registers with React Native's iOS code generator. */
 const providersOf = (library: string): Provider[] => {
-  const { codegenConfig } = require(path.join(
-    ROOT,
-    "node_modules",
-    library,
-    "package.json",
-  ))
+  const { codegenConfig } = readJson("node_modules", library, "package.json")
   const ios = codegenConfig?.ios ?? {}
   const modules: ModuleConfig[] = Object.values(ios.modules ?? {})
   return [
