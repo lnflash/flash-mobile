@@ -210,7 +210,6 @@ export const createPaymentRequest = (
         })
       } else {
         info = undefined
-        console.log(JSON.stringify({ pr }, null, 2))
         throw new Error("Unknown Payment Request Type Encountered - Please Report")
       }
     }

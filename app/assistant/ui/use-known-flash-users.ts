@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { useContactsQuery, useHomeAuthedQuery } from "@app/graphql/generated"
 import { useConnectivity } from "@app/hooks/use-connectivity"
 import { nostrRuntime } from "@app/nostr/runtime/NostrRuntime"
-import { useChatContext } from "@app/screens/chat/chatContext"
+import { useChatContext, useNostrAccountSync } from "@app/screens/chat/chatContext"
 import { knownFlashUsernames } from "./known-flash-users"
 import type { RecentFlashUsers } from "./recent-flash-users"
 
@@ -18,6 +18,7 @@ export const useKnownFlashUsers = (
   const { data: home } = useHomeAuthedQuery({ fetchPolicy: "cache-only" })
   const remembered = useSyncExternalStore(recent.subscribe, recent.get)
   const { contactsEvent, profileMap, addEventToProfiles } = useChatContext()
+  useNostrAccountSync()
   const addProfile = useRef(addEventToProfiles)
   addProfile.current = addEventToProfiles
   const [collected, setCollected] = useState({ recent, hostname, names: [] as string[] })

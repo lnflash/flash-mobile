@@ -1,4 +1,12 @@
-module.exports = {
+// Production bundles only: console.log, .info and .debug are left out, in our own
+// code and in the libraries. They cost time on the JS thread, and what they print
+// reaches the phone's system log. console.warn and console.error stay.
+const quietProduction = [
+  "babel-plugin-transform-remove-console",
+  { exclude: ["error", "warn"] },
+]
+
+module.exports = (api) => ({
   presets: ["module:@react-native/babel-preset"],
   plugins: [
     [
@@ -21,6 +29,8 @@ module.exports = {
         },
       },
     ],
+    ...(api.env("production") ? [quietProduction] : []),
+    // Reanimated's plugin has to stay last.
     [
       "react-native-reanimated/plugin",
       {
@@ -28,4 +38,4 @@ module.exports = {
       },
     ],
   ],
-}
+})

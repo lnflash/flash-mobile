@@ -104,6 +104,26 @@ const PUBLIC_CHECK_RELAYS = PROFILE_CHECK_RELAYS.filter((r) => !isCore(r))
 const answersCoverPublicRelays = (answered: string[]) =>
   answered.filter((r) => !isCore(r)).length >= Math.ceil(PUBLIC_CHECK_RELAYS.length / 2)
 
+/**
+ * Saves the newest of these profiles as the phone's copy. With chat off
+ * nothing else does, and every launch would ask the relays again.
+ */
+const rememberProfile = async (pubkey: string, events: (Event | undefined)[]) => {
+  const [newest] = [...events, nostrRuntime.getEvent(`0:${pubkey}`)]
+    .filter((event): event is Event => Boolean(event))
+    .sort((a, b) => b.created_at - a.created_at)
+  if (!newest) return
+  const key = profileEventCacheKey(pubkey)
+  try {
+    // ChatContext may have saved a newer one while the relays were answering.
+    const saved = await AsyncStorage.getItem(key)
+    if (saved && (JSON.parse(saved) as Event).created_at >= newest.created_at) return
+    await AsyncStorage.setItem(key, JSON.stringify(newest))
+  } catch {
+    // Only means the relays are asked again next time.
+  }
+}
+
 export type ProfileCheck = "exists" | "missing" | "unknown"
 
 /**
@@ -127,10 +147,17 @@ export const checkProfile = async (
   const answers = await Promise.all(
     PROFILE_CHECK_RELAYS.map(async (relay) => ({
       relay,
-      answer: await queryRelayForProfile(relay, pubkey, timeoutMs),
+      ...(await queryRelayForProfileEvent(relay, pubkey, timeoutMs)),
     })),
   )
-  if (answers.some((a) => a.answer === "found")) return "exists"
+  const found = answers.filter((a) => a.answer === "found")
+  if (found.length > 0) {
+    await rememberProfile(
+      pubkey,
+      found.map((a) => a.event),
+    )
+    return "exists"
+  }
   const empty = answers.filter((a) => a.answer === "empty").map((a) => a.relay)
   if (emptyAnswersAreConclusive(empty)) return "missing"
   return "unknown"
@@ -336,6 +363,7 @@ const checkAndPublish = async (
   )
   if (!result.successfulRelays.some(isCore)) return "failed"
   knownProfiles.add(pubkey)
+  await rememberProfile(pubkey, [signed])
   return "published"
 }
 

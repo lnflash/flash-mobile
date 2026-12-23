@@ -263,7 +263,7 @@ export const AccountScreen = () => {
     Alert.alert(LL.AccountScreen.logoutAlertTitle(), logAlertContent(), [
       {
         text: LL.common.cancel(),
-        onPress: () => console.log("Cancel Pressed"),
+        onPress: () => undefined,
         style: "cancel",
       },
       {
@@ -412,7 +412,6 @@ export const AccountScreen = () => {
             if (res.data?.userTotpDelete?.me?.totpEnabled === false) {
               Alert.alert(LL.AccountScreen.totpDeactivated())
             } else {
-              console.log(res.data?.userTotpDelete.errors)
               Alert.alert(LL.common.error(), res.data?.userTotpDelete?.errors[0]?.message)
             }
           },

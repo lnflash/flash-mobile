@@ -21,6 +21,7 @@ jest.mock("@app/hooks/use-connectivity", () => ({
   useConnectivity: () => ({ isOffline: false }),
 }))
 jest.mock("@app/screens/chat/chatContext", () => ({
+  useNostrAccountSync: jest.fn(),
   useChatContext: () => ({
     contactsEvent: { id: "contacts", tags: mockTags },
     profileMap: mockProfileMap,

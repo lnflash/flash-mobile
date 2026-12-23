@@ -52,6 +52,7 @@ jest.mock("@app/graphql/generated", () => ({
   useNpubByUsernameLazyQuery: () => [mockNpubLookup],
 }))
 jest.mock("@app/screens/chat/chatContext", () => ({
+  useNostrAccountSync: jest.fn(),
   useChatContext: () => ({ getContactPubkeys: () => [] }),
 }))
 jest.mock("lnurl-pay", () => ({
