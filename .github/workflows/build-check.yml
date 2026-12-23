@@ -184,3 +184,73 @@ jobs:
           name: debug-apk
           path: android/app/build/outputs/apk/debug/
           retention-days: 7
+
+  # The debug build above never runs R8, so a missing keep rule would first show
+  # in a store build. One architecture is enough: R8 works on the shared code.
+  android-release-build:
+    name: Android Release Build (R8)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/local/.ghcup /opt/ghc /usr/share/dotnet /usr/share/swift || true
+          sudo docker system prune -af || true
+          df -h /
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "yarn"
+
+      - name: Setup JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: "zulu"
+          java-version: "17"
+
+      - name: Install JS dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      # Example settings and a throwaway key: this build is only for checking.
+      - name: Setup build settings
+        run: |
+          cp android/gradle.properties.example android/gradle.properties
+          cp .env.example .env
+          keytool -genkeypair -storetype PKCS12 \
+            -keystore android/app/check.keystore -storepass android \
+            -alias check -keypass android -keyalg RSA -keysize 2048 \
+            -validity 10000 -dname "CN=Release Check,O=Android,C=US"
+
+      - name: Build Android (Release)
+        working-directory: android
+        run: |
+          ./gradlew :app:assembleRelease --no-daemon --stacktrace \
+            -PreactNativeArchitectures=arm64-v8a \
+            -PMYAPP_UPLOAD_STORE_FILE=check.keystore \
+            -PMYAPP_UPLOAD_KEY_ALIAS=check \
+            -PMYAPP_UPLOAD_STORE_PASSWORD=android \
+            -PMYAPP_UPLOAD_KEY_PASSWORD=android
+
+      - name: Check that code reached by name survived R8
+        run: |
+          python3 -m unittest discover -s scripts/ci -p test_r8_kept_names.py
+          python3 scripts/ci/check_r8_kept_names.py android/app/build/outputs/apk/release/app-arm64-v8a-release.apk
+
+      - name: Upload release APK and mapping
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-r8-apk
+          path: |
+            android/app/build/outputs/apk/release/app-arm64-v8a-release.apk
+            android/app/build/outputs/mapping/release/
+          retention-days: 7
