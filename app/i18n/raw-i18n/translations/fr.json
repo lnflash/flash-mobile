@@ -1355,7 +1355,7 @@
     "copiedAccountId": "Vous avez copié l'identifiant de votre compte à clipboard",
     "yourAccountId": "Votre numéro d'identification de compte ",
     "accountId": "ID du compte ",
-    "copy": "Copier "
+    "copy": "Copier"
   },
   "TotpRegistrationInitiateScreen": {
     "title": "L'authentification à deux facteurs",
@@ -1796,7 +1796,16 @@
     "unexpectedError": "Une erreur inattendue s’est produite",
     "restartApp": "Veuillez redémarrer l’application.",
     "problemPersists": "Si le problème persiste, contactez le support technique.",
-    "fatalError": "Désolé, nous semblons avoir des problèmes pour charger les données de l’application. Si le problème persiste, merci de contacter le support technique.",
+    "crashTitle": "Court-circuit !",
+    "crashBody": "Quelque chose a sauté dans l’application. Réessayez et, si cela continue, dites-le-nous.",
+    "crashPoke": "Taquiner l’éclair",
+    "crashOuch": "Aïe !",
+    "crashHey": "Hé !",
+    "crashTickles": "Ça chatouille !",
+    "crashAgain": "Encore !",
+    "crashCharged": "Chargé à bloc !",
+    "crashContact": "Contactez-nous",
+    "crashCopied": "Copié",
     "showError": "Afficher l’erreur",
     "clearAppData": "Effacer les données de l’application et se déconnecter"
   },

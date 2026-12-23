@@ -1355,7 +1355,7 @@
     "copiedAccountId": "Copied your account ID to clipboard",
     "yourAccountId": "ID tài khoản của bạn",
     "accountId": "ID Tài khoản",
-    "copy": "Copy Copy"
+    "copy": "Sao chép"
   },
   "TotpRegistrationInitiateScreen": {
     "title": "Truyền xác thực hai yếu tố",
@@ -1796,7 +1796,16 @@
     "unexpectedError": "Đã xảy ra lỗi bất thường",
     "restartApp": "Vui lòng khởi động lại ứng dụng",
     "problemPersists": "Nếu vấn đề vẫn tiếp diễn liên hệ hỗ trợ.",
-    "fatalError": "Xin lỗi, chúng tôi dường như đang gặp sự cố khi tải dữ liệu ứng dụng. Nếu vấn đề vẫn tiếp diễn xin vui lòng liên hệ với hỗ trợ.",
+    "crashTitle": "Chập mạch!",
+    "crashBody": "Có gì đó trong ứng dụng vừa gặp sự cố. Hãy thử lại, và nếu vẫn tiếp diễn, hãy báo cho chúng tôi.",
+    "crashPoke": "Chọc tia chớp",
+    "crashOuch": "Ối!",
+    "crashHey": "Này!",
+    "crashTickles": "Nhột quá!",
+    "crashAgain": "Nữa đi!",
+    "crashCharged": "Đã sạc đầy!",
+    "crashContact": "Liên hệ với chúng tôi",
+    "crashCopied": "Đã sao chép",
     "showError": "Hiển thị lỗi",
     "clearAppData": "Clear App Data and Logout"
   },

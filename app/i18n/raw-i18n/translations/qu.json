@@ -1355,7 +1355,7 @@
     "copiedAccountId": "Paykunapa huñunakusqankunata videokopi copiarqanki.",
     "yourAccountId": "Paykunapa cuenta ID-ninqa",
     "accountId": "Paykunapa huñunakunapa ID-nin",
-    "copy": "Copy Copy"
+    "copy": "Copiay"
   },
   "TotpRegistrationInitiateScreen": {
     "title": "Iskay factorpa autenticidadnin",
@@ -1796,7 +1796,16 @@
     "unexpectedError": "Mana yachanichu kani, llank'ayta kani.",
     "restartApp": "Kaypiqa, aplicacionta qhipanichu kani.",
     "problemPersists": "Kawsayninmanta, kawsaynin rikch'asqanapaqmi kawsayninanta rikch'asqanapaq kachkanmi, llank'ayta kani.",
-    "fatalError": "Ñuqaqmi, kaypiqa, kawsayninmanta, aplicacionta kawsaynin rikch'asqanapaqmi kawsayninanta rikch'asqanapaq kachkanmi. Ñuqaqmi, kawsayninmanta, kawsaynin rikch'asqanapaqmi kawsayninanta rikch'asqanapaq kachkanmi, llank'ayta kani.",
+    "crashTitle": "Corto circuito!",
+    "crashBody": "Aplicacionpi imapas pantarqun. Huktawan ruway, sichus kaqlla kanqa chayqa, willawayku.",
+    "crashPoke": "Illapata llamiy",
+    "crashOuch": "Achakaw!",
+    "crashHey": "Yaw!",
+    "crashTickles": "Chayqa kusichiwan!",
+    "crashAgain": "Huktawan!",
+    "crashCharged": "Huntasqaña!",
+    "crashContact": "Willawayku",
+    "crashCopied": "Copiasqa",
     "showError": "Llank'ayta kani",
     "clearAppData": "Puriytaqmi hanaq p'anta kullaywanmi k'uchuchuni"
   },

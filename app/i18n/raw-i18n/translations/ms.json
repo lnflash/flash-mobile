@@ -1355,7 +1355,7 @@
     "copiedAccountId": "Menyalin ID akaun anda ke papan klip",
     "yourAccountId": "ID Akaun anda",
     "accountId": "ID Akaun ",
-    "copy": "Copy Copy"
+    "copy": "Salin"
   },
   "TotpRegistrationInitiateScreen": {
     "title": "Pengesahan dua faktor",
@@ -1796,7 +1796,16 @@
     "unexpectedError": "Masalah yang tidak dijangka telah terjadi ",
     "restartApp": "Sila mula semula aplikasi ini",
     "problemPersists": "Jika masalah tidak selesai, hubungi pasukan sokongan",
-    "fatalError": "Maafkan kami, kami sedang hadapi masalah ketika menyediakan data aplikasi ini. Jika masalah belum selesai, sila hubungi pasukan sokongan.",
+    "crashTitle": "Litar pintas!",
+    "crashBody": "Ada sesuatu yang terpelantik dalam aplikasi. Cuba lagi, dan jika ia berterusan, beritahu kami.",
+    "crashPoke": "Cuit kilat itu",
+    "crashOuch": "Aduh!",
+    "crashHey": "Hei!",
+    "crashTickles": "Gelilah!",
+    "crashAgain": "Lagi!",
+    "crashCharged": "Dicas penuh!",
+    "crashContact": "Hubungi kami",
+    "crashCopied": "Disalin",
     "showError": "Pamerkan Masalah",
     "clearAppData": "Padan Data Aplikasi dan Log Keluar"
   },
