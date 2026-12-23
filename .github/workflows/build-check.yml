@@ -92,6 +92,9 @@ jobs:
       - name: Test native voice-pack installation
         run: bash scripts/voice-pack/test-ios-pack.sh
 
+      - name: Create a simulator
+        run: scripts/ci/create-ios-simulator.sh build-check
+
       - name: Build iOS (Debug)
         id: build
         run: |
@@ -101,7 +104,7 @@ jobs:
             -scheme LNFlash \
             -configuration Debug \
             -sdk iphonesimulator \
-            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -destination "id=$SIM_ID" \
             CODE_SIGNING_ALLOWED=NO \
             build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | xcpretty --color
 

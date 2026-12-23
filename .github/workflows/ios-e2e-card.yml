@@ -341,35 +341,9 @@ jobs:
         if: matrix.flows
         run: echo "export NODE_BINARY=$(command -v node)" > ios/.xcode.env.local
 
-      # The runner image varies: one had an iPhone 16, another had no simulator
-      # devices at all for its iOS runtime. Create our own: the newest
-      # available iOS runtime, then the newest plain `iPhone N` that runtime
-      # itself supports (picking them separately can pair a device the runtime
-      # rejects). Same recipe as flash-pos's card e2e job.
       - name: Create a simulator
         if: matrix.flows
-        run: |
-          read -r RUNTIME DEVICE_TYPE < <(xcrun simctl list runtimes available -j | node -e '
-            const num = (a, b) => a.localeCompare(b, undefined, { numeric: true });
-            const r = JSON.parse(require("fs").readFileSync(0, "utf8")).runtimes
-              .filter(x => x.platform === "iOS" && x.isAvailable)
-              .sort((a, b) => num(a.version, b.version))
-              .at(-1);
-            const d = (r?.supportedDeviceTypes ?? [])
-              .filter(t => /^iPhone \d+$/.test(t.name))
-              .sort((a, b) => num(a.name, b.name))
-              .at(-1);
-            console.log(r?.identifier ?? "", d?.identifier ?? "");') || true
-          echo "runtime: ${RUNTIME:-<none>}"
-          echo "device type: ${DEVICE_TYPE:-<none>}"
-          if [ -z "$RUNTIME" ] || [ -z "$DEVICE_TYPE" ]; then
-            echo "::error::No available iOS runtime with a supported plain iPhone device type."
-            xcrun simctl list runtimes available
-            exit 1
-          fi
-          SIM=$(xcrun simctl create flashcard-e2e "$DEVICE_TYPE" "$RUNTIME")
-          echo "SIM_ID=$SIM" >> "$GITHUB_ENV"
-          echo "simulator $SIM ($DEVICE_TYPE, $RUNTIME)"
+        run: scripts/ci/create-ios-simulator.sh flashcard-e2e
 
       # The raw xcodebuild output goes to a file (xcpretty drops the text a
       # failing script phase prints) and is uploaded when the job fails. The
