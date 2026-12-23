@@ -181,7 +181,12 @@ jobs:
       # JVM unit tests (AssistantModelBridgeModuleTest, ENG-690) run here too.
       - name: Build Android (Debug)
         working-directory: android
-        run: ./gradlew assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace
+        # Packaging the debug APK holds whole native libraries in memory, and ran out
+        # of the project's 4 GB when it overlapped the dexing and the unit tests.
+        # The runner has 16 GB.
+        run: |
+          ./gradlew assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace \
+            "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=2g"
 
       - name: Verify speech runtime 16 KB ELF alignment
         run: |
