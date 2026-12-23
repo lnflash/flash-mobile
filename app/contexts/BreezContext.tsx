@@ -1,4 +1,4 @@
-import React, { createContext, useEffect, useRef, useState } from "react"
+import React, { createContext, useEffect, useMemo, useRef, useState } from "react"
 import {
   useAccountUpdateDefaultWalletIdMutation,
   useSetDefaultWalletScreenQuery,
@@ -6,7 +6,7 @@ import {
   WalletCurrency,
 } from "@app/graphql/generated"
 import { getCashWallet } from "@app/graphql/wallets-utils"
-import { usePersistentStateContext } from "@app/store/persistent-state"
+import { usePersistentStateContext, useSavedBalances } from "@app/store/persistent-state"
 import { Alert, Platform } from "react-native"
 import { v4 as uuidv4 } from "uuid"
 import {
@@ -18,6 +18,7 @@ import {
 } from "@app/utils/breez-sdk"
 import { readBreezWallet } from "@app/payments/btc-rail"
 import { useAppConfig } from "@app/hooks/use-app-config"
+import { useStableCallback } from "@app/hooks/use-stable-callback"
 import { useAddressScreenQuery } from "@app/graphql/generated"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import {
@@ -75,6 +76,7 @@ type Props = {
 
 export const BreezProvider = ({ children }: Props) => {
   const { persistentState, updateState } = usePersistentStateContext()
+  const { breezBalance } = useSavedBalances()
   const { appConfig } = useAppConfig()
   const isAuthed = useIsAuthed()
   const { data: meData } = useAddressScreenQuery({
@@ -121,7 +123,7 @@ export const BreezProvider = ({ children }: Props) => {
   const [btcWallet, setBtcWallet] = useState<BtcWallet>({
     id: "",
     walletCurrency: "BTC",
-    balance: persistentState.breezBalance || 0,
+    balance: breezBalance || 0,
     isExternal: true,
   })
   // In-memory only: unlike breezBalance this is not mirrored into persistent
@@ -184,10 +186,7 @@ export const BreezProvider = ({ children }: Props) => {
       // writing a zero over it.
       if (wallet.state !== "ok") return
       const { sats, info: walletInfo } = wallet
-      setBtcWallet((prev) => ({
-        ...prev,
-        balance: sats,
-      }))
+      setBtcWallet((prev) => (prev.balance === sats ? prev : { ...prev, balance: sats }))
       updateState((state: any) => {
         if (state)
           return {
@@ -322,19 +321,28 @@ export const BreezProvider = ({ children }: Props) => {
     }
   }
 
-  return (
-    <BreezContext.Provider
-      value={{
-        btcWallet,
-        sparkUsdtWallet,
-        loading,
-        externalWalletLoading,
-        externalWalletError,
-        refreshBreez,
-        retryExternalWalletRegistration: ensureLightningAddress,
-      }}
-    >
-      {children}
-    </BreezContext.Provider>
+  const stableRefresh = useStableCallback(refreshBreez)
+  const stableRetry = useStableCallback(ensureLightningAddress)
+  const value = useMemo(
+    () => ({
+      btcWallet,
+      sparkUsdtWallet,
+      loading,
+      externalWalletLoading,
+      externalWalletError,
+      refreshBreez: stableRefresh,
+      retryExternalWalletRegistration: stableRetry,
+    }),
+    [
+      btcWallet,
+      sparkUsdtWallet,
+      loading,
+      externalWalletLoading,
+      externalWalletError,
+      stableRefresh,
+      stableRetry,
+    ],
   )
+
+  return <BreezContext.Provider value={value}>{children}</BreezContext.Provider>
 }

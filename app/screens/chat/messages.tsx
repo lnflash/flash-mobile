@@ -21,7 +21,7 @@ import {
   withSendState,
 } from "@app/utils/nostr"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { useChatContext } from "./chatContext"
+import { useChatContext, useChatMessages } from "./chatContext"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { updateLastSeen } from "./utils"
 import { nostrRuntime } from "@app/nostr/runtime/NostrRuntime"
@@ -81,7 +81,7 @@ export const MessagesScreen: React.FC<MessagesScreenProps> = ({
   } = useTheme()
   const styles = useStyles()
   const sg = useStyleGuide()
-  const { rumors, setRumors, reactions, addOptimisticReaction } = useChatContext()
+  const { rumors, setRumors, reactions, addOptimisticReaction } = useChatMessages()
   const navigation = useNavigation<StackNavigationProp<RootStackParamList, "Primary">>()
   const insets = useSafeAreaInsets()
   // Android: reanimated turns adjustResize off while the hook is mounted, so the

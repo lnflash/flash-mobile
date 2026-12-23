@@ -20,7 +20,7 @@ import {
   loadKnownRecipients,
 } from "@app/screens/send-bitcoin-screen/known-recipients"
 
-import { useChatContext } from "../chatContext"
+import { useChatContext, useChatMessages } from "../chatContext"
 import { CreateGroupModal } from "../GroupChat/CreateGroupModal"
 // The same picture the Support chat shows in its own header.
 import SupportPicture from "@app/assets/images/Flash-Mascot.png"
@@ -64,8 +64,9 @@ export const ChatInbox: React.FC = () => {
   const { LL } = useI18nContext()
   const navigation = useNavigation<StackNavigationProp<ChatStackParamList, "chatList">>()
   const rootNavigation = useNavigation<StackNavigationProp<RootStackParamList>>()
-  const { rumors, profileMap, addEventToProfiles, userPublicKey, contactsEvent } =
+  const { profileMap, addEventToProfiles, userPublicKey, contactsEvent } =
     useChatContext()
+  const { rumors } = useChatMessages()
 
   const [filter, setFilter] = useState<InboxFilter>("all")
   const [searchedUsers, setSearchedUsers] = useState<Chat[]>([])

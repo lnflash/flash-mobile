@@ -67,9 +67,10 @@ jest.mock("@app/hooks", () => ({
 }))
 jest.mock("@app/store/persistent-state", () => ({
   usePersistentStateContext: () => ({
-    persistentState: { isAdvanceMode: mockAdvanced, ...mockPersisted },
+    persistentState: { isAdvanceMode: mockAdvanced },
     updateState: jest.fn(),
   }),
+  useSavedBalances: () => mockPersisted,
 }))
 jest.mock("@app/graphql/is-authed-context", () => ({ useIsAuthed: () => true }))
 jest.mock("@app/graphql/generated", () => ({
