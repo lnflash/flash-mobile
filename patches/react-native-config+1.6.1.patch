@@ -1,5 +1,5 @@
 diff --git a/node_modules/react-native-config/android/dotenv.gradle b/node_modules/react-native-config/android/dotenv.gradle
-index 2225375..b5a43cf 100644
+index 2225375..c1503af 100644
 --- a/node_modules/react-native-config/android/dotenv.gradle
 +++ b/node_modules/react-native-config/android/dotenv.gradle
 @@ -61,17 +61,35 @@ def loadDotEnv(flavor = getCurrentFlavor()) {
@@ -40,13 +40,14 @@ index 2225375..b5a43cf 100644
 +        target.buildConfigField "String", k, "\"$v\""
 +        target.resValue "string", k, "\"$escaped\""
      }
- }
+-}
+\ No newline at end of file
++}
 +
 +android {
 +    embedSettings(defaultConfig, project.env)
 +    embedSettings(buildTypes.getByName("debug"), project.debugEnv)
 +}
-\ No newline at end of file
 diff --git a/node_modules/react-native-config/android/src/main/java/com/lugg/RNCConfig/MapConverter.java b/node_modules/react-native-config/android/src/main/java/com/lugg/RNCConfig/MapConverter.java
 index d52c66a..98c5ba1 100644
 --- a/node_modules/react-native-config/android/src/main/java/com/lugg/RNCConfig/MapConverter.java
