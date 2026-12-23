@@ -29,7 +29,7 @@ export const useConnectivity = (): {
   const [isOffline, setIsOffline] = useState(false)
   const [justReconnected, setJustReconnected] = useState(false)
   const wasOfflineRef = useRef(false)
-  const debounceTimer = useRef<ReturnType<typeof setTimeout>>()
+  const debounceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   useEffect(() => {
     // null means "not determined yet" — treat as online, never as offline

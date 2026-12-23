@@ -182,7 +182,7 @@ const useStyles = makeStyles(({ colors }) => ({
     textAlign: "center",
   },
   progressContainer: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     justifyContent: "center",
     alignItems: "center",
   },

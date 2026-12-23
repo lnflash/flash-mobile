@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react"
 import Rate from "react-native-rate"
-import { AccessibilityInfo, StyleSheet, View, InteractionManager } from "react-native"
+import { AccessibilityInfo, StyleSheet, View } from "react-native"
 import { makeStyles, Text } from "@rneui/themed"
 import { StackScreenProps } from "@react-navigation/stack"
 import { getCrashlytics } from "@react-native-firebase/crashlytics"
@@ -139,10 +139,9 @@ const SendBitcoinSuccessScreen: React.FC<Props> = ({ navigation, route }) => {
   } = route.params
 
   useEffect(() => {
-    const task = InteractionManager.runAfterInteractions(() => {
-      onSuccessAddContact?.()
-    })
-    return () => task.cancel()
+    // After the success screen has drawn; `timeout` caps the wait on a busy thread.
+    const task = requestIdleCallback(() => onSuccessAddContact?.(), { timeout: 1000 })
+    return () => cancelIdleCallback(task)
   }, [])
 
   if (isNonZeroMoneyAmount(unitOfAccountAmount)) {

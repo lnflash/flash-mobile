@@ -4,11 +4,9 @@
  * The wrapper is react-native-safe-area-context's SafeAreaView, not the core
  * one. The core component is iOS-only (a plain View on Android) and is
  * deprecated in RN 0.77; the context one pads by the system-bar overlap on
- * both platforms. When the window is not edge-to-edge (Android 14 and older
- * at target 35, or any window that fits system windows) the overlap is 0, so
- * the layout matches the old plain View. When the window IS edge-to-edge
- * (Android 15+ today, every Android 16 device at targetSdk 36) content is
- * pushed out from under the status and navigation bars.
+ * both platforms. The app is edge-to-edge on every Android version
+ * (`edgeToEdgeEnabled` in android/gradle.properties), so content is pushed out
+ * from under the status and navigation bars.
  *
  * It is NOT position-aware, which is what `edges` is for (ENG-611).
  * safe-area-context 5.x reads the nearest *provider's* insets verbatim and
@@ -46,19 +44,18 @@
  * Keyboard: KeyboardAvoidingView is `behavior="padding"` on iOS and
  * `undefined` on Android. With no behavior it renders a plain View, so it
  * contributes nothing on Android and cannot double up with the bottom inset
- * above. Android keyboard avoidance is the caller's job: the manifest's
- * `adjustResize` is ignored under edge-to-edge (and on Android 14 and older
- * while a keyboard-tracking screen is open), so input-at-bottom screens use
- * `useKeyboardPaddingStyle` (app/hooks/use-keyboard-padding.ts), which tracks
- * the IME inset directly. On Android 15+ it subtracts the inset this wrapper
- * already applies; on Android 14 and older the reported height already leaves
- * out the navigation-bar band, so it subtracts nothing.
+ * above. The manifest's `adjustResize` is ignored under edge-to-edge, so on
+ * Android `KeyboardSpacer` (or the `footer`) shrinks the content by the
+ * keyboard, less the inset this wrapper already applies. A screen that pads
+ * itself with `useKeyboardPaddingStyle` (app/hooks/use-keyboard-padding.ts)
+ * sets `handlesKeyboard`, or the two would stack.
  */
 import { HeaderShownContext } from "@react-navigation/elements"
 import * as React from "react"
 import { KeyboardAvoidingView, ScrollView, View } from "react-native"
 import { Edge, SafeAreaView } from "react-native-safe-area-context"
 
+import { KeyboardSpacer } from "./keyboard-spacer"
 import { ScreenFooter } from "./screen-footer"
 
 import { ScreenProps } from "./screen.props"
@@ -73,15 +70,9 @@ import { useStyleGuide } from "@app/rne-theme/style-guide"
  * ThemedStatusBar sets the app-wide tint from the theme mode, which is right
  * for screens that use the theme background. It is wrong for a screen that
  * paints its own full-bleed field under the status bar — a black camera view,
- * a green success screen — and under Android 15+ forced edge-to-edge there is
- * no opaque band left to hide the mismatch, so the clock and signal icons land
+ * a green success screen — and on an edge-to-edge window there is
+ * no opaque band to hide the mismatch, so the clock and signal icons land
  * straight on that field. Those screens declare `statusBar` and get it here.
- *
- * React Native merges the mounted StatusBar stack per prop, so this entry
- * overrides only what it sets: an undefined `backgroundColor` still falls
- * through to the themed entry rather than resetting to the platform default.
- * We pass the screen's own background because that is what the band should be
- * on Android <= 14, where the window still draws a real, opaque one.
  *
  * The entry is scoped to focus by `FocusedStatusBar` (see its comment in
  * app/components/themed-status-bar.tsx) so it cannot leak onto screens pushed
@@ -93,13 +84,8 @@ import { useStyleGuide } from "@app/rne-theme/style-guide"
  * derive the value with `statusBarTintFor` (app/utils/status-bar-tint.ts)
  * rather than hand-picking it per theme mode.
  */
-const ScreenStatusBar: React.FC<Pick<ScreenProps, "statusBar" | "backgroundColor">> = ({
-  statusBar,
-  backgroundColor,
-}) =>
-  statusBar ? (
-    <FocusedStatusBar barStyle={statusBar} backgroundColor={backgroundColor} />
-  ) : null
+const ScreenStatusBar: React.FC<Pick<ScreenProps, "statusBar">> = ({ statusBar }) =>
+  statusBar ? <FocusedStatusBar barStyle={statusBar} /> : null
 
 /** The edges to pad under a navigation header: everything but `top`. */
 const EDGES_BELOW_HEADER: Edge[] = ["left", "right", "bottom"]
@@ -118,6 +104,9 @@ const useSafeAreaEdges = (): Edge[] | undefined => {
   return isHeaderShown ? EDGES_BELOW_HEADER : undefined
 }
 
+/** Take the space that is left over, not the full height of the screen. */
+const FILL_REMAINING = { flex: 1, height: undefined } as const
+
 function ScreenWithoutScrolling(props: ScreenProps) {
   const guide = useStyleGuide()
 
@@ -125,6 +114,8 @@ function ScreenWithoutScrolling(props: ScreenProps) {
   const style = props.style || {}
   const backgroundStyle = { backgroundColor: props.backgroundColor ?? guide.color.page }
   const edges = useSafeAreaEdges()
+  const hasSpacer = !isIos && !props.handlesKeyboard
+  const innerStyle = [preset.inner, hasSpacer ? FILL_REMAINING : null, style]
 
   return (
     <KeyboardAvoidingView
@@ -132,22 +123,18 @@ function ScreenWithoutScrolling(props: ScreenProps) {
       behavior={isIos ? "padding" : undefined}
       keyboardVerticalOffset={offsets[props.keyboardOffset || "none"]}
     >
-      <ScreenStatusBar
-        statusBar={props.statusBar}
-        backgroundColor={props.backgroundColor}
-      />
+      <ScreenStatusBar statusBar={props.statusBar} />
       {props.unsafe ? (
-        <View style={[preset.inner, style]}>{props.children}</View>
+        <View style={innerStyle}>{props.children}</View>
       ) : (
-        <SafeAreaView edges={edges} style={[preset.inner, style]}>
+        <SafeAreaView edges={edges} style={innerStyle}>
           {props.children}
         </SafeAreaView>
       )}
+      {hasSpacer ? <KeyboardSpacer unsafe={props.unsafe} /> : null}
     </KeyboardAvoidingView>
   )
 }
-
-const FILL_REMAINING = { height: undefined } as const
 
 function ScreenWithScrolling(props: ScreenProps) {
   const guide = useStyleGuide()
@@ -157,11 +144,17 @@ function ScreenWithScrolling(props: ScreenProps) {
   const backgroundStyle = { backgroundColor: props.backgroundColor ?? guide.color.page }
   const edges = useSafeAreaEdges()
 
+  const hasSpacer = !isIos && !props.handlesKeyboard && !props.footer
+
   const scroller = (
     <ScrollView
-      // With a footer below it the scroller takes what is left, not the
-      // preset's full height, which would push the footer off the screen.
-      style={[preset.outer, backgroundStyle, props.footer ? FILL_REMAINING : null]}
+      // With something below it the scroller takes what is left, not the
+      // preset's full height, which would push that off the screen.
+      style={[
+        preset.outer,
+        backgroundStyle,
+        props.footer || hasSpacer ? FILL_REMAINING : null,
+      ]}
       // A caller's `flex: 1` or `height` would pin the content to the viewport
       // and leave anything below the fold unreachable; see scrollContentStyle.
       contentContainerStyle={scrollContentStyle([preset.inner, style])}
@@ -172,6 +165,8 @@ function ScreenWithScrolling(props: ScreenProps) {
   )
   const footer = props.footer ? (
     <ScreenFooter unsafe={props.unsafe}>{props.footer}</ScreenFooter>
+  ) : hasSpacer ? (
+    <KeyboardSpacer unsafe={props.unsafe} />
   ) : null
 
   return (
@@ -180,10 +175,7 @@ function ScreenWithScrolling(props: ScreenProps) {
       behavior={isIos ? "padding" : undefined}
       keyboardVerticalOffset={offsets[props.keyboardOffset || "none"]}
     >
-      <ScreenStatusBar
-        statusBar={props.statusBar}
-        backgroundColor={props.backgroundColor}
-      />
+      <ScreenStatusBar statusBar={props.statusBar} />
       {props.unsafe ? (
         <View style={[preset.outer, backgroundStyle]}>
           {scroller}

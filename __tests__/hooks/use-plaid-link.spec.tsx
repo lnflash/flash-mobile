@@ -22,7 +22,7 @@
  */
 
 import { Alert } from "react-native"
-import { renderHook, act } from "@testing-library/react-hooks"
+import { renderHook, act } from "@testing-library/react-native"
 // Auto-mocked by __mocks__/react-native-plaid-link-sdk.js (native module)
 import { create, open } from "react-native-plaid-link-sdk"
 

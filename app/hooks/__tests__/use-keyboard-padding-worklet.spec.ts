@@ -116,7 +116,7 @@ describe("useKeyboardPaddingStyle worklet safety", () => {
 
     // Scope to helpers declared in this file -- that's the exact bug class:
     // a local/imported plain function silently invoked on the UI thread.
-    // Reanimated's own exports (useAnimatedKeyboard, etc.) aren't in
+    // Reanimated's own exports (withTiming, etc.) aren't in
     // declaredFunctions and are correctly skipped.
     const localHelperCalls = [...calledNames].filter((name) =>
       declaredFunctions.has(name),
@@ -133,9 +133,8 @@ describe("useKeyboardPaddingStyle worklet safety", () => {
   })
 
   it("reads the platform outside the worklet, not inside it (ENG-570)", () => {
-    // `Platform` is hoisted into module-scope booleans so the UI-thread copy
-    // of the callback captures plain values, and the platform checks cannot
-    // drift from the flags passed to `useAnimatedKeyboard`.
+    // `Platform` is hoisted into a module-scope boolean so the UI-thread copy
+    // of the callback captures a plain value.
     expect(styleCallbackBody).toBeDefined()
     const identifiers = new Set<string>()
     const collectIdentifiers = (node: ts.Node) => {

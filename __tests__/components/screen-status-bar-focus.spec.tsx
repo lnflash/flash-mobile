@@ -13,10 +13,9 @@
  * A -> B, the merged props must be back to whatever the global themed entry
  * says, not A's override.
  *
- * The same guard also covers the two screens that push their own entry instead
- * of going through `Screen`'s prop — FeaturedProfileView (no `Screen` at all)
- * and NIP17Chat (`translucent`/`transparent`, which the prop cannot express) —
- * so the bare-`View` shape is driven here too.
+ * The same guard also covers a screen that pushes its own entry instead of
+ * going through `Screen`'s prop — FeaturedProfileView (no `Screen` at all) — so
+ * the bare-`View` shape is driven here too.
  */
 import { NavigationContainer } from "@react-navigation/native"
 import { createStackNavigator } from "@react-navigation/stack"
@@ -50,7 +49,7 @@ const BareViewRoute = ({
   navigation: { navigate: (r: string) => void }
 }) => (
   <View>
-    <FocusedStatusBar barStyle="light-content" backgroundColor="#0a0a0a" />
+    <FocusedStatusBar barStyle="light-content" />
     <Text testID="go" onPress={() => navigation.navigate("Plain")}>
       go
     </Text>

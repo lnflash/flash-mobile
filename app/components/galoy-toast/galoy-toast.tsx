@@ -22,7 +22,7 @@ const styles = StyleSheet.create({
   // The forced-update gate (AppUpdateGate) owns a sibling layer one step above
   // this one, so a toast never paints over a hard block — see constants/layers.
   layer: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: TOAST_LAYER_Z,
     elevation: TOAST_LAYER_Z,
   },

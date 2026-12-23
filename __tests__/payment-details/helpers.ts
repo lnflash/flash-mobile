@@ -40,7 +40,7 @@ export const usdSendingWalletDescriptor = {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type CreateFunctionWithSpyParams<T extends (...args: any) => any> = {
   spy: jest.SpyInstance<ReturnType<T>, Parameters<T>>
-  defaultParams: Parameters<T>
+  defaultParams: Parameters<T>[0]
   creatorFunction: T
 }
 

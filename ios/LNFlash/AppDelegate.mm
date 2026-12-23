@@ -63,20 +63,6 @@
   #endif
 }
 
-- (BOOL)application:(UIApplication *)application
-   openURL:(NSURL *)url
-   options:(NSDictionary<UIApplicationOpenURLOptionsKey,id> *)options
-{
-  return [RCTLinkingManager application:application openURL:url options:options];
-}
-- (BOOL)application:(UIApplication *)application continueUserActivity:(nonnull NSUserActivity *)userActivity
- restorationHandler:(nonnull void (^)(NSArray<id<UIUserActivityRestoring>> * _Nullable))restorationHandler
-{
- return [RCTLinkingManager application:application
-                  continueUserActivity:userActivity
-                    restorationHandler:restorationHandler];
-}
-
 @end
 
 @implementation FlashSceneDelegate
@@ -120,19 +106,18 @@
   app.pendingLaunchOptions = nil;
 }
 
+// These are the scene calls on purpose. In an app with scenes, React Native ignores links
+// handed to its application:openURL: and application:continueUserActivity: methods.
 - (void)scene:(UIScene *)scene openURLContexts:(NSSet<UIOpenURLContext *> *)contexts
 {
+  // One at a time: React Native passes on only the first link of a set.
   for (UIOpenURLContext *link in contexts) {
-    NSMutableDictionary *details = [NSMutableDictionary new];
-    if (link.options.sourceApplication) details[UIApplicationOpenURLOptionsSourceApplicationKey] = link.options.sourceApplication;
-    if (link.options.annotation) details[UIApplicationOpenURLOptionsAnnotationKey] = link.options.annotation;
-    details[UIApplicationOpenURLOptionsOpenInPlaceKey] = @(link.options.openInPlace);
-    [RCTLinkingManager application:UIApplication.sharedApplication openURL:link.URL options:details];
+    [RCTLinkingManager scene:scene openURLContexts:[NSSet setWithObject:link]];
   }
 }
 
 - (void)scene:(UIScene *)scene continueUserActivity:(NSUserActivity *)activity
 {
-  [RCTLinkingManager application:UIApplication.sharedApplication continueUserActivity:activity restorationHandler:^(NSArray *restorableObjects) {}];
+  [RCTLinkingManager scene:scene continueUserActivity:activity];
 }
 @end

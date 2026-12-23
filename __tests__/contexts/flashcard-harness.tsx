@@ -59,7 +59,7 @@ export type ProviderOptions = {
   isAuthed?: boolean
   /** The persistent-state `updateState`, so a spec can see what was written. */
   updateState?: jest.Mock
-  children?: JSX.Element
+  children?: React.JSX.Element
   /** What the provider mounts inside, e.g. the app's navigation container. */
   container?: React.ComponentType<React.PropsWithChildren>
 }

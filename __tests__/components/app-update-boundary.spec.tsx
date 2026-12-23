@@ -96,7 +96,7 @@ describe("AppUpdateBoundary", () => {
 
     const element = AppUpdateBoundary({ children: <Text>app content</Text> })
     const children = React.Children.toArray(
-      (element as React.ReactElement).props.children,
+      (element as React.ReactElement<React.PropsWithChildren>).props.children,
     )
 
     const last = children[children.length - 1] as React.ReactElement

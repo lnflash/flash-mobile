@@ -48,57 +48,21 @@ index 2225375..c1503af 100644
 +    embedSettings(defaultConfig, project.env)
 +    embedSettings(buildTypes.getByName("debug"), project.debugEnv)
 +}
-diff --git a/node_modules/react-native-config/android/src/main/java/com/lugg/RNCConfig/MapConverter.java b/node_modules/react-native-config/android/src/main/java/com/lugg/RNCConfig/MapConverter.java
-index d52c66a..98c5ba1 100644
---- a/node_modules/react-native-config/android/src/main/java/com/lugg/RNCConfig/MapConverter.java
-+++ b/node_modules/react-native-config/android/src/main/java/com/lugg/RNCConfig/MapConverter.java
-@@ -29,7 +29,7 @@ class MapConverter {
-     } else if (value instanceof Integer) {
-       map.putInt(key, (Integer) value);
-     } else if (value instanceof Long) {
--      map.putLong(key, (Long) value);
-+      map.putDouble(key, ((Long) value).doubleValue());
-     } else if (value instanceof Double) {
-       map.putDouble(key, (Double) value);
-     } else if (value instanceof Float) {
-diff --git a/node_modules/react-native-config/android/src/main/java/com/lugg/RNCConfig/RNCConfigPackage.java b/node_modules/react-native-config/android/src/main/java/com/lugg/RNCConfig/RNCConfigPackage.java
-index 9ddb65f..bf0561e 100644
---- a/node_modules/react-native-config/android/src/main/java/com/lugg/RNCConfig/RNCConfigPackage.java
-+++ b/node_modules/react-native-config/android/src/main/java/com/lugg/RNCConfig/RNCConfigPackage.java
-@@ -1,15 +1,16 @@
- package com.lugg.RNCConfig;
- 
- import androidx.annotation.NonNull;
--import com.facebook.react.BaseReactPackage;
-+import com.facebook.react.TurboReactPackage;
- import com.facebook.react.bridge.NativeModule;
- import com.facebook.react.bridge.ReactApplicationContext;
- import com.facebook.react.module.model.ReactModuleInfo;
- import com.facebook.react.module.model.ReactModuleInfoProvider;
- import java.util.HashMap;
- import java.util.Map;
-+import java.util.Collections;
- 
--public class RNCConfigPackage extends BaseReactPackage {
-+public class RNCConfigPackage extends TurboReactPackage {
- 
-   @Override
-   public NativeModule getModule(String name, @NonNull ReactApplicationContext reactContext) {
 diff --git a/node_modules/react-native-config/ios/ReactNativeConfig/BuildDotenvConfig.rb b/node_modules/react-native-config/ios/ReactNativeConfig/BuildDotenvConfig.rb
-index bdd609a..786c1c8 100755
+index 2fa392b..6e56403 100755
 --- a/node_modules/react-native-config/ios/ReactNativeConfig/BuildDotenvConfig.rb
 +++ b/node_modules/react-native-config/ios/ReactNativeConfig/BuildDotenvConfig.rb
 @@ -13,7 +13,7 @@ Encoding.default_external = Encoding::UTF_8
  Encoding.default_internal = Encoding::UTF_8
  
- dotenv, custom_env = read_dot_env(envs_root)
+ dotenv, custom_env, resolution = read_dot_env(envs_root)
 -puts "read dotenv #{dotenv}"
 +puts "read dotenv #{dotenv.keys}"
  
  # create obj file that sets DOT_ENV as a NSDictionary
  dotenv_objc = dotenv.map { |k, v| %(@"#{k}":@"#{v.chomp}") }.join(',')
 diff --git a/node_modules/react-native-config/ios/ReactNativeConfig/ReadDotEnv.rb b/node_modules/react-native-config/ios/ReactNativeConfig/ReadDotEnv.rb
-index 6f80914..3ef48f8 100755
+index 19afd03..b96e24e 100755
 --- a/node_modules/react-native-config/ios/ReactNativeConfig/ReadDotEnv.rb
 +++ b/node_modules/react-native-config/ios/ReactNativeConfig/ReadDotEnv.rb
 @@ -1,6 +1,8 @@
@@ -110,13 +74,16 @@ index 6f80914..3ef48f8 100755
  # Allow utf-8 charactor in config value
  # For example, APP_NAME=中文字符
  Encoding.default_external = Encoding::UTF_8
-@@ -59,5 +61,20 @@ def read_dot_env(envs_root)
-       puts('**************************')
-       return [{}, false] # set dotenv as an empty hash
+@@ -126,8 +128,24 @@ def read_dot_env(envs_root)
+                            requested: file, fell_back: false }]
    end
--  [dotenv, custom_env]
-+  [listed_settings(dotenv, envs_root), custom_env]
-+end
+ 
++  dotenv = listed_settings(dotenv, envs_root)
+   [dotenv, custom_env, { found: true, path: resolved_path, tried: tried,
+                          source: selection[:source], requested: file,
+                          fell_back: selection[:source] == :envfile &&
+                                     !requested_paths.include?(resolved_path) }]
+ end
 +
 +# Flash: only the settings listed in config/embedded-settings.json reach the
 +# app, and its debugOnly ones only debug builds. No list, no build.
@@ -131,4 +98,4 @@ index 6f80914..3ef48f8 100755
 +  left_out = dotenv.size - kept.size
 +  puts "Left #{left_out} unlisted setting(s) out of the app" if left_out.positive?
 +  kept
- end
++end

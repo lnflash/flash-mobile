@@ -89,14 +89,16 @@ export function MerchantMapView({
   const initial = useRef(area).current
   const camera = useSharedValue(initial)
   const [size, setSize] = useState({ width: 0, height: 0 })
-  const onChange = useEvent<{ region: Area; continuous: boolean }>(
+  const onRegion = useEvent<{ region: Area }>(
     (event) => {
       "worklet"
       if (!event.region || event.region.longitudeDelta <= 0) return
       camera.value = event.region
-      if (!event.continuous) runOnJS(onArea)(event.region)
+      if (event.eventName.endsWith("onRegionChangeComplete")) {
+        runOnJS(onArea)(event.region)
+      }
     },
-    ["onChange"],
+    ["onRegionChange", "onRegionChangeComplete"],
   )
   return (
     <View
@@ -110,7 +112,8 @@ export function MerchantMapView({
       }
     >
       <AnimatedMap
-        {...{ onChange }}
+        // Reanimated swaps this one prop for the two event names given to useEvent.
+        {...{ onRegion }}
         ref={map}
         style={StyleSheet.absoluteFill}
         showsUserLocation

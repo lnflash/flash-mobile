@@ -160,7 +160,7 @@ describe("Screen safe-area wrapper (ENG-605)", () => {
     expect(getByText("child")).toBeTruthy()
     // The nearest ancestor View of the child is the unsafe wrapper.
     const wrapper = getByText("child").parent?.parent
-    expect(wrapper?.type).toBe(View)
+    expect(wrapper?.type).toBe("View")
     expect(flat(wrapper as { props: { style?: unknown } }).paddingTop).toBeUndefined()
   })
 
@@ -210,9 +210,6 @@ describe("Screen status-bar override (ENG-609)", () => {
 
       const bar = screen.UNSAFE_getByType(StatusBar)
       expect(bar.props.barStyle).toBe(statusBar)
-      // Android <= 14 still paints a real band; it should be the screen's own
-      // field, not the themed white one inherited from the app root.
-      expect(bar.props.backgroundColor).toBe("#000")
     })
   })
 
@@ -225,15 +222,5 @@ describe("Screen status-bar override (ENG-609)", () => {
 
     const bar = screen.UNSAFE_getByType(StatusBar)
     expect(bar.props.barStyle).toBe("light-content")
-    expect(bar.props.backgroundColor).toBe("#007856")
-  })
-
-  it("leaves the band colour undefined when the screen names no background", () => {
-    // React Native merges the StatusBar stack per prop and skips undefined, so
-    // an override that only names a tint still inherits the themed band rather
-    // than resetting it to the platform default grey.
-    const screen = renderScreen(EDGE_TO_EDGE, { statusBar: "light-content" })
-
-    expect(screen.UNSAFE_getByType(StatusBar).props.backgroundColor).toBeUndefined()
   })
 })

@@ -73,12 +73,13 @@ jobs:
       - name: Install JS dependencies
         run: yarn install --frozen-lockfile
 
+      # No restore-keys: pods from another Podfile.lock hold old local podspecs, and
+      # `pod install` refuses to go on when a React Native upgrade changes them.
       - name: Cache CocoaPods
         uses: actions/cache@v6
         with:
           path: ios/Pods
           key: pods-${{ runner.os }}-${{ hashFiles('ios/Podfile.lock') }}
-          restore-keys: pods-${{ runner.os }}-
 
       # From ios/, as in ios-e2e-card.yml: the Podfile's post_install resolves
       # its paths against the current directory and skips its Xcode fixes from
@@ -95,6 +96,9 @@ jobs:
       - name: Test native voice-pack installation
         run: bash scripts/voice-pack/test-ios-pack.sh
 
+      - name: Create a simulator
+        run: scripts/ci/create-ios-simulator.sh build-check
+
       # A setting config/embedded-settings.json does not list: the check after
       # the build must not find it.
       - name: Setup build settings
@@ -110,6 +114,7 @@ jobs:
       # pipefail: without it the step reports xcpretty's exit code, so a build
       # that failed still passed. The raw log has what xcpretty leaves out.
       - name: Build iOS (Debug)
+        id: build
         run: |
           set -o pipefail
           xcodebuild \
@@ -117,15 +122,13 @@ jobs:
             -scheme LNFlash \
             -configuration Debug \
             -sdk iphonesimulator \
-            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -destination "id=$SIM_ID" \
             CODE_SIGNING_ALLOWED=NO \
             build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | xcpretty --color
 
-      - name: Show why the build failed
-        if: failure()
-        run: |
-          grep -nE "error:|BUILD FAILED|Command .* failed" "$RUNNER_TEMP/xcodebuild.log" | tail -40 || true
-          tail -60 "$RUNNER_TEMP/xcodebuild.log" || true
+      - name: Show the build errors
+        if: failure() && steps.build.outcome == 'failure'
+        run: scripts/ci/show-xcode-errors.sh "$RUNNER_TEMP/xcodebuild.log"
 
       - name: Check that only listed settings were embedded
         run: python3 scripts/ci/check_embedded_settings.py ios --debug

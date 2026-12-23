@@ -40,10 +40,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
  * system bars.
  *
  * `useSafeAreaInsets` returns 0 for every edge the window does not extend
- * under, so on a non-edge-to-edge window (Android 14 and older at target 35,
- * including while a `useAnimatedKeyboard` screen is open there; see
- * `use-keyboard-padding.ts`) the result equals the base padding and the
- * layout is unchanged.
+ * under, so on a window that is not edge-to-edge the result equals the base
+ * padding and the layout is unchanged.
  */
 const numberOr = (value: unknown, fallback: number): number =>
   typeof value === "number" ? value : fallback

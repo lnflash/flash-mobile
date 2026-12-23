@@ -66,7 +66,7 @@ export const VoiceAudition = ({
   const [playing, setPlaying] = useState<string>()
   const [failed, setFailed] = useState(false)
   const generation = useRef(0)
-  const active = useRef<string>()
+  const active = useRef<string | undefined>(undefined)
   const mounted = useRef(true)
   const stop = useCallback(async () => {
     generation.current += 1

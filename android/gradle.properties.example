@@ -15,6 +15,19 @@ newArchEnabled=true
 # Enable Hermes JS engine
 hermesEnabled=true
 
+# Draw behind the system bars on every Android version, so that they all follow the
+# one layout path. Android 15 and later do it whatever this says. Modal windows are
+# full height too: see ModalKeyboardInsets.kt.
+edgeToEdgeEnabled=true
+
+# Opt out of AGP 9's built-in Kotlin and new DSL, which many React Native libraries
+# do not support yet. AGP 10 removes both switches.
+android.builtInKotlin=false
+android.newDsl=false
+
+# Without this, release builds crash at start: see android/gradle.properties.
+android.r8.strictFullModeForKeepRules=false
+
 # Override galoymoney react-native-geetest-module SDK versions
 GeetestModule_compileSdkVersion=android-31
 GeetestModule_targetSdkVersion=31

@@ -792,7 +792,7 @@ const scanSheetVerifying = (
 type ReadFlashcard = FlashcardInterface["readFlashcard"]
 
 type Props = {
-  children: string | JSX.Element | JSX.Element[]
+  children: string | React.JSX.Element | React.JSX.Element[]
 }
 
 export const FlashcardProvider = ({ children }: Props) => {
@@ -821,7 +821,7 @@ export const FlashcardProvider = ({ children }: Props) => {
   // operation's re-read, a late mint answer) decides against this, never
   // against the render that started it, which can predate a write the flow
   // has to respect. Every write goes through `setCashuCard`.
-  const cashuCardRef = useRef<CashuCardState>()
+  const cashuCardRef = useRef<CashuCardState | undefined>(undefined)
   const setCashuCard = (card: CashuCardState | undefined) => {
     cashuCardRef.current = card
     setCashuCardState(card)

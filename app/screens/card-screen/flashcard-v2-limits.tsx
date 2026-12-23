@@ -155,7 +155,7 @@ export const FlashcardV2LimitsScreen = () => {
   const keyboardPadding = useKeyboardPaddingStyle(insets.bottom)
   const scroller = useRef<ScrollView>(null)
   const fieldTops = useRef<Record<string, number>>({})
-  const focusedField = useRef<string>()
+  const focusedField = useRef<string | undefined>(undefined)
   const showFocusedField = () => {
     const id = focusedField.current
     const top = id === undefined ? undefined : fieldTops.current[id]
@@ -269,7 +269,7 @@ export const FlashcardV2LimitsScreen = () => {
   }
 
   return (
-    <Screen preset="fixed" backgroundColor={guide.color.page}>
+    <Screen handlesKeyboard preset="fixed" backgroundColor={guide.color.page}>
       <ScrollView ref={scroller} automaticallyAdjustKeyboardInsets testID="limits-scroll">
         <Animated.View style={keyboardPadding} testID="limits-keyboard-padding">
           <View style={styles.container}>

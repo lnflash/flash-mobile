@@ -16,8 +16,11 @@ REQUIRED = {
     # react-native-config: the .env values, of which .env.example has one
     "com.lnflash.BuildConfig": ["VERSION_NAME", "FLASH_VOICE_PACK_BASE_URL"],
     # React Native and the JNI bridge
-    "com.facebook.react.bridge.CatalystInstanceImpl": [],
+    "com.facebook.react.runtime.ReactInstance": [],
     "com.facebook.jni.HybridData": [],
+    # Databases that Room creates by name; the first one while the app starts
+    "androidx.work.impl.WorkDatabase_Impl": ["<init>"],
+    "app.notifee.core.database.NotifeeCoreDatabase_Impl": ["<init>"],
     # Breez: wallet
     "com.breeztech.breezsdkspark.BreezSdkSparkReactNativeModule": [],
     # Animation, navigation, camera

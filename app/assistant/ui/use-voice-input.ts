@@ -44,12 +44,12 @@ export const useVoiceInput = ({
   const [preview, setPreview] = useState("")
   const [problem, setProblem] = useState<VoiceProblem>()
   const [showFinishing, setShowFinishing] = useState(false)
-  const session = useRef<Session>()
+  const session = useRef<Session | undefined>(undefined)
   const latest = useRef({ enabled, busy, onSubmit, beforeCapture, contextualStrings })
   latest.current = { enabled, busy, onSubmit, beforeCapture, contextualStrings }
   const mounted = useRef(true)
   const focused = useRef(false)
-  const deadline = useRef<ReturnType<typeof setTimeout>>()
+  const deadline = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const checkGeneration = useRef(0)
 
   const clearDeadline = useCallback(() => {

@@ -38,9 +38,9 @@ describe("iOS scene launch", () => {
   })
 
   it("forwards URL opens and universal links from the scene to React Native", () => {
-    expect(appDelegate).toMatch(/openURLContexts:[\s\S]*RCTLinkingManager application:/)
-    expect(appDelegate).toMatch(
-      /continueUserActivity:[\s\S]*RCTLinkingManager application:/,
-    )
+    expect(appDelegate).toMatch(/\[RCTLinkingManager scene:scene openURLContexts:/)
+    expect(appDelegate).toMatch(/\[RCTLinkingManager scene:scene continueUserActivity:/)
+    // React Native drops links handed to these in an app that has scenes.
+    expect(appDelegate).not.toMatch(/\[RCTLinkingManager application:/)
   })
 })

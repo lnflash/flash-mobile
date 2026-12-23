@@ -15,7 +15,7 @@ describe("the style guide's gallery", () => {
     it(`shows every shared part in ${name}`, () => {
       render(<Story />)
       expect(screen.getByTestId(logo)).toBeTruthy()
-      expect(screen.getByRole("tablist", { name: "Wallet" })).toBeTruthy()
+      expect(screen.getByLabelText("Wallet").props.accessibilityRole).toBe("tablist")
       expect(screen.getByRole("button", { name: "Send" })).toBeTruthy()
       expect(screen.getByText("Back up")).toBeTruthy()
       expect(screen.getByText("+J$2,000.00")).toBeTruthy()

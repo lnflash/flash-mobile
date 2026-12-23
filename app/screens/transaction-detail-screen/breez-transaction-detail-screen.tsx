@@ -36,9 +36,9 @@ import {
 
 type RowProps = {
   entry: string
-  value?: string | JSX.Element
+  value?: string | React.JSX.Element
   isOnChain?: boolean
-  content?: JSX.Element
+  content?: React.JSX.Element
 }
 
 const Row = ({ entry, value, isOnChain, content }: RowProps) => {

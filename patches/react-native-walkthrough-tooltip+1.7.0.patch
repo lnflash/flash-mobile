@@ -1,0 +1,13 @@
+diff --git a/node_modules/react-native-walkthrough-tooltip/src/styles.js b/node_modules/react-native-walkthrough-tooltip/src/styles.js
+index d706274..580b65f 100644
+--- a/node_modules/react-native-walkthrough-tooltip/src/styles.js
++++ b/node_modules/react-native-walkthrough-tooltip/src/styles.js
+@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
+ 
+ const styles = StyleSheet.create({
+   container: {
+-    // absoluteFillObject was removed in RN 0.85 - absoluteFill is the object
++    // absoluteFill was removed in RN 0.85 - absoluteFill is the object
+     ...StyleSheet.absoluteFill,
+     opacity: 0,
+     backgroundColor: 'transparent',

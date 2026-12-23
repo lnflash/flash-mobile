@@ -109,12 +109,12 @@ const styles = StyleSheet.create({
   face: { width: "100%", height: "100%" },
   printed: { backgroundColor: TRANSPARENT },
   clip: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     overflow: "hidden",
     backgroundColor: CARD_PALETTE.base,
   },
   outline: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     borderWidth: 1,
     borderColor: CARD_PALETTE.greenDeep,
   },

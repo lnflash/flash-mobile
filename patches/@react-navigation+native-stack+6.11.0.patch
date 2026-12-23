@@ -1,0 +1,182 @@
+diff --git a/node_modules/@react-navigation/native-stack/lib/commonjs/views/NativeStackView.native.js b/node_modules/@react-navigation/native-stack/lib/commonjs/views/NativeStackView.native.js
+index 52f01c1..030d9f1 100644
+--- a/node_modules/@react-navigation/native-stack/lib/commonjs/views/NativeStackView.native.js
++++ b/node_modules/@react-navigation/native-stack/lib/commonjs/views/NativeStackView.native.js
+@@ -10,6 +10,7 @@ var React = _interopRequireWildcard(require("react"));
+ var _reactNative = require("react-native");
+ var _reactNativeSafeAreaContext = require("react-native-safe-area-context");
+ var _reactNativeScreens = require("react-native-screens");
++var _SafeAreaView = require("react-native-screens/lib/commonjs/components/safe-area/SafeAreaView");
+ var _warnOnce = _interopRequireDefault(require("warn-once"));
+ var _useDismissedRouteError = _interopRequireDefault(require("../utils/useDismissedRouteError"));
+ var _useInvalidPreventRemoveError = _interopRequireDefault(require("../utils/useInvalidPreventRemoveError"));
+@@ -20,6 +21,31 @@ function _getRequireWildcardCache(nodeInterop) { if (typeof WeakMap !== "functio
+ function _interopRequireWildcard(obj, nodeInterop) { if (!nodeInterop && obj && obj.__esModule) { return obj; } if (obj === null || typeof obj !== "object" && typeof obj !== "function") { return { default: obj }; } var cache = _getRequireWildcardCache(nodeInterop); if (cache && cache.has(obj)) { return cache.get(obj); } var newObj = {}; var hasPropertyDescriptor = Object.defineProperty && Object.getOwnPropertyDescriptor; for (var key in obj) { if (key !== "default" && Object.prototype.hasOwnProperty.call(obj, key)) { var desc = hasPropertyDescriptor ? Object.getOwnPropertyDescriptor(obj, key) : null; if (desc && (desc.get || desc.set)) { Object.defineProperty(newObj, key, desc); } else { newObj[key] = obj[key]; } } } newObj.default = obj; if (cache) { cache.set(obj, newObj); } return newObj; }
+ function _extends() { _extends = Object.assign ? Object.assign.bind() : function (target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i]; for (var key in source) { if (Object.prototype.hasOwnProperty.call(source, key)) { target[key] = source[key]; } } } return target; }; return _extends.apply(this, arguments); }
+ const isAndroid = _reactNative.Platform.OS === 'android';
++/**
++ * From iOS 26 on, react-native-screens 4.31 lays every screen out under the
++ * navigation bar and leaves it to its own `ScreenStackItem` to move the content
++ * below an opaque one. This version of native-stack renders `Screen` itself, so
++ * it has to do the same. Mirrors `getSafeAreaEdges` in ScreenStackItem.tsx.
++ */
++const isContentUnderHeader = () => _reactNative.Platform.OS === 'ios' && parseInt(String(_reactNative.Platform.Version), 10) >= 26;
++const isHeaderOpaque = options => {
++  const {
++    header,
++    headerShown,
++    headerBackground,
++    headerTransparent,
++    headerLargeTitle,
++    headerSearchBarOptions
++  } = options;
++
++  // A custom `header` takes its own space, and hides the native one.
++  if (headerShown === false || header !== undefined) {
++    return false;
++  }
++
++  // The opposite of `translucent` in HeaderConfig.tsx
++  return !(headerBackground != null || headerTransparent || (headerSearchBarOptions != null || headerLargeTitle) && headerTransparent !== false);
++};
+ const MaybeNestedStack = _ref => {
+   let {
+     options,
+@@ -48,7 +74,11 @@ const MaybeNestedStack = _ref => {
+       backgroundColor: colors.background
+     }, contentStyle],
+     stackPresentation: presentation === 'card' ? 'push' : presentation
+-  }, children);
++  }, isContentUnderHeader() ? /*#__PURE__*/React.createElement(_SafeAreaView.SafeAreaView, {
++    edges: {
++      top: isHeaderOpaque(options)
++    }
++  }, children) : children);
+   if (isHeaderInModal) {
+     return /*#__PURE__*/React.createElement(_reactNativeScreens.ScreenStack, {
+       style: styles.container
+diff --git a/node_modules/@react-navigation/native-stack/lib/module/views/NativeStackView.native.js b/node_modules/@react-navigation/native-stack/lib/module/views/NativeStackView.native.js
+index 49150d9..fd4e762 100644
+--- a/node_modules/@react-navigation/native-stack/lib/module/views/NativeStackView.native.js
++++ b/node_modules/@react-navigation/native-stack/lib/module/views/NativeStackView.native.js
+@@ -5,12 +5,39 @@ import * as React from 'react';
+ import { Platform, StyleSheet, View } from 'react-native';
+ import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
+ import { Screen, ScreenStack } from 'react-native-screens';
++// Not exported from the package's entry point.
++import { SafeAreaView as ScreenSafeAreaView } from 'react-native-screens/lib/module/components/safe-area/SafeAreaView';
+ import warnOnce from 'warn-once';
+ import useDismissedRouteError from '../utils/useDismissedRouteError';
+ import useInvalidPreventRemoveError from '../utils/useInvalidPreventRemoveError';
+ import DebugContainer from './DebugContainer';
+ import HeaderConfig from './HeaderConfig';
+ const isAndroid = Platform.OS === 'android';
++/**
++ * From iOS 26 on, react-native-screens 4.31 lays every screen out under the
++ * navigation bar and leaves it to its own `ScreenStackItem` to move the content
++ * below an opaque one. This version of native-stack renders `Screen` itself, so
++ * it has to do the same. Mirrors `getSafeAreaEdges` in ScreenStackItem.tsx.
++ */
++const isContentUnderHeader = () => Platform.OS === 'ios' && parseInt(String(Platform.Version), 10) >= 26;
++const isHeaderOpaque = options => {
++  const {
++    header,
++    headerShown,
++    headerBackground,
++    headerTransparent,
++    headerLargeTitle,
++    headerSearchBarOptions
++  } = options;
++
++  // A custom `header` takes its own space, and hides the native one.
++  if (headerShown === false || header !== undefined) {
++    return false;
++  }
++
++  // The opposite of `translucent` in HeaderConfig.tsx
++  return !(headerBackground != null || headerTransparent || (headerSearchBarOptions != null || headerLargeTitle) && headerTransparent !== false);
++};
+ const MaybeNestedStack = _ref => {
+   let {
+     options,
+@@ -39,7 +66,11 @@ const MaybeNestedStack = _ref => {
+       backgroundColor: colors.background
+     }, contentStyle],
+     stackPresentation: presentation === 'card' ? 'push' : presentation
+-  }, children);
++  }, isContentUnderHeader() ? /*#__PURE__*/React.createElement(ScreenSafeAreaView, {
++    edges: {
++      top: isHeaderOpaque(options)
++    }
++  }, children) : children);
+   if (isHeaderInModal) {
+     return /*#__PURE__*/React.createElement(ScreenStack, {
+       style: styles.container
+diff --git a/node_modules/@react-navigation/native-stack/src/views/NativeStackView.native.tsx b/node_modules/@react-navigation/native-stack/src/views/NativeStackView.native.tsx
+index 3d2bd43..b98eb4e 100644
+--- a/node_modules/@react-navigation/native-stack/src/views/NativeStackView.native.tsx
++++ b/node_modules/@react-navigation/native-stack/src/views/NativeStackView.native.tsx
+@@ -28,6 +28,8 @@ import {
+   ScreenStack,
+   StackPresentationTypes,
+ } from 'react-native-screens';
++// Not exported from the package's entry point.
++import { SafeAreaView as ScreenSafeAreaView } from 'react-native-screens/src/components/safe-area/SafeAreaView';
+ import warnOnce from 'warn-once';
+ 
+ import type {
+@@ -43,6 +45,39 @@ import HeaderConfig from './HeaderConfig';
+ 
+ const isAndroid = Platform.OS === 'android';
+ 
++/**
++ * From iOS 26 on, react-native-screens 4.31 lays every screen out under the
++ * navigation bar and leaves it to its own `ScreenStackItem` to move the content
++ * below an opaque one. This version of native-stack renders `Screen` itself, so
++ * it has to do the same. Mirrors `getSafeAreaEdges` in ScreenStackItem.tsx.
++ */
++const isContentUnderHeader = () =>
++  Platform.OS === 'ios' && parseInt(String(Platform.Version), 10) >= 26;
++
++const isHeaderOpaque = (options: NativeStackNavigationOptions) => {
++  const {
++    header,
++    headerShown,
++    headerBackground,
++    headerTransparent,
++    headerLargeTitle,
++    headerSearchBarOptions,
++  } = options;
++
++  // A custom `header` takes its own space, and hides the native one.
++  if (headerShown === false || header !== undefined) {
++    return false;
++  }
++
++  // The opposite of `translucent` in HeaderConfig.tsx
++  return !(
++    headerBackground != null ||
++    headerTransparent ||
++    ((headerSearchBarOptions != null || headerLargeTitle) &&
++      headerTransparent !== false)
++  );
++};
++
+ const MaybeNestedStack = ({
+   options,
+   route,
+@@ -90,7 +125,13 @@ const MaybeNestedStack = ({
+       ]}
+       stackPresentation={presentation === 'card' ? 'push' : presentation}
+     >
+-      {children}
++      {isContentUnderHeader() ? (
++        <ScreenSafeAreaView edges={{ top: isHeaderOpaque(options) }}>
++          {children}
++        </ScreenSafeAreaView>
++      ) : (
++        children
++      )}
+     </DebugContainer>
+   );
+ 

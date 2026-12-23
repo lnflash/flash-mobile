@@ -5,6 +5,7 @@ import {
   CountryCode as PhoneNumberCountryCode,
   getCountryCallingCode,
 } from "libphonenumber-js/mobile"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 import CountryPicker, {
   DARK_THEME,
   DEFAULT_THEME,
@@ -34,6 +35,7 @@ const PhoneNumberInput: React.FC<Props> = ({
   setCountryCode,
   setPhoneNumber,
 }) => {
+  const insets = useSafeAreaInsets()
   const styles = useStyles()
   const sg = useStyleGuide()
   const { mode } = useTheme().theme
@@ -74,6 +76,7 @@ const PhoneNumberInput: React.FC<Props> = ({
         contentStyle={styles.inputContainer}
       >
         <CountryPicker
+          modalInsets={insets}
           theme={mode === "dark" ? DARK_THEME : DEFAULT_THEME}
           countryCode={countryCode || DEFAULT_COUNTRY_CODE}
           countryCodes={supportedCountries}

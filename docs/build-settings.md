@@ -21,6 +21,6 @@ To add a setting, put it in the list and use it. `__tests__/ci/embedded-settings
 
 How it is enforced:
 
-- `patches/react-native-config+1.6.1.patch` filters what the library reads, on Android and iOS. When you upgrade the library, carry the patch over.
+- `patches/react-native-config+1.7.2.patch` filters what the library reads, on Android and iOS. When you upgrade the library, carry the patch over.
 - `babel.config.js` passes the list to `react-native-dotenv`, which refuses to import any other name, the `debugOnly` ones included.
 - `scripts/ci/check_embedded_settings.py` reads what a build really embedded. The store lanes run it before they upload, `yarn aab-android` and `yarn apk-android` run it after they build, and the Build Check workflow runs it on every pull request. After an Xcode archive made by hand, run `python3 scripts/ci/check_embedded_settings.py ios`.

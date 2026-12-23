@@ -33,10 +33,10 @@ export const useTopUpHolds = ({
   const [active, setActive] = useState(AppState.currentState === "active")
   const [nfcOff, setNfcOff] = useState(false)
   // The one hold waiting to start, a press's or the automatic one's.
-  const pending = useRef<() => void>()
+  const pending = useRef<(() => void) | undefined>(undefined)
   // Bumped whenever `pending` is set, so the start effect looks again.
   const [asked, setAsked] = useState(0)
-  const armedFor = useRef<string>()
+  const armedFor = useRef<string | undefined>(undefined)
   const onAutoRef = useRef(onAuto)
   onAutoRef.current = onAuto
 

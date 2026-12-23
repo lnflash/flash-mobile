@@ -23,9 +23,6 @@ type Tree = ReturnType<typeof render>
 
 const barStyleOf = (tree: Tree) => tree.UNSAFE_getByType(StatusBar).props.barStyle
 
-const barBackgroundOf = (tree: Tree) =>
-  tree.UNSAFE_getByType(StatusBar).props.backgroundColor
-
 describe("ThemedStatusBar", () => {
   it("uses dark icons on the light theme, so they stay visible on light screens", () => {
     // ENG-609: this was hard-coded to light-content, which put white icons on
@@ -35,15 +32,6 @@ describe("ThemedStatusBar", () => {
 
   it("uses light icons on the dark theme", () => {
     expect(barStyleOf(renderInMode("dark"))).toBe("light-content")
-  })
-
-  it("paints the band with the theme background, which Android <= 14 still renders", () => {
-    // minSdkVersion is 26 and the app theme sets no android:statusBarColor, so on
-    // Android 8-14 the window still paints an opaque band. Leaving this unset
-    // would hand those devices RN's platform default (#757575 grey) rather than
-    // the screen background underneath.
-    expect(barBackgroundOf(renderInMode("light"))).toBe("#FFFFFF")
-    expect(barBackgroundOf(renderInMode("dark"))).toBe("#000000")
   })
 
   it("follows a runtime theme switch without remounting", () => {
@@ -64,12 +52,10 @@ describe("ThemedStatusBar", () => {
     )
 
     expect(barStyleOf(tree)).toBe("dark-content")
-    expect(barBackgroundOf(tree)).toBe("#FFFFFF")
 
     act(() => setMode?.("dark"))
 
     expect(barStyleOf(tree)).toBe("light-content")
-    expect(barBackgroundOf(tree)).toBe("#000000")
   })
 
   it("shouts in dev when mounted outside ThemeProvider", () => {
@@ -96,25 +82,17 @@ describe("FocusedStatusBar", () => {
   // branch: ErrorScreen renders `Screen` above NavigationContainerWrapper, where
   // `useIsFocused` would throw and there is nothing to leak onto anyway.
   it("falls back to an unscoped entry outside a navigator", () => {
-    const tree = render(
-      <FocusedStatusBar barStyle="light-content" backgroundColor="#0a0a0a" />,
-    )
+    const tree = render(<FocusedStatusBar barStyle="light-content" />)
 
     const entry = tree.UNSAFE_getByType(StatusBar)
 
     expect(entry.props.barStyle).toBe("light-content")
-    expect(entry.props.backgroundColor).toBe("#0a0a0a")
   })
 
   it("passes every StatusBar prop through, not just barStyle", () => {
-    // NIP17Chat pushes `translucent`/`transparent` and deliberately no barStyle,
-    // so that the themed default still applies to the icons.
-    const entry = render(
-      <FocusedStatusBar translucent backgroundColor="transparent" />,
-    ).UNSAFE_getByType(StatusBar)
+    const entry = render(<FocusedStatusBar hidden />).UNSAFE_getByType(StatusBar)
 
-    expect(entry.props.translucent).toBe(true)
-    expect(entry.props.backgroundColor).toBe("transparent")
+    expect(entry.props.hidden).toBe(true)
     expect(entry.props.barStyle).toBeUndefined()
   })
 })

@@ -153,8 +153,6 @@ describe("the Bridge WebView screens tint the status bar for their field", () =>
 
       expect(tree.getByText("Failed to load")).toBeTruthy()
       expect(tintsDeclaredBy(tree)).toEqual(["dark-content"])
-      // Android 14 and older draw a real bar: it has to be white as well.
-      expect(tree.UNSAFE_getByType(StatusBar).props.backgroundColor).toBe("#FFFFFF")
     })
   })
 })

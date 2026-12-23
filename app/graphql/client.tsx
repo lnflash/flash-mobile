@@ -73,7 +73,7 @@ const GaloyClient: React.FC<PropsWithChildren> = ({ children }) => {
 
   const [networkError, setNetworkError] = useState<NetworkError | undefined>(undefined)
   const hasNetworkErrorRef = useRef<boolean>(false)
-  const lastToken = useRef<string>()
+  const lastToken = useRef<string | undefined>(undefined)
 
   const clearNetworkError = useCallback(() => {
     setNetworkError(undefined)

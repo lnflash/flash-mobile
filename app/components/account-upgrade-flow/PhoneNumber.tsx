@@ -3,16 +3,17 @@ import React, { useState } from "react"
 import { TextInput, View } from "react-native"
 import { makeStyles, useTheme, Text } from "@rneui/themed"
 import { TouchableOpacity } from "react-native-gesture-handler"
-import { FlagButtonProps } from "react-native-country-picker-modal/lib/FlagButton"
 import {
   CountryCode as PhoneNumberCountryCode,
   getCountryCallingCode,
 } from "libphonenumber-js/mobile"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 import CountryPicker, {
   CountryCode,
   DARK_THEME,
   DEFAULT_THEME,
   Flag,
+  FlagButtonProps,
 } from "react-native-country-picker-modal"
 
 // hooks
@@ -37,6 +38,7 @@ const PhoneNumber: React.FC<Props> = ({
   setPhoneNumber,
   setCountryCode,
 }) => {
+  const insets = useSafeAreaInsets()
   const styles = useStyles()
   const { mode, colors } = useTheme().theme
   const { LL } = useI18nContext()
@@ -67,6 +69,7 @@ const PhoneNumber: React.FC<Props> = ({
       </Text>
       <View style={styles.container}>
         <CountryPicker
+          modalInsets={insets}
           theme={mode === "dark" ? DARK_THEME : DEFAULT_THEME}
           countryCode={countryCode as CountryCode}
           countryCodes={supportedCountries as CountryCode[]}

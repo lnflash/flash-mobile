@@ -82,9 +82,13 @@ it("collects Chat and payment-history names, retaining them when contacts are re
     mockTags = [["p", "alice-key"]]
     mockProfileMap.clear()
     mockProfileMap.set("alice-key", { nip05: "alice@first.example" })
-    const hook = renderHook(({ host, recent }) => useKnownFlashUsers(host, recent), {
-      initialProps: { host: "first.example", recent: first },
-    })
+    const hook = renderHook(
+      ({ host, recent }: { host: string; recent: typeof first }) =>
+        useKnownFlashUsers(host, recent),
+      {
+        initialProps: { host: "first.example", recent: first },
+      },
+    )
     expect(hook.result.current).toEqual(["alice"])
     expect(first.get()).toEqual(["alice"])
     mockTags = []

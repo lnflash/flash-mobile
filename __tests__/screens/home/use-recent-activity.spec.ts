@@ -1,5 +1,5 @@
 // Saved payments show at once; nothing waits for the refresh behind them.
-import { renderHook } from "@testing-library/react-hooks"
+import { renderHook } from "@testing-library/react-native"
 
 import { useRecentActivity } from "@app/screens/home-screen/use-recent-activity"
 
@@ -19,7 +19,7 @@ const edge = (id: string, createdAt: number) =>
   ({ cursor: id, node: { id, createdAt } } as never)
 
 const show = (loadingAuthed: boolean, transactionsEdges: never[]) =>
-  renderHook((props) => useRecentActivity(props), {
+  renderHook(useRecentActivity, {
     initialProps: { loadingAuthed, transactionsEdges, refreshTriggered: false },
   })
 const ids = (transactions: { transaction?: { id: string } }[]) =>

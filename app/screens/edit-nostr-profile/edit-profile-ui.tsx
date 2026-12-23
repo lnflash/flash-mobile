@@ -15,6 +15,7 @@ import {
 } from "react-native"
 import { Image } from "react-native"
 
+import { KeyboardSpacer } from "@app/components/screen/keyboard-spacer"
 import { Surface } from "@app/components/style-guide/surface"
 import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
@@ -149,71 +150,80 @@ export const EditProfileUI: React.FC<EditProfileUIProps> = ({ profileEvent }) =>
   }
 
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
-      <>
-        {/* Identity: the picture and the key it belongs to */}
-        <Surface
-          look={sg.list.surface}
-          style={styles.panel}
-          contentStyle={styles.identityContent}
-        >
-          <Surface look={sg.nameCard.avatar.surface} style={styles.profileImageFrame}>
-            <Image
-              source={{
-                uri:
-                  formData.picture ||
-                  "https://pfp.nostr.build/520649f789e06c2a3912765c0081584951e91e3b5f3366d2ae08501162a5083b.jpg",
-              }}
-              style={styles.profileImage}
-              resizeMode="cover"
-            />
-          </Surface>
-          {profileEvent?.pubkey && (
-            <TouchableOpacity
-              onPress={copyToClipboard}
-              style={styles.pubkeyButton}
-              accessibilityRole="button"
-            >
-              <Surface
-                look={sg.nameCard.pill.normal}
-                contentStyle={styles.pubkeyContainer}
+    <>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
+        <>
+          {/* Identity: the picture and the key it belongs to */}
+          <Surface
+            look={sg.list.surface}
+            style={styles.panel}
+            contentStyle={styles.identityContent}
+          >
+            <Surface look={sg.nameCard.avatar.surface} style={styles.profileImageFrame}>
+              <Image
+                source={{
+                  uri:
+                    formData.picture ||
+                    "https://pfp.nostr.build/520649f789e06c2a3912765c0081584951e91e3b5f3366d2ae08501162a5083b.jpg",
+                }}
+                style={styles.profileImage}
+                resizeMode="cover"
+              />
+            </Surface>
+            {profileEvent?.pubkey && (
+              <TouchableOpacity
+                onPress={copyToClipboard}
+                style={styles.pubkeyButton}
+                accessibilityRole="button"
               >
-                <Text style={styles.pubkeyText} numberOfLines={1} ellipsizeMode="middle">
-                  {profileEvent?.pubkey ? nip19.npubEncode(profileEvent.pubkey) : null}
-                </Text>
-              </Surface>
-            </TouchableOpacity>
-          )}
-        </Surface>
+                <Surface
+                  look={sg.nameCard.pill.normal}
+                  contentStyle={styles.pubkeyContainer}
+                >
+                  <Text
+                    style={styles.pubkeyText}
+                    numberOfLines={1}
+                    ellipsizeMode="middle"
+                  >
+                    {profileEvent?.pubkey ? nip19.npubEncode(profileEvent.pubkey) : null}
+                  </Text>
+                </Surface>
+              </TouchableOpacity>
+            )}
+          </Surface>
 
-        <ProfileForm
-          formData={formData}
-          handleInputChange={handleInputChange}
-          updating={updating}
-          generatingImages={generatingImages}
-          imageProgressMessage={imageProgressMessage}
-          onSubmit={async () => {
-            const changes = changedProfileFields(loadedForm.current, formData)
-            if (Object.keys(changes).length === 0) return
-            setUpdating(true)
-            try {
-              await updateNostrProfile({ content: changes })
-              loadedForm.current = { ...loadedForm.current, ...changes }
-            } catch (error) {
-              Alert.alert(
-                LL.Nostr.profileNotSavedTitle(),
-                error instanceof ProfileUnconfirmedError
-                  ? LL.Nostr.profileNotSavedUnconfirmed()
-                  : LL.Nostr.profileNotSavedFailed(),
-              )
-            } finally {
-              setUpdating(false)
-            }
-          }}
-          onGenerateImages={handleGenerateImages}
-        />
-      </>
-    </ScrollView>
+          <ProfileForm
+            formData={formData}
+            handleInputChange={handleInputChange}
+            updating={updating}
+            generatingImages={generatingImages}
+            imageProgressMessage={imageProgressMessage}
+            onSubmit={async () => {
+              const changes = changedProfileFields(loadedForm.current, formData)
+              if (Object.keys(changes).length === 0) return
+              setUpdating(true)
+              try {
+                await updateNostrProfile({ content: changes })
+                loadedForm.current = { ...loadedForm.current, ...changes }
+              } catch (error) {
+                Alert.alert(
+                  LL.Nostr.profileNotSavedTitle(),
+                  error instanceof ProfileUnconfirmedError
+                    ? LL.Nostr.profileNotSavedUnconfirmed()
+                    : LL.Nostr.profileNotSavedFailed(),
+                )
+              } finally {
+                setUpdating(false)
+              }
+            }}
+            onGenerateImages={handleGenerateImages}
+          />
+        </>
+      </ScrollView>
+      {/* This screen has no Screen around it, so it makes room for the Android
+          keyboard itself. */}
+      <KeyboardSpacer unsafe />
+    </>
   )
 }
 

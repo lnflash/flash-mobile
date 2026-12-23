@@ -417,7 +417,7 @@ describe("FlashcardV2Art", () => {
       // The clip fills the card: the art is 100 % of the clip, so a clip
       // sized by its content would draw no art at all.
       expect(StyleSheet.flatten(clips[0].props.style)).toMatchObject({
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         borderRadius: style.borderRadius,
         backgroundColor: "#9fc985",
       })
@@ -453,7 +453,7 @@ describe("FlashcardV2Art", () => {
     expect(outline.props.pointerEvents).toBe("none")
     const style = StyleSheet.flatten(outline.props.style)
     expect(style).toMatchObject({
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       borderWidth: 1,
       borderColor: CARD_PALETTE.greenDeep,
     })

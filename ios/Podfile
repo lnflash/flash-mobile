@@ -1,9 +1,8 @@
 ENV['RCT_NEW_ARCH_ENABLED'] = '1'
 require_relative '../node_modules/react-native/scripts/react_native_pods'
-require_relative '../node_modules/@react-native-community/cli-platform-ios/native_modules'
 require_relative '../node_modules/react-native-permissions/scripts/setup'
 
-platform :ios, '15.1'
+platform :ios, min_ios_version_supported
 prepare_react_native_project!
 
 linkage = ENV['USE_FRAMEWORKS']
@@ -26,7 +25,6 @@ target 'LNFlash' do
     # An absolute path to your application root.
     :app_path => "#{Pod::Config.instance.installation_root}/.."
   )
-  pod 'glog', :podspec => '../node_modules/react-native/third-party-podspecs/glog.podspec', :modular_headers => false
   pod 'RNFS', :path => '../node_modules/react-native-fs'
   pod 'FlashSpeech', :path => '../native/flash-speech'
   # ONNX Runtime from NuGet: the trunk spec's download host fails TLS (see the podspec)
@@ -54,7 +52,6 @@ target 'LNFlash-Alt' do
     # An absolute path to your application root.
     :app_path => "#{Pod::Config.instance.installation_root}/.."
   )
-  pod 'glog', :podspec => '../node_modules/react-native/third-party-podspecs/glog.podspec', :modular_headers => false
   pod 'RNFS', :path => '../node_modules/react-native-fs'
   pod 'FlashSpeech', :path => '../native/flash-speech'
   # ONNX Runtime from NuGet: the trunk spec's download host fails TLS (see the podspec)
@@ -76,9 +73,9 @@ end
 
 
 post_install do |installer|
-  # React Native 0.76 post_install configuration
   react_native_post_install(
     installer,
+    '../node_modules/react-native',
     :mac_catalyst_enabled => false
   )
 
@@ -89,16 +86,9 @@ post_install do |installer|
       end
     end
 
-    # Fix fmt consteval error with Xcode 26.4+ clang
-    if target.name == 'fmt'
-      target.build_configurations.each do |config|
-        config.build_settings['CLANG_CXX_LANGUAGE_STANDARD'] = 'c++17'
-      end
-    end
-
     # Fix deployment target warnings
     target.build_configurations.each do |config|
-      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1'
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = min_ios_version_supported
       # Xcode 16: library evolution forces every Swift pod to emit + verify a
       # .swiftinterface, and the verifier can't resolve cross-pod modules
       # (FBLPromises, etc.). An app doesn't need distributable interfaces, so
@@ -107,26 +97,6 @@ post_install do |installer|
     end
   end
 
-
-  bitcode_strip_path = `xcrun --find bitcode_strip`.chop!
-  def strip_bitcode_from_framework(bitcode_strip_path, framework_relative_path)
-    framework_path = File.join(Dir.pwd, framework_relative_path)
-    command = "#{bitcode_strip_path} #{framework_path} -r -o #{framework_path}"
-    puts "Stripping bitcode: #{command}"
-    system(command)
-  end
-
-  framework_paths = [
-    "Pods/LogRocket/LogRocket.xcframework/ios-arm64/LogRocket.framework/LogRocket",
-    "Pods/hermes-engine/destroot/Library/Frameworks/macosx/hermes.framework/hermes",
-    "Pods/hermes-engine/destroot/Library/Frameworks/macosx/hermes.framework/Versions/Current/hermes",
-    "Pods/hermes-engine/destroot/Library/Frameworks/universal/hermes.xcframework/ios-arm64/hermes.framework/hermes",
-    "Pods/hermes-engine/destroot/Library/Frameworks/universal/hermes.xcframework/ios-arm64_x86_64-maccatalyst/hermes.framework/hermes"
-  ]
-
-  framework_paths.each do |framework_relative_path|
-    strip_bitcode_from_framework(bitcode_strip_path, framework_relative_path)
-  end
 
   # Xcode 16: CocoaPods adds `-import-underlying-module` to every Swift pod's
   # xcconfig, even pure-Swift pods that have no underlying Objective-C module.
@@ -175,24 +145,6 @@ post_install do |installer|
       File.write(xcconfig, contents)
       puts "Added swiftCompatibility56 workaround to #{aggregate_name}/#{File.basename(xcconfig)}"
     end
-  end
-
-  # React Native 0.77 Yoga sources include nested private headers with
-  # <yoga/...> paths, but the podspec only exposes top-level public headers.
-  # Link those nested headers into CocoaPods' public header tree so clean
-  # installs compile reliably under Xcode.
-  yoga_source_dir = File.expand_path('../node_modules/react-native/ReactCommon/yoga/yoga', Dir.pwd)
-  yoga_public_dir = File.join(Dir.pwd, 'Pods', 'Headers', 'Public', 'Yoga', 'yoga')
-  if File.directory?(yoga_source_dir) && File.directory?(yoga_public_dir)
-    Dir.glob(File.join(yoga_source_dir, '**', '*.h')).each do |header|
-      relative_header = header.delete_prefix("#{yoga_source_dir}/")
-      next unless relative_header.include?('/')
-
-      public_header = File.join(yoga_public_dir, relative_header)
-      FileUtils.mkdir_p(File.dirname(public_header))
-      FileUtils.ln_sf(header, public_header)
-    end
-    puts "Linked nested Yoga headers for Xcode"
   end
 
   # use GoogleService-Info.dev.plist if GoogleService-Info.plist is not exits

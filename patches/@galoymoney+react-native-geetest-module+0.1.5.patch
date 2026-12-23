@@ -1,8 +1,13 @@
 diff --git a/node_modules/@galoymoney/react-native-geetest-module/android/build.gradle b/node_modules/@galoymoney/react-native-geetest-module/android/build.gradle
-index 2807ece..01c07b9 100644
+index 2807ece..ff8de4c 100644
 --- a/node_modules/@galoymoney/react-native-geetest-module/android/build.gradle
 +++ b/node_modules/@galoymoney/react-native-geetest-module/android/build.gradle
-@@ -6,7 +6,7 @@ buildscript {
+@@ -2,11 +2,11 @@ buildscript {
+     if (project == rootProject) {
+         repositories {
+             google()
+-            jcenter()
++            mavenCentral()
          }
  
          dependencies {
@@ -27,6 +32,15 @@ index 2807ece..01c07b9 100644
          versionCode 1
          versionName "1.0"
  
+@@ -49,7 +49,7 @@ repositories {
+         url("$rootDir/../node_modules/react-native/android")
+     }
+     google()
+-    jcenter()
++    mavenCentral()
+ }
+ 
+ dependencies {
 diff --git a/node_modules/@galoymoney/react-native-geetest-module/react-native-geetest-module.podspec b/node_modules/@galoymoney/react-native-geetest-module/react-native-geetest-module.podspec
 index 32fc9fc..5fceeb8 100644
 --- a/node_modules/@galoymoney/react-native-geetest-module/react-native-geetest-module.podspec

@@ -353,7 +353,7 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
 
   if (error) {
     return (
-      <Screen backgroundColor={sg.color.page}>
+      <Screen handlesKeyboard backgroundColor={sg.color.page}>
         <View style={styles.centerContainer}>
           <Surface
             look={sg.list.surface}
@@ -375,7 +375,7 @@ const CardOrderScreen: React.FC<Props> = ({ navigation, route }) => {
   }
 
   return (
-    <Screen backgroundColor={sg.color.page}>
+    <Screen handlesKeyboard backgroundColor={sg.color.page}>
       <Animated.View style={[styles.container, keyboardPaddingStyle]}>
         {(isLoading || !stagingLoginRead) && (
           <View style={styles.loadingContainer}>

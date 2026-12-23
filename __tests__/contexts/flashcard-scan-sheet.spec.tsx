@@ -31,12 +31,32 @@ jest.mock("@app/utils/cashu-mint", () => ({
   ...jest.requireActual("@app/utils/cashu-mint"),
   unitsForKeysets: jest.fn(),
 }))
-// React Native's own BackHandler mock. A press runs the newest listener first
+// Stands in for the BackHandler mock React Native used to ship. A press runs the newest listener first
 // and stops at the first that handles it, as Android does, so Back reaches
 // whichever listener the real order would give it.
-jest.mock("react-native/Libraries/Utilities/BackHandler", () =>
-  require("react-native/Libraries/Utilities/__mocks__/BackHandler"),
-)
+jest.mock("react-native/Libraries/Utilities/BackHandler", () => {
+  const listeners: Array<() => boolean | null | undefined> = []
+  const exitApp = jest.fn()
+  return {
+    __esModule: true,
+    default: {
+      exitApp,
+      addEventListener: (_event: string, listener: () => boolean | null | undefined) => {
+        listeners.push(listener)
+        return {
+          remove: () => {
+            const index = listeners.indexOf(listener)
+            if (index !== -1) listeners.splice(index, 1)
+          },
+        }
+      },
+      mockPressBack: () => {
+        const handled = [...listeners].reverse().some((listener) => listener())
+        if (!handled) exitApp()
+      },
+    },
+  }
+})
 // The navigation container hides the splash screen once it is ready.
 jest.mock("react-native-bootsplash", () => ({
   __esModule: true,

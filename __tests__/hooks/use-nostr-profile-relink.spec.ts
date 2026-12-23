@@ -14,7 +14,7 @@
  * survives logout) is never registered here either: that is the ensurer's
  * prompt, not a silent default.
  */
-import { renderHook, act } from "@testing-library/react-hooks"
+import { renderHook, act } from "@testing-library/react-native"
 import * as Keychain from "react-native-keychain"
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import { nip19, getPublicKey } from "nostr-tools"

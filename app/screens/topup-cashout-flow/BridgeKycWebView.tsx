@@ -195,10 +195,7 @@ const BridgeKycWebView: React.FC<Props> = ({ navigation, route }) => {
     return (
       <Screen unsafe preset="fixed">
         {/* This page is themed, but the strip above it stays white. */}
-        <FocusedStatusBar
-          barStyle={statusBarTintFor(WEBVIEW_FIELD)}
-          backgroundColor={WEBVIEW_FIELD}
-        />
+        <FocusedStatusBar barStyle={statusBarTintFor(WEBVIEW_FIELD)} />
         {closeButton}
         <View style={styles.centerContainer}>
           <Text type="h2" style={[styles.errorText, { color: colors.error }]}>

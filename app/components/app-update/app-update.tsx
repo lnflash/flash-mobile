@@ -267,7 +267,7 @@ export const AppUpdateGate: React.FC = () => {
 
 const gateLayerStyles = StyleSheet.create({
   layer: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: APP_UPDATE_GATE_LAYER_Z,
     elevation: APP_UPDATE_GATE_LAYER_Z,
   },

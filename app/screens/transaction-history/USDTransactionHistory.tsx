@@ -58,8 +58,8 @@ export const USDTransactionHistory: React.FC = () => {
   const [moreState, setMoreState] = useState<"idle" | "loading" | "failed">("idle")
   // The cursor being loaded after, and the one the list ends at now. They part
   // when a refresh replaces the list, which makes the running load stale.
-  const loadingAfter = useRef<string>()
-  const listEnd = useRef<string | null>()
+  const loadingAfter = useRef<string | undefined>(undefined)
+  const listEnd = useRef<string | null | undefined>(undefined)
   listEnd.current = transactions?.pageInfo.endCursor
   const endReached = useRef(false)
 

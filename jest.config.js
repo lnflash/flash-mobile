@@ -1,12 +1,19 @@
 module.exports = {
-  preset: "react-native",
+  preset: "@react-native/jest-preset",
+  resolver: "<rootDir>/jest.resolver.js",
   setupFiles: [
     "<rootDir>/jest-ts-auto-mock-config.ts",
+    "<rootDir>/jest.setup-globals.js",
     "./node_modules/react-native-gesture-handler/jestSetup.js",
     "<rootDir>/jest.setup-screen-footer.js",
   ],
-  setupFilesAfterEnv: ["@testing-library/jest-native/extend-expect"],
+  setupFilesAfterEnv: [
+    "@testing-library/jest-native/extend-expect",
+    "<rootDir>/jest.setup-testing-library.js",
+  ],
   transform: {
+    // Published as ES modules in TypeScript, which ts-jest leaves as ES modules.
+    "node_modules/react-native-(reanimated|worklets)/.*\\.tsx?$": "babel-jest",
     "\\.(ts|tsx)$": [
       "ts-jest",
       {
@@ -62,6 +69,7 @@ module.exports = {
       "|react-native-phone-number-input" +
       "|react-native-ratings" +
       "|react-native-reanimated" +
+      "|react-native-worklets" +
       "|react-native-linear-gradient" +
       "|react-native-root-siblings" +
       "|react-native-screens" +

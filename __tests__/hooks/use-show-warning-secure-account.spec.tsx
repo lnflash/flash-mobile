@@ -1,6 +1,6 @@
 import * as React from "react"
 import { useShowWarningSecureAccount } from "@app/screens/settings-screen/show-warning-secure-account"
-import { renderHook } from "@testing-library/react-hooks"
+import { renderHook } from "@testing-library/react-native"
 import {
   CurrencyListDocument,
   RealtimePriceDocument,

@@ -1,6 +1,7 @@
 import { styleGuideFor } from "@app/rne-theme/style-guide"
 import * as React from "react"
 import { ActivityIndicator, TouchableOpacity, View } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 import CountryPicker, {
   CountryCode,
   DARK_THEME,
@@ -29,6 +30,7 @@ const DEFAULT_COUNTRY_CODE = "SV"
 const PLACEHOLDER_PHONE_NUMBER = "123-456-7890"
 
 export const PhoneRegistrationInitiateScreen: React.FC = () => {
+  const insets = useSafeAreaInsets()
   const styles = useStyles()
 
   const {
@@ -148,6 +150,7 @@ export const PhoneRegistrationInitiateScreen: React.FC = () => {
 
         <View style={styles.inputContainer}>
           <CountryPicker
+            modalInsets={insets}
             theme={themeMode === "dark" ? DARK_THEME : DEFAULT_THEME}
             countryCode={
               (phoneInputInfo?.countryCode || DEFAULT_COUNTRY_CODE) as CountryCode

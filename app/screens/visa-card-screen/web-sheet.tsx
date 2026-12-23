@@ -1,5 +1,6 @@
 import React, { useEffect } from "react"
 import { Modal, StyleSheet, View } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { WebView } from "react-native-webview"
 import type { ShouldStartLoadRequest } from "react-native-webview/lib/WebViewTypes"
 
@@ -47,6 +48,7 @@ export const allowNavigation = (
 export const WebSheet: React.FC<Props> = ({ url, onClose }) => {
   const sg = useStyleGuide()
   const { LL } = useI18nContext()
+  const insets = useSafeAreaInsets()
   const origin = httpsOrigin(url)
 
   // The screen checks the URL before opening the sheet; this is the backstop.
@@ -64,7 +66,17 @@ export const WebSheet: React.FC<Props> = ({ url, onClose }) => {
       onRequestClose={onClose}
       testID="visa-card-sheet"
     >
-      <View style={[styles.fill, { backgroundColor: sg.color.page }]}>
+      <View
+        style={[
+          styles.fill,
+          // The sheet is a window of its own that reaches under the system bars.
+          {
+            backgroundColor: sg.color.page,
+            paddingTop: insets.top,
+            paddingBottom: insets.bottom,
+          },
+        ]}
+      >
         <View
           style={[
             styles.header,
