@@ -140,7 +140,7 @@ const RedeemBitcoinResultScreen: React.FC<Prop> = ({ route, navigation }) => {
       if (result.ok) {
         const lnurlResponse = await result.json()
         if (lnurlResponse?.status?.toLowerCase() !== "ok") {
-          console.error(lnurlResponse, "error with redeeming")
+          console.error("error with redeeming", lnurlResponse?.status)
           setErr(lnurlResponse.reason || LL.RedeemBitcoinScreen.redeemingError())
         } else {
           setSuccess(true)

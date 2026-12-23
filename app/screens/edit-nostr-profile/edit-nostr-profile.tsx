@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react"
 import { View, ActivityIndicator, Text, Alert } from "react-native"
-import { useChatContext } from "../chat/chatContext"
+import { useChatContext, useNostrAccountSync } from "../chat/chatContext"
 import { EditProfileUI } from "./edit-profile-ui"
 import { makeStyles } from "@rneui/themed"
 import { GaloySecondaryButton } from "@app/components/atomic/galoy-secondary-button"
@@ -11,6 +11,7 @@ import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 const EditNostrProfileScreen = () => {
   const { LL } = useI18nContext() // <- use LL
   const { userProfileEvent, refreshUserProfile } = useChatContext()
+  useNostrAccountSync()
   const [fallbackToEmpty, setFallbackToEmpty] = useState(false)
   const [showPrompt, setShowPrompt] = useState(false)
 

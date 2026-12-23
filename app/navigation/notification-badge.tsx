@@ -1,11 +1,12 @@
-import { useChatContext } from "@app/screens/chat/chatContext"
+import { useChatContext, useChatMessages } from "@app/screens/chat/chatContext"
 import { getUnreadConversationsCount, subscribeToLastSeen } from "@app/screens/chat/utils"
 import { convertRumorsToGroups } from "@app/utils/nostr"
 import React, { useEffect, useState } from "react"
 import { View, Text, StyleSheet } from "react-native"
 
 const NotificationBadge: React.FC = () => {
-  const { rumors, userPublicKey, contactsEvent } = useChatContext()
+  const { userPublicKey, contactsEvent } = useChatContext()
+  const { rumors } = useChatMessages()
   const [count, setCount] = useState(0)
   // Recounted when the messages or contacts change, or a conversation is
   // read. It used to recount on every render of the tab bar, reading every

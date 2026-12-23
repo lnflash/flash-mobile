@@ -60,7 +60,7 @@ import {
 } from "./send-bitcoin-reducer"
 import { nip19 } from "nostr-tools"
 import { Network as NetworkGaloyClient, parsePaymentDestination } from "@flash/client"
-import { useChatContext } from "../chat/chatContext"
+import { useChatContext, useNostrAccountSync } from "../chat/chatContext"
 import {
   useApolloClient,
   type ApolloClient,
@@ -187,6 +187,9 @@ const SendBitcoinDestinationScreen: React.FC<Props> = ({ navigation, route }) =>
     lookUpPayee().catch(() => undefined)
   }
   const { getContactPubkeys } = useChatContext()
+  // With chat off nothing else keeps the contact list current, and people on it
+  // are not new. The first relay to answer may hold an old copy, so keep listening.
+  useNostrAccountSync()
   const apolloClient = useApolloClient() as ApolloClient<NormalizedCacheObject>
 
   const { data } = useSendBitcoinDestinationQuery({

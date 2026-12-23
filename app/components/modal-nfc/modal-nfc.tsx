@@ -107,7 +107,6 @@ export const ModalNfc: React.FC<{
           return
         }
 
-        console.log("starting scanNFCTag")
         NfcManager.start()
 
         await NfcManager.requestTechnology(NfcTech.Ndef)
@@ -117,7 +116,6 @@ export const ModalNfc: React.FC<{
         result = tag?.ndefMessage?.find((record) => {
           const payload = record.payload
           const payloadString = Ndef.text.decodePayload(new Uint8Array(payload))
-          console.log("decodedPayloadString: " + payloadString)
 
           if (payloadString.toLowerCase().includes("lnurl")) {
             return record

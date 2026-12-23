@@ -1,4 +1,12 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from "react"
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 import { Dimensions, Platform, View } from "react-native"
 import RNModal from "react-native-modal"
 import { SafeAreaView } from "react-native-safe-area-context"
@@ -16,6 +24,7 @@ import { Loading } from "./ActivityIndicatorContext"
 // hooks
 import { HideBalanceDocument, HideBalanceQuery } from "@app/graphql/generated"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
+import { useStableCallback } from "@app/hooks/use-stable-callback"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import type { TranslationFunctions } from "@app/i18n/i18n-types"
 import { usePersistentStateContext } from "@app/store/persistent-state"
@@ -1587,26 +1596,57 @@ export const FlashcardProvider = ({ children }: Props) => {
     setCashuCardPreview(undefined)
   }
 
+  // The scan sheet's own state (`visible`, `operationText`) is left out, so
+  // the sheet opening or saying its progress redraws no card reader.
+  const stableReset = useStableCallback(resetFlashcard)
+  const stableForget = useStableCallback(forgetCashuCard)
+  const stableRead = useStableCallback(readFlashcard)
+  const latestRunCardOperation = useRef(runCardOperation)
+  latestRunCardOperation.current = runCardOperation
+  // By hand: useStableCallback would lose the operation's own result type.
+  const stableRun = useCallback<FlashcardInterface["runCardOperation"]>(
+    (...args) => latestRunCardOperation.current(...args),
+    [],
+  )
+  const value = useMemo(
+    () => ({
+      tag,
+      k1,
+      callback,
+      lnurl,
+      balanceInSats,
+      transactions,
+      cashuCard,
+      cashuCardPreview,
+      fedimintCard,
+      loading,
+      error,
+      resetFlashcard: stableReset,
+      forgetCashuCard: stableForget,
+      readFlashcard: stableRead,
+      runCardOperation: stableRun,
+    }),
+    [
+      tag,
+      k1,
+      callback,
+      lnurl,
+      balanceInSats,
+      transactions,
+      cashuCard,
+      cashuCardPreview,
+      fedimintCard,
+      loading,
+      error,
+      stableReset,
+      stableForget,
+      stableRead,
+      stableRun,
+    ],
+  )
+
   return (
-    <FlashcardContext.Provider
-      value={{
-        tag,
-        k1,
-        callback,
-        lnurl,
-        balanceInSats,
-        transactions,
-        cashuCard,
-        cashuCardPreview,
-        fedimintCard,
-        loading,
-        error,
-        resetFlashcard,
-        forgetCashuCard,
-        readFlashcard,
-        runCardOperation,
-      }}
-    >
+    <FlashcardContext.Provider value={value}>
       {/* The frame the scan sheet renders inline in: the whole app. */}
       <View style={styles.root}>
         {children}

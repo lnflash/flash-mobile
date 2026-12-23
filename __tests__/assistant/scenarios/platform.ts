@@ -182,6 +182,7 @@ jest.mock("@app/nostr/signer", () => ({
   }),
 }))
 jest.mock("@app/screens/chat/chatContext", () => ({
+  useNostrAccountSync: jest.fn(),
   useChatContext: () => {
     const { useSyncExternalStore } = jest.requireActual("react")
     const state = useSyncExternalStore(mockChatSubscribe, () => mockChat)

@@ -82,9 +82,10 @@ jest.mock("@app/hooks/useCreateAccount", () => ({
 jest.mock("@app/utils/analytics", () => ({ logGetStartedAction: jest.fn() }))
 jest.mock("@app/store/persistent-state", () => ({
   usePersistentStateContext: () => ({
-    persistentState: { isAdvanceMode: false, cardDisplayBalance: "$5.00" },
+    persistentState: { isAdvanceMode: false },
     updateState: jest.fn(),
   }),
+  useSavedBalances: () => ({ cardDisplayBalance: "$5.00" }),
 }))
 jest.mock("@app/graphql/is-authed-context", () => ({ useIsAuthed: () => true }))
 jest.mock("@app/graphql/generated", () => ({

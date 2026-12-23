@@ -2,11 +2,15 @@ import React, {
   PropsWithChildren,
   createContext,
   useContext,
+  useMemo,
   useState,
   useRef,
+  useCallback,
+  useEffect,
 } from "react"
-import { Event } from "nostr-tools"
+import { Event, Filter } from "nostr-tools"
 import { useAppConfig } from "@app/hooks"
+import { useStableCallback } from "@app/hooks/use-stable-callback"
 
 import {
   Rumor,
@@ -26,10 +30,18 @@ import {
 } from "@app/utils/nostr/dm-cache"
 import { nostrRuntime } from "@app/nostr/runtime/NostrRuntime"
 import { getSigner, clearSigner, NostrSigner } from "@app/nostr/signer"
+import { hasEnteredApp, onAppEntered } from "@app/navigation/app-entered"
+import { usePersistentStateContext } from "@app/store/persistent-state"
 import { loadJson, saveJson } from "@app/utils/storage"
 
 const contactsEventCacheKey = (pubkey: string) => `contacts_event:${pubkey}`
 const profileEventCacheKey = (pubkey: string) => `user_profile_event:${pubkey}`
+
+/** The later of two versions of one key's replaceable event. */
+const newerOf = (prev: Event | null | undefined, next: Event): Event =>
+  prev && prev.pubkey === next.pubkey && prev.created_at >= next.created_at ? prev : next
+
+type Identity = { publicKey: string; signer: NostrSigner }
 
 /** How long incoming messages are gathered before one screen update. */
 const INGEST_BATCH_MS = 100
@@ -99,15 +111,32 @@ export const mergeRumors = (current: Rumor[], incoming: Rumor[]): Rumor[] => {
 export const settleLoadedRumors = (rumors: Rumor[]): Rumor[] =>
   rumors.map((r) => (sendStateOf(r) === "pending" ? withSendState(r, "failed") : r))
 
-type ChatContextType = {
+/**
+ * The messages, apart from the rest: they change with every one that arrives,
+ * and only the chat screens and the unread badge show them.
+ */
+type ChatMessagesContextType = {
   rumors: Rumor[]
   setRumors: React.Dispatch<React.SetStateAction<Rumor[]>>
   reactions: ReactionMap
   addOptimisticReaction: (messageId: string, emoji: string, reactor: string) => void
+}
+
+type ChatContextType = {
+  /**
+   * Filled in place: a profile added to it redraws nothing by itself. A screen
+   * that shows people calls `useProfileArrivals` to be redrawn for them.
+   */
   profileMap: Map<string, any>
   addEventToProfiles: (event: Event) => void
   resetChat: () => Promise<void>
   initializeChat: (count?: number) => void
+  /**
+   * Keeps the user's own profile and contact list in step with the relays
+   * until the returned function is called. Only needed while chat is off:
+   * with chat on they are always followed. Use `useNostrAccountSync`.
+   */
+  followAccount: () => () => void
   userProfileEvent: Event | null
   userPublicKey: string | null
   refreshUserProfile: () => Promise<void>
@@ -116,15 +145,19 @@ type ChatContextType = {
   getContactPubkeys: () => string[] | null
 }
 
-const ChatContext = createContext<ChatContextType>({
+const ChatMessagesContext = createContext<ChatMessagesContextType>({
   rumors: [],
   setRumors: () => {},
   reactions: new Map(),
   addOptimisticReaction: () => {},
+})
+
+const ChatContext = createContext<ChatContextType>({
   profileMap: new Map(),
   addEventToProfiles: () => {},
   resetChat: async () => {},
   initializeChat: () => {},
+  followAccount: () => () => {},
   userProfileEvent: null,
   userPublicKey: null,
   refreshUserProfile: async () => {},
@@ -133,7 +166,25 @@ const ChatContext = createContext<ChatContextType>({
   getContactPubkeys: () => null,
 })
 
+/** The chat account: its key, profile and contacts. Not redrawn by messages. */
 export const useChatContext = () => useContext(ChatContext)
+
+const ProfileArrivalsContext = createContext(0)
+
+/** Redraws the caller whenever a profile lands in `profileMap`, whoever asked for it. */
+export const useProfileArrivals = () => useContext(ProfileArrivalsContext)
+
+/** The messages and reactions. Redraws with every message that arrives. */
+export const useChatMessages = () => useContext(ChatMessagesContext)
+
+/**
+ * For screens that show or edit the user's Nostr profile or contact list and
+ * can be opened with chat turned off, when nothing else talks to the relays.
+ */
+export const useNostrAccountSync = (needed = true) => {
+  const { followAccount } = useChatContext()
+  useEffect(() => (needed ? followAccount() : undefined), [needed, followAccount])
+}
 
 export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) => {
   const [rumors, setRumorsState] = useState<Rumor[]>([])
@@ -163,6 +214,18 @@ export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) =
       galoyInstance: { relayUrl },
     },
   } = useAppConfig()
+
+  // Relay connections follow the Enable Chat setting. The key itself is read
+  // either way: Support, the map and Settings need to know there is one.
+  const chatEnabled = Boolean(usePersistentStateContext().persistentState.chatEnabled)
+  const chatOn = useRef(chatEnabled)
+  chatOn.current = chatEnabled
+  const identity = useRef<Identity | null>(null)
+  const accountFollowers = useRef(0)
+  // The subscriptions this provider holds, so each is opened once and can be
+  // closed when it is no longer wanted.
+  const inboxKeys = useRef<Set<string>>(new Set())
+  const accountKeys = useRef<Set<string>>(new Set())
 
   const persistNow = async () => {
     // First, so a gift wrap is never saved as handled without its message.
@@ -287,6 +350,148 @@ export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) =
   }
 
   // ------------------------
+  // Relay subscriptions
+  // ------------------------
+  const subscribe = (
+    held: Set<string>,
+    key: string,
+    {
+      filter,
+      onEvent,
+      relays,
+    }: { filter: Filter; onEvent: (event: Event) => void; relays?: string[] },
+  ) => {
+    if (held.has(key)) return
+    held.add(key)
+    nostrRuntime.ensureSubscription(key, filter, onEvent, undefined, relays)
+  }
+
+  const unsubscribeAll = (held: Set<string>) => {
+    const keys = Array.from(held)
+    held.clear()
+    keys.forEach((key) => nostrRuntime.releaseSubscription(key))
+  }
+
+  const isCurrentKey = (publicKey: string) => identity.current?.publicKey === publicKey
+
+  const rememberProfileContent = (event: Event) => {
+    try {
+      profileMap.current.set(event.pubkey, JSON.parse(event.content))
+    } catch {
+      // Not readable as a profile: the last readable one stays.
+    }
+  }
+
+  // An older copy, from the phone or a slower relay, never replaces a newer one.
+  const adoptContacts = (event: Event, { save }: { save: boolean }) => {
+    if (!isCurrentKey(event.pubkey)) return
+    setContactsEvent((prev) => {
+      const newest = newerOf(prev, event)
+      if (save && newest === event) saveJson(contactsEventCacheKey(event.pubkey), event)
+      return newest
+    })
+  }
+
+  const adoptProfile = (event: Event, { save }: { save: boolean }) => {
+    if (!isCurrentKey(event.pubkey)) return
+    setUserProfileEvent((prev) => {
+      const newest = newerOf(prev, event)
+      if (newest === event) {
+        rememberProfileContent(event)
+        if (save) saveJson(profileEventCacheKey(event.pubkey), event)
+      }
+      return newest
+    })
+  }
+
+  // The user's own profile and contact list.
+  const openAccount = ({ publicKey }: Identity) => {
+    subscribe(accountKeys.current, `contacts:${publicKey}`, {
+      filter: { kinds: [3], authors: [publicKey] },
+      onEvent: (event) => adoptContacts(event, { save: true }),
+    })
+    subscribe(accountKeys.current, `profile:${publicKey}`, {
+      filter: { kinds: [0], authors: [publicKey] },
+      onEvent: (event) => adoptProfile(event, { save: true }),
+    })
+    // The runtime hands each event over once. One that a screen's own
+    // subscription already brought in is in its store and will not come again.
+    const contacts = nostrRuntime.getEvent(`3:${publicKey}`)
+    const profile = nostrRuntime.getEvent(`0:${publicKey}`)
+    if (contacts) adoptContacts(contacts, { save: true })
+    if (profile) adoptProfile(profile, { save: true })
+  }
+
+  // Direct messages: the saved history first, then the relays.
+  const openInbox = async ({ publicKey, signer }: Identity) => {
+    // One load per key, shared by every caller: a second call must not
+    // reload the cache, because the copy on the device can be older than what
+    // is in memory by then.
+    if (cacheLoad.current?.pubkey !== publicKey) {
+      cacheLoad.current = { pubkey: publicKey, done: loadCacheFor(publicKey, signer) }
+    }
+    await cacheLoad.current.done
+    // Turned off, or another key, while the history loaded.
+    if (!chatOn.current || !isCurrentKey(publicKey)) return
+
+    const onGiftWrap = (event: Event) => openGiftWrap(event, signer, publicKey)
+    const giftWraps: Filter = { "kinds": [1059], "#p": [publicKey], "limit": 150 }
+    subscribe(inboxKeys.current, `giftwraps:${publicKey}`, {
+      filter: giftWraps,
+      onEvent: onGiftWrap,
+      // Not the runtime's default relays: direct messages are delivered to
+      // the inbox relays, and those are a different set.
+      relays: getDmInboxRelays(relayUrl),
+    })
+
+    // A key brought in from another app may name inbox relays of its own
+    // (kind 10050). Listen on the ones the fixed set does not cover.
+    const onRelayList = (relayList: Event) => {
+      if (relayList.kind !== 10050 || relayList.pubkey !== publicKey) return
+      if (!chatOn.current || !isCurrentKey(publicKey)) return
+      const extra = extraInboxRelays(relayList, getDmInboxRelays(relayUrl))
+      if (extra.length === 0) return
+      subscribe(
+        inboxKeys.current,
+        `giftwraps:${publicKey}:${[...extra].sort().join(",")}`,
+        { filter: giftWraps, onEvent: onGiftWrap, relays: extra },
+      )
+    }
+    subscribe(inboxKeys.current, `dmRelays:${publicKey}`, {
+      filter: { kinds: [10050], authors: [publicKey] },
+      onEvent: onRelayList,
+    })
+    // As in openAccount: a list seen before chat was last turned off is
+    // already in the runtime's store and will not be handed over again.
+    const relayList = nostrRuntime.getEvent(`10050:${publicKey}`)
+    if (relayList) onRelayList(relayList)
+  }
+
+  // Opens what is wanted now and closes the rest.
+  const updateConnections = async () => {
+    // Nothing before the lock screen is passed. The effect below comes back.
+    const current = hasEnteredApp() ? identity.current : null
+    if (current && (chatOn.current || accountFollowers.current > 0)) openAccount(current)
+    else unsubscribeAll(accountKeys.current)
+    if (current && chatOn.current) await openInbox(current)
+    else unsubscribeAll(inboxKeys.current)
+  }
+  const updateConnectionsRef = useRef(updateConnections)
+  updateConnectionsRef.current = updateConnections
+
+  const followAccount = useCallback(() => {
+    accountFollowers.current += 1
+    updateConnectionsRef.current()
+    let following = true
+    return () => {
+      if (!following) return
+      following = false
+      accountFollowers.current -= 1
+      updateConnectionsRef.current()
+    }
+  }, [])
+
+  // ------------------------
   // Initialize chat (fetch signer, set pubkey)
   // ------------------------
   const initializeChat = async (count = 0) => {
@@ -308,104 +513,18 @@ export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) =
 
     const publicKey = await signer.getPublicKey()
     setUserPublicKey(publicKey)
+    identity.current = { publicKey, signer }
 
-    // One load per key, shared by every caller: a second call must not
-    // reload the cache, because the copy on the device can be older than what
-    // is in memory by then.
-    if (cacheLoad.current?.pubkey !== publicKey) {
-      cacheLoad.current = { pubkey: publicKey, done: loadCacheFor(publicKey, signer) }
-    }
-    await cacheLoad.current.done
+    // The copies saved on the phone, so the contact list and the settings
+    // screen have something to show at once, and with chat off at all.
+    const [cachedContacts, cachedProfile] = await Promise.all([
+      loadJson(contactsEventCacheKey(publicKey)),
+      loadJson(profileEventCacheKey(publicKey)),
+    ])
+    if (cachedContacts) adoptContacts(cachedContacts as Event, { save: false })
+    if (cachedProfile) adoptProfile(cachedProfile as Event, { save: false })
 
-    // ------------------------
-    // Subscribe to giftwraps via NostrRuntime
-    // ------------------------
-    nostrRuntime.ensureSubscription(
-      `giftwraps:${publicKey}`,
-      {
-        "kinds": [1059],
-        "#p": [publicKey],
-        "limit": 150,
-      },
-      (event) => openGiftWrap(event, signer, publicKey),
-      undefined,
-      // Not the runtime's default relays: direct messages are delivered to
-      // the inbox relays, and those are a different set.
-      getDmInboxRelays(relayUrl),
-    )
-
-    // A key brought in from another app may name inbox relays of its own
-    // (kind 10050). Listen on the ones the fixed set does not cover.
-    nostrRuntime.ensureSubscription(
-      `dmRelays:${publicKey}`,
-      { kinds: [10050], authors: [publicKey] },
-      (relayList) => {
-        if (relayList.kind !== 10050 || relayList.pubkey !== publicKey) return
-        const extra = extraInboxRelays(relayList, getDmInboxRelays(relayUrl))
-        if (extra.length === 0) return
-        nostrRuntime.ensureSubscription(
-          `giftwraps:${publicKey}:${[...extra].sort().join(",")}`,
-          { "kinds": [1059], "#p": [publicKey], "limit": 150 },
-          (event) => openGiftWrap(event, signer, publicKey),
-          undefined,
-          extra,
-        )
-      },
-    )
-
-    // Load cached contacts event so the contact list is available immediately
-    const cachedContactsEvent = await loadJson(contactsEventCacheKey(publicKey))
-    if (cachedContactsEvent) {
-      setContactsEvent(cachedContactsEvent as Event)
-    }
-
-    // Load cached profile event so settings screen renders immediately
-    const cachedProfile = await loadJson(profileEventCacheKey(publicKey))
-    if (cachedProfile) {
-      setUserProfileEvent(cachedProfile as Event)
-      try {
-        profileMap.current.set(publicKey, JSON.parse((cachedProfile as Event).content))
-      } catch {}
-    }
-
-    // Subscribe to contact list — update only if the relay returns a newer version
-    nostrRuntime.ensureSubscription(
-      `contacts:${publicKey}`,
-      {
-        kinds: [3],
-        authors: [publicKey],
-      },
-      (event) => {
-        setContactsEvent((prev) => {
-          if (!prev || event.created_at > prev.created_at) {
-            saveJson(contactsEventCacheKey(publicKey), event)
-            return event
-          }
-          return prev
-        })
-      },
-    )
-
-    // Subscribe to user profile
-    nostrRuntime.ensureSubscription(
-      `profile:${publicKey}`,
-      {
-        kinds: [0],
-        authors: [publicKey],
-      },
-      (event) => {
-        setUserProfileEvent((prev) => {
-          if (!prev || event.created_at > prev.created_at) {
-            saveJson(profileEventCacheKey(publicKey), event)
-            try {
-              profileMap.current.set(event.pubkey, JSON.parse(event.content))
-            } catch {}
-            return event
-          }
-          return prev
-        })
-      },
-    )
+    await updateConnections()
   }
 
   // ------------------------
@@ -451,6 +570,9 @@ export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) =
     await persistNow()
     activePubkey.current = null
     cacheLoad.current = null
+    identity.current = null
+    unsubscribeAll(inboxKeys.current)
+    unsubscribeAll(accountKeys.current)
     clearSigner()
     incoming.current = []
     opening.current = new Set()
@@ -467,34 +589,69 @@ export const ChatContextProvider: React.FC<PropsWithChildren> = ({ children }) =
   }
 
   // Initialize on mount
-  React.useEffect(() => {
+  useEffect(() => {
     initializeChat()
   }, [])
 
+  useEffect(() => onAppEntered(() => updateConnectionsRef.current()), [])
+
+  // Turning chat on connects at once; turning it off disconnects.
+  useEffect(() => {
+    updateConnectionsRef.current()
+  }, [chatEnabled])
+
+  const [profileArrivals, setProfileArrivals] = useState(0)
+  const addEventToProfiles = (event: Event) => {
+    try {
+      profileMap.current.set(event.pubkey, JSON.parse(event.content))
+      setProfileArrivals((n) => n + 1)
+    } catch {
+      // Not readable as a profile: the last readable one stays.
+    }
+  }
+
+  const actions = {
+    addEventToProfiles: useStableCallback(addEventToProfiles),
+    resetChat: useStableCallback(resetChat),
+    initializeChat: useStableCallback(initializeChat),
+    refreshUserProfile: useStableCallback(refreshUserProfile),
+    getContactPubkeys: useStableCallback(getContactPubkeys),
+    followAccount,
+  }
+  // The actions never change, so the account's own state is all there is to
+  // redraw for.
+  const account = useMemo(
+    () => ({
+      ...actions,
+      profileMap: profileMap.current,
+      userProfileEvent,
+      userPublicKey,
+      contactsEvent,
+      setContactsEvent,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [userProfileEvent, userPublicKey, contactsEvent],
+  )
+
+  const stableSetRumors = useStableCallback(setRumors)
+  const stableAddReaction = useStableCallback(addOptimisticReaction)
+  const messages = useMemo(
+    () => ({
+      rumors,
+      setRumors: stableSetRumors,
+      reactions,
+      addOptimisticReaction: stableAddReaction,
+    }),
+    [rumors, reactions, stableSetRumors, stableAddReaction],
+  )
+
   return (
-    <ChatContext.Provider
-      value={{
-        rumors,
-        setRumors,
-        reactions,
-        addOptimisticReaction,
-        profileMap: profileMap.current,
-        addEventToProfiles: (event: Event) => {
-          try {
-            profileMap.current.set(event.pubkey, JSON.parse(event.content))
-          } catch {}
-        },
-        resetChat,
-        initializeChat,
-        userProfileEvent,
-        userPublicKey,
-        refreshUserProfile,
-        contactsEvent,
-        setContactsEvent,
-        getContactPubkeys,
-      }}
-    >
-      {children}
+    <ChatContext.Provider value={account}>
+      <ProfileArrivalsContext.Provider value={profileArrivals}>
+        <ChatMessagesContext.Provider value={messages}>
+          {children}
+        </ChatMessagesContext.Provider>
+      </ProfileArrivalsContext.Provider>
     </ChatContext.Provider>
   )
 }

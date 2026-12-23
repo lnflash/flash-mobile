@@ -13,7 +13,7 @@ import { StackNavigationProp } from "@react-navigation/stack"
 import { useHomeAuthedQuery } from "@app/graphql/generated"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
-import { useChatContext } from "../../chat/chatContext"
+import { useChatContext, useNostrAccountSync } from "../../chat/chatContext"
 import Clipboard from "@react-native-clipboard/clipboard"
 import { Screen } from "../../../components/screen"
 import { useI18nContext } from "@app/i18n/i18n-react"
@@ -105,10 +105,10 @@ export const NostrSettingsScreen = () => {
   })
 
   const { userProfileEvent } = useChatContext()
+  useNostrAccountSync()
   let userProfile: NostrProfile | null = userProfileEvent
     ? JSON.parse(userProfileEvent.content)
     : null
-  console.log("USER PROFILE IS", userProfile)
 
   const initialize = useCallback(async () => {
     try {
@@ -446,7 +446,6 @@ export const NostrSettingsScreen = () => {
             lnDomain={lnDomain}
             onSuccess={() => {
               refetch()
-              console.log("Profile republished successfully")
             }}
           />
         )}

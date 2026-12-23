@@ -122,11 +122,11 @@ jest.mock("../chatContext", () => {
   return {
     useChatContext: () => ({
       userPublicKey: "a".repeat(64),
-      rumors: mockRumors,
       contactsEvent,
       profileMap,
       addEventToProfiles: jest.fn(),
     }),
+    useChatMessages: () => ({ rumors: mockRumors }),
   }
 })
 

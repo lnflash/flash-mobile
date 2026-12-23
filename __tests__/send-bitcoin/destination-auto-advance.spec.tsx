@@ -39,6 +39,7 @@ jest.mock("@app/graphql/generated", () => ({
   ],
 }))
 jest.mock("@app/screens/chat/chatContext", () => ({
+  useNostrAccountSync: jest.fn(),
   useChatContext: () => ({ getContactPubkeys: () => [] }),
 }))
 jest.mock(
