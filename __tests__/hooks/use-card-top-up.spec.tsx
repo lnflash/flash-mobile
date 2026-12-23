@@ -116,7 +116,9 @@ const answer = (status: string, errors: { code?: string; message: string }[] = [
 
 // The screen hands the hook the card's own mint (ENG-787); here, the app's
 // card mint as it is when the hook mounts.
-const hook = () => renderHook(() => useCardTopUp(cardMintUrl())).result.current
+const wallets = [{ id: "cash-wallet" }]
+const hook = () =>
+  renderHook(() => useCardTopUp(cardMintUrl(), { wallets })).result.current
 
 const KEY_REFUSED = new Error(
   'Variable "$input" got invalid value { walletId: "cash-wallet" }; Field "idempotencyKey" is not defined by type "LnInvoicePaymentInput".',
@@ -178,6 +180,21 @@ describe("useCardTopUp pay", () => {
       },
     })
   })
+
+  // The record outlives a sign-out. The server locks an account that names
+  // another account's wallet, so the app must not send it.
+  const notOwned: [string, { id: string }[] | undefined][] = [
+    ["another account's wallet", [{ id: "other-wallet" }]],
+    ["any wallet before the account's are read", undefined],
+  ]
+  notOwned.forEach(([name, owned]) =>
+    it(`never sends a payment from ${name}`, async () => {
+      const { deps } = renderHook(() => useCardTopUp(cardMintUrl(), { wallets: owned }))
+        .result.current
+      await expect(deps.pay(args())).resolves.toMatchObject({ kind: "failed" })
+      expect(mockSend).not.toHaveBeenCalled()
+    }),
+  )
 
   const outcomes: [string, string, { code?: string; message: string }[], unknown][] = [
     [
@@ -423,15 +440,17 @@ describe("useCardTopUp with a development build's card bridge (ENG-634)", () => 
 
   // ENG-787: the hook works at the card's own mint, whatever the app's is.
   it("quotes, pays and mints at the card's own mint", () => {
-    const { deps } = renderHook(() => useCardTopUp("https://mint.minibits.cash/Bitcoin"))
-      .result.current
+    const { deps } = renderHook(() =>
+      useCardTopUp("https://mint.minibits.cash/Bitcoin", { wallets }),
+    ).result.current
     expect(deps.mint.url).toBe("https://mint.minibits.cash/Bitcoin")
   })
 
   it("pays a release build's top-up at a card's own https mint for real: it is no stale dev mint", async () => {
     setDev(false)
-    const { deps } = renderHook(() => useCardTopUp("https://mint.minibits.cash/Bitcoin"))
-      .result.current
+    const { deps } = renderHook(() =>
+      useCardTopUp("https://mint.minibits.cash/Bitcoin", { wallets }),
+    ).result.current
     answer(PaymentSendResult.Pending)
     await expect(deps.pay(args())).resolves.toEqual({ kind: "pending" })
     expect(mockSend).toHaveBeenCalledTimes(1)
