@@ -194,7 +194,8 @@ const InviteFriend: React.FC<Props> = ({ navigation }) => {
               <Surface look={sg.list.surface} contentStyle={styles.selectContactContent}>
                 <Surface
                   look={sg.nameCard.avatar.surface}
-                  contentStyle={styles.selectContactBadge}
+                  style={styles.selectContactBadge}
+                  contentStyle={styles.centered}
                 >
                   <Icon
                     name="people-outline"
@@ -229,21 +230,23 @@ const InviteFriend: React.FC<Props> = ({ navigation }) => {
             />
 
             {/* WhatsApp indicator */}
-            <Surface
-              look={sg.cardPill.surface}
-              style={styles.whatsappIndicatorSurface}
-              contentStyle={styles.whatsappIndicator}
-            >
-              <Icon
-                name="logo-whatsapp"
-                size={sg.size.icon.prompt}
-                color={sg.row.glyph.color}
-                importantForAccessibility="no"
-              />
-              <Text style={styles.whatsappText}>
-                Invitation will be sent via WhatsApp
-              </Text>
-            </Surface>
+            <View style={styles.whatsappIndicatorRow}>
+              <Surface
+                look={sg.cardPill.surface}
+                style={styles.whatsappIndicatorSurface}
+                contentStyle={styles.whatsappIndicator}
+              >
+                <Icon
+                  name="logo-whatsapp"
+                  size={sg.size.icon.prompt}
+                  color={sg.row.glyph.color}
+                  importantForAccessibility="no"
+                />
+                <Text style={styles.whatsappText}>
+                  Invitation will be sent via WhatsApp
+                </Text>
+              </Surface>
+            </View>
           </View>
         )
 
@@ -290,7 +293,8 @@ const InviteFriend: React.FC<Props> = ({ navigation }) => {
             >
               <Surface
                 look={circleLook(inputMethod === "contacts")}
-                contentStyle={styles.iconCircle}
+                style={styles.iconCircle}
+                contentStyle={styles.centered}
               >
                 <Icon
                   name="people"
@@ -319,7 +323,8 @@ const InviteFriend: React.FC<Props> = ({ navigation }) => {
             >
               <Surface
                 look={circleLook(inputMethod === "phone")}
-                contentStyle={styles.iconCircle}
+                style={styles.iconCircle}
+                contentStyle={styles.centered}
               >
                 <Icon
                   name="logo-whatsapp"
@@ -348,7 +353,8 @@ const InviteFriend: React.FC<Props> = ({ navigation }) => {
             >
               <Surface
                 look={circleLook(inputMethod === "email")}
-                contentStyle={styles.iconCircle}
+                style={styles.iconCircle}
+                contentStyle={styles.centered}
               >
                 <Icon
                   name="mail"
@@ -415,8 +421,10 @@ const useStyles = makeStyles((theme) => {
       padding: sg.space.page,
       flexGrow: 1,
     },
+    // Grows but never shrinks: with "flex: 1" tall content (large text, a small
+    // phone) ran under the buttons below it and could not be scrolled to.
     main: {
-      flex: 1,
+      flexGrow: 1,
     },
     header: {
       marginBottom: sg.space.page + sg.space.xs,
@@ -455,9 +463,13 @@ const useStyles = makeStyles((theme) => {
     iconButtonActive: {
       opacity: 1,
     },
+    // A Surface centred in a column needs its size on `style`. Sized only through
+    // `contentStyle`, its outer view fills all the height the screen offers.
     iconCircle: {
       width: sg.size.actionHeight,
       height: sg.size.actionHeight,
+    },
+    centered: {
       alignItems: "center",
       justifyContent: "center",
     },
@@ -491,8 +503,6 @@ const useStyles = makeStyles((theme) => {
     selectContactBadge: {
       width: sg.nameCard.avatar.size,
       height: sg.nameCard.avatar.size,
-      alignItems: "center",
-      justifyContent: "center",
       marginBottom: sg.space.sm,
     },
     selectContactIcon: {
@@ -512,9 +522,14 @@ const useStyles = makeStyles((theme) => {
       color: sg.color.textMuted,
       textAlign: "center",
     },
-    whatsappIndicatorSurface: {
-      alignSelf: "center",
+    // Centred by a row, so the pill keeps the height of its text.
+    whatsappIndicatorRow: {
+      flexDirection: "row",
+      justifyContent: "center",
       marginTop: sg.space.xl,
+    },
+    whatsappIndicatorSurface: {
+      flexShrink: 1,
     },
     whatsappIndicator: {
       flexDirection: "row",
@@ -525,6 +540,7 @@ const useStyles = makeStyles((theme) => {
       gap: sg.space.sm,
     },
     whatsappText: {
+      flexShrink: 1,
       fontFamily: sg.font.medium,
       fontSize: sg.type.rowTitle.size,
       color: sg.color.text,

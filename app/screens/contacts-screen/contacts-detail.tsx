@@ -83,7 +83,11 @@ export const ContactsDetailScreenJSX: React.FC<ContactDetailScreenProps> = ({
           style={styles.identitySurface}
           contentStyle={styles.identityContent}
         >
-          <Surface look={sg.nameCard.avatar.surface} contentStyle={styles.avatar}>
+          <Surface
+            look={sg.nameCard.avatar.surface}
+            style={styles.avatar}
+            contentStyle={styles.avatarContent}
+          >
             <Icon
               {...testProps("contact-detail-icon")}
               name="person-outline"
@@ -172,9 +176,14 @@ const useStyles = makeStyles((theme) => {
       gap: sg.space.sm,
     },
 
+    // Sized on the Surface itself: centred in a column, one sized only through
+    // `contentStyle` fills all the height the screen offers.
     avatar: {
       width: sg.nameCard.avatar.size,
       height: sg.nameCard.avatar.size,
+    },
+
+    avatarContent: {
       alignItems: "center",
       justifyContent: "center",
     },
