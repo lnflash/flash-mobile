@@ -1,10 +1,11 @@
 import React from "react"
-import { Alert } from "react-native"
+import { Alert, StyleSheet, ViewStyle } from "react-native"
 import { render, fireEvent, waitFor } from "@testing-library/react-native"
 import { MockedProvider, MockedResponse } from "@apollo/client/testing"
 import { ThemeProvider } from "@rneui/themed"
 import theme from "@app/rne-theme/theme"
 import { CreateInviteDocument, InviteMethod } from "@app/graphql/generated"
+import { Surface } from "@app/components/style-guide/surface"
 import InviteFriend from "../InviteFriend"
 
 // Mock i18n deterministically so LL.* resolves synchronously (the real TypesafeI18n
@@ -105,6 +106,23 @@ const enterEmail = async (utils: ReturnType<typeof renderScreen>, address: strin
   fireEvent.changeText(emailInput, address)
 }
 
+const flatStyle = (node: { props: { style?: unknown } }): ViewStyle =>
+  StyleSheet.flatten(node.props.style as ViewStyle) ?? {}
+
+// Surfaces that would fill the whole page: centred in a column (so nothing
+// stretches or measures them) without a height of their own.
+const surfacesWithoutHeight = (utils: ReturnType<typeof renderScreen>) =>
+  utils.UNSAFE_getAllByType(Surface).filter((surface) => {
+    let parent = surface.parent
+    while (parent && typeof parent.type !== "string") parent = parent.parent
+    if (!parent) return false
+    const parentStyle = flatStyle(parent)
+    const own = flatStyle(surface)
+    const isRow = parentStyle.flexDirection === "row"
+    const isCentred = (own.alignSelf ?? parentStyle.alignItems) === "center"
+    return !isRow && isCentred && own.height === undefined
+  })
+
 describe("InviteFriend screen", () => {
   beforeEach(() => {
     jest.spyOn(Alert, "alert").mockImplementation(() => {})
@@ -122,6 +140,15 @@ describe("InviteFriend screen", () => {
     expect(getByText(EMAIL_TAB)).toBeTruthy()
     expect(getByText(INVITE_LABEL)).toBeTruthy()
   })
+
+  for (const tab of ["Contacts", "WhatsApp", EMAIL_TAB]) {
+    it(`keeps every badge and pill at its own height with ${tab} selected`, async () => {
+      const utils = renderScreen()
+      fireEvent.press(await waitFor(() => utils.getByText(tab)))
+      expect(utils.UNSAFE_getAllByType(Surface).length).toBeGreaterThanOrEqual(3)
+      expect(surfacesWithoutHeight(utils)).toHaveLength(0)
+    })
+  }
 
   it("keeps the submit button disabled until a valid email is entered", async () => {
     const utils = renderScreen()
