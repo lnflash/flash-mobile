@@ -1,5 +1,5 @@
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs"
-import { CardStyleInterpolators, createStackNavigator } from "@react-navigation/stack"
+import { createNativeStackNavigator } from "@react-navigation/native-stack"
 import { getFocusedRouteNameFromRoute } from "@react-navigation/native"
 import * as React from "react"
 
@@ -123,7 +123,9 @@ import {
 } from "@app/screens/unclaimed-deposit-flow"
 import { Messages } from "@app/screens/chat/messages"
 import { View } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 import NotificationBadge from "./notification-badge"
+import { appHeader } from "./app-header"
 
 import { NostrSettingsScreen } from "@app/screens/settings-screen/nostr-settings/nostr-settings-screen"
 import { SupportGroupChatScreen } from "@app/screens/chat/GroupChat/SupportGroupChat"
@@ -166,7 +168,8 @@ const useStackAppearance = () => {
   const guide = useStyleGuide()
   const page = { backgroundColor: guide.color.page }
   return {
-    cardStyle: page,
+    ...appHeader,
+    contentStyle: page,
     headerStyle: page,
     headerTintColor: guide.color.text,
     headerTitleStyle: {
@@ -174,12 +177,20 @@ const useStackAppearance = () => {
       fontFamily: guide.font.semibold,
       fontWeight: "normal" as const,
     },
-    headerBackTitleStyle: { color: guide.color.text, fontFamily: guide.font.medium },
+    headerBackTitleStyle: { fontFamily: guide.font.medium },
     headerShadowVisible: false,
   }
 }
 
-const RootNavigator = createStackNavigator<RootStackParamList>()
+// Native stacks: the system draws the transitions, so they stay smooth while
+// JavaScript is busy. On Android the header is still the app's own (app-header),
+// and moves with its screen. No screen uses `presentation: "modal"`: on iOS that puts
+// the screen above everything drawn beside the navigator (toasts, the card scan
+// sheet, the update gate), so screens that rise do it as an ordinary push.
+const RootNavigator = createNativeStackNavigator<RootStackParamList>()
+
+// Bridge's hosted pages are white in both themes, and so is the strip above them.
+const BRIDGE_PAGE_FIELD = "#FFFFFF"
 
 // A screen that is not part of a launch is given as `getComponent={() => X}`,
 // not `component={X}`, so its file, and what only it uses, is read when it is
@@ -221,7 +232,16 @@ export const RootStack = () => {
   const { LL } = useI18nContext()
   const { colors } = useTheme().theme
   const stackAppearance = useStackAppearance()
+  const insets = useSafeAreaInsets()
   const isAuthed = useIsAuthed()
+
+  // For a screen that rises with no header and leaves the status bar to the
+  // navigator (`<Screen unsafe>`): it starts below the status bar, over `field`.
+  const risingBelowStatusBar = (field: string) => ({
+    headerShown: false,
+    animation: "slide_from_bottom" as const,
+    contentStyle: { backgroundColor: field, paddingTop: insets.top },
+  })
 
   // Check if intro screen is displayed twice.
   const initialRouteName = isAuthed ? "authenticationCheck" : "getStarted"
@@ -244,27 +264,27 @@ export const RootStack = () => {
       <RootNavigator.Screen
         name="getStarted"
         component={GetStartedScreen}
-        options={{ headerShown: false, animationEnabled: false }}
+        options={{ headerShown: false, animation: "none" }}
       />
       <RootNavigator.Screen
         name="UsernameSet"
         getComponent={() => UsernameSet}
-        options={{ headerShown: false, animationEnabled: false }}
+        options={{ headerShown: false, animation: "none" }}
       />
       <RootNavigator.Screen
         name="Welcome"
         getComponent={() => Welcome}
-        options={{ headerShown: false, animationEnabled: false }}
+        options={{ headerShown: false, animation: "none" }}
       />
       <RootNavigator.Screen
         name="authenticationCheck"
         component={AuthenticationCheckScreen}
-        options={{ headerShown: false, animationEnabled: false }}
+        options={{ headerShown: false, animation: "none" }}
       />
       <RootNavigator.Screen
         name="authentication"
         component={AuthenticationScreen}
-        options={{ headerShown: false, animationEnabled: false }}
+        options={{ headerShown: false, animation: "none" }}
       />
       <RootNavigator.Screen
         name="pin"
@@ -276,7 +296,7 @@ export const RootStack = () => {
         component={PrimaryNavigator}
         options={{
           headerShown: false,
-          animationEnabled: false,
+          animation: "none",
           title: LL.PrimaryScreen.title(),
         }}
       />
@@ -286,7 +306,7 @@ export const RootStack = () => {
         options={{
           title: LL.ScanningQRCodeScreen.title(),
           headerShown: false,
-          cardStyleInterpolator: CardStyleInterpolators.forHorizontalIOS,
+          animation: "slide_from_right",
         }}
       />
       <RootNavigator.Screen
@@ -402,14 +422,13 @@ export const RootStack = () => {
         name="earnsSection"
         getComponent={() => EarnSection}
         options={{
-          cardStyleInterpolator: CardStyleInterpolators.forHorizontalIOS,
+          animation: "slide_from_right",
           headerStyle: { backgroundColor: colors?._gold },
           headerTintColor: colors._black,
           headerTitleStyle: {
             fontWeight: "bold",
             fontSize: 18,
           },
-          headerBackTitleStyle: { color: colors._black },
         }}
       />
       <RootNavigator.Screen
@@ -417,7 +436,7 @@ export const RootStack = () => {
         getComponent={() => EarnQuiz}
         options={{
           headerShown: false,
-          cardStyleInterpolator: CardStyleInterpolators.forVerticalIOS,
+          animation: "slide_from_bottom",
         }}
       />
       <RootNavigator.Screen
@@ -497,7 +516,7 @@ export const RootStack = () => {
         getComponent={() => SectionCompleted}
         options={{
           headerShown: false,
-          cardStyleInterpolator: CardStyleInterpolators.forVerticalIOS,
+          animation: "slide_from_bottom",
         }}
       />
       <RootNavigator.Screen
@@ -524,25 +543,19 @@ export const RootStack = () => {
       <RootNavigator.Screen
         name="transactionDetail"
         getComponent={() => TransactionDetailScreen}
-        options={{
-          headerShown: false,
-          cardStyleInterpolator: CardStyleInterpolators.forModalPresentationIOS,
-        }}
+        options={risingBelowStatusBar(stackAppearance.contentStyle.backgroundColor)}
       />
       <RootNavigator.Screen
         name="breezTransactionDetail"
         getComponent={() => BreezTransactionDetailScreen}
-        options={{
-          headerShown: false,
-          cardStyleInterpolator: CardStyleInterpolators.forModalPresentationIOS,
-        }}
+        options={risingBelowStatusBar(stackAppearance.contentStyle.backgroundColor)}
       />
 
       <RootNavigator.Screen
         name="priceHistory"
         getComponent={() => PriceHistoryScreen}
         options={{
-          cardStyleInterpolator: CardStyleInterpolators.forHorizontalIOS,
+          animation: "slide_from_right",
           title: LL.common.bitcoinPrice(),
         }}
       />
@@ -553,7 +566,7 @@ export const RootStack = () => {
           name="askFlash"
           getComponent={() => AskFlashGate}
           options={{
-            cardStyleInterpolator: CardStyleInterpolators.forHorizontalIOS,
+            animation: "slide_from_right",
             title: LL.AskFlash.title(),
           }}
         />
@@ -810,7 +823,7 @@ export const RootStack = () => {
         getComponent={() => SignInViaQRCode}
         options={{
           headerStyle: { backgroundColor: "#000" },
-          cardStyleInterpolator: CardStyleInterpolators.forHorizontalIOS,
+          animation: "slide_from_right",
         }}
       />
       <RootNavigator.Screen
@@ -871,7 +884,7 @@ export const RootStack = () => {
         getComponent={() => FeaturedProfileView}
         options={{
           headerShown: false,
-          cardStyleInterpolator: CardStyleInterpolators.forFadeFromBottomAndroid,
+          animation: "fade_from_bottom",
           gestureEnabled: false,
         }}
       />
@@ -885,25 +898,19 @@ export const RootStack = () => {
         <RootNavigator.Screen
           name="BridgeKycWebView"
           getComponent={() => BridgeKycWebView}
-          options={{
-            headerShown: false,
-            cardStyleInterpolator: CardStyleInterpolators.forModalPresentationIOS,
-          }}
+          options={risingBelowStatusBar(BRIDGE_PAGE_FIELD)}
         />
         <RootNavigator.Screen
           name="BridgeExternalAccountWebView"
           getComponent={() => BridgeExternalAccountWebView}
-          options={{
-            headerShown: false,
-            cardStyleInterpolator: CardStyleInterpolators.forModalPresentationIOS,
-          }}
+          options={risingBelowStatusBar(BRIDGE_PAGE_FIELD)}
         />
         <RootNavigator.Screen
           name="BridgeAddExternalAccount"
           getComponent={() => BridgeAddExternalAccount}
           options={{
             headerShown: false,
-            cardStyleInterpolator: CardStyleInterpolators.forModalPresentationIOS,
+            animation: "slide_from_bottom",
           }}
         />
         <RootNavigator.Screen name="TopupDetails" getComponent={() => TopupDetails} />
@@ -934,7 +941,7 @@ export const RootStack = () => {
   )
 }
 
-const StackChats = createStackNavigator<ChatStackParamList>()
+const StackChats = createNativeStackNavigator<ChatStackParamList>()
 
 export const ChatNavigator = () => {
   const { LL } = useI18nContext()
@@ -967,7 +974,7 @@ export const ChatNavigator = () => {
   )
 }
 
-const StackContacts = createStackNavigator<ContactStackParamList>()
+const StackContacts = createNativeStackNavigator<ContactStackParamList>()
 
 export const ContactNavigator = () => {
   const { LL } = useI18nContext()
@@ -990,7 +997,7 @@ export const ContactNavigator = () => {
     </StackContacts.Navigator>
   )
 }
-const StackPhoneValidation = createStackNavigator<PhoneValidationStackParamList>()
+const StackPhoneValidation = createNativeStackNavigator<PhoneValidationStackParamList>()
 
 export const PhoneLoginNavigator = () => (
   <StackPhoneValidation.Navigator screenOptions={{ headerShown: false }}>
