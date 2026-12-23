@@ -4,6 +4,7 @@ import { Payment, SdkEvent, SdkEvent_Tags } from "@breeztech/breez-sdk-spark-rea
 
 import { TransactionEdge } from "@app/graphql/generated"
 import { useBreez, usePriceConversion } from "@app/hooks"
+import { useCounterpartyNames } from "@app/screens/transaction-history/use-counterparty-names"
 import { usePersistentStateContext } from "@app/store/persistent-state"
 import {
   addEventListener,
@@ -17,6 +18,9 @@ import {
   IbexTransaction,
   UnifiedTransaction,
 } from "@app/types/transactions"
+
+// As many payments as the Home query asks for.
+const HOME_PAYMENTS = 3
 
 type Args = {
   loadingAuthed: boolean
@@ -36,6 +40,7 @@ export const useRecentActivity = ({
   const { persistentState } = usePersistentStateContext()
   const { convertMoneyAmount } = usePriceConversion()
   const { refreshBreez } = useBreez()
+  const nameCounterparties = useCounterpartyNames()
 
   const [breezListenerId, setBreezListenerId] = useState<string>()
   const [breezTxsLoading, setBreezTxsLoading] = useState(false)
@@ -65,6 +70,15 @@ export const useRecentActivity = ({
     }
     return removeBreezEventListener
   }, [persistentState.isAdvanceMode, breezSDKInitialized, breezListenerId])
+
+  // Only for the server's answer: saved payments may be missing newer names.
+  useEffect(() => {
+    if (loadingAuthed) return
+    nameCounterparties(
+      transactionsEdges.map(({ node }) => node),
+      { first: HOME_PAYMENTS },
+    )
+  }, [loadingAuthed, transactionsEdges, nameCounterparties])
 
   const addBreezEventListener = async () => {
     const listenerId = await addEventListener((e: SdkEvent) => {

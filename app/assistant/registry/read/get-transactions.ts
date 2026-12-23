@@ -27,10 +27,9 @@ import { similarUsernames } from "./similar-usernames"
 // The answer always states the window, so a miss is never silent.
 //
 // A page past the first that cannot be read ends the search there, with
-// what was read: lnflash/flash refuses the next page's cursor (spec §5.1,
-// ENG-724), so wherever the list says it has a next page that read fails,
-// and offline the cache holds a later page only if the history screen
-// fetched it. The window then says how far the search reached. Only a
+// what was read: a backend from before December 2026 refuses the next page's
+// cursor (spec §5.1, ENG-724), and offline the cache holds only the rows the
+// screens loaded. The window then says how far the search reached. Only a
 // failed first page fails the answer.
 //
 // A query finds a payment by its memo, by its payee (a Flash username, or

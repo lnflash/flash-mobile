@@ -10,6 +10,10 @@ jest.mock("@app/hooks", () => ({
   usePriceConversion: () => ({ convertMoneyAmount: jest.fn() }),
   useBreez: () => ({ refreshBreez: jest.fn() }),
 }))
+const mockNameCounterparties = jest.fn()
+jest.mock("@app/screens/transaction-history/use-counterparty-names", () => ({
+  useCounterpartyNames: () => mockNameCounterparties,
+}))
 
 const edge = (id: string, createdAt: number) =>
   ({ cursor: id, node: { id, createdAt } } as never)
@@ -37,5 +41,17 @@ describe("useRecentActivity", () => {
     const { result } = show(true, [])
     expect(result.current.transactions).toEqual([])
     expect(result.current.loading).toBe(true)
+  })
+
+  it("asks for missing names once the server has answered", () => {
+    mockNameCounterparties.mockClear()
+    const { rerender } = show(true, [edge("old", 1)])
+    expect(mockNameCounterparties).not.toHaveBeenCalled()
+    const edges = [edge("new", 2)]
+    rerender({ loadingAuthed: false, transactionsEdges: edges, refreshTriggered: false })
+    expect(mockNameCounterparties).toHaveBeenCalledTimes(1)
+    expect(mockNameCounterparties).toHaveBeenCalledWith([{ id: "new", createdAt: 2 }], {
+      first: 3,
+    })
   })
 })

@@ -62,8 +62,8 @@ loadLocale("en")
 // spec §7.2), filled the way the app's screens fill it. Every other spec
 // fakes the cache-only rail, so none of them could see that the cache keeps
 // the account's `transactions` apart by their arguments (app/graphql/
-// cache.ts has no keyArgs policy for it): a list read with `first: 20`, the
-// rail's own page, finds nothing the history screen or home put there.
+// cache.ts has no keyArgs policy for it): a list read with other arguments
+// than a screen's finds nothing that screen put there.
 
 jest.setTimeout(30000)
 
@@ -172,7 +172,10 @@ const showHistoryScreen = (
       mocks={[
         ...appMocks,
         {
-          request: { query: TransactionListForDefaultAccountDocument },
+          request: {
+            query: TransactionListForDefaultAccountDocument,
+            variables: { first: 20 },
+          },
           result: { data: answer },
         },
       ]}
@@ -258,21 +261,14 @@ describe("the offline rail over the app's own cache", () => {
     // The screen drew its list, so its answer is in the cache.
     await waitFor(() => expect(screen.getByText("history 0")).toBeTruthy())
 
-    // Where it is: under the arguments the screen asked with, none.
+    // Where it is: under the arguments the screen asked with.
     const account = cache.extract()[`ConsumerAccount:${ACCOUNT_ID}`] as Record<
       string,
       unknown
     >
-    expect(Object.keys(account)).toContain("transactions({})")
-    // The rail's own page, `first: 20`, is not there: Apollo answers it partial.
-    const ownPage = await offlineClient(cache).query({
-      query: TransactionListForDefaultAccountDocument,
-      variables: { first: 20 },
-      fetchPolicy: "cache-only",
-    })
-    expect(ownPage.partial).toBe(true)
+    expect(Object.keys(account)).toContain('transactions({"first":20})')
 
-    // The cache-only rail reads the screen's list anyway.
+    // The cache-only rail reads the screen's list.
     const rail = createGraphqlRail(offlineClient(cache), { fetchPolicy: "cache-only" })
     const page = await rail.transactions({ first: 20 })
     expect(page.rows.map(({ id }) => id)).toEqual(screenRows.map(({ id }) => id))
@@ -321,6 +317,7 @@ describe("the offline rail over the app's own cache", () => {
     const old = rows(20, NEWEST - 7 * 86_400, "history")
     cache.writeQuery({
       query: TransactionListForDefaultAccountDocument,
+      variables: { first: 20 },
       data: historyAnswer(old),
     })
     const homeRows = [
@@ -357,6 +354,7 @@ describe("the offline rail over the app's own cache", () => {
     const old = rows(20, NEWEST - 7 * 86_400, "history")
     cache.writeQuery({
       query: TransactionListForDefaultAccountDocument,
+      variables: { first: 20 },
       data: historyAnswer(old),
     })
     const homeRows = rows(3, NEWEST, "new")
@@ -374,6 +372,7 @@ describe("the offline rail over the app's own cache", () => {
     const old = rows(20, NEWEST - 86_400, "history")
     cache.writeQuery({
       query: TransactionListForDefaultAccountDocument,
+      variables: { first: 20 },
       data: historyAnswer(old, true),
     })
     const homeRows = [graphqlTx({ id: "new-1", createdAt: NEWEST }), ...old.slice(0, 2)]
@@ -402,6 +401,7 @@ describe("the offline rail over the app's own cache", () => {
     const screenRows = rows(20, NEWEST, "history")
     cache.writeQuery({
       query: TransactionListForDefaultAccountDocument,
+      variables: { first: 20 },
       data: historyAnswer(screenRows),
     })
     cache.writeQuery({
@@ -420,6 +420,7 @@ describe("the offline rail over the app's own cache", () => {
     const cache = createCache()
     cache.writeQuery({
       query: TransactionListForDefaultAccountDocument,
+      variables: { first: 20 },
       data: historyAnswer([TO_CAROL, FLOWERS]),
     })
     const rail = createGraphqlRail(offlineClient(cache), { fetchPolicy: "cache-only" })
@@ -433,6 +434,7 @@ describe("the offline rail over the app's own cache", () => {
     const cache = createCache()
     cache.writeQuery({
       query: TransactionListForDefaultAccountDocument,
+      variables: { first: 20 },
       data: historyAnswer([TO_CAROL, FLOWERS]),
     })
     cache.writeQuery({ query: ContactsDocument, data: contactsAnswer })

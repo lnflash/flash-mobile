@@ -4736,6 +4736,14 @@ export type UserTotpRegistrationValidateMutationVariables = Exact<{
 
 export type UserTotpRegistrationValidateMutation = { readonly __typename: 'Mutation', readonly userTotpRegistrationValidate: { readonly __typename: 'UserTotpRegistrationValidatePayload', readonly errors: ReadonlyArray<{ readonly __typename: 'GraphQLApplicationError', readonly message: string }>, readonly me?: { readonly __typename: 'User', readonly totpEnabled: boolean, readonly phone?: string | null, readonly email?: { readonly __typename: 'Email', readonly address?: string | null, readonly verified?: boolean | null } | null } | null } };
 
+export type TransactionCounterpartiesQueryVariables = Exact<{
+  first?: InputMaybe<Scalars['Int']['input']>;
+  after?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type TransactionCounterpartiesQuery = { readonly __typename: 'Query', readonly me?: { readonly __typename: 'User', readonly id: string, readonly defaultAccount: { readonly __typename: 'ConsumerAccount', readonly id: string, readonly transactions?: { readonly __typename: 'TransactionConnection', readonly edges?: ReadonlyArray<{ readonly __typename: 'TransactionEdge', readonly node: { readonly __typename: 'Transaction', readonly id: string, readonly flashCounterpartyUsername?: string | null } }> | null } | null } } | null };
+
 export type ReceiveUsdtRecipientQueryVariables = Exact<{ [key: string]: never; }>;
 
 
@@ -11503,6 +11511,53 @@ export function useUserTotpRegistrationValidateMutation(baseOptions?: Apollo.Mut
 export type UserTotpRegistrationValidateMutationHookResult = ReturnType<typeof useUserTotpRegistrationValidateMutation>;
 export type UserTotpRegistrationValidateMutationResult = Apollo.MutationResult<UserTotpRegistrationValidateMutation>;
 export type UserTotpRegistrationValidateMutationOptions = Apollo.BaseMutationOptions<UserTotpRegistrationValidateMutation, UserTotpRegistrationValidateMutationVariables>;
+export const TransactionCounterpartiesDocument = gql`
+    query transactionCounterparties($first: Int, $after: String) {
+  me {
+    id
+    defaultAccount {
+      id
+      transactions(first: $first, after: $after) {
+        edges {
+          node {
+            id
+            flashCounterpartyUsername
+          }
+        }
+      }
+    }
+  }
+}
+    `;
+
+/**
+ * __useTransactionCounterpartiesQuery__
+ *
+ * To run a query within a React component, call `useTransactionCounterpartiesQuery` and pass it any options that fit your needs.
+ * When your component renders, `useTransactionCounterpartiesQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useTransactionCounterpartiesQuery({
+ *   variables: {
+ *      first: // value for 'first'
+ *      after: // value for 'after'
+ *   },
+ * });
+ */
+export function useTransactionCounterpartiesQuery(baseOptions?: Apollo.QueryHookOptions<TransactionCounterpartiesQuery, TransactionCounterpartiesQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<TransactionCounterpartiesQuery, TransactionCounterpartiesQueryVariables>(TransactionCounterpartiesDocument, options);
+      }
+export function useTransactionCounterpartiesLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<TransactionCounterpartiesQuery, TransactionCounterpartiesQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<TransactionCounterpartiesQuery, TransactionCounterpartiesQueryVariables>(TransactionCounterpartiesDocument, options);
+        }
+export type TransactionCounterpartiesQueryHookResult = ReturnType<typeof useTransactionCounterpartiesQuery>;
+export type TransactionCounterpartiesLazyQueryHookResult = ReturnType<typeof useTransactionCounterpartiesLazyQuery>;
+export type TransactionCounterpartiesQueryResult = Apollo.QueryResult<TransactionCounterpartiesQuery, TransactionCounterpartiesQueryVariables>;
 export const ReceiveUsdtRecipientDocument = gql`
     query receiveUsdtRecipient {
   me {
