@@ -7703,9 +7703,45 @@ type RootTranslation = {
 		 */
 		problemPersists: string
 		/**
-		 * S​o​r​r​y​ ​w​e​ ​a​p​p​e​a​r​ ​t​o​ ​b​e​ ​h​a​v​i​n​g​ ​i​s​s​u​e​s​ ​l​o​a​d​i​n​g​ ​t​h​e​ ​a​p​p​l​i​c​a​t​i​o​n​ ​d​a​t​a​.​ ​ ​I​f​ ​p​r​o​b​l​e​m​s​ ​p​e​r​s​i​s​t​ ​p​l​e​a​s​e​ ​c​o​n​t​a​c​t​ ​s​u​p​p​o​r​t​.
+		 * S​h​o​r​t​ ​c​i​r​c​u​i​t​!
 		 */
-		fatalError: string
+		crashTitle: string
+		/**
+		 * S​o​m​e​t​h​i​n​g​ ​i​n​ ​t​h​e​ ​a​p​p​ ​t​r​i​p​p​e​d​.​ ​T​r​y​ ​a​g​a​i​n​,​ ​a​n​d​ ​i​f​ ​i​t​ ​k​e​e​p​s​ ​h​a​p​p​e​n​i​n​g​,​ ​t​e​l​l​ ​u​s​.
+		 */
+		crashBody: string
+		/**
+		 * P​o​k​e​ ​t​h​e​ ​b​o​l​t
+		 */
+		crashPoke: string
+		/**
+		 * O​u​c​h​!
+		 */
+		crashOuch: string
+		/**
+		 * H​e​y​!
+		 */
+		crashHey: string
+		/**
+		 * T​h​a​t​ ​t​i​c​k​l​e​s​!
+		 */
+		crashTickles: string
+		/**
+		 * A​g​a​i​n​!
+		 */
+		crashAgain: string
+		/**
+		 * F​u​l​l​y​ ​c​h​a​r​g​e​d​!
+		 */
+		crashCharged: string
+		/**
+		 * C​o​n​t​a​c​t​ ​u​s
+		 */
+		crashContact: string
+		/**
+		 * C​o​p​i​e​d
+		 */
+		crashCopied: string
 		/**
 		 * S​h​o​w​ ​E​r​r​o​r
 		 */
@@ -18176,9 +18212,45 @@ export type TranslationFunctions = {
 		 */
 		problemPersists: () => LocalizedString
 		/**
-		 * Sorry we appear to be having issues loading the application data.  If problems persist please contact support.
+		 * Short circuit!
 		 */
-		fatalError: () => LocalizedString
+		crashTitle: () => LocalizedString
+		/**
+		 * Something in the app tripped. Try again, and if it keeps happening, tell us.
+		 */
+		crashBody: () => LocalizedString
+		/**
+		 * Poke the bolt
+		 */
+		crashPoke: () => LocalizedString
+		/**
+		 * Ouch!
+		 */
+		crashOuch: () => LocalizedString
+		/**
+		 * Hey!
+		 */
+		crashHey: () => LocalizedString
+		/**
+		 * That tickles!
+		 */
+		crashTickles: () => LocalizedString
+		/**
+		 * Again!
+		 */
+		crashAgain: () => LocalizedString
+		/**
+		 * Fully charged!
+		 */
+		crashCharged: () => LocalizedString
+		/**
+		 * Contact us
+		 */
+		crashContact: () => LocalizedString
+		/**
+		 * Copied
+		 */
+		crashCopied: () => LocalizedString
 		/**
 		 * Show Error
 		 */
