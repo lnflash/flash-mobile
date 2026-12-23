@@ -48,6 +48,9 @@ type Answer = { rows: string[]; next?: string } | Error
 
 // Each test has its own ids: a row is asked about once per app run.
 let test = 0
+// The first render compiles the whole screen: over 3 s on a busy machine with a cold cache.
+jest.setTimeout(30000)
+
 beforeEach(() => {
   test += 1
   jest.useFakeTimers()
