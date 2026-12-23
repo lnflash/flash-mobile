@@ -6,7 +6,12 @@ import { gradientPoints, SurfaceLook } from "@app/rne-theme/style-guide"
 
 type Props = {
   look: SurfaceLook
-  /** Size and placement of the surface. Padding belongs in `contentStyle`. */
+  /**
+   * Size and placement of the surface. Padding belongs in `contentStyle`.
+   *
+   * A surface centred in a column needs its height here, or a row around it:
+   * its layers grow to fill, so without one it takes all the height on offer.
+   */
   style?: StyleProp<ViewStyle>
   /** Layout of what sits on the surface. */
   contentStyle?: StyleProp<ViewStyle>
