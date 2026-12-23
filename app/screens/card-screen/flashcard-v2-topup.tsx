@@ -531,6 +531,12 @@ const prepareFailure = (
  */
 export const FlashcardV2TopUpScreen = () => <CardTopUp />
 
+const useAccountWallets = () => {
+  const isAuthed = useIsAuthed()
+  const { data } = useHomeAuthedQuery({ skip: !isAuthed, fetchPolicy: "cache-first" })
+  return data?.me?.defaultAccount?.wallets
+}
+
 /**
  * One flow for both card lines: the amount and, where the card asks one, the
  * PIN on one screen; "Top up" runs the check hold (a card that asks a PIN
@@ -560,9 +566,10 @@ const CardTopUp = () => {
   const [screenMint, setScreenMint] = useState(() => cardMint ?? cardMintUrl())
   // The card said to keep holding it, during the tap now running.
   const [keepHolding, setKeepHolding] = useState(false)
+  const wallets = useAccountWallets()
   const { deps, feeFor, checkPin, checkCard3, load, reclaimPlanFor } = useCardTopUp(
     screenMint,
-    { onWait: () => setKeepHolding(true) },
+    { onWait: () => setKeepHolding(true), wallets },
   )
   const holder3x = cashuCard?.major === 3
   // This phone's own setup record for the card: a card it set up with its PIN
@@ -593,9 +600,7 @@ const CardTopUp = () => {
   const [resumed, setResumed] = useState<TopUpRecord>()
   const resumeRan = useRef(false)
   const { convertMoneyAmount } = usePriceConversion()
-  const isAuthed = useIsAuthed()
-  const { data } = useHomeAuthedQuery({ skip: !isAuthed, fetchPolicy: "cache-first" })
-  const cashWallet = getCashWallet(data?.me?.defaultAccount?.wallets)
+  const cashWallet = getCashWallet(wallets)
 
   // What the card's unfinished top-ups already hold of it: slots and unit.
   // Read once for a new top-up; prepareTopUp checks them again, from the
