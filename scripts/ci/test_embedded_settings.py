@@ -77,7 +77,7 @@ class EmbeddedSettings(unittest.TestCase):
 
     def test_wrong_usage(self):
         self.assertEqual(self.run_check()[0], 2)
-        self.assertEqual(self.run_check("ios", "--debgu")[0], 2)
+        self.assertEqual(self.run_check("ios", "--unknown")[0], 2)
 
 
 if __name__ == "__main__":
