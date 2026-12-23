@@ -51,6 +51,12 @@ jest.mock("react-native-permissions", () => ({
   openSettings: jest.fn(),
 }))
 
+// The phone field reads the safe area; the app's root provider supplies it there.
+jest.mock("react-native-safe-area-context", () => ({
+  ...jest.requireActual("react-native-safe-area-context"),
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}))
+
 const EMAIL_PLACEHOLDER = "friend@email.com"
 const INVITE_LABEL = "Invite"
 const EMAIL_TAB = "Email"
