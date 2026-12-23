@@ -49,6 +49,13 @@ const isTextEncodingTables = (context, moduleName) =>
   moduleName === "./encoding-indexes.js" &&
   /[\\/]@sinonjs[\\/]text-encoding[\\/]/.test(context.originModulePath)
 
+// React Native reaches some of its own files only through package `exports`.
+// Metro now switches exports on for every package, which is what the note above
+// avoids: besides the duplicates, use-latest-callback 0.1 comes out empty and
+// the transaction history crashes. So exports stay off for the rest.
+const isReactNativeRequest = (moduleName) =>
+  /^(react-native|@react-native\/[^/]+)(\/|$)/.test(moduleName)
+
 const resolveRequest = (context, moduleName, platform) => {
   if (isTextEncodingTables(context, moduleName))
     return { type: "sourceFile", filePath: TEXT_ENCODING_TABLES }
@@ -65,7 +72,11 @@ const resolveRequest = (context, moduleName, platform) => {
           // eslint-disable-next-line camelcase
           unstable_conditionNames: ["require", "react-native"],
         }
-      : context,
+      : {
+          ...context,
+          // eslint-disable-next-line camelcase
+          unstable_enablePackageExports: isReactNativeRequest(moduleName),
+        },
     moduleName,
     platform,
   )
