@@ -1,22 +1,25 @@
-import { Platform } from "react-native"
-import Animated, { useAnimatedKeyboard, useAnimatedStyle } from "react-native-reanimated"
+import * as React from "react"
+import { Keyboard, Platform } from "react-native"
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 const IS_ANDROID = Platform.OS === "android"
 
-/**
- * The app draws edge-to-edge on every Android version (`edgeToEdgeEnabled` in
- * android/gradle.properties), so the hook always asks reanimated for the
- * edge-to-edge (translucent) mode there.
- */
-const EDGE_TO_EDGE = IS_ANDROID
+/** Close to how long the Android keyboard itself takes to slide. */
+const SLIDE_MS = 200
 
 /**
  * Bottom padding that keeps input-at-bottom content above the Android
  * keyboard, given the bottom safe-area inset an ancestor already applies.
  *
- * Edge-to-edge, the height is the IME inset measured from the physical window
- * edge, so it includes the navigation-bar band. Any inset already padded by an
- * ancestor (`Screen`'s SafeAreaView, or a sheet's own `insets.bottom`) sits
+ * The app draws edge-to-edge on every Android version (`edgeToEdgeEnabled` in
+ * android/gradle.properties), so the height is measured from the physical
+ * window edge and includes the navigation-bar band. Any inset already padded by
+ * an ancestor (`Screen`'s SafeAreaView, or a sheet's own `insets.bottom`) sits
  * inside that band and is subtracted, or the two would stack.
  *
  * Clamped at 0 so a closed keyboard contributes nothing and the ancestor's
@@ -32,25 +35,28 @@ export const keyboardPaddingFor = (
 }
 
 /**
+ * The keyboard's height from the window edge. React Native reports it without
+ * the navigation-bar band, so the band is added back while the keyboard is open.
+ */
+const heightFromWindowEdge = (reportedHeight: number, navigationBar: number): number =>
+  reportedHeight > 0 ? reportedHeight + navigationBar : 0
+
+/**
  * Animated bottom padding that keeps input-at-bottom content (chat composer,
  * bottom-sheet form) above the Android keyboard -- including Gboard's
- * suggestion strip.
+ * suggestion strip. The window does not resize for the keyboard when it is
+ * drawn edge-to-edge, so the manifest's `adjustResize` does nothing.
  *
- * Why not Keyboard.addListener: Android 15+ enforces edge-to-edge for
- * targetSdk 35 (and Android 16 removes the opt-out for targetSdk 36), which
- * makes the manifest's `adjustResize` a no-op. The first attempt padded by
- * `keyboardDidShow`'s endCoordinates.height, which was close but wrong twice
- * over -- the suggestion strip appears AFTER the show event without firing
- * another one, so the IME grows ~50px and the composer ends up underneath the
- * strip (found on a Pixel during #716 device testing).
+ * It follows React Native's own keyboard events. Since 0.88 `keyboardDidShow`
+ * is sent again when an open keyboard changes height, which the suggestion strip
+ * does (it appears after the first event). `Keyboard` also listens from the
+ * start of the app, so a screen that opens under an open keyboard starts with
+ * the right padding.
  *
- * Reanimated's useAnimatedKeyboard reads the IME window insets continuously
- * on the UI thread, so the padding tracks every keyboard height change,
- * suggestion strip included.
- *
- * Window mode (ENG-570): when the last subscriber unmounts, reanimated sets
- * `decorFitsSystemWindows` back to true only if neither translucent flag was
- * set. Both are set, so the window stays edge-to-edge as React Native left it.
+ * Do not go back to reanimated's `useAnimatedKeyboard`. It only knows about the
+ * keyboard while something is subscribed: a screen opened under an open keyboard
+ * starts at 0, and one closed with the keyboard open leaves its last height
+ * behind for the next subscriber.
  *
  * iOS deliberately contributes nothing: the Screen wrapper's
  * KeyboardAvoidingView behavior="padding" already moves content there, and
@@ -61,16 +67,33 @@ export const keyboardPaddingFor = (
  *   SafeAreaView applies it on both platforms). See `keyboardPaddingFor`.
  */
 export const useKeyboardPaddingStyle = (appliedBottomInset: number) => {
-  const keyboard = useAnimatedKeyboard({
-    isStatusBarTranslucentAndroid: EDGE_TO_EDGE,
-    isNavigationBarTranslucentAndroid: EDGE_TO_EDGE,
-  })
+  const navigationBar = useSafeAreaInsets().bottom
+  const height = useSharedValue(
+    heightFromWindowEdge(Keyboard.metrics()?.height ?? 0, navigationBar),
+  )
+
+  React.useEffect(() => {
+    if (!IS_ANDROID) return undefined
+
+    const slideTo = (reportedHeight: number) => {
+      height.value = withTiming(heightFromWindowEdge(reportedHeight, navigationBar), {
+        duration: SLIDE_MS,
+      })
+    }
+    // The keyboard may have moved between the first render and this effect.
+    slideTo(Keyboard.metrics()?.height ?? 0)
+    const subscriptions = [
+      Keyboard.addListener("keyboardDidShow", (event) =>
+        slideTo(event.endCoordinates.height),
+      ),
+      Keyboard.addListener("keyboardDidHide", () => slideTo(0)),
+    ]
+    return () => subscriptions.forEach((subscription) => subscription.remove())
+  }, [height, navigationBar])
 
   return useAnimatedStyle(() => {
     if (!IS_ANDROID) return { paddingBottom: 0 }
-    return {
-      paddingBottom: keyboardPaddingFor(keyboard.height.value, appliedBottomInset),
-    }
+    return { paddingBottom: keyboardPaddingFor(height.value, appliedBottomInset) }
   })
 }
 

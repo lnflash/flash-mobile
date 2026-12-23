@@ -3,10 +3,12 @@
 // arithmetic it applies is `keyboardPaddingFor`, tested here, and the hook is
 // exercised against a mocked reanimated below.
 //
-// Numbers follow reanimated's `Keyboard.updateHeight`
-// (android/.../reanimated/keyboard/Keyboard.kt): with the navigation-bar
-// translucent flag set the height is the raw IME inset, which includes the
-// navigation-bar band (a 320dp keyboard over a 48dp bar reads 368).
+// Heights are measured from the window edge, so they include the navigation-bar
+// band (a 320dp keyboard over a 48dp bar reads 368). React Native reports the
+// 320 alone.
+import * as React from "react"
+import { act, renderHook } from "@testing-library/react-native"
+
 import { keyboardPaddingFor } from "@app/hooks/use-keyboard-padding"
 
 describe("keyboardPaddingFor", () => {
@@ -32,75 +34,139 @@ describe("keyboardPaddingFor", () => {
 })
 
 type HookModule = typeof import("@app/hooks/use-keyboard-padding")
+type Listener = (event: { endCoordinates: { height: number } }) => void
 
-type KeyboardOptions = {
-  isStatusBarTranslucentAndroid?: boolean
-  isNavigationBarTranslucentAndroid?: boolean
-}
+const NAVIGATION_BAR = 48
 
-type LoadedHook = {
-  paddingStyleFor: HookModule["useKeyboardPaddingStyle"]
-  keyboardOptions: () => KeyboardOptions | undefined
-}
+// `Platform.OS` is read at module scope, so each case loads a fresh copy of the
+// hook with its own platform. The keyboard is a stand-in that, like React
+// Native's, knows its height whether or not anyone listens. Animations end at
+// once.
+const loadHook = (os: string, openHeight = 0) => {
+  let height = openHeight
+  const listeners = new Map<string, Set<Listener>>()
+  const emit = (name: string) =>
+    act(() => listeners.get(name)?.forEach((l) => l({ endCoordinates: { height } })))
 
-// `Platform.OS` is read at module scope, so each case
-// loads a fresh copy of the hook with its own platform and keyboard height.
-// `useAnimatedStyle` runs its updater once, which is enough for a value read.
-const loadHook = (os: string, version: number, keyboardHeight: number): LoadedHook => {
-  const useAnimatedKeyboard = jest.fn((_options?: KeyboardOptions) => ({
-    height: { value: keyboardHeight },
-    state: { value: 0 },
-  }))
   let loaded: HookModule | undefined
   jest.isolateModules(() => {
-    jest.doMock("react-native", () => ({ Platform: { OS: os, Version: version } }))
+    // The copy the test renderer uses, or hooks have no dispatcher.
+    jest.doMock("react", () => React)
+    jest.doMock("react-native", () => ({
+      Platform: { OS: os },
+      Keyboard: {
+        metrics: () => (height > 0 ? { height } : undefined),
+        addListener: (name: string, listener: Listener) => {
+          const set = listeners.get(name) ?? new Set<Listener>()
+          listeners.set(name, set.add(listener))
+          return { remove: () => set.delete(listener) }
+        },
+      },
+    }))
+    jest.doMock("react-native-safe-area-context", () => ({
+      useSafeAreaInsets: () => ({ top: 0, left: 0, right: 0, bottom: NAVIGATION_BAR }),
+    }))
     jest.doMock("react-native-reanimated", () => ({
       __esModule: true,
       default: {},
-      useAnimatedKeyboard,
+      useSharedValue: (initial: number) => {
+        const [value, setValue] = React.useState(initial)
+        const shared = React.useRef({}).current
+        Object.defineProperty(shared, "value", {
+          configurable: true,
+          get: () => value,
+          set: setValue,
+        })
+        return shared
+      },
+      withTiming: (value: number) => value,
       useAnimatedStyle: (updater: () => unknown) => updater(),
     }))
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     loaded = require("@app/hooks/use-keyboard-padding")
   })
   if (!loaded) throw new Error("use-keyboard-padding did not load")
+  const { useKeyboardPaddingStyle } = loaded
+
   return {
-    paddingStyleFor: loaded.useKeyboardPaddingStyle,
-    keyboardOptions: () => useAnimatedKeyboard.mock.calls[0]?.[0],
+    /** Every padding the hook returned, first render first. */
+    mount: (appliedBottomInset: number) => {
+      const paddings: number[] = []
+      const view = renderHook(() => {
+        const style = useKeyboardPaddingStyle(appliedBottomInset) as unknown as {
+          paddingBottom: number
+        }
+        paddings.push(style.paddingBottom)
+      })
+      return { paddings, latest: () => paddings[paddings.length - 1], ...view }
+    },
+    show: (next: number) => {
+      height = next
+      emit("keyboardDidShow")
+    },
+    hide: () => {
+      height = 0
+      emit("keyboardDidHide")
+    },
+    listenerCount: () =>
+      [...listeners.values()].reduce((count, set) => count + set.size, 0),
   }
 }
 
 describe("useKeyboardPaddingStyle", () => {
   afterEach(() => {
+    jest.dontMock("react")
     jest.dontMock("react-native")
     jest.dontMock("react-native-reanimated")
+    jest.dontMock("react-native-safe-area-context")
     jest.resetModules()
   })
 
-  // The app is edge-to-edge on every Android version, so all behave alike.
-  for (const version of [26, 34, 36]) {
-    it(`asks for edge-to-edge on Android API ${version}`, () => {
-      const hook = loadHook("android", version, 368)
-      expect(hook.paddingStyleFor(48)).toEqual({ paddingBottom: 320 })
-      expect(hook.keyboardOptions()).toEqual({
-        isStatusBarTranslucentAndroid: true,
-        isNavigationBarTranslucentAndroid: true,
-      })
-    })
-  }
+  it("follows the keyboard as it opens, grows and closes", () => {
+    const keyboard = loadHook("android")
+    const view = keyboard.mount(NAVIGATION_BAR)
+    expect(view.latest()).toBe(0)
 
-  it("contributes nothing while the keyboard is closed", () => {
-    const hook = loadHook("android", 35, 0)
-    expect(hook.paddingStyleFor(48)).toEqual({ paddingBottom: 0 })
+    keyboard.show(320)
+    expect(view.latest()).toBe(320)
+    // Gboard's suggestion strip appears after the keyboard.
+    keyboard.show(370)
+    expect(view.latest()).toBe(370)
+
+    keyboard.hide()
+    expect(view.latest()).toBe(0)
+  })
+
+  it("covers the navigation bar too when no ancestor pads for it", () => {
+    const keyboard = loadHook("android")
+    const view = keyboard.mount(0)
+    expect(view.latest()).toBe(0)
+    keyboard.show(320)
+    expect(view.latest()).toBe(368)
+  })
+
+  it("starts padded on a screen that opens under an open keyboard", () => {
+    const view = loadHook("android", 320).mount(NAVIGATION_BAR)
+    expect(view.paddings[0]).toBe(320)
+    expect(view.latest()).toBe(320)
+  })
+
+  it("leaves nothing behind when a screen closes with the keyboard open", () => {
+    const keyboard = loadHook("android")
+    const chat = keyboard.mount(NAVIGATION_BAR)
+    keyboard.show(320)
+    chat.unmount()
+    expect(keyboard.listenerCount()).toBe(0)
+
+    keyboard.hide()
+    expect(keyboard.mount(NAVIGATION_BAR).paddings).toEqual([0])
   })
 
   it("contributes nothing on iOS, keyboard open or not", () => {
-    // The Android-only flags are off on iOS.
-    const hook = loadHook("ios", 18, 300)
-    expect(hook.paddingStyleFor(34)).toEqual({ paddingBottom: 0 })
-    expect(hook.keyboardOptions()).toEqual({
-      isStatusBarTranslucentAndroid: false,
-      isNavigationBarTranslucentAndroid: false,
-    })
+    const keyboard = loadHook("ios", 300)
+    const view = keyboard.mount(34)
+    keyboard.show(320)
+    expect(view.paddings.every((padding) => padding === 0)).toBe(true)
+    expect(keyboard.listenerCount()).toBe(0)
   })
 })

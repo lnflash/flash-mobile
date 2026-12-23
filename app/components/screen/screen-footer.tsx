@@ -22,13 +22,11 @@ const KeyboardFollowingFooter: React.FC<Props> = ({ unsafe, children }) => {
  * around the screen lifts it; on Android it pads itself by the keyboard, less
  * the bottom inset the safe-area wrapper already applies.
  *
- * It subscribes to the keyboard only while its screen is focused. The
- * subscription changes how the whole window handles the keyboard (see
- * use-keyboard-padding.ts), and a screen stays mounted under the ones opened
- * above it, which must keep their own keyboard behaviour.
+ * It follows the keyboard only while its screen is focused, because a screen
+ * stays mounted under the ones opened above it.
  *
  * Jest swaps this file for a plain View (jest.setup-screen-footer.js): the
- * keyboard subscription needs reanimated's native half.
+ * animated padding needs reanimated's native half.
  */
 export const ScreenFooter: React.FC<Props> = ({ unsafe, children }) => {
   const isFocused = useIsFocused()
