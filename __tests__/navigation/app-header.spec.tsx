@@ -29,19 +29,13 @@ const load = (os: "android" | "ios"): NativeStackNavigationOptions => {
 
 const props = (options: object, back?: { title: string }, focused = true) => {
   const dispatch = jest.fn()
-  const listeners: Record<string, () => void> = {}
-  const addListener = (event: string, listener: () => void) => {
-    listeners[event] = listener
-    return () => delete listeners[event]
-  }
   return {
     dispatch,
-    listeners,
     header: {
       back,
       options,
       route: { key: "k", name: "CardOrder" },
-      navigation: { dispatch, addListener, isFocused: () => focused },
+      navigation: { dispatch, isFocused: () => focused },
     } as unknown as NativeStackHeaderProps,
   }
 }
@@ -91,26 +85,6 @@ it("uses the screen's own back button in place of the default", () => {
   expect(view.queryByRole("button")).toBeNull()
 })
 
-it("takes no taps while the screen above it slides away", () => {
-  const now = jest.spyOn(Date, "now").mockReturnValue(1000)
-  const { header: p, listeners } = props({ title: "Settings" }, { title: "Home" })
-  const view = render(<AppHeader {...p} />)
-  const swallowsTap = () =>
-    view.getByTestId("app-header").props.onStartShouldSetResponderCapture()
-
-  // Just opened: its own back arrow works at once.
-  listeners.focus()
-  expect(swallowsTap()).toBe(false)
-
-  listeners.blur()
-  listeners.focus()
-  now.mockReturnValue(1300)
-  expect(swallowsTap()).toBe(true)
-  now.mockReturnValue(1500)
-  expect(swallowsTap()).toBe(false)
-  now.mockRestore()
-})
-
 it("leaves room for the status bar", () => {
   const view = render(<AppHeader {...props({ title: "eCash Card" }).header} />)
   const heights = view.UNSAFE_root.findAll((node) => typeof node.type === "string").map(
@@ -132,6 +106,9 @@ it("every stack that can show a header uses it", () => {
   // The rest of the options come from it, or the stack never shows a header.
   const stacks = source.match(/<(RootNavigator|Stack\w+)\.Navigator[^]*?\n?\s*>\n/g) ?? []
   expect(stacks).toHaveLength(4)
+  // ...and each keeps a quick double tap from closing two screens.
+  expect(source.match(/<ReturnGuard isReturning/g)).toHaveLength(4)
+  stacks.forEach((stack) => expect(stack).toContain("screenListeners={screenListeners}"))
   stacks.forEach((stack) =>
     expect(stack).toMatch(
       /\.\.\.stackAppearance|screenOptions={appearance}|screenOptions={{ headerShown: false }}/,

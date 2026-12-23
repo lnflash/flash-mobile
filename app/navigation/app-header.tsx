@@ -10,35 +10,8 @@ import type {
 } from "@react-navigation/native-stack"
 import { StackActions } from "@react-navigation/native"
 import * as React from "react"
-import { Platform, View } from "react-native"
+import { Platform } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-
-/** About as long as Android takes to slide a closed screen away. */
-const RETURN_MS = 450
-
-/**
- * Whether the screen above this one has only just closed. This screen already
- * takes taps while that one slides away, and both have their back arrow in the
- * same place, so a quick double tap would close the two of them.
- */
-const useJustReturned = (navigation: NativeStackHeaderProps["navigation"]) => {
-  const returnedAt = React.useRef(-Infinity)
-  const covered = React.useRef(false)
-  React.useEffect(() => {
-    const stopBlur = navigation.addListener("blur", () => {
-      covered.current = true
-    })
-    const stopFocus = navigation.addListener("focus", () => {
-      if (covered.current) returnedAt.current = Date.now()
-      covered.current = false
-    })
-    return () => {
-      stopBlur()
-      stopFocus()
-    }
-  }, [navigation])
-  return React.useCallback(() => Date.now() - returnedAt.current < RETURN_MS, [])
-}
 
 /**
  * The header of a native stack's screens on Android.
@@ -60,7 +33,6 @@ export const AppHeader = ({
   navigation,
 }: NativeStackHeaderProps) => {
   const insets = useSafeAreaInsets()
-  const justReturned = useJustReturned(navigation)
   const canGoBack = back !== undefined
   const { headerLeft, headerRight, headerTitle } = options
 
@@ -78,23 +50,21 @@ export const AppHeader = ({
   }
 
   return (
-    <View testID="app-header" onStartShouldSetResponderCapture={justReturned}>
-      <Header
-        title={getHeaderTitle(options, route.name)}
-        headerTitle={headerTitle}
-        headerTitleAlign={options.headerTitleAlign}
-        headerTitleStyle={options.headerTitleStyle}
-        headerTintColor={options.headerTintColor}
-        headerStyle={options.headerStyle}
-        headerShadowVisible={options.headerShadowVisible}
-        headerLeft={renderLeft}
-        headerRight={
-          headerRight && (({ tintColor }) => headerRight({ tintColor, canGoBack }))
-        }
-        // The navigator says a header is already shown above, and means this one.
-        headerStatusBarHeight={insets.top}
-      />
-    </View>
+    <Header
+      title={getHeaderTitle(options, route.name)}
+      headerTitle={headerTitle}
+      headerTitleAlign={options.headerTitleAlign}
+      headerTitleStyle={options.headerTitleStyle}
+      headerTintColor={options.headerTintColor}
+      headerStyle={options.headerStyle}
+      headerShadowVisible={options.headerShadowVisible}
+      headerLeft={renderLeft}
+      headerRight={
+        headerRight && (({ tintColor }) => headerRight({ tintColor, canGoBack }))
+      }
+      // The navigator says a header is already shown above, and means this one.
+      headerStatusBarHeight={insets.top}
+    />
   )
 }
 
