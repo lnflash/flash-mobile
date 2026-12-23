@@ -1355,7 +1355,7 @@
     "copiedAccountId": "A felhasználói fiók azonosítód a vágólapra másolva",
     "yourAccountId": "A felhasználói fiók azonosítód",
     "accountId": "Felhasználói fiók azonosító",
-    "copy": "Másol"
+    "copy": "Másolás"
   },
   "TotpRegistrationInitiateScreen": {
     "title": "Kétlépcsős azonosítás",
@@ -1796,7 +1796,16 @@
     "unexpectedError": "Váratlan hiba történt",
     "restartApp": "Kérjük, indítsd újra az alkalmazást.",
     "problemPersists": "Ha a probléma továbbra is fennáll, lépj kapcsolatba az ügyfélszolgálattal.",
-    "fatalError": "Sajnáljuk, problémák merültek fel az alkalmazás adatainak betöltése során. Ha a problémák továbbra is fennállnak, kérjük, lépjen kapcsolatba a ügyfélszolgálattal.",
+    "crashTitle": "Rövidzárlat!",
+    "crashBody": "Valami kiakadt az alkalmazásban. Próbáld újra, és ha továbbra is előfordul, szólj nekünk.",
+    "crashPoke": "Bökd meg a villámot",
+    "crashOuch": "Aú!",
+    "crashHey": "Hé!",
+    "crashTickles": "Ez csikis!",
+    "crashAgain": "Még egyszer!",
+    "crashCharged": "Teljesen feltöltve!",
+    "crashContact": "Írj nekünk",
+    "crashCopied": "Másolva",
     "showError": "Hiba megjelenítése",
     "clearAppData": "Alkalmazásadatok törlése és kijelentkezés"
   },

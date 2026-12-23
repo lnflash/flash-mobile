@@ -199,7 +199,14 @@ jobs:
       # JVM unit tests (AssistantModelBridgeModuleTest, ENG-690) run here too.
       - name: Build Android (Debug)
         working-directory: android
-        run: ./gradlew assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace
+        # Only the app: a bare `assembleDebug` also packages every library on its own,
+        # which nothing uses. Packaging the five debug APKs reads whole native
+        # libraries into memory, and with those library packages running beside it,
+        # it ran out of heap at 4 GB and again at 6 GB. The parallel collector copes
+        # better with arrays that size than G1. The runner has 16 GB.
+        run: |
+          ./gradlew :app:assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace \
+            "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=2g -XX:+UseParallelGC"
 
       - name: Verify speech runtime 16 KB ELF alignment
         run: |
