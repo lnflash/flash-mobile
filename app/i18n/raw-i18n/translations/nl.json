@@ -1355,7 +1355,7 @@
     "copiedAccountId": "Ik heb je account-ID naar clipboard gekopieerd",
     "yourAccountId": "Uw account-ID",
     "accountId": "Account ID",
-    "copy": "Copy Copy"
+    "copy": "Kopiëren"
   },
   "TotpRegistrationInitiateScreen": {
     "title": "Tweefactor-authenticatie",

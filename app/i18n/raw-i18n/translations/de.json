@@ -1355,7 +1355,7 @@
     "copiedAccountId": "Sie haben Ihre Konto-ID auf Clipboard kopiert",
     "yourAccountId": "Ihre Konto-ID",
     "accountId": "Konto-ID",
-    "copy": "Kopieren Kopieren"
+    "copy": "Kopieren"
   },
   "TotpRegistrationInitiateScreen": {
     "title": "Zwei-Faktor-Authentifizierung",

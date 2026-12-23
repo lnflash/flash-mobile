@@ -1355,7 +1355,7 @@
     "copiedAccountId": "Αντιγράψατε την ταυτότητα του λογαριασμού σας στο clipboard",
     "yourAccountId": "Το ID του λογαριασμού σας",
     "accountId": "Ομοσπονδιακό αναγνωριστικό λογαριασμού",
-    "copy": "Αντιγράψτε "
+    "copy": "Αντιγραφή"
   },
   "TotpRegistrationInitiateScreen": {
     "title": "Έλεγχος ταυτότητας δύο παραγόντων",

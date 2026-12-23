@@ -1355,7 +1355,7 @@
     "copiedAccountId": "Hesap kimliğinizi clipboard'a kopyaladınız",
     "yourAccountId": "Hesap Kimliğiniz",
     "accountId": "Hesap Kimliği ",
-    "copy": "Copy Copy"
+    "copy": "Kopyala"
   },
   "TotpRegistrationInitiateScreen": {
     "title": "İki aşamalı doğrulama",

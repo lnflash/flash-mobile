@@ -1355,7 +1355,7 @@
     "copiedAccountId": "Ha copiato l'ID dell'account a clipboard",
     "yourAccountId": "Il tuo account ID",
     "accountId": "ID dell'account",
-    "copy": "Copia Copia"
+    "copy": "Copia"
   },
   "TotpRegistrationInitiateScreen": {
     "title": "L'autenticazione a due fattori",

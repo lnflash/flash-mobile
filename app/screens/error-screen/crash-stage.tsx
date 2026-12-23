@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react"
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native"
 import ReactNativeHapticFeedback from "react-native-haptic-feedback"
 import Animated, {
+  cancelAnimation,
   Easing,
   Extrapolation,
   interpolate,
@@ -109,7 +110,12 @@ export const CrashStage: React.FC<Props> = ({ width, height, reduceMotion, leavi
       burst.value = 0
       burst.value = withTiming(1, { duration: 900, easing: Easing.linear })
     }, FALL_MS)
-    return () => clearTimeout(hit)
+    return () => {
+      clearTimeout(hit)
+      // Reduce Motion can be switched on while this is showing.
+      cancelAnimation(idle)
+      idle.value = 0
+    }
   }, [reduceMotion, t, idle, burst])
 
   useEffect(() => () => clearTimeout(calm.current), [])

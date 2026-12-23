@@ -1355,7 +1355,7 @@
     "copiedAccountId": "Va copiar la seva identificació de compte a la taula de gravació",
     "yourAccountId": "La seva ID de compte",
     "accountId": "ID de compte",
-    "copy": "Copia Copia"
+    "copy": "Copia"
   },
   "TotpRegistrationInitiateScreen": {
     "title": "Autenticació de dos factors",

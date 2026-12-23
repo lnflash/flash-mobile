@@ -1355,7 +1355,7 @@
     "copiedAccountId": "Копирао си идентификатор рачуна на клипборд",
     "yourAccountId": "ИД вашег рачуна",
     "accountId": "ИД рачуна ",
-    "copy": "Копирање Копирање"
+    "copy": "Копирај"
   },
   "TotpRegistrationInitiateScreen": {
     "title": "Два фактора аутентификације",

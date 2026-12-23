@@ -1355,7 +1355,7 @@
     "copiedAccountId": "Copied your account ID to clipboard",
     "yourAccountId": "ID tài khoản của bạn",
     "accountId": "ID Tài khoản",
-    "copy": "Copy Copy"
+    "copy": "Sao chép"
   },
   "TotpRegistrationInitiateScreen": {
     "title": "Truyền xác thực hai yếu tố",

@@ -3,6 +3,7 @@
 import React from "react"
 import { Alert } from "react-native"
 import { createTheme, ThemeProvider } from "@rneui/themed"
+import * as Reanimated from "react-native-reanimated"
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native"
 
 import { i18nObject } from "@app/i18n/i18n-util"
@@ -172,4 +173,24 @@ it("answers pokes, and settles back to dizzy", () => {
   }
   act(() => jest.advanceTimersByTime(FACE_MS))
   expect(screen.queryByText(en.errors.crashOuch())).toBeNull()
+})
+
+it("stops moving when Reduce Motion is switched on while it shows", () => {
+  const cancel = jest.spyOn(Reanimated, "cancelAnimation")
+  const ui = (
+    <ThemeProvider theme={createTheme({})}>
+      <ErrorScreen error={crash} resetError={jest.fn()} />
+    </ThemeProvider>
+  )
+  const screen = render(ui)
+  expect(cancel).not.toHaveBeenCalled()
+  mockReduceMotion = true
+  screen.rerender(
+    React.cloneElement(
+      ui,
+      { key: ui.key },
+      <ErrorScreen error={crash} resetError={jest.fn()} />,
+    ),
+  )
+  expect(cancel).toHaveBeenCalledTimes(1)
 })

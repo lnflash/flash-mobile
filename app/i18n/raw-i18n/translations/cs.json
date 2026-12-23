@@ -1355,7 +1355,7 @@
     "copiedAccountId": "Kopíroval svůj účet ID na desku",
     "yourAccountId": "Vaše ID účtu",
     "accountId": "ID účtu ",
-    "copy": "Kopírovat Kopírovat"
+    "copy": "Kopírovat"
   },
   "TotpRegistrationInitiateScreen": {
     "title": "Dvou-faktorová autentizace",

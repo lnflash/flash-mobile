@@ -1355,7 +1355,7 @@
     "copiedAccountId": "สําเนาบัตรประชาชนบัญชีของคุณไปยังกระดานกระดาน",
     "yourAccountId": "บัตรประชาชนบัญชีของคุณ",
     "accountId": "บัตรประชาชนบัญชี",
-    "copy": "Copy Copy"
+    "copy": "คัดลอก"
   },
   "TotpRegistrationInitiateScreen": {
     "title": "การรับรองความเป็นจริงสองปัจจัย",
