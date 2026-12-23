@@ -71,6 +71,10 @@ def main(args, root=ROOT):
     except (OSError, ValueError, KeyError) as error:
         print(f"::error::check_embedded_settings: cannot check this build ({type(error).__name__})")
         return 1
+    if total == 0:
+        # The library ships an empty settings file, and every build has a setting.
+        print("::error::check_embedded_settings: this build generated no settings, so there is nothing to check")
+        return 1
     if wrong:
         print(f"::error::This build embeds {len(wrong)} setting(s) that config/embedded-settings.json does not allow in it. Do not publish it.")
         if "--names" in args:
