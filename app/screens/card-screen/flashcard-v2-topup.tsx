@@ -1440,21 +1440,27 @@ const EntryNotes: React.FC<{
         </Text>
       )}
       {/* The room an amount is judged against is known once the mint has
-          answered: the wait is shown, and "Top up" waits with it. */}
-      {reading && (
-        <ActivityIndicator color={sg.color.accent} testID="topup-amount-loading" />
-      )}
-      {needed > 0 && !amountProblem && (
-        <Text style={styles.caption} testID="topup-slots">
-          {reclaim.reclaimable > 0
-            ? LL.FlashcardV2.topUpSlotsReclaim({
-                needed,
-                free: freeSlots,
-                reclaim: reclaim.reclaimable,
-              })
-            : LL.FlashcardV2.topUpSlots({ needed, free: freeSlots })}
-        </Text>
-      )}
+          answered: the wait is shown, and "Top up" waits with it. The row keeps
+          its height with nothing in it: everything around it would move when
+          the mint answers, and a press on a chip at that moment would miss. */}
+      <View style={styles.room} testID="topup-room">
+        {reading ? (
+          <ActivityIndicator color={sg.color.accent} testID="topup-amount-loading" />
+        ) : (
+          needed > 0 &&
+          !amountProblem && (
+            <Text style={styles.caption} testID="topup-slots">
+              {reclaim.reclaimable > 0
+                ? LL.FlashcardV2.topUpSlotsReclaim({
+                    needed,
+                    free: freeSlots,
+                    reclaim: reclaim.reclaimable,
+                  })
+                : LL.FlashcardV2.topUpSlots({ needed, free: freeSlots })}
+            </Text>
+          )
+        )}
+      </View>
       {reservedSlots > 0 && (
         <Text style={styles.caption} testID="topup-slots-reserved">
           {LL.FlashcardV2.topUpSlotsReserved({ reserved: reservedSlots })}
@@ -1572,6 +1578,8 @@ const useTopUpStyles = () => {
   const refused: ViewStyle = { paddingHorizontal: sg.space.page, gap: sg.space.xl }
   const actions: ViewStyle = { paddingHorizontal: sg.space.page, gap: sg.space.lg }
   const notes: ViewStyle = { gap: sg.space.xs }
+  // The height of a small ActivityIndicator, which is also room for one caption line.
+  const room: ViewStyle = { minHeight: 20, justifyContent: "center" }
   const status: ViewStyle = { alignItems: "center", gap: sg.space.sm }
   const line: TextStyle = {
     color: sg.color.text,
@@ -1584,6 +1592,7 @@ const useTopUpStyles = () => {
     refused,
     actions,
     notes,
+    room,
     status,
     line,
     caption: { ...caption, color: sg.color.textMuted },

@@ -4,7 +4,7 @@
  * the engine and the card taps stubbed at their edges.
  */
 import * as React from "react"
-import { AppState } from "react-native"
+import { AppState, StyleSheet } from "react-native"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native"
 import { createTheme, ThemeProvider } from "@rneui/themed"
 import { NfcError } from "react-native-nfc-manager"
@@ -2338,6 +2338,11 @@ describe("the entry step waits for what the amount keypad waited for", () => {
       }),
     )
     await renderSettled()
+    const roomHeight = () =>
+      StyleSheet.flatten(screen.getByTestId("topup-room").props.style).minHeight
+    // A small spinner's height, kept once it is gone: the chips never move
+    // under a press while the mint answers.
+    expect(roomHeight()).toBe(20)
     enterAmount()
     expect(screen.getByTestId("topup-amount-loading")).toBeTruthy()
     expect(goDisabled()).toBe(true)
@@ -2346,6 +2351,7 @@ describe("the entry step waits for what the amount keypad waited for", () => {
 
     await act(async () => refuse(new Error("Network request failed")))
     expect(screen.queryByTestId("topup-amount-loading")).toBeNull()
+    expect(roomHeight()).toBe(20)
     expect(goDisabled()).toBe(false)
     await go()
     expect(mockPrepare.mock.calls[0][1]).toMatchObject({
