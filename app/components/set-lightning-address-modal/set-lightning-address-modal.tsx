@@ -112,8 +112,6 @@ export const SetLightningAddressModal = ({
       },
     })
 
-    console.log("Mutation response:", { data, errors }) // Log full response for debugging
-    console.log("User update errors:", data?.userUpdateUsername?.errors) // Log the errors array
     getSigner()
       .then((signer) => setPreferredRelay(signer))
       .catch(console.warn)

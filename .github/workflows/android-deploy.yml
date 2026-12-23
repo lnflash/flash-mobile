@@ -117,6 +117,7 @@ jobs:
           edgeToEdgeEnabled=true
           android.builtInKotlin=false
           android.newDsl=false
+          uploadCrashMapping=true
           MYAPP_UPLOAD_STORE_FILE=release-keystore.jks
           MYAPP_UPLOAD_KEY_ALIAS=${{ secrets.ANDROID_KEY_ALIAS }}
           MYAPP_UPLOAD_STORE_PASSWORD=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -138,6 +139,7 @@ jobs:
           fi
 
       - name: Run Fastlane
+        id: fastlane
         env:
           CI: "true"
           GOOGLE_PLAY_JSON_KEY_PATH: google-play-key.json
@@ -160,8 +162,10 @@ jobs:
           path: android/app/build/outputs/apk/release/*.apk
           retention-days: 30
 
+      # Play has the new versionCode once Fastlane is done, so main must get it
+      # even when the APK step after it fails.
       - name: Publish version bump for PR
-        if: success() && !startsWith(steps.lane.outputs.lane, 'promote_')
+        if: ${{ !cancelled() && steps.fastlane.outcome == 'success' && !startsWith(steps.lane.outputs.lane, 'promote_') }}
         run: |
           BRANCH="release/android-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           git push origin "HEAD:refs/heads/$BRANCH" --follow-tags

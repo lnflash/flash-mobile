@@ -67,9 +67,11 @@ react {
 }
 
 /**
- * Set this to true to Run Proguard on Release builds to minify the Java bytecode.
+ * Release builds run R8 on the Java and Kotlin code: what nothing uses is
+ * removed, the rest is optimised and renamed. Code reached by name from C++ or
+ * through reflection must be listed in proguard-rules.pro.
  */
-def enableProguardInReleaseBuilds = false
+def enableProguardInReleaseBuilds = true
 
 android {
     ndkVersion rootProject.ext.ndkVersion
@@ -128,6 +130,12 @@ android {
             signingConfig signingConfigs.release
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+            // Crashlytics needs the mapping file of store builds to name the code
+            // in crash reports. Only android-deploy.yml sets this property, so
+            // other builds upload nothing and work offline.
+            firebaseCrashlytics {
+                mappingFileUploadEnabled project.hasProperty("uploadCrashMapping")
+            }
         }
     }
 

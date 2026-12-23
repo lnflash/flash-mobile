@@ -33,7 +33,7 @@ import ArrowUp from "@app/assets/icons/arrow-up.svg"
 import { Surface } from "@app/components/style-guide/surface"
 import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 
-import { useChatContext } from "./chatContext"
+import { useChatContext, useNostrAccountSync } from "./chatContext"
 import { useBusinessMapMarkersQuery } from "@app/graphql/generated"
 import { nostrRuntime } from "@app/nostr/runtime/NostrRuntime"
 import { removeFromContactList } from "@app/utils/nostr"
@@ -58,6 +58,7 @@ const ContactDetailsScreen: React.FC = () => {
   const { LL } = useI18nContext()
 
   const { profileMap, contactsEvent, setContactsEvent, userPublicKey } = useChatContext()
+  useNostrAccountSync()
   const { contactPubkey } = route.params
   const profile = profileMap?.get(contactPubkey)
   const npub = nip19.npubEncode(contactPubkey)

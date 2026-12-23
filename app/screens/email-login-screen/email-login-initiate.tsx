@@ -17,6 +17,7 @@ import { useAppConfig } from "@app/hooks"
 
 // utils
 import { testProps } from "@app/utils/testProps"
+import { errorSummary } from "@app/utils/error-summary"
 import validator from "validator"
 
 type Props = StackScreenProps<RootStackParamList, "emailLoginInitiate">
@@ -58,23 +59,13 @@ export const EmailLoginInitiateScreen: React.FC<Props> = ({ navigation }) => {
       const emailLoginId = res.data.result
 
       if (emailLoginId) {
-        console.log({ emailLoginId })
         navigation.navigate("emailLoginValidate", { emailLoginId, email: emailInput })
       } else {
         console.warn("no flow returned")
       }
     } catch (err) {
-      console.error(err, "error in setEmailMutation")
+      console.error("error in setEmailMutation:", errorSummary(err))
       if (isAxiosError(err)) {
-        console.log(err.message) // Gives you the basic error message
-        console.log(err.response?.data) // Gives you the response payload from the server
-        console.log(err.response?.status) // Gives you the HTTP status code
-        console.log(err.response?.headers) // Gives you the response headers
-
-        // If the request was made but no response was received
-        if (!err.response) {
-          console.log(err.request)
-        }
         setErrorMessage(err.message)
       }
     } finally {

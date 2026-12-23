@@ -13,7 +13,7 @@ import { useFlashcard } from "@app/hooks/useFlashcard"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { useOpenSupportChat } from "@app/hooks/use-open-support-chat"
 import type { RootStackParamList } from "@app/navigation/stack-param-lists"
-import { useChatContext } from "@app/screens/chat/chatContext"
+import { useChatContext, useNostrAccountSync } from "@app/screens/chat/chatContext"
 import { getSigner } from "@app/nostr/signer"
 import {
   addToContactList,
@@ -173,6 +173,7 @@ export const ContactActionAnswer: React.FC<{
   const client = useApolloClient()
   const { contactsEvent, setContactsEvent, userPublicKey, addEventToProfiles } =
     useChatContext()
+  useNostrAccountSync()
   const addProfileRef = useRef(addEventToProfiles)
   addProfileRef.current = addEventToProfiles
   const [pubkey, setPubkey] = useState<string>()

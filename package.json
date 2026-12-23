@@ -274,6 +274,7 @@
     "babel-jest": "^29.6.3",
     "babel-loader": "^9.1.2",
     "babel-plugin-module-resolver": "^5.0.0",
+    "babel-plugin-transform-remove-console": "6.9.4",
     "browserstack-local": "^1.5.1",
     "cross-fetch": "^3.1.6",
     "csv-parse": "^5.3.5",
