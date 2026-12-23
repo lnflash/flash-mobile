@@ -81,8 +81,12 @@ jobs:
           path: ios/Pods
           key: pods-${{ runner.os }}-${{ hashFiles('ios/Podfile.lock') }}
 
+      # From ios/, as in ios-e2e-card.yml: the Podfile's post_install resolves
+      # its paths against the current directory and skips its Xcode fixes from
+      # anywhere else.
       - name: Install CocoaPods
-        run: bundle exec pod install --project-directory=ios
+        working-directory: ios
+        run: bundle exec pod install
 
       - name: Setup Xcode
         uses: maxim-lobanov/setup-xcode@v1
@@ -102,6 +106,13 @@ jobs:
           cp .env.example .env
           echo "SETTINGS_CHECK=unlisted-settings-canary" >> .env
 
+      # Xcode's script phases read node's path from here. The tracked file asks
+      # nvm, which this runner does not have (see ios-e2e-card.yml).
+      - name: Point Xcode's script phases at this job's node
+        run: echo "export NODE_BINARY=$(command -v node)" > ios/.xcode.env.local
+
+      # pipefail: without it the step reports xcpretty's exit code, so a build
+      # that failed still passed. The raw log has what xcpretty leaves out.
       - name: Build iOS (Debug)
         id: build
         run: |

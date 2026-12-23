@@ -72,8 +72,9 @@ class EmbeddedSettings(unittest.TestCase):
     def test_no_build_fails(self):
         self.assertEqual(self.run_check("android")[0], 1)
         self.assertEqual(self.run_check("ios")[0], 1)
-        self.write(check.IOS, "")
-        self.assertEqual(self.run_check("ios")[0], 1)
+        for untouched in ("", "  #define DOT_ENV @{  };\n"):
+            self.write(check.IOS, untouched)
+            self.assertEqual(self.run_check("ios")[0], 1)
 
     def test_wrong_usage(self):
         self.assertEqual(self.run_check()[0], 2)

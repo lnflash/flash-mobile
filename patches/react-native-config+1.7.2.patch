@@ -40,7 +40,9 @@ index 2225375..c1503af 100644
 +        target.buildConfigField "String", k, "\"$v\""
 +        target.resValue "string", k, "\"$escaped\""
      }
- }
+-}
+\ No newline at end of file
++}
 +
 +android {
 +    embedSettings(defaultConfig, project.env)
