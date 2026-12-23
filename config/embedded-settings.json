@@ -1,0 +1,21 @@
+{
+  "//": "The .env settings a build may copy into the app. Anyone can read them in a published app, so nothing here may be a secret. See docs/build-settings.md.",
+  "every": [
+    "API_KEY",
+    "BREEZ_LNURL_DOMAIN",
+    "FLASH_VOICE_PACK_BASE_URL",
+    "GOOGLE_PLACE_API_KEY",
+    "IGNORE_LOGS",
+    "NIP29_RELAY_URL",
+    "NIP29_SUPPORT_GROUP_ID",
+    "SUPPORT_CHAT_PUBKEY"
+  ],
+  "debugOnly": [
+    "APP_CHECK_ANDROID_DEBUG_TOKEN",
+    "APP_CHECK_IOS_DEBUG_TOKEN"
+  ],
+  "localBundleOnly": [
+    "ASSISTANT_DEV_LINK",
+    "USDT_SEND_SIMULATION"
+  ]
+}

@@ -59,8 +59,8 @@
     "ios:prepareAssets": "react-native bundle --entry-file index.js --bundle-output ./ios/main.jsbundle --assets-dest ./ios/ --platform ios --dev false",
     "bundle-visualizer": "yarn run react-native-bundle-visualizer",
     "splash": "node scripts/launch-art.cjs",
-    "aab-android": "bash scripts/ci/check-store-env.sh .env && cd android && ./gradlew bundleRelease && cd ..",
-    "apk-android": "bash scripts/ci/check-store-env.sh .env && cd android && ./gradlew app:assembleRelease && cd .."
+    "aab-android": "bash scripts/ci/check-store-env.sh .env && cd android && ./gradlew bundleRelease && cd .. && python3 scripts/ci/check_embedded_settings.py android",
+    "apk-android": "bash scripts/ci/check-store-env.sh .env && cd android && ./gradlew app:assembleRelease && cd .. && python3 scripts/ci/check_embedded_settings.py android"
   },
   "dependencies": {
     "@apollo/client": "3.9.0-alpha.5",

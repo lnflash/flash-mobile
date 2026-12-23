@@ -1,3 +1,6 @@
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const embeddedSettings = require("./config/embedded-settings.json")
+
 // Production bundles only: console.log, .info and .debug are left out, in our own
 // code and in the libraries. They cost time on the JS thread, and what they print
 // reaches the phone's system log. console.warn and console.error stay.
@@ -14,8 +17,8 @@ module.exports = (api) => ({
       {
         moduleName: "@env",
         path: ".env",
-        blacklist: null,
-        whitelist: null,
+        blocklist: null,
+        allowlist: [...embeddedSettings.every, ...embeddedSettings.localBundleOnly],
         safe: false,
         allowUndefined: true,
       },
