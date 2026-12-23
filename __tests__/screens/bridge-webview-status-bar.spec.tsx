@@ -1,9 +1,10 @@
 /**
  * ENG-609, the Bridge WebView screens in the cashout flow.
  *
- * Both routes are `headerShown: false` (root-navigator.tsx) over an `unsafe`
- * `Screen`, so they are fully edge-to-edge: under Android 15+ there is no
- * opaque band left and the clock and signal icons land straight on the page.
+ * Both routes are `headerShown: false` over an `unsafe` `Screen`. The navigator
+ * starts them below the status bar and paints the strip above white (see
+ * `risingBelowStatusBar` in root-navigator.tsx), so the clock and signal icons
+ * land on the page's own colour.
  * That page is white in both palettes — Bridge's own hosted page is, and the
  * loading scrim that covers the whole screen until it loads is
  * `rgba(255, 255, 255, 0.9)`, which is what the user actually sees first.
@@ -13,8 +14,8 @@
  * These are the same shape as `section-completed` and `earns-quiz`, which the
  * first ENG-609 sweep missed for want of a spec that asserted the flow rather
  * than individual screens. This one asserts the pair, in both modes, and pins
- * that the error branch stays on the themed default so its `colors.error` text
- * still reads.
+ * that the error branch keeps the same tint: its page is themed, but the strip
+ * above it is not.
  */
 import * as React from "react"
 import { StatusBar, View } from "react-native"
@@ -142,17 +143,16 @@ describe("the Bridge WebView screens tint the status bar for their field", () =>
       expect(backgroundsIn(inMode(mode, element()))).toContain(LOADING_SCRIM)
     })
 
-    // The error branch paints the theme background, not the hosted page, and its
-    // "Failed to load" text is `colors.error`. It must stay on the themed default
-    // rather than inherit the white field's dark icons.
-    it(`${name}: the error branch keeps the themed default in ${mode} mode`, async () => {
+    // The error branch paints the theme background, not the hosted page, but the
+    // navigator's white strip stays above it, so the icons stay dark.
+    it(`${name}: the error branch keeps the dark icons in ${mode} mode`, async () => {
       const tree = inMode(mode, element())
       const onError = mockWebViewProps[0].onError as () => void
 
       await act(async () => onError())
 
       expect(tree.getByText("Failed to load")).toBeTruthy()
-      expect(tintsDeclaredBy(tree)).toHaveLength(0)
+      expect(tintsDeclaredBy(tree)).toEqual(["dark-content"])
     })
   })
 })

@@ -14,6 +14,7 @@ import { WebView, WebViewNavigation } from "react-native-webview"
 import Icon from "react-native-vector-icons/Ionicons"
 import { Screen } from "@app/components/screen"
 import { PrimaryBtn } from "@app/components/buttons"
+import { FocusedStatusBar } from "@app/components/themed-status-bar"
 import { statusBarTintFor } from "@app/utils/status-bar-tint"
 
 type Props = StackScreenProps<RootStackParamList, "BridgeExternalAccountWebView">
@@ -21,14 +22,14 @@ type Props = StackScreenProps<RootStackParamList, "BridgeExternalAccountWebView"
 /**
  * The full-bleed field under the status bar on the WebView branch (ENG-609).
  *
- * The route is `headerShown: false` (root-navigator.tsx) and the `Screen` is
- * `unsafe`, so there is nothing holding content out of the status bar: on
- * Android 15+ forced edge-to-edge the clock and signal icons land straight on
- * this field. It is white in both palettes — Bridge's own hosted page is, and
- * the `loadingContainer` scrim that covers the whole screen while the page
- * loads is `rgba(255, 255, 255, 0.9)`, which is what the user actually sees
- * first. With no `statusBar` the themed default applies, which hands a
- * dark-mode user `light-content`: white icons on white.
+ * The route is `headerShown: false` and the `Screen` is `unsafe`, so the
+ * navigator starts it below the status bar (`risingBelowStatusBar` in
+ * root-navigator.tsx) and paints the strip above in this same field: the clock
+ * and signal icons land straight on it. It is white in both palettes — Bridge's
+ * own hosted page is, and the `loadingContainer` scrim that covers the whole
+ * screen while the page loads is `rgba(255, 255, 255, 0.9)`, which is what the
+ * user actually sees first. With no `statusBar` the themed default applies,
+ * which hands a dark-mode user `light-content`: white icons on white.
  *
  * `statusBarTintFor` derives the tint from the field so the two cannot drift.
  * Keep this in step with `loadingContainer.backgroundColor` below, and with
@@ -123,6 +124,8 @@ const BridgeExternalAccountWebView: React.FC<Props> = ({ navigation, route }) =>
   if (error) {
     return (
       <Screen unsafe preset="fixed">
+        {/* This page is themed, but the strip above it stays white. */}
+        <FocusedStatusBar barStyle={statusBarTintFor(WEBVIEW_FIELD)} />
         {closeButton}
         <View style={styles.centerContainer}>
           <Text type="h2" style={[styles.errorText, { color: colors.error }]}>
@@ -136,8 +139,7 @@ const BridgeExternalAccountWebView: React.FC<Props> = ({ navigation, route }) =>
 
   return (
     // The hosted page and its loading scrim are white whatever the theme, so the
-    // icons are tinted for that field rather than for the theme (ENG-609). The
-    // error branch above keeps the themed default so `colors.error` still reads.
+    // icons are tinted for that field rather than for the theme (ENG-609).
     <Screen
       unsafe
       preset="fixed"
