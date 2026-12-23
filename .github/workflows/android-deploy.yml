@@ -117,6 +117,7 @@ jobs:
           edgeToEdgeEnabled=true
           android.builtInKotlin=false
           android.newDsl=false
+          android.r8.strictFullModeForKeepRules=false
           uploadCrashMapping=true
           MYAPP_UPLOAD_STORE_FILE=release-keystore.jks
           MYAPP_UPLOAD_KEY_ALIAS=${{ secrets.ANDROID_KEY_ALIAS }}

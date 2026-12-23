@@ -25,6 +25,9 @@ edgeToEdgeEnabled=true
 android.builtInKotlin=false
 android.newDsl=false
 
+# Without this, release builds crash at start: see android/gradle.properties.
+android.r8.strictFullModeForKeepRules=false
+
 # Override galoymoney react-native-geetest-module SDK versions
 GeetestModule_compileSdkVersion=android-31
 GeetestModule_targetSdkVersion=31
