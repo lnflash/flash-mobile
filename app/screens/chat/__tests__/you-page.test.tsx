@@ -56,6 +56,7 @@ jest.mock("@react-navigation/native", () => ({
 }))
 jest.mock("../chatContext", () => ({
   useProfileArrivals: () => 0,
+  useNostrAccountSync: jest.fn(),
   useChatContext: () => ({
     profileMap: new Map<string, object>([
       ["a".repeat(64), { name: "Maya" }],

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react"
 import { FlatList, Text, View, ActivityIndicator } from "react-native"
 import { useStyles } from "./style"
-import { useChatContext, useProfileArrivals } from "./chatContext"
+import { useChatContext, useNostrAccountSync, useProfileArrivals } from "./chatContext"
 import { Event } from "nostr-tools"
 import { useNavigation } from "@react-navigation/native"
 import { useTheme } from "@rneui/themed"
@@ -23,6 +23,7 @@ const Contacts: React.FC = () => {
   const { profileMap, contactsEvent, addEventToProfiles, userPublicKey } =
     useChatContext()
   useProfileArrivals()
+  useNostrAccountSync()
   const navigation = useNavigation<StackNavigationProp<ChatStackParamList, "chatList">>()
   const { theme } = useTheme()
   const colors = theme.colors

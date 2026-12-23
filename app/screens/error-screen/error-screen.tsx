@@ -4,6 +4,7 @@ import { getReadableVersion } from "react-native-device-info"
 
 import ContactModal from "@app/components/contact-modal/contact-modal"
 import { useAppConfig } from "@app/hooks"
+import { useConfirmWalletLoss } from "@app/hooks/use-confirm-wallet-loss"
 import useLogout from "@app/hooks/use-logout"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { isIos } from "@app/utils/helper"
@@ -26,6 +27,7 @@ export const ErrorScreen = ({
 }) => {
   const [isContactModalVisible, setIsContactModalVisible] = React.useState(false)
   const { logout } = useLogout()
+  const confirmWalletLoss = useConfirmWalletLoss()
   const { LL } = useI18nContext()
   const { appConfig } = useAppConfig()
   const { name: bankName } = appConfig.galoyInstance
@@ -79,7 +81,7 @@ export const ErrorScreen = ({
       <GaloySecondaryButton
         title={LL.errors.clearAppData()}
         titleStyle={{ color: sg.nameCard.danger }}
-        onPress={() => resetApp()}
+        onPress={() => confirmWalletLoss(resetApp)}
         containerStyle={styles.buttonContainer}
       />
       <ContactModal

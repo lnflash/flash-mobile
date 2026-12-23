@@ -2,6 +2,7 @@ import React, { useCallback, useState } from "react"
 import { getAnalytics } from "@react-native-firebase/analytics"
 import { StackScreenProps } from "@react-navigation/stack"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
+import { errorSummary } from "@app/utils/error-summary"
 import axios, { isAxiosError } from "axios"
 
 // components
@@ -59,18 +60,8 @@ export const EmailLoginValidateScreen: React.FC<Props> = ({ navigation, route })
           throw new Error(LL.common.errorAuthToken())
         }
       } catch (err) {
-        console.error(err, "error axios")
+        console.error("error axios:", errorSummary(err))
         if (isAxiosError(err)) {
-          console.log(err.message) // Gives you the basic error message
-          console.log(err.response?.data) // Gives you the response payload from the server
-          console.log(err.response?.status) // Gives you the HTTP status code
-          console.log(err.response?.headers) // Gives you the response headers
-
-          // If the request was made but no response was received
-          if (!err.response) {
-            console.log(err.request)
-          }
-
           if (err.response?.data?.error) {
             setErrorMessage(err.response?.data?.error)
           } else {

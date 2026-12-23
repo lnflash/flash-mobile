@@ -14,6 +14,7 @@ import { Linking } from "react-native"
 import { useIsAuthed } from "../graphql/is-authed-context"
 import { isDevLink } from "../utils/cashu-card-bridge"
 import { isDepositLink } from "../live-status/deposit-alerts"
+import { markAppEntered } from "./app-entered"
 import { RootStackParamList } from "./stack-param-lists"
 import { useStyleGuide } from "@app/rne-theme/style-guide"
 
@@ -39,6 +40,8 @@ export const useAuthenticationContext = () => React.useContext(AuthenticationCon
  * has reported its first route.
  */
 const GATE_ROUTES = new Set(["Initial", "authenticationCheck", "authentication", "pin"])
+/** Lets the first screen draw before the work that waited for the gate starts. */
+const ENTERED_DELAY_MS = 1000
 const LOCK_SCREENS = new Set(["authentication", "pin"])
 const isGateRoute = (name: string) => GATE_ROUTES.has(name)
 
@@ -224,6 +227,7 @@ export const NavigationContainerWrapper: React.FC<React.PropsWithChildren> = ({
             if (LOCK_SCREENS.has(currentRouteName)) sawLockScreen.current = true
             if (currentRouteName && !isGateRoute(currentRouteName)) {
               gatePassed.current = true
+              setTimeout(markAppEntered, ENTERED_DELAY_MS)
               const held = heldLink.current
               heldLink.current = null
               // Unlocked, or an account with no PIN at all (UsernameSet).

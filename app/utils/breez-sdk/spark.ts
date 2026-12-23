@@ -781,7 +781,6 @@ export const payLnurlBreez = async (
       appendLog("ERROR", `${label} ${outcomeUnknown.message} ${reason}`.trimEnd())
       throw outcomeUnknown
     }
-    console.log("Lnurl Pay Response: ", response)
 
     return response
   }
@@ -801,7 +800,6 @@ export const lnurlWithdraw = async (
       withdrawRequest: input.inner[0],
       completionTimeoutSecs: 30,
     })
-    console.log("lnurlWithdraw Response: ", response)
     return { success: true }
   }
   return { success: false, error: "Invalid LNURL type" }
@@ -823,8 +821,6 @@ export const onRedeem = async (
         completionTimeoutSecs: 30,
       })
 
-      console.log(`Payment: ${JSON.stringify(response)}`)
-
       return { success: true }
     }
 
@@ -843,8 +839,6 @@ export const onRedeem = async (
         prepareResponse,
         idempotencyKey: undefined,
       })
-
-      console.log(`Payment: ${JSON.stringify(response)}`)
 
       return { success: true }
     }

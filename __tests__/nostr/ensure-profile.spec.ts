@@ -154,6 +154,16 @@ describe("ensureProfileExists", () => {
     expect(mockPublish).not.toHaveBeenCalled()
   })
 
+  it("keeps a newer saved copy that arrived while the relays were answering", async () => {
+    behaviour[DAMUS] = "found"
+    relayEvents[DAMUS] = profileEvent(100, { name: "old" })
+    const newer = JSON.stringify(profileEvent(200, { name: "new" }))
+    const checking = ensure()
+    await AsyncStorage.setItem(ep.profileEventCacheKey(PK), newer)
+    await expect(checking).resolves.toBe("exists")
+    expect(await AsyncStorage.getItem(ep.profileEventCacheKey(PK))).toBe(newer)
+  })
+
   it("does nothing when every relay read fails", async () => {
     allRelays("fail")
     await expect(ensure()).resolves.toBe("unverified")

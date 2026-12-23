@@ -1001,6 +1001,7 @@
     "scanCard": "eCash Card"
   },
   "PinScreen": {
+    "lastAttemptBackupWarning": "Deine Bitcoin-Wallet ist nicht gesichert. Eine weitere falsche PIN löscht sie von diesem Telefon.",
     "attemptsRemaining": "Falsche PIN. {attemptsRemaining} verbleibende Versuche.",
     "oneAttemptRemaining": "Falsche PIN. Letzter Versuch.",
     "setPin": "Erstelle deinen PIN Code",
@@ -1304,6 +1305,8 @@
     }
   },
   "AccountScreen": {
+    "logoutBackupWarning": "Deine Bitcoin-Wallet ist nicht gesichert. Beim Abmelden wird ihre Wiederherstellungsphrase von diesem Telefon gelöscht. Ohne die Phrase können die Bitcoin darin nicht wiederhergestellt werden.",
+    "logoutBackUpFirst": "Zuerst sichern",
     "fundsMoreThan5Dollars": "Ihr Konto hat mehr als $5",
     "itsATrialAccount": "Testkonten haben reduzierte Transaktionsbeschränkungen und keine Wiederherstellungsmethode.  Wenn Sie Ihr Telefon verlieren oder die App deinstallieren, werden Ihre Gelder nicht wiederhergestellt werden.",
     "accountBeingDeleted": "Ihr Konto wird gelöscht, warten Sie bitte...",

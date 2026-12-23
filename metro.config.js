@@ -40,8 +40,19 @@ const CASHU_PACKAGE = /[\\/]node_modules[\\/]@cashu[\\/]/
 const isCashuRequest = (context, moduleName) =>
   moduleName.startsWith("@cashu/") || CASHU_PACKAGE.test(context.originModulePath)
 
-const resolveRequest = (context, moduleName, platform) =>
-  context.resolveRequest(
+// @sinonjs/text-encoding (index.js, Hermes has no TextDecoder of its own) loads
+// 530 KB of tables at launch for encodings such as Shift_JIS and windows-1252.
+// Everything in the app decodes UTF-8, which needs none of them, so an empty set
+// ships instead (app/utils/text-encoding-indexes.js).
+const TEXT_ENCODING_TABLES = path.resolve(__dirname, "app/utils/text-encoding-indexes.js")
+const isTextEncodingTables = (context, moduleName) =>
+  moduleName === "./encoding-indexes.js" &&
+  /[\\/]@sinonjs[\\/]text-encoding[\\/]/.test(context.originModulePath)
+
+const resolveRequest = (context, moduleName, platform) => {
+  if (isTextEncodingTables(context, moduleName))
+    return { type: "sourceFile", filePath: TEXT_ENCODING_TABLES }
+  return context.resolveRequest(
     isCashuRequest(context, moduleName)
       ? {
           ...context,
@@ -58,6 +69,7 @@ const resolveRequest = (context, moduleName, platform) =>
     moduleName,
     platform,
   )
+}
 
 module.exports = mergeConfig(defaultConfig, {
   transformer: {

@@ -180,7 +180,7 @@ const SendBitcoinConfirmationScreen: React.FC<Props> = ({ route, navigation }) =
 
       const destinationNpub = queryResult.data?.npubByUsername?.npub
       if (!destinationNpub) {
-        console.error("[autoAddContact] no npub found for username:", flashUsername)
+        console.error("[autoAddContact] the recipient has no npub")
         return
       }
 

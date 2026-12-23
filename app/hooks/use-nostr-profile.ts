@@ -174,7 +174,6 @@ const useNostrProfile = () => {
           },
           lnDomain,
         )
-        console.log("Profile check for existing key:", result)
       }
       return
     }
@@ -186,9 +185,6 @@ const useNostrProfile = () => {
     const nostrSecret = nip19.nsecEncode(secretKey)
     let newNpub = nip19.npubEncode(getPublicKey(secretKey))
 
-    console.log("🔑 Creating new Nostr key...")
-    console.log("Username:", username || "(no username yet)")
-    console.log("NPub:", newNpub)
     progressCallback?.("Creating Nostr profile...")
 
     const { data } = await userUpdateNpubMutation({
@@ -216,32 +212,25 @@ const useNostrProfile = () => {
     let pictureUrl: string | undefined
     let bannerUrl: string | undefined
 
-    console.log("\n🎨 Generating profile images...")
     progressCallback?.("Generating profile picture...")
 
     try {
       const pubKey = getPublicKey(secretKey)
 
       // Generate avatar
-      console.log("Generating RoboHash avatar...")
       const avatarUri = await generateRoboHashAvatar(pubKey)
 
       // Generate banner
       progressCallback?.("Generating banner image...")
-      console.log("Generating gradient banner...")
       const bannerUri = await generateGradientBanner(pubKey)
 
       // Upload avatar
       progressCallback?.("Uploading profile picture...")
-      console.log("Uploading avatar to nostr.build...")
       pictureUrl = await uploadToNostrBuild(avatarUri, nostrSecret, false)
-      console.log("Avatar uploaded:", pictureUrl)
 
       // Upload banner
       progressCallback?.("Uploading banner image...")
-      console.log("Uploading banner to nostr.build...")
       bannerUrl = await uploadToNostrBuild(bannerUri, nostrSecret, false)
-      console.log("Banner uploaded:", bannerUrl)
     } catch (error) {
       console.error(
         "Failed to generate/upload images, continuing with text-only profile:",
@@ -251,7 +240,6 @@ const useNostrProfile = () => {
     }
 
     // Always publish a profile, even if minimal
-    console.log("\n📝 Publishing initial profile...")
     progressCallback?.("Publishing profile to relays...")
 
     try {
@@ -300,7 +288,6 @@ const useNostrProfile = () => {
       }
 
       const signedKind0Event = await signer.signEvent(kind0Event)
-      console.log("Profile event signed with ID:", signedKind0Event.id)
 
       // Get appropriate relays and publish
       const publicRelays = getPublishingRelays("profile")
@@ -313,33 +300,9 @@ const useNostrProfile = () => {
 
       if (publishResult.successCount === 0) {
         console.error("❌ CRITICAL: Failed to publish initial profile to ANY relay")
-      } else {
-        console.log(
-          `✅ Initial profile successfully published to ${publishResult.successCount} relays`,
-        )
       }
 
       progressCallback?.("Profile created successfully!")
-
-      // Verify after a short delay
-      setTimeout(async () => {
-        const verification = await verifyEventOnRelays(
-          pool,
-          signedKind0Event.id,
-          [
-            "wss://relay.damus.io",
-            "wss://relay.primal.net",
-            "wss://nos.lol",
-            "wss://relay.islandbitcoin.com",
-          ],
-          0,
-        )
-        if (verification.found) {
-          console.log("✅ Initial profile verified on major relays")
-        } else {
-          console.log("⚠️ Initial profile verification failed - may need to republish")
-        }
-      }, 3000)
     } catch (error) {
       console.error("Failed to publish initial profile:", error)
       // Don't throw - key creation succeeded even if profile publishing failed
@@ -380,20 +343,16 @@ const useNostrProfile = () => {
       const nsec = signer.getSecretKeyNsec ? await signer.getSecretKeyNsec() : ""
 
       // Generate images
-      console.log("Generating RoboHash avatar...")
       const avatarUri = await generateRoboHashAvatar(pubKey)
 
       progressCallback?.("Generating banner image...")
-      console.log("Generating gradient banner...")
       const bannerUri = await generateGradientBanner(pubKey)
 
       // Upload to nostr.build
       progressCallback?.("Uploading profile picture...")
-      console.log("Uploading avatar to nostr.build...")
       const pictureUrl = await uploadToNostrBuild(avatarUri, nsec, false)
 
       progressCallback?.("Uploading banner image...")
-      console.log("Uploading banner to nostr.build...")
       const bannerUrl = await uploadToNostrBuild(bannerUri, nsec, false)
 
       // Update profile with new images
@@ -491,28 +450,21 @@ const useNostrProfile = () => {
       website?: string
     }
   }) => {
-    console.log("\n🚀 Starting Nostr profile update...")
-    console.log("Profile content to publish:", JSON.stringify(content, null, 2))
-
     // Get appropriate relays for profile publishing
     const publicRelays = getPublishingRelays("profile")
-    console.log(`📡 Will publish to ${publicRelays.length} relays`)
 
     let signer
     try {
       signer = await getSigner()
     } catch {
       if (dataAuthed && dataAuthed.me && !dataAuthed.me.npub) {
-        console.log("No secret key found, creating new profile with provided content...")
         await saveNewNostrKey(undefined, content)
-        console.log("Profile created with images and content, returning early")
         return { successCount: 1, totalRelays: 1, successfulRelays: [] }
       } else {
         throw Error("Could not verify npub")
       }
     }
     const pubKey = await signer.getPublicKey()
-    console.log(`🔑 Publishing with pubkey: ${pubKey}`)
     // A kind 0 is replaced whole: lay the edit over the newest profile so
     // fields written by other apps survive, and publish nothing when that
     // profile cannot be confirmed (throws ProfileUnconfirmedError).
@@ -528,7 +480,6 @@ const useNostrProfile = () => {
     }
 
     const signedKind0Event = await signer.signEvent(kind0Event)
-    console.log(`✍️ Event signed with id: ${signedKind0Event.id}`)
 
     // Use the new helper function for publishing
     const publishResult = await publishEventToRelays(
@@ -545,26 +496,12 @@ const useNostrProfile = () => {
     // Ensure at least one core relay succeeded
     const coreRelays = ["wss://relay.flashapp.me", "wss://relay.islandbitcoin.com"]
     const coreSuccess = successfulRelays.some((relay) => coreRelays.includes(relay))
-    console.log(
-      `\n🎯 Core relay status: ${
-        coreSuccess
-          ? "✅ At least one core relay succeeded"
-          : "⚠️ No core relays succeeded"
-      }`,
-    )
-
     if (!coreSuccess && failedRelays.length > 0) {
       // Retry core relays if none succeeded
       const coreRelaysToRetry = coreRelays.filter((r) => failedRelays.includes(r))
-      console.log(`🔄 Retrying ${coreRelaysToRetry.length} core relays...`)
       const retryResults = await retryFailedRelays(signedKind0Event, coreRelaysToRetry)
       if (retryResults.successCount > 0) {
         successfulRelays.push(...retryResults.successfulRelays)
-        console.log(
-          `✅ Core relay retry successful! Added ${retryResults.successCount} relays`,
-        )
-      } else {
-        console.log("⚠️ Core relay retry failed")
       }
     }
 

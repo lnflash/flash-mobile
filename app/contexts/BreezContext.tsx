@@ -220,7 +220,6 @@ export const BreezProvider = ({ children }: Props) => {
     const externalWalletRes = await updateExternalWallet({
       variables: { input: { lnurlp } },
     })
-    console.log("Update External Wallet Response: ", externalWalletRes)
     const errors = externalWalletRes.data?.updateExternalWallet.errors
     if (errors?.length) {
       throw new Error(errors.map((error) => error.message).join(", "))
@@ -248,7 +247,6 @@ export const BreezProvider = ({ children }: Props) => {
 
     try {
       const existing = await getLightningAddress()
-      console.log("BREEZ LIGHTNING ADDRESS: ", existing)
 
       if (existing) {
         const walletId = await updateExternalWalletLnurlp(existing.lnurl.bech32)
@@ -264,7 +262,6 @@ export const BreezProvider = ({ children }: Props) => {
         lightningAddress,
         `Pay to ${username}@${appConfig.galoyInstance.lnAddressHostname}`,
       )
-      console.log("BREEZ LIGHTNING ADDRESS RES: ", res)
 
       if (res) {
         const walletId = await updateExternalWalletLnurlp(res.lnurl.bech32)

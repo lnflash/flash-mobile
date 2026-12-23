@@ -1,4 +1,5 @@
 import { CodeInput } from "@app/components/code-input"
+import { errorSummary } from "@app/utils/error-summary"
 import { useAppConfig } from "@app/hooks"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
@@ -59,18 +60,8 @@ export const TotpLoginValidateScreen: React.FC<Props> = ({ route }) => {
           return
         }
       } catch (err) {
-        console.error(err, "error axios")
+        console.error("error axios:", errorSummary(err))
         if (isAxiosError(err)) {
-          console.log(err.message) // Gives you the basic error message
-          console.log(err.response?.data) // Gives you the response payload from the server
-          console.log(err.response?.status) // Gives you the HTTP status code
-          console.log(err.response?.headers) // Gives you the response headers
-
-          // If the request was made but no response was received
-          if (!err.response) {
-            console.log(err.request)
-          }
-
           if (err.response?.data?.error) {
             setErrorMessage(err.response?.data?.error)
           } else {
