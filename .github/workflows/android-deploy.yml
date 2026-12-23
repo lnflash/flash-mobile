@@ -149,7 +149,9 @@ jobs:
       # the generated gradle.properties above).
       - name: Build release APKs
         if: success() && !startsWith(steps.lane.outputs.lane, 'promote_')
-        run: cd android && ./gradlew assembleRelease --no-daemon --stacktrace
+        run: |
+          (cd android && ./gradlew assembleRelease --no-daemon --stacktrace)
+          python3 scripts/ci/check_embedded_settings.py android
 
       - name: Upload release APKs
         if: success() && !startsWith(steps.lane.outputs.lane, 'promote_')
@@ -180,6 +182,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: android-build-artifacts
+          # Logs and reports only: a build that failed a check must not be published here.
           path: |
-            android/app/build/outputs/
+            android/app/build/outputs/logs/
             fastlane/report.xml

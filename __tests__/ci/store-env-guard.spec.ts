@@ -246,6 +246,11 @@ describe("package.json's release builds", () => {
     try {
       fs.mkdirSync(path.join(dir, "scripts/ci"), { recursive: true })
       fs.copyFileSync(path.join(repoRoot, guard), path.join(dir, guard))
+      // Stands in for the check of what the build embedded (embedded-settings.spec.ts).
+      fs.writeFileSync(
+        path.join(dir, "scripts/ci/check_embedded_settings.py"),
+        'open("checked", "w").write("yes")\n',
+      )
       fs.mkdirSync(path.join(dir, "android"))
       fs.writeFileSync(
         path.join(dir, "android/gradlew"),
@@ -263,6 +268,7 @@ describe("package.json's release builds", () => {
       const ran = path.join(dir, "ran")
       return {
         status: result.status,
+        checked: fs.existsSync(path.join(dir, "checked")),
         gradle: fs.existsSync(ran) ? fs.readFileSync(ran, "utf8") : undefined,
       }
     } finally {
@@ -281,6 +287,7 @@ describe("package.json's release builds", () => {
       const built = runScript(command, clean)
       expect(built.status).toBe(0)
       expect(built.gradle).toMatch(/Release/)
+      expect(built.checked).toBe(true)
     })
   }
 })

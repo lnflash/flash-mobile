@@ -91,6 +91,13 @@ jobs:
       - name: Test native voice-pack installation
         run: bash scripts/voice-pack/test-ios-pack.sh
 
+      # A setting config/embedded-settings.json does not list: the check after
+      # the build must not find it.
+      - name: Setup build settings
+        run: |
+          cp .env.example .env
+          echo "SETTINGS_CHECK=unlisted-settings-canary" >> .env
+
       - name: Build iOS (Debug)
         run: |
           xcodebuild \
@@ -101,6 +108,9 @@ jobs:
             -destination 'platform=iOS Simulator,name=iPhone 16' \
             CODE_SIGNING_ALLOWED=NO \
             build | xcpretty --color
+
+      - name: Check that only listed settings were embedded
+        run: python3 scripts/ci/check_embedded_settings.py ios --debug
 
   android-build:
     name: Android Build Check
@@ -226,6 +236,10 @@ jobs:
         run: |
           cp android/gradle.properties.example android/gradle.properties
           cp .env.example .env
+          # One setting that config/embedded-settings.json does not list and one
+          # it allows in debug builds only: the check below must find neither.
+          echo "SETTINGS_CHECK=unlisted-settings-canary" >> .env
+          echo "APP_CHECK_ANDROID_DEBUG_TOKEN=debug-settings-canary" >> .env
           keytool -genkeypair -storetype PKCS12 \
             -keystore android/app/check.keystore -storepass android \
             -alias check -keypass android -keyalg RSA -keysize 2048 \
@@ -240,6 +254,17 @@ jobs:
             -PMYAPP_UPLOAD_KEY_ALIAS=check \
             -PMYAPP_UPLOAD_STORE_PASSWORD=android \
             -PMYAPP_UPLOAD_KEY_PASSWORD=android
+
+      - name: Check that only listed settings were embedded
+        run: |
+          python3 -m unittest discover -s scripts/ci -p test_embedded_settings.py
+          python3 scripts/ci/check_embedded_settings.py android
+          mkdir -p "$RUNNER_TEMP/apk"
+          unzip -qo android/app/build/outputs/apk/release/app-arm64-v8a-release.apk -d "$RUNNER_TEMP/apk"
+          if grep -rlaE 'SETTINGS_CHECK|(unlisted|debug)-settings-canary' "$RUNNER_TEMP/apk"; then
+            echo "::error::A setting that is not listed for release builds is in the APK"
+            exit 1
+          fi
 
       - name: Check that code reached by name survived R8
         run: |
