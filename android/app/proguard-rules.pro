@@ -89,6 +89,10 @@
 -dontwarn com.samsung.android.fingerprint.**
 -keep class com.fingerprints.service.** { *; }
 -dontwarn com.fingerprints.service.**
+# The fingerprint library uses this class below Android 6 only, which the app does not
+# run on. Android's SDK 37, which the app compiles against, no longer has it.
+-dontwarn android.hardware.fingerprint.FingerprintManager
+-dontwarn android.hardware.fingerprint.FingerprintManager$*
 
 # Optional parts of the PDF and encryption libraries that Android does not have.
 -dontwarn javax.naming.**

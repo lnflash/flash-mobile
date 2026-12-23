@@ -16,7 +16,7 @@ REQUIRED = {
     # react-native-config: the .env values, of which .env.example has one
     "com.lnflash.BuildConfig": ["VERSION_NAME", "FLASH_VOICE_PACK_BASE_URL"],
     # React Native and the JNI bridge
-    "com.facebook.react.bridge.CatalystInstanceImpl": [],
+    "com.facebook.react.runtime.ReactInstance": [],
     "com.facebook.jni.HybridData": [],
     # Breez: wallet
     "com.breeztech.breezsdkspark.BreezSdkSparkReactNativeModule": [],
