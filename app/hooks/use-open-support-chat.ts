@@ -25,7 +25,9 @@ export const useOpenSupportChat = () => {
   const goToSupportChat = (groupId: string) =>
     navigate("Primary", {
       screen: "Chat",
-      params: { screen: "messages", params: { groupId } },
+      // `initial: false` keeps the chat list under the conversation. Without it
+      // a Chat tab that has not been opened yet starts, and stays, on Support.
+      params: { screen: "messages", params: { groupId }, initial: false },
     })
 
   // The Chat tab mounts after chatEnabled changes. Navigate after that render.

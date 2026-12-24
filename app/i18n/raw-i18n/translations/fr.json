@@ -1850,6 +1850,8 @@
     "typeDelete": "Merci de taper \"{delete: string}\" pour confirmer la suppression du compte.",
     "finalConfirmationAccountDeletionTitle": "Confirmation finale requise",
     "finalConfirmationAccountDeletionMessage": "Êtes-vous sûr de vouloir supprimer votre compte ? Cette action est irréversible.",
+    "deleteAccountWalletWarning": "Votre portefeuille Bitcoin n'est pas sauvegardé. La suppression de votre compte efface sa phrase de récupération de ce téléphone. Sans cette phrase, les bitcoins qu'il contient ne peuvent pas être récupérés.",
+    "deleteAccountChatKeyWarning": "La suppression de votre compte efface aussi votre clé de discussion de ce téléphone. Sans copie de cette clé, vos discussions et votre profil de discussion sont définitivement perdus.",
     "deleteAccountBalanceWarning": "Supprimer votre compte entrainera la perte de l’accès à votre solde actuel. Êtes-vous sûr de vouloir continuer ?",
     "deleteAccountConfirmation": "Votre compte a été inscrit en vue de sa suppression.\n\nLorsque le temps de probation lié aux exigences réglementaires sera terminé, les données restantes associées à votre compte seront supprimées définitivement.",
     "deleteAccountFromPhone": "Bonjour ! Merci de supprimer mon compte. Mon numéro de téléphone est le {phoneNumber: string}.",

@@ -26,6 +26,8 @@ import { useAccountDeleteMutation, useSettingsScreenQuery } from "@app/graphql/g
 // utils
 import { CONTACT_EMAIL_ADDRESS } from "@app/config"
 import { getCashWallet } from "@app/graphql/wallets-utils"
+import { usePersistentStateContext } from "@app/store/persistent-state"
+import { hasChatKey, hasUnsavedRecoveryPhrase } from "@app/utils/recovery-phrase"
 import {
   toBtcMoneyAmount,
   toSpendableBalance,
@@ -42,6 +44,7 @@ export const Delete = () => {
   const { deleteNostrData } = useNostrProfile()
   const { formatMoneyAmount } = useDisplayCurrency()
   const { setAccountIsBeingDeleted } = useAccountDeleteContext()
+  const { persistentState } = usePersistentStateContext()
 
   const [text, setText] = useState("")
   const [modalVisible, setModalVisible] = useState(false)
@@ -88,17 +91,36 @@ export const Delete = () => {
   }
 
   const deleteAccountAction = async () => {
-    if (balancePositive) {
-      Alert.alert(LL.common.warning(), fullMessage, [
-        { text: LL.common.cancel(), onPress: () => {} },
-        {
-          text: LL.common.yes(),
-          onPress: async () => setModalVisible(true),
-        },
-      ])
-    } else {
+    // Deleting clears both from this phone, and Flash holds no copy of either.
+    const [walletAtRisk, chatKeyAtRisk] = await Promise.all([
+      hasUnsavedRecoveryPhrase(persistentState.backedUpBtcWallet),
+      hasChatKey(),
+    ])
+    const warnings = [
+      walletAtRisk && LL.support.deleteAccountWalletWarning(),
+      chatKeyAtRisk && LL.support.deleteAccountChatKeyWarning(),
+      balancePositive && fullMessage,
+    ].filter(Boolean)
+
+    if (warnings.length === 0) {
       setModalVisible(true)
+      return
     }
+    Alert.alert(LL.common.warning(), warnings.join("\n\n"), [
+      { text: LL.common.cancel(), style: "cancel" },
+      ...(walletAtRisk || chatKeyAtRisk
+        ? [
+            {
+              text: LL.AccountScreen.logoutBackUpFirst(),
+              onPress: () =>
+                navigation.navigate(
+                  walletAtRisk ? "BackupSeedPhrase" : "NostrSettingsScreen",
+                ),
+            },
+          ]
+        : []),
+      { text: LL.common.yes(), onPress: () => setModalVisible(true) },
+    ])
   }
 
   const deleteUserAccount = async () => {

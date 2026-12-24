@@ -1850,6 +1850,8 @@
     "typeDelete": "Hesap silme işlemini onaylamak için lütfen \"{delete: string}\" yazın",
     "finalConfirmationAccountDeletionTitle": "Son Onay Gerekli",
     "finalConfirmationAccountDeletionMessage": "Hesabınızı silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.",
+    "deleteAccountWalletWarning": "Bitcoin cüzdanınız yedeklenmemiş. Hesabınızı silmek, kurtarma ifadesini bu telefondan siler. İfade olmadan içindeki bitcoin kurtarılamaz.",
+    "deleteAccountChatKeyWarning": "Hesabınızı silmek, sohbet anahtarınızı da bu telefondan siler. Anahtarın bir kopyası olmadan sohbetleriniz ve sohbet profiliniz kalıcı olarak kaybolur.",
     "deleteAccountBalanceWarning": "Hesabınızı silmek, mevcut bakiyenize erişiminizi kaybetmenize neden olacaktır. Devam etmek istediğinizden emin misiniz?",
     "deleteAccountConfirmation": "Hesabınız silinmek üzere yazılmıştır.\n\nYasal gereklilikle ilgili deneme süresi sona erdiğinde, hesabınızla ilgili kalan veriler kalıcı olarak silinecektir.",
     "deleteAccountFromPhone": "Merhaba!, lütfen hesabımı silin. Telefon numaram {phoneNumber: string}.",

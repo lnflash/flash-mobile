@@ -1850,6 +1850,8 @@
     "typeDelete": "Indtast venligst \"{delete: string}\" for at bekræfte sletning af konto",
     "finalConfirmationAccountDeletionTitle": "Endelig bekræftelse påkrævet",
     "finalConfirmationAccountDeletionMessage": "Er du sikker på, at du vil slette din konto? Denne handling kan ikke fortrydes.",
+    "deleteAccountWalletWarning": "Din Bitcoin-tegnebog er ikke sikkerhedskopieret. Når du sletter din konto, slettes gendannelsesfrasen fra denne telefon. Uden frasen kan bitcoin i den ikke gendannes.",
+    "deleteAccountChatKeyWarning": "Når du sletter din konto, slettes din chatnøgle også fra denne telefon. Uden en kopi af nøglen mister du dine chats og din chatprofil for altid.",
     "deleteAccountBalanceWarning": "At slette din konto vil medføre, at du mister adgang til din nuværende saldo. Er du sikker på, at du vil fortsætte?",
     "deleteAccountConfirmation": "Din konto er blevet sendt til sletning.\n\nNår prøvetidsperioden i forbindelse med lovgivningsmæssige krav er slut, vil de resterende data relateret til din konto blive slettet permanent.",
     "deleteAccountFromPhone": "Hej der!, venligst slet min konto. Mit telefonnummer er {phoneNumber: string}.",

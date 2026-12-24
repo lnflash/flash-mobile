@@ -1850,6 +1850,8 @@
     "typeDelete": "Por favor digite \"{delete: string}\" para confirmar apagar conta",
     "finalConfirmationAccountDeletionTitle": "Confirmação Final Requerida",
     "finalConfirmationAccountDeletionMessage": "Você tem a certeza que quer apagar a sua conta? Esta ação por ser irreversível.",
+    "deleteAccountWalletWarning": "Sua carteira Bitcoin não tem backup. Excluir sua conta apaga a frase de recuperação deste telefone. Sem a frase, os bitcoins nela não podem ser recuperados.",
+    "deleteAccountChatKeyWarning": "Excluir sua conta também apaga sua chave de chat deste telefone. Sem uma cópia da chave, suas conversas e seu perfil de chat serão perdidos para sempre.",
     "deleteAccountBalanceWarning": "Excluir sua conta fará com que você perca o acesso ao seu saldo atual. Tem certeza de que deseja continuar?",
     "deleteAccountConfirmation": "Sua conta foi escrita para ser apagada.\n\nQuando o período de experiência relacionado ao requisito regulatório terminar, os dados restantes relacionados à sua conta serão excluídos permanentemente.",
     "deleteAccountFromPhone": "Hey there!, please delete my account. My phone number is {phoneNumber: string}.",

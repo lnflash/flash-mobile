@@ -1234,6 +1234,8 @@
     "typeDelete": "Please type \"{delete: string}\" to confirm account deletion",
     "finalConfirmationAccountDeletionTitle": "Final Confirmation Required",
     "finalConfirmationAccountDeletionMessage": "Are you sure you want to delete your account? This action is irreversible.",
+    "deleteAccountWalletWarning": "Pochi yako ya Bitcoin haina nakala rudufu. Kufuta akaunti yako kunafuta maneno yake ya kurejesha kwenye simu hii. Bila maneno hayo, bitcoin iliyomo haiwezi kurejeshwa.",
+    "deleteAccountChatKeyWarning": "Kufuta akaunti yako pia kunafuta ufunguo wako wa gumzo kwenye simu hii. Bila nakala ya ufunguo, gumzo zako na wasifu wako wa gumzo zitapotea kabisa.",
     "deleteAccountBalanceWarning": "Deleting your account will cause you to lose access to your current balance. Are you sure you want to proceed?",
     "deleteAccountConfirmation": "Your account has been written for deletion.\n\nWhen the probation period related to regulatory requirement is over, the remaining data related to your account will be permanently deleted.",
     "deleteAccountFromPhone": "Hey there!, please delete my account. My phone number is {phoneNumber: string}.",
