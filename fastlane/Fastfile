@@ -50,6 +50,20 @@ def check_embedded_settings(platform)
   sh("python3", "../scripts/ci/check_embedded_settings.py", platform)
 end
 
+# Google Play's "What's new" text for one build. The beta lane uploads it, and
+# both promote lanes carry it along with the release. Missing or too long stops
+# the lane before the build, because Play would show no text or refuse the upload.
+PLAY_NOTES_LIMIT = 500
+
+def check_play_release_notes(version_code)
+  path = "metadata/android/en-US/changelogs/#{version_code}.txt"
+  notes = File.exist?(path) ? File.read(path, encoding: "UTF-8").strip : ""
+  UI.user_error!("Write the release notes in fastlane/#{path} first") if notes.empty?
+  if notes.length > PLAY_NOTES_LIMIT
+    UI.user_error!("fastlane/#{path} has #{notes.length} characters; Play allows #{PLAY_NOTES_LIMIT}")
+  end
+end
+
 def increment_android_version_code
   gradle_path = File.join(Dir.pwd, "..", "android", "app", "build.gradle")
   content = File.read(gradle_path)
@@ -434,6 +448,7 @@ platform :android do
 
     update_android_version_from_tag
     version_code = increment_android_version_code
+    check_play_release_notes(version_code)
 
     gradle(
       task: "bundle",
@@ -450,7 +465,7 @@ platform :android do
       skip_upload_metadata: true,
       skip_upload_images: true,
       skip_upload_screenshots: true,
-      skip_upload_changelogs: true
+      skip_upload_changelogs: false
     )
 
     gradle_path = File.join(Dir.pwd, "..", "android", "app", "build.gradle")
