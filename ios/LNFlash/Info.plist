@@ -6,23 +6,6 @@
 	<array>
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	</array>
-	<key>UIApplicationSceneManifest</key>
-	<dict>
-		<key>UIApplicationSupportsMultipleScenes</key>
-		<false/>
-		<key>UISceneConfigurations</key>
-		<dict>
-			<key>UIWindowSceneSessionRoleApplication</key>
-			<array>
-				<dict>
-					<key>UISceneConfigurationName</key>
-					<string>Flash</string>
-					<key>UISceneDelegateClassName</key>
-					<string>FlashSceneDelegate</string>
-				</dict>
-			</array>
-		</dict>
-	</dict>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
@@ -38,7 +21,7 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.9.7</string>
+	<string>0.9.8</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleURLTypes</key>
@@ -96,7 +79,7 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>81</string>
+	<string>82</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
@@ -105,7 +88,6 @@
 	<string>We need to use NFC to receive payments from the card</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
-	  <!-- Do not change NSAllowsArbitraryLoads to true, or you will risk app rejection! -->
 		<key>NSAllowsArbitraryLoads</key>
 		<false/>
 		<key>NSAllowsLocalNetworking</key>
@@ -115,19 +97,21 @@
 	<string>Activate your camera to scan QR codes and record videos for posts</string>
 	<key>NSContactsUsageDescription</key>
 	<string>Access your contacts to easily invite friends to Flash</string>
-	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Flash transcribes your voice on this phone to fill your ask. The audio stays on the phone.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Flash uses your microphone for video posts and on-device voice input in Ask Flash.</string>
-	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Save photos and videos to your library</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>$(PRODUCT_NAME) requires FaceID access for quick and secure authentication.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Find Merchant who accepts Lightning payments</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Flash uses your microphone for video posts and on-device voice input in Ask Flash.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save photos and videos to your library</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Import a screenshot with a QR code or select photos for posts</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Flash transcribes your voice on this phone to fill your ask. The audio stays on the phone.</string>
 	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UIAppFonts</key>
 	<array>
@@ -137,6 +121,23 @@
 		<string>Inter-Regular.ttf</string>
 		<string>Inter-SemiBold.ttf</string>
 	</array>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>Flash</string>
+					<key>UISceneDelegateClassName</key>
+					<string>FlashSceneDelegate</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>
