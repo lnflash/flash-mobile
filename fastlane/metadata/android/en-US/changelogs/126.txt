@@ -1,0 +1,7 @@
+- Flash opens faster, and history, Send and Receive load quicker
+- Scroll back through your whole payment history
+- Follow on-chain deposits live, with an alert when bitcoin arrives
+- Tap a notification to go straight to the right screen
+- Safer sign-in on a new phone: the QR code no longer holds your wallet keys
+- A warning before signing out deletes a Bitcoin wallet you haven't backed up
+- A new icon, success animation and home screen widgets
