@@ -1850,6 +1850,8 @@
     "typeDelete": "Smazání účtu potvrdíte zadáním \"{delete: string}\".",
     "finalConfirmationAccountDeletionTitle": "Požadováno závěrečné potvrzení",
     "finalConfirmationAccountDeletionMessage": "Opravdu chcete svůj účet smazat? Tato akce je nevratná.",
+    "deleteAccountWalletWarning": "Vaše bitcoinová peněženka není zálohovaná. Smazáním účtu se z tohoto telefonu smaže její fráze pro obnovení. Bez fráze nelze bitcoiny v ní obnovit.",
+    "deleteAccountChatKeyWarning": "Smazáním účtu se z tohoto telefonu smaže i váš klíč k chatu. Bez kopie klíče natrvalo přijdete o své chaty a chatový profil.",
     "deleteAccountBalanceWarning": "Smazáním účtu ztratíte přístup k aktuálnímu zůstatku. Jste si jisti, že chcete pokračovat?",
     "deleteAccountConfirmation": "Váš účet byl zapsán ke smazání.\n\nPo uplynutí čekací doby související s regulačním požadavkem budou zbývající údaje týkající se vašeho účtu trvale vymazány.",
     "deleteAccountFromPhone": "Ahoj!, prosím, smažte můj účet. Moje telefonní číslo je {phoneNumber: string}.",

@@ -80,7 +80,10 @@ export const FloatingTabBar: React.FC<BottomTabBarProps> = ({
               canPreventDefault: true,
             })
             if (!focused && !event.defaultPrevented) {
-              navigation.navigate({ name: route.name, params: route.params, merge: true })
+              // Without the route's params, as in the stock bar: they still hold
+              // the last "open this conversation" request, and passing them on
+              // ran it again at every tap (ENG-942).
+              navigation.navigate({ name: route.name, params: undefined, merge: true })
             }
           }
           const onLongPress = () =>

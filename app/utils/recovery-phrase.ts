@@ -1,5 +1,6 @@
 import * as Keychain from "react-native-keychain"
 
+import { KEYCHAIN_NOSTRCREDS_KEY } from "@app/components/import-nsec/utils"
 import { KEYCHAIN_MNEMONIC_KEY } from "@app/utils/breez-sdk"
 
 /**
@@ -11,6 +12,15 @@ export const hasUnsavedRecoveryPhrase = async (backedUp?: boolean): Promise<bool
   if (backedUp) return false
   try {
     return Boolean(await Keychain.getInternetCredentials(KEYCHAIN_MNEMONIC_KEY))
+  } catch {
+    return true
+  }
+}
+
+/** Whether this phone holds a chat (Nostr) key. Unreadable counts as yes, as above. */
+export const hasChatKey = async (): Promise<boolean> => {
+  try {
+    return Boolean(await Keychain.getInternetCredentials(KEYCHAIN_NOSTRCREDS_KEY))
   } catch {
     return true
   }

@@ -2355,6 +2355,8 @@ const en: BaseTranslation = {
     finalConfirmationAccountDeletionTitle: "Final Confirmation Required",
     finalConfirmationAccountDeletionMessage:
       "Are you sure you want to delete your account? This action is irreversible.",
+    deleteAccountWalletWarning: "Your Bitcoin wallet is not backed up. Deleting your account deletes its recovery phrase from this phone. Without the phrase, the bitcoin in it cannot be recovered.",
+    deleteAccountChatKeyWarning: "Deleting your account also deletes your chat key from this phone. Without a copy of the key, your chats and chat profile are lost for good.",
     deleteAccountBalanceWarning:
       "Deleting your account will cause you to lose access to your current balance. Are you sure you want to proceed?",
     deleteAccountConfirmation:

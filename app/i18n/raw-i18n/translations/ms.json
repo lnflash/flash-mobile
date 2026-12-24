@@ -1850,6 +1850,8 @@
     "typeDelete": "Sila taip \"{padam: string} untuk pastikan bahawa akaun ini akan dilupuskan.",
     "finalConfirmationAccountDeletionTitle": "Pengsahan Akhir Diperlukan",
     "finalConfirmationAccountDeletionMessage": "Anda pasti nak lupuskan akaun anda? Anda ini tidak boleh berpatah balik dengan keputusan ini.",
+    "deleteAccountWalletWarning": "Dompet Bitcoin anda tidak disandarkan. Memadam akaun anda akan memadam frasa pemulihannya daripada telefon ini. Tanpa frasa itu, bitcoin di dalamnya tidak dapat dipulihkan.",
+    "deleteAccountChatKeyWarning": "Memadam akaun anda juga memadam kunci sembang anda daripada telefon ini. Tanpa salinan kunci itu, sembang dan profil sembang anda hilang selama-lamanya.",
     "deleteAccountBalanceWarning": "Melupuskan akaun anda akan mengakibatkan kehilangan akses anda pada baki semasa. Anda pasti nak teruskan juga?",
     "deleteAccountConfirmation": "Anda telah memutuskan untuk memadam akaun anda.\n\nSekiranya tempoh percubaan berkenaan dengan keperluan regulasi telah tamat, baki data yang berkaitan dengan akaun anda akan dipadam selamanya.",
     "deleteAccountFromPhone": "Hey there!, please delete my account. My phone number is {phoneNumber: string}.",

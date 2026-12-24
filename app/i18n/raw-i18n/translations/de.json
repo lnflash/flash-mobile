@@ -1850,6 +1850,8 @@
     "typeDelete": "Bitte gib \"{delete: string}\" ein, um die Löschung deines Accounts zu bestätigen",
     "finalConfirmationAccountDeletionTitle": "Erneute Bestätigung erforderlich",
     "finalConfirmationAccountDeletionMessage": "Bist du sicher, dass du deinen Account löschen willst? Dieser Vorgang kann nicht rückgängig gemacht werden.",
+    "deleteAccountWalletWarning": "Deine Bitcoin-Wallet ist nicht gesichert. Wenn du dein Konto löschst, wird ihre Wiederherstellungsphrase von diesem Telefon gelöscht. Ohne die Phrase können die Bitcoin darin nicht wiederhergestellt werden.",
+    "deleteAccountChatKeyWarning": "Wenn du dein Konto löschst, wird auch dein Chat-Schlüssel von diesem Telefon gelöscht. Ohne eine Kopie des Schlüssels sind deine Chats und dein Chat-Profil endgültig verloren.",
     "deleteAccountBalanceWarning": "Wenn du deinen Account löschst, kannst du nicht mehr über dein Konto verfügen. Bist du sicher, dass du fortfahren willst?",
     "deleteAccountConfirmation": "Dein Account wurde für die Löschung vorgemerkt.\n\nWenn die gesetzliche Übergangsfrist abgelaufen ist, werden alle deine verbleibenden Daten dauerhaft gelöscht.",
     "deleteAccountFromPhone": "Hey, bitte löscht meinen Account. Meine Telefonnummer ist {phoneNumber: string}.",

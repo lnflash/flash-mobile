@@ -7903,6 +7903,14 @@ type RootTranslation = {
 		 */
 		finalConfirmationAccountDeletionMessage: string
 		/**
+		 * Y​o​u​r​ ​B​i​t​c​o​i​n​ ​w​a​l​l​e​t​ ​i​s​ ​n​o​t​ ​b​a​c​k​e​d​ ​u​p​.​ ​D​e​l​e​t​i​n​g​ ​y​o​u​r​ ​a​c​c​o​u​n​t​ ​d​e​l​e​t​e​s​ ​i​t​s​ ​r​e​c​o​v​e​r​y​ ​p​h​r​a​s​e​ ​f​r​o​m​ ​t​h​i​s​ ​p​h​o​n​e​.​ ​W​i​t​h​o​u​t​ ​t​h​e​ ​p​h​r​a​s​e​,​ ​t​h​e​ ​b​i​t​c​o​i​n​ ​i​n​ ​i​t​ ​c​a​n​n​o​t​ ​b​e​ ​r​e​c​o​v​e​r​e​d​.
+		 */
+		deleteAccountWalletWarning: string
+		/**
+		 * D​e​l​e​t​i​n​g​ ​y​o​u​r​ ​a​c​c​o​u​n​t​ ​a​l​s​o​ ​d​e​l​e​t​e​s​ ​y​o​u​r​ ​c​h​a​t​ ​k​e​y​ ​f​r​o​m​ ​t​h​i​s​ ​p​h​o​n​e​.​ ​W​i​t​h​o​u​t​ ​a​ ​c​o​p​y​ ​o​f​ ​t​h​e​ ​k​e​y​,​ ​y​o​u​r​ ​c​h​a​t​s​ ​a​n​d​ ​c​h​a​t​ ​p​r​o​f​i​l​e​ ​a​r​e​ ​l​o​s​t​ ​f​o​r​ ​g​o​o​d​.
+		 */
+		deleteAccountChatKeyWarning: string
+		/**
 		 * D​e​l​e​t​i​n​g​ ​y​o​u​r​ ​a​c​c​o​u​n​t​ ​w​i​l​l​ ​c​a​u​s​e​ ​y​o​u​ ​t​o​ ​l​o​s​e​ ​a​c​c​e​s​s​ ​t​o​ ​y​o​u​r​ ​c​u​r​r​e​n​t​ ​b​a​l​a​n​c​e​.​ ​A​r​e​ ​y​o​u​ ​s​u​r​e​ ​y​o​u​ ​w​a​n​t​ ​t​o​ ​p​r​o​c​e​e​d​?
 		 */
 		deleteAccountBalanceWarning: string
@@ -18403,6 +18411,14 @@ export type TranslationFunctions = {
 		 * Are you sure you want to delete your account? This action is irreversible.
 		 */
 		finalConfirmationAccountDeletionMessage: () => LocalizedString
+		/**
+		 * Your Bitcoin wallet is not backed up. Deleting your account deletes its recovery phrase from this phone. Without the phrase, the bitcoin in it cannot be recovered.
+		 */
+		deleteAccountWalletWarning: () => LocalizedString
+		/**
+		 * Deleting your account also deletes your chat key from this phone. Without a copy of the key, your chats and chat profile are lost for good.
+		 */
+		deleteAccountChatKeyWarning: () => LocalizedString
 		/**
 		 * Deleting your account will cause you to lose access to your current balance. Are you sure you want to proceed?
 		 */

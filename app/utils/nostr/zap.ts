@@ -116,7 +116,9 @@ export const sendZap = async ({
     }
 
     // 4. Pay via caller-supplied method (Galoy GraphQL, Breez SDK, etc.)
-    return payInvoice(invoiceData.pr)
+    // Awaited here so that a rejection reaches the catch below and the caller
+    // gets a failure to show, not an exception.
+    return await payInvoice(invoiceData.pr)
   } catch (err) {
     return { success: false, error: err instanceof Error ? err.message : String(err) }
   }

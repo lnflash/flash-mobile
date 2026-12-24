@@ -204,9 +204,12 @@ export const NavigationContainerWrapper: React.FC<React.PropsWithChildren> = ({
       processLink.current = listener
 
       return () => {
-        // Clean up the event listeners
+        // `subscribe` is a new function on every render, so this also runs on
+        // each re-render, not only at the end. processLink stays set: the
+        // unlock and the move to Primary land in one render, where every
+        // cleanup runs before onStateChange opens the held link. Clearing it
+        // here lost that link.
         subscription.remove()
-        processLink.current = null
       }
     },
   }

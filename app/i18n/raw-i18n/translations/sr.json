@@ -1850,6 +1850,8 @@
     "typeDelete": "Please type \"{delete: string}\" to confirm account deletion",
     "finalConfirmationAccountDeletionTitle": "Final Confirmation Required",
     "finalConfirmationAccountDeletionMessage": "Are you sure you want to delete your account? This action is irreversible.",
+    "deleteAccountWalletWarning": "Ваш Bitcoin новчаник нема резервну копију. Брисањем налога брише се његова фраза за опоравак са овог телефона. Без фразе се биткоин у њему не може повратити.",
+    "deleteAccountChatKeyWarning": "Брисањем налога брише се и ваш кључ за ћаскање са овог телефона. Без копије кључа трајно губите своја ћаскања и профил за ћаскање.",
     "deleteAccountBalanceWarning": "Deleting your account will cause you to lose access to your current balance. Are you sure you want to proceed?",
     "deleteAccountConfirmation": "Your account has been written for deletion.\n\nWhen the probation period related to regulatory requirement is over, the remaining data related to your account will be permanently deleted.",
     "deleteAccountFromPhone": "Hey there!, please delete my account. My phone number is {phoneNumber: string}.",

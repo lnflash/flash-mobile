@@ -273,6 +273,8 @@ export const MapScreen = memo(() => {
           ;(navigation as any).navigate("Chat", {
             screen: "messages",
             params: { groupId },
+            // Keep the chat list under it, as in use-open-support-chat.ts.
+            initial: false,
           })
         } catch {
           Alert.alert("Chat Unavailable", "This user is not available for chat.")
