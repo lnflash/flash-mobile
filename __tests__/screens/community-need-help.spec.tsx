@@ -116,7 +116,11 @@ describe("NeedHelpSetting", () => {
     expect(mockNavigate).toHaveBeenCalledTimes(1)
     expect(mockNavigate).toHaveBeenCalledWith("Primary", {
       screen: "Chat",
-      params: { screen: "messages", params: { groupId: EXPECTED_GROUP_ID } },
+      params: {
+        screen: "messages",
+        params: { groupId: EXPECTED_GROUP_ID },
+        initial: false,
+      },
     })
   })
 
@@ -168,7 +172,11 @@ describe("NeedHelpSetting", () => {
     expect(mockNavigate).toHaveBeenCalledTimes(1)
     expect(mockNavigate).toHaveBeenCalledWith("Primary", {
       screen: "Chat",
-      params: { screen: "messages", params: { groupId: EXPECTED_GROUP_ID } },
+      params: {
+        screen: "messages",
+        params: { groupId: EXPECTED_GROUP_ID },
+        initial: false,
+      },
     })
 
     // The pending navigation is one-shot: further state flips must not re-navigate.
