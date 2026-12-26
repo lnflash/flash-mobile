@@ -1,6 +1,7 @@
 // Opening Support from Settings with Chat off turns the Chat tab on and goes to
 // the conversation. The chat list has to be under it, or the tab only ever
-// shows Support from then on (ENG-942).
+// shows Support from then on (ENG-942). The chat list's own pinned Support row
+// opens it the same way, from inside the Chat tab.
 import * as React from "react"
 import { Text } from "react-native"
 import { act, fireEvent, render, screen } from "@testing-library/react-native"
@@ -45,9 +46,14 @@ const Chat = createStackNavigator()
 const ref = createNavigationContainerRef()
 const plain = { animationEnabled: false, headerShown: false }
 
+let openFromList: () => void
+const ChatList = () => {
+  openFromList = useOpenSupportChat()
+  return <Text>list</Text>
+}
 const ChatStack = () => (
   <Chat.Navigator screenOptions={plain}>
-    <Chat.Screen name="chatList">{() => <Text>list</Text>}</Chat.Screen>
+    <Chat.Screen name="chatList" component={ChatList} />
     <Chat.Screen name="messages">{() => <Text>conversation</Text>}</Chat.Screen>
   </Chat.Navigator>
 )
@@ -104,4 +110,31 @@ it("shows the chat list again after a visit to another tab", async () => {
   await act(async () => fireEvent.press(screen.getByTestId("tab-Chat")))
   expect(screen.queryByText("conversation")).toBeNull()
   expect(screen.getByText("list")).toBeTruthy()
+})
+
+it("opens Support from the chat list itself, each time, with the list under it", async () => {
+  mockChatEnabled = true
+  render(<App />)
+  await act(async () => fireEvent.press(screen.getByTestId("tab-Chat")))
+  expect(screen.getByText("list")).toBeTruthy()
+
+  const openThenGoBack = async () => {
+    await act(async () => openFromList())
+    expect(screen.getByText("conversation")).toBeTruthy()
+    expect(ref.getCurrentRoute()?.name).toBe("messages")
+    expect(ref.getCurrentRoute()?.params).toEqual({ groupId: "group" })
+
+    await act(async () => ref.goBack())
+    expect(screen.getByText("list")).toBeTruthy()
+    expect(screen.queryByText("conversation")).toBeNull()
+    expect(ref.getCurrentRoute()?.name).toBe("chatList")
+  }
+  await openThenGoBack()
+  await openThenGoBack()
+
+  // Leaving the tab and coming back still shows the list.
+  await act(async () => fireEvent.press(screen.getByTestId("tab-Home")))
+  await act(async () => fireEvent.press(screen.getByTestId("tab-Chat")))
+  expect(screen.getByText("list")).toBeTruthy()
+  expect(screen.queryByText("conversation")).toBeNull()
 })

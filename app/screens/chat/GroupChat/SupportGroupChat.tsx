@@ -16,7 +16,7 @@ import {
   GroupMessage,
   NostrGroupChatProvider,
 } from "./GroupChatProvider"
-import { NIP29_DEFAULT_GROUP_ID, NIP29_DEFAULT_RELAY_URL } from "./constants"
+import { useGroupRelayUrls } from "./useGroupRelayUrls"
 import { useChatContext } from "../chatContext"
 import { nostrRuntime } from "@app/nostr/runtime/NostrRuntime"
 import { MessageInput } from "../components/MessageInput"
@@ -320,12 +320,29 @@ const InnerGroupChat: React.FC = () => {
   )
 }
 
+// A group opens only while group chat is available (useGroupRelayUrls) and
+// the route names a group. Reached in any other way, the route shows nothing,
+// connects to nothing and leaves at once.
 export const SupportGroupChatScreen: React.FC<SupportGroupChatScreenProps> = ({
   route,
+  navigation,
 }) => {
-  const groupId = route.params?.groupId || NIP29_DEFAULT_GROUP_ID
+  const relayUrls = useGroupRelayUrls()
+  const groupId = route.params?.groupId
+  const canOpen = relayUrls.length > 0 && Boolean(groupId)
+
+  useEffect(() => {
+    if (canOpen) return
+    if (navigation.canGoBack()) {
+      navigation.goBack()
+    } else {
+      navigation.reset({ index: 0, routes: [{ name: "Primary" }] })
+    }
+  }, [canOpen, navigation])
+
+  if (!canOpen) return null
   return (
-    <NostrGroupChatProvider groupId={groupId} relayUrls={[NIP29_DEFAULT_RELAY_URL]}>
+    <NostrGroupChatProvider groupId={groupId} relayUrls={relayUrls}>
       <InnerGroupChat />
     </NostrGroupChatProvider>
   )

@@ -15,7 +15,7 @@ export type InboxGroup = {
 }
 
 export type InboxRow =
-  | { kind: "support"; key: string; group: InboxGroup }
+  | { kind: "support"; key: string; groupId: string | undefined }
   | { kind: "group"; key: string; group: InboxGroup }
   | { kind: "conversation"; key: string; groupId: string }
   | { kind: "request"; key: string; groupId: string }
@@ -23,9 +23,12 @@ export type InboxRow =
 export type InboxInput = {
   /** Direct messages by conversation id, from convertRumorsToGroups. */
   conversations: Map<string, Rumor[]>
-  /** The pinned Support group. */
-  support: InboxGroup
-  /** The groups the user created or joined. */
+  /**
+   * The id of the user's private conversation with Flash Support, the pinned
+   * row. Undefined until the user's key is known.
+   */
+  supportConversationId: string | undefined
+  /** The groups the user created or joined. None while group chat is unavailable. */
   groups: InboxGroup[]
   userPublicKey: string | null | undefined
   contactsEvent: Event | null | undefined
@@ -51,41 +54,42 @@ const newestFirst = (conversations: Map<string, Rumor[]>) => {
  *
  * - "all": Support pinned first, then the user's groups, then direct messages,
  *   newest first. Message requests are left out; they have their own filter.
- * - "groups": Support and the user's groups.
+ * - "groups": the user's groups.
  * - "requests": direct messages from people the user has neither added nor
  *   answered (the rule is splitConversationsAndRequests).
  *
- * The Support group is never repeated among the user's groups.
+ * The conversation with Support is the pinned row and nothing else: it is
+ * never repeated among the conversations, and never a request.
  */
 export const buildInbox = (input: InboxInput, filter: InboxFilter): Inbox => {
-  const { conversations, support, groups, userPublicKey, contactsEvent } = input
+  const { conversations, supportConversationId, groups, userPublicKey, contactsEvent } =
+    input
   const split = splitConversationsAndRequests(newestFirst(conversations), conversations, {
     userPublicKey,
     contactsEvent,
   })
+  const notSupport = (groupId: string) => groupId !== supportConversationId
 
   const supportRow: InboxRow = {
     kind: "support",
-    key: `support:${support.groupId}`,
-    group: support,
+    key: "support",
+    groupId: supportConversationId,
   }
-  const groupRows: InboxRow[] = groups
-    .filter((group) => group.groupId !== support.groupId)
-    .map((group) => ({ kind: "group", key: `group:${group.groupId}`, group }))
-  const conversationRows: InboxRow[] = split.conversations.map((groupId) => ({
-    kind: "conversation",
-    key: `dm:${groupId}`,
-    groupId,
+  const groupRows: InboxRow[] = groups.map((group) => ({
+    kind: "group",
+    key: `group:${group.groupId}`,
+    group,
   }))
-  const requestRows: InboxRow[] = split.requests.map((groupId) => ({
-    kind: "request",
-    key: `request:${groupId}`,
-    groupId,
-  }))
+  const conversationRows: InboxRow[] = split.conversations
+    .filter(notSupport)
+    .map((groupId) => ({ kind: "conversation", key: `dm:${groupId}`, groupId }))
+  const requestRows: InboxRow[] = split.requests
+    .filter(notSupport)
+    .map((groupId) => ({ kind: "request", key: `request:${groupId}`, groupId }))
 
   const rowsFor: Record<InboxFilter, InboxRow[]> = {
     all: [supportRow, ...groupRows, ...conversationRows],
-    groups: [supportRow, ...groupRows],
+    groups: groupRows,
     requests: requestRows,
   }
   return { rows: rowsFor[filter], requestCount: requestRows.length }

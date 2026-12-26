@@ -1,12 +1,23 @@
-import Config from "react-native-config"
+/**
+ * The group chat server this build talks to. This is the one place a release
+ * sets the address; nothing in .env or Remote Config can supply one. While it
+ * is undefined the build has no group chat.
+ */
+export const GROUP_RELAY_URL: string | undefined = undefined
 
-// Default NIP-29 relay + support group. groups.0xchat.com is the production
-// default, but both are overridable via env config so we don't hard-code
-// third-party infrastructure (per #641 review).
-export const NIP29_DEFAULT_RELAY_URL =
-  Config.NIP29_RELAY_URL || "wss://groups.0xchat.com"
-export const NIP29_DEFAULT_GROUP_ID =
-  Config.NIP29_SUPPORT_GROUP_ID || "A9lScksyYAOWNxqR"
+// wss:// and a host name, with an optional port and path, and nothing else.
+const RELAY_URL = /^wss:\/\/[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?(\/[\w./~-]*)?$/i
+
+/**
+ * Whether group chat is available: Remote Config's `groupChatEnabled` is on
+ * and the build has a valid wss:// group server address. Either one alone
+ * shows nothing and connects to nothing.
+ */
+export const isGroupChatAvailable = (
+  groupChatEnabled: boolean,
+  relayUrl: string | undefined,
+): relayUrl is string =>
+  groupChatEnabled && typeof relayUrl === "string" && RELAY_URL.test(relayUrl)
 
 // Verbose NIP-29 logging, gated to dev builds so signed events / relay chatter
 // never hit production logs.
@@ -17,10 +28,10 @@ export const nip29Warn = (...args: unknown[]) => {
   if (__DEV__) console.warn("[nip29]", ...args)
 }
 
-// NIP-29 roles as declared by the relay's kind 39003 event. groups.0xchat.com
-// (khatru) only honors these role labels; an unknown label like "admin" is stored
-// but granted no permissions. Both king and bishop can delete events (kind 9005);
-// only king can promote other users.
+// NIP-29 roles as declared by the relay's kind 39003 event. The relay honors
+// only these role labels; an unknown label like "admin" is stored but granted
+// no permissions. Both king and bishop can delete events (kind 9005); only
+// king can promote other users.
 export const NIP29_ROLE_KING = "king"
 export const NIP29_ROLE_BISHOP = "bishop"
 export type Nip29Role = typeof NIP29_ROLE_KING | typeof NIP29_ROLE_BISHOP

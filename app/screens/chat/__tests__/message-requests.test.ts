@@ -7,6 +7,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import { Event } from "nostr-tools"
 
+import { SUPPORT_CHAT_PUBKEY } from "@app/config/appinfo"
 import { Rumor, convertRumorsToGroups } from "@app/utils/nostr"
 
 import { getUnreadConversationsCount, splitConversationsAndRequests } from "../utils"
@@ -15,6 +16,7 @@ const ME = "a".repeat(64)
 const FRIEND = "b".repeat(64)
 const STRANGER = "c".repeat(64)
 const OTHER_STRANGER = "d".repeat(64)
+const SUPPORT = SUPPORT_CHAT_PUBKEY
 
 let nextId = 0
 const rumor = (
@@ -80,6 +82,22 @@ describe("splitConversationsAndRequests", () => {
     expect(split([rumor(ME, [ME])], ME, contacts())).toEqual({
       conversations: [ME],
       requests: [],
+    })
+  })
+
+  it("never makes the conversation with Flash Support a request", () => {
+    // Support wrote first, is no contact, and the user has not answered.
+    expect(split([rumor(SUPPORT, [ME])], ME, contacts(FRIEND))).toEqual({
+      conversations: [groupOf(ME, SUPPORT)],
+      requests: [],
+    })
+  })
+
+  it("still makes a group DM that only includes Support a request", () => {
+    const rumors = [rumor(STRANGER, [ME, SUPPORT])]
+    expect(split(rumors, ME, contacts(FRIEND))).toEqual({
+      conversations: [],
+      requests: [groupOf(ME, STRANGER, SUPPORT)],
     })
   })
 
@@ -160,6 +178,16 @@ describe("getUnreadConversationsCount (the chat badge)", () => {
       await getUnreadConversationsCount(groups, {
         userPublicKey: ME,
         contactsEvent: contacts(FRIEND),
+      }),
+    ).toBe(1)
+  })
+
+  it("counts an unread message from Flash Support the user never wrote to", async () => {
+    const groups = convertRumorsToGroups([rumor(SUPPORT, [ME], { createdAt: 2000 })])
+    expect(
+      await getUnreadConversationsCount(groups, {
+        userPublicKey: ME,
+        contactsEvent: contacts(),
       }),
     ).toBe(1)
   })

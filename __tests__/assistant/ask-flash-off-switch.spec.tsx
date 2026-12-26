@@ -144,6 +144,7 @@ const flagsWith = (assistantEnabled: boolean): Flags => ({
   assistantVoiceReplies: false,
   assistantServerFallback: false,
   assistantOnDeviceModel: false,
+  groupChatEnabled: false,
 })
 
 const Stack = createStackNavigator()

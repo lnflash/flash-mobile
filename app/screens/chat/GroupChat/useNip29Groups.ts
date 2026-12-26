@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { Event } from "nostr-tools"
 import { nostrRuntime } from "@app/nostr/runtime/NostrRuntime"
-import { NIP29_DEFAULT_RELAY_URL } from "./constants"
 
 export type Nip29GroupSummary = {
   groupId: string
@@ -32,22 +31,27 @@ const parseMetadata = (event?: Event) => {
  * (members) for groups they're in. The creator of a group is auto-added as a
  * member, so created groups show up here too. Reads are public on the relay, so
  * no auth is required. Group names/pictures come from each group's 39000 event.
+ *
+ * The relays come from the caller (useGroupRelayUrls). With none, the hook
+ * lists no groups and subscribes to nothing.
  */
 export const useNip29Groups = (
-  userPublicKey?: string,
-  relayUrls: string[] = [NIP29_DEFAULT_RELAY_URL],
+  userPublicKey: string | undefined,
+  relayUrls: string[],
 ): Nip29GroupSummary[] => {
   const [groups, setGroups] = useState<Nip29GroupSummary[]>([])
   const metaSubscribed = useRef<Set<string>>(new Set())
   const relayKey = relayUrls.join("|")
 
   useEffect(() => {
-    if (!userPublicKey) {
-      setGroups([])
+    if (!userPublicKey || relayUrls.length === 0) {
+      setGroups((listed) => (listed.length === 0 ? listed : []))
       return
     }
 
     const store = nostrRuntime.getEventStore()
+    const adminKey = `nip29:my_admin_groups:${userPublicKey}`
+    const memberKey = `nip29:my_member_groups:${userPublicKey}`
 
     const recompute = () => {
       const all = store.getAllCanonical()
@@ -92,14 +96,14 @@ export const useNip29Groups = (
 
     // Subscribe to relay snapshots that reveal our groups.
     nostrRuntime.ensureSubscription(
-      `nip29:my_admin_groups:${userPublicKey}`,
+      adminKey,
       { kinds: [39001], "#p": [userPublicKey] },
       undefined,
       undefined,
       relayUrls,
     )
     nostrRuntime.ensureSubscription(
-      `nip29:my_member_groups:${userPublicKey}`,
+      memberKey,
       { kinds: [39002], "#p": [userPublicKey] },
       undefined,
       undefined,
@@ -109,8 +113,13 @@ export const useNip29Groups = (
     // Recompute from the store now and whenever it changes.
     const unsubscribe = store.subscribe(recompute)
     recompute()
+    const metaIds = metaSubscribed.current
     return () => {
       unsubscribe()
+      nostrRuntime.releaseSubscription(adminKey)
+      nostrRuntime.releaseSubscription(memberKey)
+      metaIds.forEach((id) => nostrRuntime.releaseSubscription(`nip29:list_meta:${id}`))
+      metaIds.clear()
     }
   }, [userPublicKey, relayKey])
 
@@ -122,19 +131,28 @@ export const useNip29Groups = (
 const findMetadata = (all: Event[], groupId: string): Event | undefined =>
   all.find((e) => e.kind === 39000 && dTag(e) === groupId)
 
-/** Subscribe to a single group's 39000 metadata (name/about/picture). */
+/**
+ * Subscribe to a single group's 39000 metadata (name/about/picture), on the
+ * caller's relays. With none, there is no metadata and no subscription.
+ */
 export const useNip29GroupMetadata = (
   groupId: string,
-  relayUrls: string[] = [NIP29_DEFAULT_RELAY_URL],
+  relayUrls: string[],
 ): { name?: string; about?: string; picture?: string } => {
   const [meta, setMeta] = useState<{ name?: string; about?: string; picture?: string }>({})
   const relayKey = relayUrls.join("|")
 
   useEffect(() => {
+    if (relayUrls.length === 0) {
+      setMeta((known) => (Object.keys(known).length === 0 ? known : {}))
+      return
+    }
+
     const store = nostrRuntime.getEventStore()
+    const key = `nip29:list_meta:${groupId}`
     const recompute = () => setMeta(parseMetadata(findMetadata(store.getAllCanonical(), groupId)))
     nostrRuntime.ensureSubscription(
-      `nip29:list_meta:${groupId}`,
+      key,
       { kinds: [39000], "#d": [groupId] },
       undefined,
       undefined,
@@ -144,6 +162,7 @@ export const useNip29GroupMetadata = (
     recompute()
     return () => {
       unsubscribe()
+      nostrRuntime.releaseSubscription(key)
     }
   }, [groupId, relayKey])
 

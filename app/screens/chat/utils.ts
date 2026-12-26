@@ -1,3 +1,4 @@
+import { SUPPORT_CHAT_PUBKEY } from "@app/config/appinfo"
 import { Rumor } from "@app/utils/nostr"
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import { Event } from "nostr-tools"
@@ -91,8 +92,9 @@ export type SplitGroupIds = {
  *
  * A group is a request when the user has never sent a kind-14 message in it
  * and none of the other participants is in the user's contact list (the
- * p-tags of the kind-3 contacts event). A note to self is never a request.
- * A missing contacts event counts as an empty contact list. Without the
+ * p-tags of the kind-3 contacts event). A note to self is never a request,
+ * and neither is the private conversation with Flash Support, whoever wrote
+ * first. A missing contacts event counts as an empty contact list. Without the
  * user's public key nothing is a request, so nothing is hidden while the keys
  * load. Replying in a request makes it a conversation, with no other state.
  */
@@ -114,8 +116,12 @@ export const splitConversationsAndRequests = (
     const userSent = (groups.get(groupId) || []).some(
       (rumor) => rumor.kind === 14 && rumor.pubkey === userPublicKey,
     )
+    const withSupport = others.length === 1 && others[0] === SUPPORT_CHAT_PUBKEY
     const isRequest =
-      others.length > 0 && !userSent && !others.some((p) => contacts.has(p))
+      others.length > 0 &&
+      !userSent &&
+      !withSupport &&
+      !others.some((p) => contacts.has(p))
     if (isRequest) requests.push(groupId)
     else conversations.push(groupId)
   })

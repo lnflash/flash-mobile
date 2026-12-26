@@ -14,7 +14,6 @@ import { Text, makeStyles, useTheme, Button } from "@rneui/themed"
 import Icon from "react-native-vector-icons/Ionicons"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useChatContext } from "../chatContext"
-import { NIP29_DEFAULT_RELAY_URL } from "./constants"
 import { createNip29Group } from "./nip29Actions"
 
 type Props = {
@@ -22,14 +21,15 @@ type Props = {
   onClose: () => void
   // Called with the new group id once creation succeeds.
   onCreated: (groupId: string) => void
-  relayUrls?: string[]
+  // The relays the group is created on, from useGroupRelayUrls.
+  relayUrls: string[]
 }
 
 export const CreateGroupModal: React.FC<Props> = ({
   visible,
   onClose,
   onCreated,
-  relayUrls = [NIP29_DEFAULT_RELAY_URL],
+  relayUrls,
 }) => {
   const styles = useStyles()
   const {

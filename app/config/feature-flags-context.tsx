@@ -39,6 +39,10 @@ const AssistantServerFallbackKey = "assistantServerFallback"
 // compares the grammar alone with the grammar and the model. The tier runs
 // only while assistantEnabled is on too (ask-flash-screen.tsx).
 const AssistantOnDeviceModelKey = "assistantOnDeviceModel"
+// Group chat. Off until Remote Config turns it on, on the Local instance and
+// in test builds too. The flag alone shows nothing: the build also needs a
+// group server address (app/screens/chat/GroupChat/constants.ts).
+const GroupChatEnabledKey = "groupChatEnabled"
 
 // The eCash Card order entries and route follow the build, not the instance
 // picked on the developer screen: a store build shows them only when Remote
@@ -64,6 +68,7 @@ type FeatureFlags = {
   assistantVoiceReplies: boolean
   assistantServerFallback: boolean
   assistantOnDeviceModel: boolean
+  groupChatEnabled: boolean
 }
 
 type BooleanKey =
@@ -77,6 +82,7 @@ type BooleanKey =
   | typeof AssistantVoiceRepliesKey
   | typeof AssistantServerFallbackKey
   | typeof AssistantOnDeviceModelKey
+  | typeof GroupChatEnabledKey
 
 type RemoteConfig = {
   [DeviceAccountEnabledKey]: boolean
@@ -89,6 +95,7 @@ type RemoteConfig = {
   [AssistantVoiceRepliesKey]: boolean
   [AssistantServerFallbackKey]: boolean
   [AssistantOnDeviceModelKey]: boolean
+  [GroupChatEnabledKey]: boolean
 }
 
 const defaultRemoteConfig: RemoteConfig = {
@@ -102,6 +109,7 @@ const defaultRemoteConfig: RemoteConfig = {
   assistantVoiceReplies: false,
   assistantServerFallback: false,
   assistantOnDeviceModel: false,
+  groupChatEnabled: false,
 }
 
 const defaultFeatureFlags: FeatureFlags = {
@@ -115,6 +123,7 @@ const defaultFeatureFlags: FeatureFlags = {
   assistantVoiceReplies: false,
   assistantServerFallback: false,
   assistantOnDeviceModel: false,
+  groupChatEnabled: false,
 }
 
 // Resolves once the native side has handed JS its values: the defaults above
@@ -156,6 +165,7 @@ const readActive = (): RemoteConfig => {
     [AssistantVoiceRepliesKey]: read(AssistantVoiceRepliesKey),
     [AssistantServerFallbackKey]: read(AssistantServerFallbackKey),
     [AssistantOnDeviceModelKey]: read(AssistantOnDeviceModelKey),
+    [GroupChatEnabledKey]: read(GroupChatEnabledKey),
   }
 }
 
@@ -254,6 +264,8 @@ export const FeatureFlagContextProvider: React.FC<React.PropsWithChildren> = ({
         remoteConfig.assistantVoiceReplies || assistantRepliesDevOverride,
       assistantServerFallback: remoteConfig.assistantServerFallback,
       assistantOnDeviceModel: remoteConfig.assistantOnDeviceModel,
+      // Remote Config alone: no Local, test-build or dev override.
+      groupChatEnabled: remoteConfig.groupChatEnabled,
     }),
     [
       remoteConfig,

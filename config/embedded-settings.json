@@ -6,8 +6,6 @@
     "FLASH_VOICE_PACK_BASE_URL",
     "GOOGLE_PLACE_API_KEY",
     "IGNORE_LOGS",
-    "NIP29_RELAY_URL",
-    "NIP29_SUPPORT_GROUP_ID",
     "SUPPORT_CHAT_PUBKEY"
   ],
   "debugOnly": [

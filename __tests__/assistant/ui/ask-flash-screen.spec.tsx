@@ -206,6 +206,7 @@ const FLAGS_OFF: Flags = {
   assistantVoiceReplies: false,
   assistantServerFallback: false,
   assistantOnDeviceModel: false,
+  groupChatEnabled: false,
 }
 
 const show = <M extends ModelAdapter>(

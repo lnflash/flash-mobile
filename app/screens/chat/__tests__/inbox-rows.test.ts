@@ -5,7 +5,8 @@
 /* eslint-disable camelcase -- nostr events' own field names */
 import { Event, finalizeEvent, generateSecretKey, getPublicKey } from "nostr-tools"
 
-import { Rumor, convertRumorsToGroups } from "@app/utils/nostr"
+import { SUPPORT_CHAT_PUBKEY } from "@app/config/appinfo"
+import { Rumor, convertRumorsToGroups, getGroupId } from "@app/utils/nostr"
 
 import {
   buildInbox,
@@ -44,14 +45,19 @@ const contacts: Event = {
   tags: [["p", FRIEND]],
 }
 
-const support = { groupId: "support", name: "Flash Support" }
+const SUPPORT = SUPPORT_CHAT_PUBKEY
+const SUPPORT_CONVERSATION = getGroupId([ME, SUPPORT])
+
+// Group chat available: the user's groups are passed in.
 const input = (rumors: Rumor[]) => ({
   conversations: convertRumorsToGroups(rumors),
-  support,
-  groups: [support, { groupId: "g1", name: "Kingston Bitcoiners" }],
+  supportConversationId: SUPPORT_CONVERSATION,
+  groups: [{ groupId: "g1", name: "Kingston Bitcoiners" }],
   userPublicKey: ME,
   contactsEvent: contacts,
 })
+// Group chat unavailable: there are no groups to pass.
+const inputWithoutGroups = (rumors: Rumor[]) => ({ ...input(rumors), groups: [] })
 
 const messages = [
   rumor(FRIEND, [ME], 100),
@@ -93,15 +99,76 @@ describe("buildInbox", () => {
     ])
   })
 
-  it("shows Support and the user's groups under Groups, Support once", () => {
+  it("shows the user's groups under Groups", () => {
     const { rows } = buildInbox(input(messages), "groups")
-    expect(rows.map((r) => r.key)).toEqual(["support:support", "group:g1"])
+    expect(rows.map((r) => r.key)).toEqual(["group:g1"])
+  })
+
+  it("lists no group anywhere when there are no groups", () => {
+    const all = buildInbox(inputWithoutGroups(messages), "all")
+    expect(all.rows.map((r) => r.kind)).toEqual([
+      "support",
+      "conversation",
+      "conversation",
+    ])
+    expect(buildInbox(inputWithoutGroups(messages), "groups").rows).toEqual([])
   })
 
   it("still shows Support with nothing else", () => {
-    const { rows, requestCount } = buildInbox({ ...input([]), groups: [] }, "all")
-    expect(rows.map((r) => r.kind)).toEqual(["support"])
+    const { rows, requestCount } = buildInbox(inputWithoutGroups([]), "all")
+    expect(rows).toEqual([
+      { kind: "support", key: "support", groupId: SUPPORT_CONVERSATION },
+    ])
     expect(requestCount).toBe(0)
+  })
+
+  it("pins Support before the user's key is known, with no conversation yet", () => {
+    const { rows } = buildInbox(
+      {
+        ...inputWithoutGroups([]),
+        supportConversationId: undefined,
+        userPublicKey: null,
+      },
+      "all",
+    )
+    expect(rows).toEqual([{ kind: "support", key: "support", groupId: undefined }])
+  })
+
+  describe("the conversation with Flash Support", () => {
+    const withSupport = [
+      ...messages,
+      rumor(ME, [SUPPORT], 350),
+      rumor(SUPPORT, [ME], 400),
+    ]
+
+    it("is the pinned row, first, and is never listed a second time", () => {
+      const { rows } = buildInbox(inputWithoutGroups(withSupport), "all")
+
+      expect(rows[0]).toEqual({
+        kind: "support",
+        key: "support",
+        groupId: SUPPORT_CONVERSATION,
+      })
+      // The newest conversation of all, and still not among the conversations.
+      expect(rows.slice(1).map((r) => r.kind === "conversation" && r.groupId)).toEqual([
+        [ME, REPLIED].sort().join(","),
+        [ME, FRIEND].sort().join(","),
+      ])
+    })
+
+    it("is not a request and not counted as one, even unanswered", () => {
+      // Support wrote first; the user has neither answered nor added it.
+      const unanswered = [...messages, rumor(SUPPORT, [ME], 400)]
+
+      const all = buildInbox(inputWithoutGroups(unanswered), "all")
+      expect(all.requestCount).toBe(1)
+      expect(all.rows.map((r) => r.key)).not.toContain(`dm:${SUPPORT_CONVERSATION}`)
+
+      const { rows } = buildInbox(inputWithoutGroups(unanswered), "requests")
+      expect(rows.map((r) => r.key)).toEqual([
+        `request:${[ME, STRANGER].sort().join(",")}`,
+      ])
+    })
   })
 })
 
