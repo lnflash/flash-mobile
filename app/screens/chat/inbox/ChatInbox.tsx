@@ -7,6 +7,7 @@ import { makeStyles } from "@rneui/themed"
 import { Event, nip19 } from "nostr-tools"
 
 import { Surface } from "@app/components/style-guide/surface"
+import { SUPPORT_CHAT_PUBKEY } from "@app/config"
 import { useHomeAuthedQuery } from "@app/graphql/generated"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { useI18nContext } from "@app/i18n/i18n-react"
@@ -22,10 +23,8 @@ import {
 
 import { useChatContext, useChatMessages } from "../chatContext"
 import { CreateGroupModal } from "../GroupChat/CreateGroupModal"
-// The same picture the Support chat shows in its own header.
-import SupportPicture from "@app/assets/images/Flash-Mascot.png"
-import { NIP29_DEFAULT_GROUP_ID } from "../GroupChat/constants"
-import { useNip29GroupMetadata, useNip29Groups } from "../GroupChat/useNip29Groups"
+import { useGroupRelayUrls } from "../GroupChat/useGroupRelayUrls"
+import { useNip29Groups } from "../GroupChat/useNip29Groups"
 import { HistoryListItem } from "../historyListItem"
 import { SearchListItem } from "../searchListItem"
 import { UserSearchBar, UserSearchBarHandle, UserSearchState } from "../UserSearchBar"
@@ -39,6 +38,7 @@ import {
   participantsOf,
   textOf,
 } from "./inbox-rows"
+import { SupportRow } from "./SupportRow"
 
 /** The most paid-before people listed under the contacts. */
 const MAX_PAID_ROWS = 30
@@ -53,10 +53,12 @@ const profileName = (profile: NostrProfile | undefined, pubkey: string) =>
   nip19.npubEncode(pubkey).slice(0, 12) + "…"
 
 /**
- * The Chat tab: one list. Flash Support is pinned first, then the user's
- * groups, then their direct messages, with chips to narrow it to groups or to
- * message requests. Search finds people and doubles as the contact list, and
- * the user's own picture opens their profile.
+ * The Chat tab: one list. Flash Support, the user's private conversation with
+ * support, is pinned first; then their direct messages, with a chip to narrow
+ * the list to message requests. While group chat is available
+ * (useGroupRelayUrls) the user's groups come after Support, with a chip of
+ * their own. Search finds people and doubles as the contact list, and the
+ * user's own picture opens their profile.
  */
 export const ChatInbox: React.FC = () => {
   const styles = useStyles()
@@ -68,7 +70,7 @@ export const ChatInbox: React.FC = () => {
     useChatContext()
   const { rumors } = useChatMessages()
 
-  const [filter, setFilter] = useState<InboxFilter>("all")
+  const [chosenFilter, setFilter] = useState<InboxFilter>("all")
   const [searchedUsers, setSearchedUsers] = useState<Chat[]>([])
   const [searchFocused, setSearchFocused] = useState(false)
   const [searchText, setSearchText] = useState("")
@@ -80,8 +82,17 @@ export const ChatInbox: React.FC = () => {
   const [profilesSeen, setProfilesSeen] = useState(0)
   const searchRef = useRef<UserSearchBarHandle>(null)
 
-  const supportMeta = useNip29GroupMetadata(NIP29_DEFAULT_GROUP_ID)
-  const myGroups = useNip29Groups(userPublicKey || undefined)
+  // No relays means no group chat: no groups, no Groups chip, no New group.
+  const groupRelayUrls = useGroupRelayUrls()
+  const groupChatAvailable = groupRelayUrls.length > 0
+  const myGroups = useNip29Groups(userPublicKey || undefined, groupRelayUrls)
+  // Without group chat there is no Groups list to stay on.
+  const filter: InboxFilter =
+    chosenFilter === "groups" && !groupChatAvailable ? "all" : chosenFilter
+
+  const supportConversationId = userPublicKey
+    ? getGroupId([userPublicKey, SUPPORT_CHAT_PUBKEY])
+    : undefined
 
   const conversations = useMemo(() => convertRumorsToGroups(rumors || []), [rumors])
   const inbox = useMemo(
@@ -89,14 +100,22 @@ export const ChatInbox: React.FC = () => {
       buildInbox(
         {
           conversations,
-          support: { groupId: NIP29_DEFAULT_GROUP_ID, ...supportMeta },
-          groups: myGroups,
+          supportConversationId,
+          groups: groupChatAvailable ? myGroups : [],
           userPublicKey,
           contactsEvent,
         },
         filter,
       ),
-    [conversations, supportMeta, myGroups, userPublicKey, contactsEvent, filter],
+    [
+      conversations,
+      supportConversationId,
+      groupChatAvailable,
+      myGroups,
+      userPublicKey,
+      contactsEvent,
+      filter,
+    ],
   )
 
   const contactPubkeys = useMemo(
@@ -229,24 +248,18 @@ export const ChatInbox: React.FC = () => {
     navigation.navigate("messages", { groupId: getGroupId([pubkey, userPublicKey]) })
   }
 
-  const renderGroup = (group: InboxGroup, pinned: boolean) => {
-    const name = group.name || (pinned ? LL.ChatScreen.supportGroupName() : group.groupId)
+  const renderGroup = (group: InboxGroup) => {
+    const name = group.name || group.groupId
     const role = group.isAdmin ? LL.ChatScreen.groupAdmin() : LL.ChatScreen.groupMember()
-    const meta = [pinned ? LL.ChatScreen.pinned() : role, group.about]
-      .filter(Boolean)
-      .join(" · ")
+    const meta = [role, group.about].filter(Boolean).join(" · ")
     return (
       <Pressable
         onPress={() => openGroup(group.groupId)}
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}
         accessibilityRole="button"
-        testID={pinned ? "inbox-support" : `inbox-group-${group.groupId}`}
+        testID={`inbox-group-${group.groupId}`}
       >
-        <ChatAvatar
-          uri={group.picture}
-          name={name}
-          fallback={pinned ? SupportPicture : undefined}
-        />
+        <ChatAvatar uri={group.picture} name={name} />
         <View style={styles.rowText}>
           <Text style={styles.rowTitle} numberOfLines={1}>
             {name}
@@ -255,14 +268,15 @@ export const ChatInbox: React.FC = () => {
             {meta}
           </Text>
         </View>
-        {pinned && <Icon name="pin" size={14} color={sg.color.textMuted} />}
       </Pressable>
     )
   }
 
   const renderRow = ({ item }: { item: InboxRow }) => {
-    if (item.kind === "support") return renderGroup(item.group, true)
-    if (item.kind === "group") return renderGroup(item.group, false)
+    if (item.kind === "support") {
+      return <SupportRow groupId={item.groupId} groups={conversations} />
+    }
+    if (item.kind === "group") return renderGroup(item.group)
     return (
       <HistoryListItem
         item={item.groupId}
@@ -305,13 +319,15 @@ export const ChatInbox: React.FC = () => {
       </Pressable>
     ) : null
 
+  const showRequestsChip = inbox.requestCount > 0 || filter === "requests"
+
   const listEmpty = (
     <Text style={styles.hint} testID="inbox-empty">
       {filter === "requests" ? LL.ChatScreen.noRequests() : LL.ChatScreen.startHint()}
     </Text>
   )
 
-  // Support and groups are always there; the hint is about direct messages.
+  // Support is always there; the hint is about direct messages.
   const hasDirectMessages = inbox.rows.some(
     (row) => row.kind === "conversation" || row.kind === "request",
   )
@@ -489,18 +505,21 @@ export const ChatInbox: React.FC = () => {
         />
       ) : (
         <>
-          <View style={styles.chips}>
-            {chip("all", LL.ChatScreen.filterAll())}
-            {chip("groups", LL.ChatScreen.filterGroups())}
-            {inbox.requestCount > 0 || filter === "requests"
-              ? chip(
-                  "requests",
-                  inbox.requestCount > 0
-                    ? LL.ChatScreen.filterRequestsCount({ count: inbox.requestCount })
-                    : LL.ChatScreen.filterRequests(),
-                )
-              : null}
-          </View>
+          {/* "All" by itself is no choice to make, so the chips are left out. */}
+          {groupChatAvailable || showRequestsChip ? (
+            <View style={styles.chips} testID="inbox-filters">
+              {chip("all", LL.ChatScreen.filterAll())}
+              {groupChatAvailable ? chip("groups", LL.ChatScreen.filterGroups()) : null}
+              {showRequestsChip
+                ? chip(
+                    "requests",
+                    inbox.requestCount > 0
+                      ? LL.ChatScreen.filterRequestsCount({ count: inbox.requestCount })
+                      : LL.ChatScreen.filterRequests(),
+                  )
+                : null}
+            </View>
+          ) : null}
           <FlatList
             contentContainerStyle={styles.listContent}
             data={inbox.rows}
@@ -526,14 +545,17 @@ export const ChatInbox: React.FC = () => {
         </>
       )}
 
-      <CreateGroupModal
-        visible={showCreateGroup}
-        onClose={() => setShowCreateGroup(false)}
-        onCreated={(groupId) => {
-          setShowCreateGroup(false)
-          openGroup(groupId)
-        }}
-      />
+      {groupChatAvailable ? (
+        <CreateGroupModal
+          visible={showCreateGroup}
+          onClose={() => setShowCreateGroup(false)}
+          onCreated={(groupId) => {
+            setShowCreateGroup(false)
+            openGroup(groupId)
+          }}
+          relayUrls={groupRelayUrls}
+        />
+      ) : null}
     </View>
   )
 }

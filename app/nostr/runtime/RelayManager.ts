@@ -39,7 +39,9 @@ export class RelayManager {
   }
 
   disconnectAll() {
-    this.pool.close(DEFAULT_RELAYS)
+    // Every relay the pool holds, so each subscription closes as a whole and
+    // the next one starts on new connections.
+    this.pool.destroy()
   }
 
   subscribe(filter: Filter, handlers: any, relays?: string[]) {

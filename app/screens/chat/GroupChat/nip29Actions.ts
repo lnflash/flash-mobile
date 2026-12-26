@@ -9,7 +9,7 @@ const now = () => Math.floor(Date.now() / 1000)
 /**
  * Publish an already-signed event to NIP-29 relays, answering the relay's
  * NIP-42 AUTH challenge with a signature from the same key. Group writes
- * (create/metadata/moderation) require auth on groups.0xchat.com.
+ * (create/metadata/moderation) require auth on the group relay.
  */
 export async function publishSignedWithAuth(
   event: any,

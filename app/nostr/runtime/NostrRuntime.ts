@@ -23,6 +23,7 @@ export class NostrRuntime {
   }
 
   onBackground() {
+    this.subscriptions.pause()
     this.relayManager.disconnectAll()
   }
 

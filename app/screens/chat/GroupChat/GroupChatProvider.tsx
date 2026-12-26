@@ -14,7 +14,6 @@ import { nostrRuntime } from "@app/nostr/runtime/NostrRuntime"
 import { pool } from "@app/utils/nostr/pool"
 import { toastShow } from "@app/utils/toast"
 import {
-  NIP29_DEFAULT_RELAY_URL,
   NIP29_ROLE_BISHOP,
   NIP29_ROLE_KING,
   Nip29Role,
@@ -35,7 +34,9 @@ export type GroupMessage = {
 
 export type NostrGroupChatProviderProps = {
   groupId: string
-  relayUrls?: string[]
+  // The group's relays, from useGroupRelayUrls. With none the provider
+  // subscribes to nothing.
+  relayUrls: string[]
   adminPubkeys?: string[]
   children: React.ReactNode
 }
@@ -84,7 +85,7 @@ const makeSystemMessage = (text: string): GroupMessage => ({
 
 export const NostrGroupChatProvider: React.FC<NostrGroupChatProviderProps> = ({
   groupId,
-  relayUrls = [NIP29_DEFAULT_RELAY_URL],
+  relayUrls,
   adminPubkeys,
   children,
 }) => {
@@ -150,7 +151,9 @@ export const NostrGroupChatProvider: React.FC<NostrGroupChatProviderProps> = ({
   // Derive from the shared EventStore instead (same pattern as the 39xxx snapshots),
   // merging in any kind-9 messages we don't already have without dropping system messages.
   useEffect(() => {
+    if (relayUrls.length === 0) return
     const store = nostrRuntime.getEventStore()
+    const messagesKey = `nip29:messages:${groupId}`
     const ingest = () => {
       const all = store.getAllCanonical()
       setMessagesMap((prev) => {
@@ -175,7 +178,7 @@ export const NostrGroupChatProvider: React.FC<NostrGroupChatProviderProps> = ({
     }
 
     nostrRuntime.ensureSubscription(
-      `nip29:messages:${groupId}`,
+      messagesKey,
       { "#h": [groupId], "kinds": [9] },
       undefined,
       undefined,
@@ -185,6 +188,7 @@ export const NostrGroupChatProvider: React.FC<NostrGroupChatProviderProps> = ({
     ingest()
     return () => {
       unsubscribe()
+      nostrRuntime.releaseSubscription(messagesKey)
     }
   }, [relayUrls.join("|"), groupId])
 
@@ -194,22 +198,28 @@ export const NostrGroupChatProvider: React.FC<NostrGroupChatProviderProps> = ({
   // fires here. So we keep the subscriptions warm and DERIVE all state from the
   // shared EventStore on every change.
   useEffect(() => {
+    if (relayUrls.length === 0) return
+    const snapshotKeys = {
+      metadata: `nip29:group_metadata:${groupId}`,
+      membership: `nip29:membership:${groupId}`,
+      admins: `nip29:admins:${groupId}`,
+    }
     nostrRuntime.ensureSubscription(
-      `nip29:group_metadata:${groupId}`,
+      snapshotKeys.metadata,
       { kinds: [39000], "#d": [groupId] },
       undefined,
       undefined,
       relayUrls,
     )
     nostrRuntime.ensureSubscription(
-      `nip29:membership:${groupId}`,
+      snapshotKeys.membership,
       { kinds: [39002], "#d": [groupId] },
       undefined,
       undefined,
       relayUrls,
     )
     nostrRuntime.ensureSubscription(
-      `nip29:admins:${groupId}`,
+      snapshotKeys.admins,
       { kinds: [39001], "#d": [groupId] },
       undefined,
       undefined,
@@ -282,6 +292,7 @@ export const NostrGroupChatProvider: React.FC<NostrGroupChatProviderProps> = ({
     recompute()
     return () => {
       unsubscribe()
+      Object.values(snapshotKeys).forEach((key) => nostrRuntime.releaseSubscription(key))
     }
   }, [groupId, relayUrls.join("|"), userPublicKey])
 
@@ -289,7 +300,9 @@ export const NostrGroupChatProvider: React.FC<NostrGroupChatProviderProps> = ({
   // Derive from the store for the same reason as messages above (cached events
   // never reach the onEvent callback).
   useEffect(() => {
+    if (relayUrls.length === 0) return
     const store = nostrRuntime.getEventStore()
+    const deletionsKey = `nip29:deletions:${groupId}`
     const ingest = () => {
       const all = store.getAllCanonical()
       const deleted: string[] = []
@@ -314,7 +327,7 @@ export const NostrGroupChatProvider: React.FC<NostrGroupChatProviderProps> = ({
     }
 
     nostrRuntime.ensureSubscription(
-      `nip29:deletions:${groupId}`,
+      deletionsKey,
       { "#h": [groupId], "kinds": [9005] },
       undefined,
       undefined,
@@ -324,6 +337,7 @@ export const NostrGroupChatProvider: React.FC<NostrGroupChatProviderProps> = ({
     ingest()
     return () => {
       unsubscribe()
+      nostrRuntime.releaseSubscription(deletionsKey)
     }
   }, [groupId, relayUrls.join("|")])
 

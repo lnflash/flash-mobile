@@ -414,6 +414,7 @@ export async function replay(
           assistantVoiceReplies: false,
           assistantServerFallback: false,
           assistantOnDeviceModel: false,
+          groupChatEnabled: false,
         }}
       >
         <ApolloProvider client={client}>

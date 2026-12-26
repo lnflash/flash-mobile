@@ -23,7 +23,7 @@ interface HistoryListItemProps {
   isRequest?: boolean
 }
 
-function formatRelativeTime(createdAt: number): string {
+export function formatRelativeTime(createdAt: number): string {
   const now = Math.floor(Date.now() / 1000)
   const diff = now - createdAt
   if (diff < 60) return "now"
@@ -37,6 +37,50 @@ function formatRelativeTime(createdAt: number): string {
   })
 }
 
+/**
+ * A conversation's newest message, and whether the user has yet to read it.
+ * Without a conversation id there is neither.
+ */
+export const useLastMessage = (
+  groupId: string | undefined,
+  groups: Map<string, Rumor[]>,
+) => {
+  const [hasUnread, setHasUnread] = useState(false)
+
+  // A reduce, not a sort: sorting would reorder the shared array in place,
+  // on every render of every row.
+  const lastRumor = ((groupId && groups.get(groupId)) || []).reduce<Rumor | undefined>(
+    (newest, r) => (!newest || r.created_at > newest.created_at ? r : newest),
+    undefined,
+  )
+
+  useFocusEffect(
+    useCallback(() => {
+      const checkUnreadStatus = async () => {
+        const lastSeen = groupId ? await getLastSeen(groupId) : 0
+        if (lastRumor && (!lastSeen || lastSeen < lastRumor.created_at)) {
+          setHasUnread(true)
+        } else {
+          setHasUnread(false)
+        }
+      }
+      checkUnreadStatus()
+    }, [groupId, lastRumor?.id]),
+  )
+
+  return { lastRumor, hasUnread }
+}
+
+/** The line under a conversation's name: who wrote the message, and its start. */
+export const messagePreview = (rumor: Rumor, profileMap?: Map<string, NostrProfile>) =>
+  (profileMap?.get(rumor.pubkey)?.name ||
+    profileMap?.get(rumor.pubkey)?.nip05 ||
+    profileMap?.get(rumor.pubkey)?.username ||
+    nip19.npubEncode(rumor.pubkey).slice(0, 9)) +
+  ": " +
+  rumor.content.replace(/\s+/g, " ").slice(0, 55) +
+  (rumor.content.length > 45 ? "..." : "")
+
 export const HistoryListItem: React.FC<HistoryListItemProps> = ({
   item,
   groups,
@@ -46,34 +90,13 @@ export const HistoryListItem: React.FC<HistoryListItemProps> = ({
   // it (ChatInbox), not by each row.
   const { profileMap, userPublicKey } = useChatContext()
   const { LL } = useI18nContext()
-  const [hasUnread, setHasUnread] = useState(false)
+  const { lastRumor, hasUnread } = useLastMessage(item, groups)
 
   const userPublicKeyVal = userPublicKey || ""
   const selfNote = item.split(",").length === 1
 
   const navigation = useNavigation<StackNavigationProp<ChatStackParamList, "chatList">>()
   const styles = useStyles()
-
-  // A reduce, not a sort: sorting would reorder the shared array in place,
-  // on every render of every row.
-  const lastRumor = (groups.get(item) || []).reduce<Rumor | undefined>(
-    (newest, r) => (!newest || r.created_at > newest.created_at ? r : newest),
-    undefined,
-  )
-
-  useFocusEffect(
-    useCallback(() => {
-      const checkUnreadStatus = async () => {
-        const lastSeen = await getLastSeen(item)
-        if (lastRumor && (!lastSeen || lastSeen < lastRumor.created_at)) {
-          setHasUnread(true)
-        } else {
-          setHasUnread(false)
-        }
-      }
-      checkUnreadStatus()
-    }, [item, lastRumor?.id]),
-  )
 
   return (
     <Pressable
@@ -152,12 +175,7 @@ export const HistoryListItem: React.FC<HistoryListItemProps> = ({
 
         {lastRumor && !isRequest && (
           <Text style={styles.messageText} numberOfLines={1}>
-            {(profileMap?.get(lastRumor.pubkey)?.name ||
-              profileMap?.get(lastRumor.pubkey)?.nip05 ||
-              profileMap?.get(lastRumor.pubkey)?.username ||
-              nip19.npubEncode(lastRumor.pubkey).slice(0, 9)) + ": "}
-            {lastRumor.content.replace(/\s+/g, " ").slice(0, 55)}
-            {lastRumor.content.length > 45 ? "..." : ""}
+            {messagePreview(lastRumor, profileMap)}
           </Text>
         )}
       </View>
