@@ -2193,7 +2193,12 @@
     "kycTypeRequired": "Please select an account type",
     "pendingTitle": "Verifica in sospeso",
     "pendingBody": "La verifica della tua identità è in sospeso. Attendi l'approvazione.",
-    "genericError": "Qualcosa è andato storto. Riprova."
+    "genericError": "Qualcosa è andato storto. Riprova.",
+    "rejectedRow": "Non ancora approvata. Tocca per sapere perché.",
+    "rejectedTitle": "Verifica dell’identità non ancora approvata",
+    "rejectedReason": "Motivo: {reason}",
+    "rejectedAdvice": "Scegli il tipo di documento che corrisponde esattamente al tuo. Un passaporto valido è la scelta più sicura. Se hai appena inviato una nuova verifica, ti comunicheremo l’esito.",
+    "rejectedScope": "Riguarda solo il tuo conto in USD. Il resto del tuo conto Flash non è interessato."
   },
   "FygaroWebViewScreen": {
     "title": "Fygaro Payment",

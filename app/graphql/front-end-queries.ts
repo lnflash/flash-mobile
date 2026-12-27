@@ -373,6 +373,10 @@ gql`
     bridgeKycStatus
   }
 
+  query BridgeKycRejectionReasons {
+    bridgeKycRejectionReasons
+  }
+
   query BridgeVirtualAccount {
     bridgeVirtualAccount {
       accountNumber

@@ -16,6 +16,9 @@ const mockDispatch = jest.fn()
 let mockStatus: string | undefined
 let mockReasonMessage: string | undefined
 let mockCurrentLevel = "ONE"
+const mockStartBridgeKyc = jest.fn()
+const bridgeOff = { bridgeTopupEnabled: false, kycInReview: false, kycRejected: false }
+let mockBridge = bridgeOff
 
 jest.mock("@app/store/redux", () => ({
   useAppSelector: (selector: (state: unknown) => unknown) =>
@@ -45,11 +48,10 @@ jest.mock("@app/hooks/use-account-status", () => ({
 }))
 jest.mock("@app/hooks/use-bridge-kyc", () => ({
   useBridgeKyc: () => ({
-    bridgeTopupEnabled: false,
-    bridgeKycStatus: undefined,
+    ...mockBridge,
     refetchKycStatus: jest.fn(),
     kycModalVisible: false,
-    startBridgeKyc: jest.fn(),
+    startBridgeKyc: mockStartBridgeKyc,
     closeKycModal: jest.fn(),
     submitBridgeKyc: jest.fn(),
   }),
@@ -89,6 +91,26 @@ beforeEach(() => {
   mockStatus = undefined
   mockReasonMessage = undefined
   mockCurrentLevel = "ONE"
+  mockBridge = bridgeOff
+})
+
+describe("AccountType USD account row", () => {
+  it("says that the ID check was rejected and lets the customer try again", () => {
+    mockBridge = { bridgeTopupEnabled: true, kycInReview: false, kycRejected: true }
+    const { getByText } = renderHub()
+
+    expect(getByText(en.BridgeKyc.rejectedRow())).toBeTruthy()
+    fireEvent.press(getByText(en.common.tryAgain()))
+    expect(mockStartBridgeKyc).toHaveBeenCalledTimes(1)
+  })
+
+  it("does not start a check while one is in review", () => {
+    mockBridge = { bridgeTopupEnabled: true, kycInReview: true, kycRejected: false }
+    const { getByText } = renderHub()
+
+    fireEvent.press(getByText(en.AccountUpgrade.inReview()))
+    expect(mockStartBridgeKyc).not.toHaveBeenCalled()
+  })
 })
 
 describe("AccountType status card", () => {

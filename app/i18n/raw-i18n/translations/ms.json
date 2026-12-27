@@ -2193,7 +2193,12 @@
     "kycTypeRequired": "Please select an account type",
     "pendingTitle": "Pengesahan belum selesai",
     "pendingBody": "Pengesahan identiti anda belum selesai. Sila tunggu kelulusan.",
-    "genericError": "Sesuatu telah berlaku. Sila cuba lagi."
+    "genericError": "Sesuatu telah berlaku. Sila cuba lagi.",
+    "rejectedRow": "Belum diluluskan. Ketik untuk melihat sebabnya.",
+    "rejectedTitle": "Semakan ID belum diluluskan",
+    "rejectedReason": "Sebab: {reason}",
+    "rejectedAdvice": "Pilih jenis ID yang sepadan tepat dengan dokumen anda. Pasport yang sah ialah pilihan paling selamat. Jika anda baru menghantar semakan baharu, kami akan memaklumkan hasilnya kepada anda.",
+    "rejectedScope": "Ini hanya berkaitan akaun USD anda. Bahagian lain akaun Flash anda tidak terjejas."
   },
   "FygaroWebViewScreen": {
     "title": "Fygaro Payment",

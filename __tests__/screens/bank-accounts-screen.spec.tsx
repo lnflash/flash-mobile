@@ -53,6 +53,7 @@ jest.mock("@app/hooks/use-account-status", () => ({
 jest.mock("@app/hooks/use-bridge-kyc", () => ({
   useBridgeKyc: () => ({
     kycModalVisible: false,
+    refetchKycStatus: jest.fn(),
     startBridgeKyc: jest.fn(),
     closeKycModal: jest.fn(),
     submitBridgeKyc: jest.fn(),

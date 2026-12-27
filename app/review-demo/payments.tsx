@@ -199,7 +199,6 @@ export function PaymentPage({
       <>
         <TransferMethods
           title="Choose a method"
-          pendingLabel="Checking"
           options={names.map((title, i) => ({
             title,
             id: "review-method-" + i,

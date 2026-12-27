@@ -2193,7 +2193,12 @@
     "kycTypeRequired": "Please select an account type",
     "pendingTitle": "Đang chờ xác minh",
     "pendingBody": "Việc xác minh danh tính của bạn đang chờ xử lý. Vui lòng chờ phê duyệt.",
-    "genericError": "Đã xảy ra lỗi. Vui lòng thử lại."
+    "genericError": "Đã xảy ra lỗi. Vui lòng thử lại.",
+    "rejectedRow": "Chưa được duyệt. Chạm để xem lý do.",
+    "rejectedTitle": "Việc kiểm tra giấy tờ chưa được duyệt",
+    "rejectedReason": "Lý do: {reason}",
+    "rejectedAdvice": "Hãy chọn loại giấy tờ khớp chính xác với giấy tờ của bạn. Hộ chiếu còn hạn là lựa chọn an toàn nhất. Nếu bạn vừa gửi yêu cầu kiểm tra mới, chúng tôi sẽ báo kết quả cho bạn.",
+    "rejectedScope": "Việc này chỉ liên quan đến tài khoản USD của bạn. Phần còn lại của tài khoản Flash không bị ảnh hưởng."
   },
   "FygaroWebViewScreen": {
     "title": "Fygaro Payment",

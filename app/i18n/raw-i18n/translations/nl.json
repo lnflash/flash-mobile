@@ -2193,7 +2193,12 @@
     "kycTypeRequired": "Please select an account type",
     "pendingTitle": "Verificatie in behandeling",
     "pendingBody": "Je identiteitsverificatie is in behandeling. Wacht op goedkeuring.",
-    "genericError": "Er is iets misgegaan. Probeer het opnieuw."
+    "genericError": "Er is iets misgegaan. Probeer het opnieuw.",
+    "rejectedRow": "Nog niet goedgekeurd. Tik om te zien waarom.",
+    "rejectedTitle": "ID-controle nog niet goedgekeurd",
+    "rejectedReason": "Reden: {reason}",
+    "rejectedAdvice": "Kies het ID-type dat precies bij je document past. Een geldig paspoort is de veiligste keuze. Als je net een nieuwe controle hebt verstuurd, laten we je de uitslag weten.",
+    "rejectedScope": "Dit gaat alleen over je USD-rekening. De rest van je Flash-account wordt niet beïnvloed."
   },
   "FygaroWebViewScreen": {
     "title": "Fygaro Payment",

@@ -2193,7 +2193,12 @@
     "kycTypeRequired": "Please select an account type",
     "pendingTitle": "Verifizierung ausstehend",
     "pendingBody": "Deine Identitätsprüfung ist ausstehend. Bitte warte auf die Freigabe.",
-    "genericError": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
+    "genericError": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
+    "rejectedRow": "Noch nicht genehmigt. Tippe, um den Grund zu sehen.",
+    "rejectedTitle": "Ausweisprüfung noch nicht genehmigt",
+    "rejectedReason": "Grund: {reason}",
+    "rejectedAdvice": "Wähle die Ausweisart, die genau zu deinem Dokument passt. Ein gültiger Reisepass ist die sicherste Wahl. Wenn du gerade eine neue Prüfung gesendet hast, informieren wir dich über das Ergebnis.",
+    "rejectedScope": "Das betrifft nur dein USD-Konto. Der Rest deines Flash-Kontos ist nicht betroffen."
   },
   "FygaroWebViewScreen": {
     "title": "Fygaro Payment",

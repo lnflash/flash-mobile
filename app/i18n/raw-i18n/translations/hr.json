@@ -2193,7 +2193,12 @@
     "kycTypeRequired": "Please select an account type",
     "pendingTitle": "Verifikacija na čekanju",
     "pendingBody": "Verifikacija vašeg identiteta je na čekanju. Pričekajte odobrenje.",
-    "genericError": "Nešto je pošlo po zlu. Pokušajte ponovno."
+    "genericError": "Nešto je pošlo po zlu. Pokušajte ponovno.",
+    "rejectedRow": "Još nije odobreno. Dodirnite da vidite zašto.",
+    "rejectedTitle": "Provjera identiteta još nije odobrena",
+    "rejectedReason": "Razlog: {reason}",
+    "rejectedAdvice": "Odaberite vrstu isprave koja točno odgovara vašem dokumentu. Važeća putovnica najsigurniji je izbor. Ako ste upravo poslali novu provjeru, obavijestit ćemo vas o rezultatu.",
+    "rejectedScope": "Ovo se odnosi samo na vaš USD račun. Ostatak vašeg Flash računa nije zahvaćen."
   },
   "FygaroWebViewScreen": {
     "title": "Fygaro Payment",

@@ -2539,6 +2539,7 @@ export type Query = {
   readonly assistantSpeechPreference?: Maybe<Scalars['String']['output']>;
   readonly beta: Scalars['Boolean']['output'];
   readonly bridgeExternalAccounts?: Maybe<ReadonlyArray<Maybe<BridgeExternalAccount>>>;
+  readonly bridgeKycRejectionReasons?: Maybe<ReadonlyArray<Scalars['String']['output']>>;
   readonly bridgeKycStatus?: Maybe<Scalars['String']['output']>;
   readonly bridgeVirtualAccount?: Maybe<BridgeVirtualAccount>;
   readonly bridgeWithdrawalRequest?: Maybe<BridgeWithdrawal>;
@@ -4207,6 +4208,11 @@ export type BridgeKycStatusQueryVariables = Exact<{ [key: string]: never; }>;
 
 
 export type BridgeKycStatusQuery = { readonly __typename: 'Query', readonly bridgeKycStatus?: string | null };
+
+export type BridgeKycRejectionReasonsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type BridgeKycRejectionReasonsQuery = { readonly __typename: 'Query', readonly bridgeKycRejectionReasons?: ReadonlyArray<string> | null };
 
 export type BridgeVirtualAccountQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -7907,6 +7913,38 @@ export function useBridgeKycStatusLazyQuery(baseOptions?: Apollo.LazyQueryHookOp
 export type BridgeKycStatusQueryHookResult = ReturnType<typeof useBridgeKycStatusQuery>;
 export type BridgeKycStatusLazyQueryHookResult = ReturnType<typeof useBridgeKycStatusLazyQuery>;
 export type BridgeKycStatusQueryResult = Apollo.QueryResult<BridgeKycStatusQuery, BridgeKycStatusQueryVariables>;
+export const BridgeKycRejectionReasonsDocument = gql`
+    query BridgeKycRejectionReasons {
+  bridgeKycRejectionReasons
+}
+    `;
+
+/**
+ * __useBridgeKycRejectionReasonsQuery__
+ *
+ * To run a query within a React component, call `useBridgeKycRejectionReasonsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useBridgeKycRejectionReasonsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useBridgeKycRejectionReasonsQuery({
+ *   variables: {
+ *   },
+ * });
+ */
+export function useBridgeKycRejectionReasonsQuery(baseOptions?: Apollo.QueryHookOptions<BridgeKycRejectionReasonsQuery, BridgeKycRejectionReasonsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<BridgeKycRejectionReasonsQuery, BridgeKycRejectionReasonsQueryVariables>(BridgeKycRejectionReasonsDocument, options);
+      }
+export function useBridgeKycRejectionReasonsLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<BridgeKycRejectionReasonsQuery, BridgeKycRejectionReasonsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<BridgeKycRejectionReasonsQuery, BridgeKycRejectionReasonsQueryVariables>(BridgeKycRejectionReasonsDocument, options);
+        }
+export type BridgeKycRejectionReasonsQueryHookResult = ReturnType<typeof useBridgeKycRejectionReasonsQuery>;
+export type BridgeKycRejectionReasonsLazyQueryHookResult = ReturnType<typeof useBridgeKycRejectionReasonsLazyQuery>;
+export type BridgeKycRejectionReasonsQueryResult = Apollo.QueryResult<BridgeKycRejectionReasonsQuery, BridgeKycRejectionReasonsQueryVariables>;
 export const BridgeVirtualAccountDocument = gql`
     query BridgeVirtualAccount {
   bridgeVirtualAccount {

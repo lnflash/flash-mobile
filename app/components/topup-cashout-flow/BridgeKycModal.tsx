@@ -17,14 +17,19 @@ import { InputField } from "@app/components/account-upgrade-flow"
 import { PrimaryBtn } from "@app/components/buttons"
 import { ButtonGroup } from "@app/components/button-group"
 
+import BridgeKycRejection from "./BridgeKycRejection"
+
 type BridgeKycModalProps = {
   visible: boolean
+  // The last check was rejected: say why above the form.
+  rejected?: boolean
   onClose: () => void
   onSubmit: (data: { fullName: string; email: string; kycType: string }) => void
 }
 
 const BridgeKycModal: React.FC<BridgeKycModalProps> = ({
   visible,
+  rejected,
   onClose,
   onSubmit,
 }) => {
@@ -125,6 +130,7 @@ const BridgeKycModal: React.FC<BridgeKycModalProps> = ({
             </View>
 
             <ScrollView bounces={false} keyboardShouldPersistTaps="handled">
+              {rejected && <BridgeKycRejection />}
               <Text type="p2" color={colors.grey2} style={styles.description}>
                 {LL.BridgeKyc.description()}
               </Text>
@@ -196,10 +202,14 @@ const useStyles = makeStyles(({ mode }) => {
       flex: 1,
       justifyContent: "flex-end",
     },
+    // The sheet may not outgrow the screen: past this the form scrolls.
     keyboardAvoid: {
+      flexShrink: 1,
       justifyContent: "flex-end",
+      maxHeight: "92%",
     },
     modalContainer: {
+      flexShrink: 1,
       backgroundColor: g.sheet.surface.fill ?? g.list.surface.fill,
       borderTopLeftRadius: g.sheet.surface.radius,
       borderTopRightRadius: g.sheet.surface.radius,

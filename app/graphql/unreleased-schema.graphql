@@ -16,6 +16,9 @@
 #     package.json.
 #
 # Source: USDT Send, backend pull request lnflash/flash#563.
+# bridgeKycRejectionReasons, backend pull request lnflash/flash#638: asked only
+# for a rejected check, and a server without it goes unnoticed
+# (app/graphql/optional-operations.ts).
 
 extend type Mutation {
   usdtSendQuoteCreate(input: UsdtSendQuoteCreateInput!): UsdtSendQuotePayload!
@@ -122,6 +125,7 @@ input UsdtSendSubmitInput {
 }
 
 extend type Query {
+  bridgeKycRejectionReasons: [String!]
   usdtSend(id: ID!): UsdtSendPayload
   usdtSendCapability: UsdtSendCapability!
   usdtSends(first: Int): [UsdtSend!]!

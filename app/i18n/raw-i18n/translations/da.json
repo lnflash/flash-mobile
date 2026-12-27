@@ -2193,7 +2193,12 @@
     "kycTypeRequired": "Please select an account type",
     "pendingTitle": "Verificering afventer",
     "pendingBody": "Din identitetsverificering afventer. Vent venligst på godkendelse.",
-    "genericError": "Noget gik galt. Prøv venligst igen."
+    "genericError": "Noget gik galt. Prøv venligst igen.",
+    "rejectedRow": "Ikke godkendt endnu. Tryk for at se hvorfor.",
+    "rejectedTitle": "ID-kontrollen er ikke godkendt endnu",
+    "rejectedReason": "Årsag: {reason}",
+    "rejectedAdvice": "Vælg den ID-type, der svarer præcist til dit dokument. Et gyldigt pas er det sikreste valg. Hvis du lige har sendt en ny kontrol, giver vi dig besked om resultatet.",
+    "rejectedScope": "Det gælder kun din USD-konto. Resten af din Flash-konto er ikke berørt."
   },
   "FygaroWebViewScreen": {
     "title": "Fygaro Payment",
