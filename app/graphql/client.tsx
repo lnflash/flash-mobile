@@ -54,7 +54,7 @@ import { LevelContainer } from "./level-component"
 import { getAppCheckToken } from "@app/screens/get-started-screen/use-device-token"
 import { WidgetPriceSync } from "@app/components/widget-price-sync"
 import { noRetryOperations } from "./no-retry-operations"
-import { optionalOperations } from "./optional-operations"
+import { isFieldMissingOnServer } from "./optional-operations"
 import { serverClock } from "./server-clock"
 
 const getAuthorizationHeader = (token: string): string => {
@@ -203,7 +203,7 @@ const GaloyClient: React.FC<PropsWithChildren> = ({ children }) => {
           console.log(`[Network error]: ${networkError}`)
           if (
             !hasNetworkErrorRef.current &&
-            !optionalOperations.includes(operation.operationName)
+            !isFieldMissingOnServer(operation.operationName, networkError)
           ) {
             setNetworkError(networkError)
             hasNetworkErrorRef.current = true
@@ -219,7 +219,7 @@ const GaloyClient: React.FC<PropsWithChildren> = ({ children }) => {
             return (
               Boolean(error) &&
               !noRetryOperations.includes(operation.operationName) &&
-              !optionalOperations.includes(operation.operationName) &&
+              !isFieldMissingOnServer(operation.operationName, error) &&
               error.statusCode !== 401
             )
           },

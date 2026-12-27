@@ -5,7 +5,7 @@ import { render, waitFor } from "@testing-library/react-native"
 
 import { BridgeKycModal } from "@app/components/topup-cashout-flow"
 import { BridgeKycRejectionReasonsDocument } from "@app/graphql/generated"
-import { optionalOperations } from "@app/graphql/optional-operations"
+import { isFieldMissingOnServer } from "@app/graphql/optional-operations"
 import { i18nObject } from "@app/i18n/i18n-util"
 import { loadLocale } from "@app/i18n/i18n-util.sync"
 
@@ -86,6 +86,8 @@ describe("BridgeKycModal after a rejected check", () => {
   it("fails quietly on a server without the field: no retries, no global toast", () => {
     const [definition] = BridgeKycRejectionReasonsDocument.definitions
     const name = definition.kind === "OperationDefinition" && definition.name?.value
-    expect(optionalOperations).toContain(name)
+    expect(isFieldMissingOnServer(name as string, { statusCode: 400 })).toBe(true)
+    expect(isFieldMissingOnServer(name as string, { statusCode: 502 })).toBe(false)
+    expect(isFieldMissingOnServer("BridgeKycStatus", { statusCode: 400 })).toBe(false)
   })
 })

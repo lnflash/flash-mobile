@@ -202,10 +202,14 @@ const useStyles = makeStyles(({ mode }) => {
       flex: 1,
       justifyContent: "flex-end",
     },
+    // The sheet may not outgrow the screen: past this the form scrolls.
     keyboardAvoid: {
+      flexShrink: 1,
       justifyContent: "flex-end",
+      maxHeight: "92%",
     },
     modalContainer: {
+      flexShrink: 1,
       backgroundColor: g.sheet.surface.fill ?? g.list.surface.fill,
       borderTopLeftRadius: g.sheet.surface.radius,
       borderTopRightRadius: g.sheet.surface.radius,

@@ -1,5 +1,5 @@
 import React from "react"
-import { View } from "react-native"
+import { ActivityIndicator, View } from "react-native"
 import { Text, makeStyles } from "@rneui/themed"
 
 import { useBridgeKycRejectionReasonsQuery } from "@app/graphql/generated"
@@ -14,7 +14,9 @@ import { styleGuideFor } from "@app/rne-theme/style-guide"
 const BridgeKycRejection: React.FC = () => {
   const styles = useStyles()
   const { LL } = useI18nContext()
-  const { data } = useBridgeKycRejectionReasonsQuery({ fetchPolicy: "network-only" })
+  const { data, loading } = useBridgeKycRejectionReasonsQuery({
+    fetchPolicy: "network-only",
+  })
   const reasons = data?.bridgeKycRejectionReasons ?? []
 
   return (
@@ -22,6 +24,7 @@ const BridgeKycRejection: React.FC = () => {
       <Text type="bl" bold accessibilityRole="header" style={styles.title}>
         {LL.BridgeKyc.rejectedTitle()}
       </Text>
+      {loading && <ActivityIndicator size="small" style={styles.loading} />}
       {reasons.length > 0 && (
         <Text type="bm" bold style={styles.reason}>
           {LL.BridgeKyc.rejectedReason({ reason: reasons.join(", ") })}
@@ -50,6 +53,10 @@ const useStyles = makeStyles(({ colors, mode }) => {
     },
     title: {
       color: colors.red,
+    },
+    loading: {
+      alignSelf: "flex-start",
+      marginTop: g.space.xs,
     },
     reason: {
       color: g.color.text,
