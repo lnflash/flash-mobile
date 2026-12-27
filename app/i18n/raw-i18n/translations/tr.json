@@ -2193,7 +2193,12 @@
     "kycTypeRequired": "Please select an account type",
     "pendingTitle": "Doğrulama beklemede",
     "pendingBody": "Kimlik doğrulamanız beklemede. Lütfen onayı bekleyin.",
-    "genericError": "Bir şeyler ters gitti. Lütfen tekrar deneyin."
+    "genericError": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
+    "rejectedRow": "Henüz onaylanmadı. Nedenini görmek için dokunun.",
+    "rejectedTitle": "Kimlik kontrolü henüz onaylanmadı",
+    "rejectedReason": "Neden: {reason}",
+    "rejectedAdvice": "Belgenizle birebir eşleşen kimlik türünü seçin. Geçerli bir pasaport en güvenli seçimdir. Yeni bir kontrol gönderdiyseniz sonucu size bildireceğiz.",
+    "rejectedScope": "Bu yalnızca USD hesabınızla ilgilidir. Flash hesabınızın geri kalanı etkilenmez."
   },
   "FygaroWebViewScreen": {
     "title": "Fygaro Payment",

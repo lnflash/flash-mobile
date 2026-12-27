@@ -2193,7 +2193,12 @@
     "kycTypeRequired": "Please select an account type",
     "pendingTitle": "Ověření čeká",
     "pendingBody": "Ověření vaší totožnosti čeká na vyřízení. Vyčkejte prosím na schválení.",
-    "genericError": "Něco se pokazilo. Zkuste to prosím znovu."
+    "genericError": "Něco se pokazilo. Zkuste to prosím znovu.",
+    "rejectedRow": "Zatím neschváleno. Klepnutím zjistíte proč.",
+    "rejectedTitle": "Ověření totožnosti zatím nebylo schváleno",
+    "rejectedReason": "Důvod: {reason}",
+    "rejectedAdvice": "Vyberte typ dokladu, který přesně odpovídá vašemu dokumentu. Nejjistější volbou je platný cestovní pas. Pokud jste právě odeslali nové ověření, o výsledku vás budeme informovat.",
+    "rejectedScope": "Týká se to jen vašeho účtu v USD. Zbytek vašeho účtu Flash to neovlivní."
   },
   "FygaroWebViewScreen": {
     "title": "Fygaro Payment",

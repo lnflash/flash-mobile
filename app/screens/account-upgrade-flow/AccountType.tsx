@@ -31,7 +31,8 @@ type Props = StackScreenProps<RootStackParamList, "AccountType">
 
 // "locked" = prerequisite not met (unverified) or feature remotely disabled —
 // the row stays visible so the capability is discoverable, but can't be tapped.
-type CapRowStatus = "available" | "on" | "pending" | "locked"
+// "rejected" = tried and refused; tapping it says why and starts again.
+type CapRowStatus = "available" | "on" | "pending" | "locked" | "rejected"
 
 type CapRow = {
   icon: string
@@ -67,7 +68,8 @@ const AccountType: React.FC<Props> = ({ navigation }) => {
   } = useAppSelector((state) => state.accountUpgrade)
   const {
     bridgeTopupEnabled,
-    bridgeKycStatus,
+    kycInReview,
+    kycRejected,
     refetchKycStatus,
     kycModalVisible,
     startBridgeKyc,
@@ -93,10 +95,12 @@ const AccountType: React.FC<Props> = ({ navigation }) => {
   // in both cases the row shows locked rather than disappearing.
   const usdStatus: CapRowStatus = usdOn
     ? "on"
-    : bridgeKycStatus === "pending"
+    : kycInReview
     ? "pending"
     : !bridgeTopupEnabled || !verifiedOn
     ? "locked"
+    : kycRejected
+    ? "rejected"
     : "available"
   // When the lock is the L1 floor (not the kill switch), say how to lift it.
   const usdNeedsVerify = usdStatus === "locked" && bridgeTopupEnabled && !verifiedOn
@@ -187,7 +191,7 @@ const AccountType: React.FC<Props> = ({ navigation }) => {
       <TouchableOpacity
         style={styles.card}
         onPress={onRowPress}
-        disabled={status !== "available"}
+        disabled={status !== "available" && status !== "rejected"}
       >
         <View style={[styles.rowIcon, on && styles.rowIconOn]}>
           <Icon
@@ -221,7 +225,9 @@ const AccountType: React.FC<Props> = ({ navigation }) => {
           </View>
         ) : (
           <View style={styles.action}>
-            <Text style={styles.setupText}>{LL.AccountUpgrade.setUp()}</Text>
+            <Text style={styles.setupText}>
+              {status === "rejected" ? LL.common.tryAgain() : LL.AccountUpgrade.setUp()}
+            </Text>
             <Icon
               name="chevron-forward"
               size={16}
@@ -316,6 +322,8 @@ const AccountType: React.FC<Props> = ({ navigation }) => {
           title: LL.AccountUpgrade.usdAccountTitle(),
           desc: usdNeedsVerify
             ? LL.AccountUpgrade.lockedVerifyFirst()
+            : usdStatus === "rejected"
+            ? LL.BridgeKyc.rejectedRow()
             : LL.AccountUpgrade.usdAccountDesc(),
           status: usdStatus,
           onPress: () => {
@@ -335,6 +343,7 @@ const AccountType: React.FC<Props> = ({ navigation }) => {
 
       <BridgeKycModal
         visible={kycModalVisible}
+        rejected={kycRejected}
         onClose={closeKycModal}
         onSubmit={submitBridgeKyc}
       />

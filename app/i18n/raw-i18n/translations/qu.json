@@ -2193,7 +2193,12 @@
     "kycTypeRequired": "Please select an account type",
     "pendingTitle": "Chiqaqchay suyasqa",
     "pendingBody": "Identidadniyki chiqaqchay suyasqa kachkan. Aprobacionta suyay.",
-    "genericError": "Imapas mana allin. Ama hina kaspa, wakmanta ruray."
+    "genericError": "Imapas mana allin. Ama hina kaspa, wakmanta ruray.",
+    "rejectedRow": "Manaraq chaskisqachu. Imarayku kasqanta qhawanaykipaq ñit’iy.",
+    "rejectedTitle": "ID qhawariyqa manaraq chaskisqachu",
+    "rejectedReason": "Imarayku: {reason}",
+    "rejectedAdvice": "Documentoykiwan kikin ID laya akllay. Kunankama chaniyuq pasaporteqa aswan allinmi. Musuq qhawariyta chayraq apachirqanki chayqa, imayna kasqanta willasqaykiku.",
+    "rejectedScope": "Kayqa USD cuentallaykimantam. Flash cuentaykip wakin partenqa mana imananpaschu."
   },
   "FygaroWebViewScreen": {
     "title": "Fygaro Payment",

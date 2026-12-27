@@ -2199,7 +2199,12 @@
     "kycTypeRequired": "Please select an account type",
     "pendingTitle": "Uthibitishaji unasubiri",
     "pendingBody": "Uthibitishaji wa utambulisho wako unasubiri. Tafadhali subiri idhini.",
-    "genericError": "Hitilafu imetokea. Tafadhali jaribu tena."
+    "genericError": "Hitilafu imetokea. Tafadhali jaribu tena.",
+    "rejectedRow": "Bado haijaidhinishwa. Gusa ili uone sababu.",
+    "rejectedTitle": "Ukaguzi wa kitambulisho bado haujaidhinishwa",
+    "rejectedReason": "Sababu: {reason}",
+    "rejectedAdvice": "Chagua aina ya kitambulisho inayolingana kabisa na hati yako. Pasipoti halali ndiyo chaguo salama zaidi. Ikiwa umetuma ukaguzi mpya sasa hivi, tutakujulisha matokeo.",
+    "rejectedScope": "Hii inahusu akaunti yako ya USD pekee. Sehemu nyingine ya akaunti yako ya Flash haijaathiriwa."
   },
   "FygaroWebViewScreen": {
     "title": "Fygaro Payment",

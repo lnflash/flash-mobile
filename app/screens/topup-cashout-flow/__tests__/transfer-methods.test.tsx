@@ -32,9 +32,10 @@ jest.mock("@react-navigation/native", () => ({
   useFocusEffect: jest.fn(),
 }))
 jest.mock("@app/components/topup-cashout-flow", () => ({
-  BridgeKycModal: ({ visible }: { visible: boolean }) => {
+  BridgeKycModal: ({ visible, rejected }: { visible: boolean; rejected?: boolean }) => {
     const { Text } = jest.requireActual("react-native")
-    return visible ? <Text>kyc form</Text> : null
+    if (!visible) return null
+    return <Text>{rejected ? "kyc form with the reason" : "kyc form"}</Text>
   },
 }))
 jest.mock("@app/graphql/level-context", () => ({
@@ -137,19 +138,30 @@ it("hides disabled rails and preserves the level gate for local methods", () => 
   expect(navigate).not.toHaveBeenCalled()
   alert.mockRestore()
 })
-it("shows verification pending on both international methods and keeps them behind verification", () => {
-  mockStatus = "pending"
+// forEach rather than it.each: the global `it` is typed without .each here.
+;["pending", "under_review", "paused"].forEach((status) =>
+  it(`shows verification pending on both international methods for ${status} and keeps them behind verification`, () => {
+    mockStatus = status
+    const s = landing()
+    expect(s.getAllByText(en.BridgeKyc.pendingTitle())).toHaveLength(2)
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {})
+    fireEvent.press(s.getByTestId("transfer-method-bridge-cashout"))
+    expect(alert).toHaveBeenCalledWith(
+      en.BridgeKyc.pendingTitle(),
+      en.BridgeKyc.pendingBody(),
+    )
+    expect(navigate).not.toHaveBeenCalled()
+    expect(mockLink).not.toHaveBeenCalled()
+    alert.mockRestore()
+  }),
+)
+it("says that a check was rejected, and opens the form with the reason", () => {
+  mockStatus = "rejected"
   const s = landing()
-  expect(s.getAllByText(en.BridgeKyc.pendingTitle())).toHaveLength(2)
-  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {})
-  fireEvent.press(s.getByTestId("transfer-method-bridge-cashout"))
-  expect(alert).toHaveBeenCalledWith(
-    en.BridgeKyc.pendingTitle(),
-    en.BridgeKyc.pendingBody(),
-  )
+  expect(s.getAllByText(en.BridgeKyc.rejectedRow())).toHaveLength(2)
+  fireEvent.press(s.getByTestId("transfer-method-bridge-topup"))
+  expect(s.getByText("kyc form with the reason")).toBeTruthy()
   expect(navigate).not.toHaveBeenCalled()
-  expect(mockLink).not.toHaveBeenCalled()
-  alert.mockRestore()
 })
 it("opens existing identity or account-linking paths without initiating a transfer", () => {
   mockStatus = null

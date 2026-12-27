@@ -4346,6 +4346,27 @@ type RootTranslation = {
 		 */
 		genericError: string
 		/**
+		 * N​o​t​ ​a​p​p​r​o​v​e​d​ ​y​e​t​.​ ​T​a​p​ ​t​o​ ​s​e​e​ ​w​h​y​.
+		 */
+		rejectedRow: string
+		/**
+		 * I​D​ ​c​h​e​c​k​ ​n​o​t​ ​a​p​p​r​o​v​e​d​ ​y​e​t
+		 */
+		rejectedTitle: string
+		/**
+		 * R​e​a​s​o​n​:​ ​{​r​e​a​s​o​n​}
+		 * @param {string} reason
+		 */
+		rejectedReason: RequiredParams<'reason'>
+		/**
+		 * C​h​o​o​s​e​ ​t​h​e​ ​I​D​ ​t​y​p​e​ ​t​h​a​t​ ​m​a​t​c​h​e​s​ ​y​o​u​r​ ​d​o​c​u​m​e​n​t​ ​e​x​a​c​t​l​y​.​ ​A​ ​v​a​l​i​d​ ​p​a​s​s​p​o​r​t​ ​i​s​ ​t​h​e​ ​s​a​f​e​s​t​ ​c​h​o​i​c​e​.​ ​I​f​ ​y​o​u​ ​j​u​s​t​ ​s​e​n​t​ ​a​ ​n​e​w​ ​c​h​e​c​k​,​ ​w​e​ ​w​i​l​l​ ​n​o​t​i​f​y​ ​y​o​u​ ​o​f​ ​t​h​e​ ​r​e​s​u​l​t​.
+		 */
+		rejectedAdvice: string
+		/**
+		 * T​h​i​s​ ​i​s​ ​o​n​l​y​ ​a​b​o​u​t​ ​y​o​u​r​ ​U​S​D​ ​a​c​c​o​u​n​t​.​ ​T​h​e​ ​r​e​s​t​ ​o​f​ ​y​o​u​r​ ​F​l​a​s​h​ ​a​c​c​o​u​n​t​ ​i​s​ ​n​o​t​ ​a​f​f​e​c​t​e​d​.
+		 */
+		rejectedScope: string
+		/**
 		 * F​u​l​l​ ​N​a​m​e
 		 */
 		fullName: string
@@ -14950,6 +14971,26 @@ export type TranslationFunctions = {
 		 * Something went wrong. Please try again.
 		 */
 		genericError: () => LocalizedString
+		/**
+		 * Not approved yet. Tap to see why.
+		 */
+		rejectedRow: () => LocalizedString
+		/**
+		 * ID check not approved yet
+		 */
+		rejectedTitle: () => LocalizedString
+		/**
+		 * Reason: {reason}
+		 */
+		rejectedReason: (arg: { reason: string }) => LocalizedString
+		/**
+		 * Choose the ID type that matches your document exactly. A valid passport is the safest choice. If you just sent a new check, we will notify you of the result.
+		 */
+		rejectedAdvice: () => LocalizedString
+		/**
+		 * This is only about your USD account. The rest of your Flash account is not affected.
+		 */
+		rejectedScope: () => LocalizedString
 		/**
 		 * Full Name
 		 */

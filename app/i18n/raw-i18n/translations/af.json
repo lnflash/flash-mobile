@@ -2194,7 +2194,12 @@
     "kycTypeRequired": "Please select an account type",
     "pendingTitle": "Verifikasie hangende",
     "pendingBody": "Jou identiteitsverifikasie is hangende. Wag asseblief vir goedkeuring.",
-    "genericError": "Iets het verkeerd geloop. Probeer asseblief weer."
+    "genericError": "Iets het verkeerd geloop. Probeer asseblief weer.",
+    "rejectedRow": "Nog nie goedgekeur nie. Tik om te sien hoekom.",
+    "rejectedTitle": "ID-kontrole nog nie goedgekeur nie",
+    "rejectedReason": "Rede: {reason}",
+    "rejectedAdvice": "Kies die ID-tipe wat presies by jou dokument pas. ’n Geldige paspoort is die veiligste keuse. As jy pas ’n nuwe kontrole gestuur het, sal ons jou laat weet wat die uitslag is.",
+    "rejectedScope": "Dit gaan net oor jou USD-rekening. Die res van jou Flash-rekening word nie geraak nie."
   },
   "FygaroWebViewScreen": {
     "title": "Fygaro Payment",

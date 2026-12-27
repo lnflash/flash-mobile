@@ -2193,7 +2193,12 @@
     "kycTypeRequired": "Please select an account type",
     "pendingTitle": "Verificação pendente",
     "pendingBody": "A verificação da sua identidade está pendente. Aguarde a aprovação.",
-    "genericError": "Algo deu errado. Tente novamente."
+    "genericError": "Algo deu errado. Tente novamente.",
+    "rejectedRow": "Ainda não aprovada. Toque para ver o motivo.",
+    "rejectedTitle": "A verificação de identidade ainda não foi aprovada",
+    "rejectedReason": "Motivo: {reason}",
+    "rejectedAdvice": "Escolha o tipo de documento que corresponde exatamente ao seu. Um passaporte válido é a opção mais segura. Se você acabou de enviar uma nova verificação, avisaremos sobre o resultado.",
+    "rejectedScope": "Isso afeta apenas sua conta em USD. O restante da sua conta Flash não é afetado."
   },
   "FygaroWebViewScreen": {
     "title": "Fygaro Payment",

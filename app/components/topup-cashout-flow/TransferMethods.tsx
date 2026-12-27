@@ -9,17 +9,17 @@ export type TransferMethod = {
   id: string
   icon: SgIconName
   title: string
-  pending?: boolean
+  // A short line under the title, such as the state of an ID check.
+  note?: string
   onPress: () => void
 }
 
 type Props = {
   title: string
   options: TransferMethod[]
-  pendingLabel: string
 }
 
-export default function TransferMethods({ title, options, pendingLabel }: Props) {
+export default function TransferMethods({ title, options }: Props) {
   const sg = useStyleGuide()
 
   if (!options.length) {
@@ -49,8 +49,8 @@ export default function TransferMethods({ title, options, pendingLabel }: Props)
       >
         {options.map((option, index) => {
           const isLast = index === options.length - 1
-          const accessibilityLabel = option.pending
-            ? `${option.title}, ${pendingLabel}`
+          const accessibilityLabel = option.note
+            ? `${option.title}, ${option.note}`
             : option.title
 
           return (
@@ -105,10 +105,10 @@ export default function TransferMethods({ title, options, pendingLabel }: Props)
                 >
                   {option.title}
                 </Text>
-                {option.pending ? (
+                {option.note ? (
                   <Text
                     style={[
-                      styles.pending,
+                      styles.note,
                       {
                         color: sg.color.textMuted,
                         fontSize: sg.type.caption.size,
@@ -117,7 +117,7 @@ export default function TransferMethods({ title, options, pendingLabel }: Props)
                       },
                     ]}
                   >
-                    {pendingLabel}
+                    {option.note}
                   </Text>
                 ) : null}
               </View>
@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
   label: {
     includeFontPadding: false,
   },
-  pending: {
+  note: {
     includeFontPadding: false,
   },
 })

@@ -10,6 +10,7 @@ import {
 import { useFeatureFlags } from "@app/config/feature-flags-context"
 import { useI18nContext } from "@app/i18n/i18n-react"
 import { RootStackParamList } from "@app/navigation/stack-param-lists"
+import { isKycInReview, isKycRejected } from "@app/utils/bridge-kyc-status"
 
 import { useActivityIndicator } from "./useActivityIndicator"
 
@@ -43,10 +44,10 @@ export const useBridgeKyc = () => {
   const bridgeKycStatus = kycStatusData?.bridgeKycStatus
 
   // No-op when Bridge is remotely disabled; alerts instead of opening the
-  // modal while a KYC submission is already pending.
+  // modal while a KYC submission is already in review.
   const startBridgeKyc = useCallback(() => {
     if (!bridgeTopupEnabled) return
-    if (bridgeKycStatus === "pending") {
+    if (isKycInReview(bridgeKycStatus)) {
       Alert.alert(LL.BridgeKyc.pendingTitle(), LL.BridgeKyc.pendingBody())
       return
     }
@@ -93,7 +94,8 @@ export const useBridgeKyc = () => {
 
   return {
     bridgeTopupEnabled,
-    bridgeKycStatus,
+    kycInReview: isKycInReview(bridgeKycStatus),
+    kycRejected: isKycRejected(bridgeKycStatus),
     refetchKycStatus,
     kycModalVisible,
     startBridgeKyc,

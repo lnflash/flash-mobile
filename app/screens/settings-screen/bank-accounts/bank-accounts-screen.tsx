@@ -410,7 +410,7 @@ export const BankAccountsScreen: React.FC = () => {
   // The locked card gates on the usdAccount capability (Bridge KYC), so its
   // CTA launches the KYC flow directly (ENG-516). Bridge has an L1 floor:
   // unverified accounts are sent through the verify wizard first.
-  const { kycModalVisible, startBridgeKyc, closeKycModal, submitBridgeKyc } =
+  const { kycModalVisible, kycRejected, startBridgeKyc, closeKycModal, submitBridgeKyc } =
     useBridgeKyc()
   const { capabilities } = useAccountStatus()
   const dispatch = useAppDispatch()
@@ -677,6 +677,7 @@ export const BankAccountsScreen: React.FC = () => {
 
       <BridgeKycModal
         visible={kycModalVisible}
+        rejected={kycRejected}
         onClose={closeKycModal}
         onSubmit={submitBridgeKyc}
       />

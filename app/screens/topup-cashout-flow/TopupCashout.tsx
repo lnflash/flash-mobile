@@ -25,6 +25,9 @@ import { useActivityIndicator, useTransferFlags } from "@app/hooks"
 import { usePlaidLink } from "@app/hooks/use-plaid-link"
 import { useLevel } from "@app/graphql/level-context"
 
+// utils
+import { isKycInReview, isKycRejected } from "@app/utils/bridge-kyc-status"
+
 type Props = StackScreenProps<RootStackParamList, "TopupCashout">
 
 const TopupCashout: React.FC<Props> = ({ navigation }) => {
@@ -130,9 +133,9 @@ const TopupCashout: React.FC<Props> = ({ navigation }) => {
         return
       }
 
-      if (kycStatusData?.bridgeKycStatus === "pending") {
+      if (isKycInReview(kycStatusData.bridgeKycStatus)) {
         Alert.alert(LL.BridgeKyc.pendingTitle(), LL.BridgeKyc.pendingBody())
-      } else if (kycStatusData?.bridgeKycStatus === "approved") {
+      } else if (kycStatusData.bridgeKycStatus === "approved") {
         if (type === "topup") {
           navigation.navigate("TopupDetails", { paymentType: "bridge" })
         } else if (
@@ -149,6 +152,8 @@ const TopupCashout: React.FC<Props> = ({ navigation }) => {
     },
     [LL, bridgeEnabled, externalAccountsData, kycStatusData, linkBankAccount, navigation],
   )
+
+  const kycRejected = isKycRejected(kycStatusData?.bridgeKycStatus)
 
   const topupOptions: TransferMethod[] = []
   const cashoutOptions: TransferMethod[] = []
@@ -177,19 +182,23 @@ const TopupCashout: React.FC<Props> = ({ navigation }) => {
     })
   }
   if (bridgeEnabled) {
-    const pending = kycStatusData?.bridgeKycStatus === "pending"
+    const note = isKycInReview(kycStatusData?.bridgeKycStatus)
+      ? LL.BridgeKyc.pendingTitle()
+      : kycRejected
+      ? LL.BridgeKyc.rejectedRow()
+      : undefined
     topupOptions.push({
       id: "bridge-topup",
       icon: "globe",
       title: LL.TransferScreen.internationalBankTransfer(),
-      pending,
+      note,
       onPress: () => checkBridgeKyc("topup"),
     })
     cashoutOptions.push({
       id: "bridge-cashout",
       icon: "globe",
       title: LL.TransferScreen.internationalBankAccount(),
-      pending,
+      note,
       onPress: () => checkBridgeKyc("settle"),
     })
   }
@@ -239,16 +248,8 @@ const TopupCashout: React.FC<Props> = ({ navigation }) => {
         <Text accessibilityRole="header" type="h02" bold style={styles.title}>
           {LL.HomeScreen.topUpCashOut()}
         </Text>
-        <TransferMethods
-          title={LL.TransferScreen.topUp()}
-          options={topupOptions}
-          pendingLabel={LL.BridgeKyc.pendingTitle()}
-        />
-        <TransferMethods
-          title={LL.TransferScreen.settle()}
-          options={cashoutOptions}
-          pendingLabel={LL.BridgeKyc.pendingTitle()}
-        />
+        <TransferMethods title={LL.TransferScreen.topUp()} options={topupOptions} />
+        <TransferMethods title={LL.TransferScreen.settle()} options={cashoutOptions} />
         {!topupOptions.length &&
           !cashoutOptions.length &&
           (loading ? (
@@ -259,6 +260,7 @@ const TopupCashout: React.FC<Props> = ({ navigation }) => {
       </ScrollView>
       <BridgeKycModal
         visible={bridgeKycModalVisible}
+        rejected={kycRejected}
         onClose={() => setBridgeKycModalVisible(false)}
         onSubmit={(data) => {
           setBridgeKycModalVisible(false)

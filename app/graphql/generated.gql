@@ -1596,6 +1596,10 @@ query BridgeExternalAccounts {
   }
 }
 
+query BridgeKycRejectionReasons {
+  bridgeKycRejectionReasons
+}
+
 query BridgeKycStatus {
   bridgeKycStatus
 }

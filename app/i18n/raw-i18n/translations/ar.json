@@ -2199,7 +2199,12 @@
     "kycTypeRequired": "Please select an account type",
     "pendingTitle": "التوثيق قيد الانتظار",
     "pendingBody": "توثيق هويتك قيد الانتظار. يرجى انتظار الموافقة.",
-    "genericError": "حدث خطأ ما. يرجى المحاولة مرة أخرى."
+    "genericError": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
+    "rejectedRow": "لم تتم الموافقة بعد. اضغط لمعرفة السبب.",
+    "rejectedTitle": "لم تتم الموافقة على التحقق من الهوية بعد",
+    "rejectedReason": "السبب: {reason}",
+    "rejectedAdvice": "اختر نوع الهوية الذي يطابق وثيقتك تمامًا. جواز السفر الساري هو الخيار الأضمن. إذا أرسلت للتو طلب تحقق جديدًا، فسنخبرك بالنتيجة.",
+    "rejectedScope": "هذا يخص حسابك بالدولار الأمريكي فقط. لا يتأثر باقي حسابك في Flash."
   },
   "FygaroWebViewScreen": {
     "title": "Fygaro Payment",

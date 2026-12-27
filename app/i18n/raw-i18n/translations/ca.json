@@ -2193,7 +2193,12 @@
     "kycTypeRequired": "Please select an account type",
     "pendingTitle": "Verificació pendent",
     "pendingBody": "La verificació de la teva identitat està pendent. Espera l'aprovació.",
-    "genericError": "Alguna cosa ha anat malament. Torna-ho a provar."
+    "genericError": "Alguna cosa ha anat malament. Torna-ho a provar.",
+    "rejectedRow": "Encara no s’ha aprovat. Toca per veure per què.",
+    "rejectedTitle": "La verificació d’identitat encara no s’ha aprovat",
+    "rejectedReason": "Motiu: {reason}",
+    "rejectedAdvice": "Tria el tipus de document que coincideixi exactament amb el teu. Un passaport vigent és l’opció més segura. Si acabes d’enviar una nova verificació, t’avisarem del resultat.",
+    "rejectedScope": "Això només afecta el teu compte en USD. La resta del teu compte de Flash no es veu afectada."
   },
   "FygaroWebViewScreen": {
     "title": "Fygaro Payment",

@@ -2193,7 +2193,12 @@
     "kycTypeRequired": "Please select an account type",
     "pendingTitle": "Uqinisekiso lulindile",
     "pendingBody": "Uqinisekiso lwesazisi sakho lulindile. Nceda ulinde imvume.",
-    "genericError": "Kukho into engahambanga kakuhle. Nceda uzame kwakhona."
+    "genericError": "Kukho into engahambanga kakuhle. Nceda uzame kwakhona.",
+    "rejectedRow": "Ayikaphunyezwa. Cofa ukuze ubone isizathu.",
+    "rejectedTitle": "Ukuhlolwa kwesazisi akukaphunyezwa",
+    "rejectedReason": "Isizathu: {reason}",
+    "rejectedAdvice": "Khetha uhlobo lwesazisi oluhambelana ncam noxwebhu lwakho. Ipasipoti esebenzayo lolona khetho lukhuselekileyo. Ukuba usandul’ ukuthumela uhlolo olutsha, siya kukwazisa ngesiphumo.",
+    "rejectedScope": "Oku kumalunga ne-akhawunti yakho ye-USD kuphela. Enye inxalenye ye-akhawunti yakho ye-Flash ayichaphazeleki."
   },
   "FygaroWebViewScreen": {
     "title": "Fygaro Payment",
