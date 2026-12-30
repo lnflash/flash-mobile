@@ -129,7 +129,7 @@ import { appHeader } from "./app-header"
 import { ReturnGuard, useReturnGuard } from "./return-guard"
 
 import { NostrSettingsScreen } from "@app/screens/settings-screen/nostr-settings/nostr-settings-screen"
-import { SupportGroupChatScreen } from "@app/screens/chat/GroupChat/SupportGroupChat"
+import { GroupChatScreen } from "@app/screens/chat/GroupChat/GroupChatScreen"
 import {
   PersonalInformation,
   BusinessInformation,
@@ -835,7 +835,7 @@ export const RootStack = () => {
         />
         <RootNavigator.Screen
           name="Nip29GroupChat"
-          getComponent={() => SupportGroupChatScreen}
+          getComponent={() => GroupChatScreen}
           options={{ headerShown: false }}
         />
         <RootNavigator.Screen

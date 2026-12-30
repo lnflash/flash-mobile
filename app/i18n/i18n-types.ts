@@ -246,10 +246,6 @@ type RootTranslation = {
 		 */
 		filterAll: string
 		/**
-		 * G​r​o​u​p​s
-		 */
-		filterGroups: string
-		/**
 		 * R​e​q​u​e​s​t​s
 		 */
 		filterRequests: string
@@ -262,18 +258,6 @@ type RootTranslation = {
 		 * P​i​n​n​e​d
 		 */
 		pinned: string
-		/**
-		 * A​d​m​i​n
-		 */
-		groupAdmin: string
-		/**
-		 * M​e​m​b​e​r
-		 */
-		groupMember: string
-		/**
-		 * N​e​w​ ​g​r​o​u​p
-		 */
-		newGroup: string
 		/**
 		 * N​e​w​ ​c​h​a​t
 		 */
@@ -441,6 +425,161 @@ type RootTranslation = {
 		 * @param {string} name
 		 */
 		notOnChatYet: RequiredParams<'name'>
+	}
+	GroupChat: {
+		/**
+		 * F​l​a​s​h​ ​C​o​m​m​u​n​i​t​y
+		 */
+		name: string
+		/**
+		 * N​e​w​s​ ​f​r​o​m​ ​t​h​e​ ​F​l​a​s​h​ ​t​e​a​m
+		 */
+		rowHint: string
+		/**
+		 * F​l​a​s​h​ ​t​e​a​m
+		 */
+		flashTeam: string
+		/**
+		 * C​o​n​n​e​c​t​i​n​g​.​.​.
+		 */
+		connecting: string
+		/**
+		 * C​a​n​'​t​ ​r​e​a​c​h​ ​g​r​o​u​p​ ​c​h​a​t​.​ ​T​r​y​i​n​g​ ​a​g​a​i​n​.​.​.
+		 */
+		keepsTrying: string
+		/**
+		 * O​n​l​y​ ​t​h​e​ ​F​l​a​s​h​ ​t​e​a​m​ ​c​a​n​ ​p​o​s​t​ ​h​e​r​e​.
+		 */
+		staffOnly: string
+		/**
+		 * M​e​s​s​a​g​e​ ​F​l​a​s​h​ ​S​u​p​p​o​r​t
+		 */
+		messageSupport: string
+		/**
+		 * R​e​p​l​y
+		 */
+		reply: string
+		/**
+		 * C​o​p​y​ ​t​e​x​t
+		 */
+		copyText: string
+		/**
+		 * D​e​l​e​t​e​ ​m​e​s​s​a​g​e
+		 */
+		removeMessage: string
+		/**
+		 * T​h​i​s​ ​d​e​l​e​t​e​s​ ​t​h​e​ ​m​e​s​s​a​g​e​ ​f​o​r​ ​e​v​e​r​y​o​n​e​.
+		 */
+		removeMessageQuestion: string
+		/**
+		 * R​e​m​o​v​e​ ​t​h​i​s​ ​p​e​r​s​o​n
+		 */
+		removePerson: string
+		/**
+		 * T​h​e​y​ ​w​i​l​l​ ​n​o​ ​l​o​n​g​e​r​ ​b​e​ ​a​b​l​e​ ​t​o​ ​r​e​a​d​ ​o​r​ ​p​o​s​t​ ​i​n​ ​t​h​i​s​ ​g​r​o​u​p​.
+		 */
+		removePersonQuestion: string
+		/**
+		 * T​h​i​s​ ​p​e​r​s​o​n​ ​w​a​s​ ​r​e​m​o​v​e​d​ ​f​r​o​m​ ​t​h​e​ ​g​r​o​u​p​.
+		 */
+		personRemoved: string
+		/**
+		 * H​i​d​e​ ​t​h​i​s​ ​m​e​s​s​a​g​e
+		 */
+		hideMessage: string
+		/**
+		 * H​i​d​e​ ​e​v​e​r​y​t​h​i​n​g​ ​f​r​o​m​ ​t​h​i​s​ ​p​e​r​s​o​n
+		 */
+		hidePerson: string
+		/**
+		 * S​h​o​w​ ​h​i​d​d​e​n​ ​m​e​s​s​a​g​e​s​ ​a​g​a​i​n
+		 */
+		showHidden: string
+		/**
+		 * R​e​p​o​r​t​ ​m​e​s​s​a​g​e
+		 */
+		report: string
+		/**
+		 * T​h​e​ ​m​e​s​s​a​g​e​ ​i​s​ ​s​e​n​t​ ​t​o​ ​F​l​a​s​h​ ​S​u​p​p​o​r​t​ ​i​n​ ​y​o​u​r​ ​p​r​i​v​a​t​e​ ​c​h​a​t​ ​w​i​t​h​ ​t​h​e​m​,​ ​a​n​d​ ​h​i​d​d​e​n​ ​o​n​ ​t​h​i​s​ ​p​h​o​n​e​.
+		 */
+		reportQuestion: string
+		/**
+		 * T​h​a​n​k​ ​y​o​u​.​ ​F​l​a​s​h​ ​S​u​p​p​o​r​t​ ​h​a​s​ ​y​o​u​r​ ​r​e​p​o​r​t​.
+		 */
+		reported: string
+		/**
+		 * T​h​e​ ​r​e​p​o​r​t​ ​w​a​s​ ​n​o​t​ ​s​e​n​t​.​ ​T​r​y​ ​a​g​a​i​n​.
+		 */
+		reportFailed: string
+		/**
+		 * I​ ​w​a​n​t​ ​t​o​ ​r​e​p​o​r​t​ ​a​ ​m​e​s​s​a​g​e​ ​i​n​ ​t​h​e​ ​g​r​o​u​p​ ​c​h​a​t​.​
+	​
+	​M​e​s​s​a​g​e​:​ ​{​t​e​x​t​}​
+	​
+	​F​r​o​m​:​ ​{​a​u​t​h​o​r​}​
+	​
+	​M​e​s​s​a​g​e​ ​I​D​:​ ​{​i​d​}
+		 * @param {string} author
+		 * @param {string} id
+		 * @param {string} text
+		 */
+		reportText: RequiredParams<'author' | 'id' | 'text'>
+		/**
+		 * C​h​e​c​k​ ​t​h​e​ ​d​a​t​e​ ​a​n​d​ ​t​i​m​e​ ​o​n​ ​t​h​i​s​ ​p​h​o​n​e​,​ ​t​h​e​n​ ​t​r​y​ ​a​g​a​i​n​.
+		 */
+		checkClock: string
+		/**
+		 * T​h​e​ ​c​h​a​t​ ​k​e​y​ ​o​n​ ​t​h​i​s​ ​p​h​o​n​e​ ​i​s​ ​n​o​t​ ​l​i​n​k​e​d​ ​t​o​ ​y​o​u​r​ ​F​l​a​s​h​ ​a​c​c​o​u​n​t​.​ ​R​e​c​o​n​n​e​c​t​ ​i​t​ ​i​n​ ​C​h​a​t​ ​s​e​t​t​i​n​g​s​,​ ​t​h​e​n​ ​t​r​y​ ​a​g​a​i​n​.
+		 */
+		keyNotLinked: string
+		/**
+		 * G​r​o​u​p​ ​c​h​a​t​ ​i​s​ ​n​o​t​ ​a​v​a​i​l​a​b​l​e​ ​f​o​r​ ​t​h​i​s​ ​a​c​c​o​u​n​t​.
+		 */
+		accountNotOpen: string
+		/**
+		 * Y​o​u​ ​w​e​r​e​ ​r​e​m​o​v​e​d​ ​f​r​o​m​ ​t​h​i​s​ ​g​r​o​u​p​.
+		 */
+		youWereRemoved: string
+		/**
+		 * T​h​i​s​ ​a​c​c​o​u​n​t​ ​c​h​a​n​g​e​d​ ​i​t​s​ ​c​h​a​t​ ​k​e​y​ ​t​o​o​ ​o​f​t​e​n​ ​t​o​ ​u​s​e​ ​g​r​o​u​p​ ​c​h​a​t​ ​r​i​g​h​t​ ​n​o​w​.
+		 */
+		tooManyKeyChanges: string
+		/**
+		 * G​r​o​u​p​ ​c​h​a​t​ ​i​s​ ​o​p​e​n​ ​o​n​ ​t​o​o​ ​m​a​n​y​ ​o​f​ ​y​o​u​r​ ​d​e​v​i​c​e​s​.​ ​C​l​o​s​e​ ​i​t​ ​o​n​ ​o​n​e​ ​o​f​ ​t​h​e​m​,​ ​t​h​e​n​ ​t​r​y​ ​a​g​a​i​n​.
+		 */
+		tooManyDevices: string
+		/**
+		 * C​o​u​l​d​ ​n​o​t​ ​s​i​g​n​ ​i​n​ ​t​o​ ​g​r​o​u​p​ ​c​h​a​t​.
+		 */
+		couldNotSignIn: string
+		/**
+		 * C​o​u​l​d​ ​n​o​t​ ​r​e​a​c​h​ ​g​r​o​u​p​ ​c​h​a​t​.​ ​T​r​y​ ​a​g​a​i​n​.
+		 */
+		couldNotReach: string
+		/**
+		 * T​o​o​ ​m​a​n​y​ ​m​e​s​s​a​g​e​s​ ​a​t​ ​o​n​c​e​.​ ​W​a​i​t​ ​a​ ​m​o​m​e​n​t​,​ ​t​h​e​n​ ​t​r​y​ ​a​g​a​i​n​.
+		 */
+		slowDown: string
+		/**
+		 * N​e​w​ ​a​c​c​o​u​n​t​s​ ​c​a​n​ ​r​e​a​d​ ​n​o​w​ ​a​n​d​ ​p​o​s​t​ ​a​f​t​e​r​ ​a​ ​f​e​w​ ​d​a​y​s​.
+		 */
+		newAccount: string
+		/**
+		 * T​h​i​s​ ​m​e​s​s​a​g​e​ ​w​a​s​ ​a​l​r​e​a​d​y​ ​p​o​s​t​e​d​.
+		 */
+		alreadyPosted: string
+		/**
+		 * T​h​i​s​ ​m​e​s​s​a​g​e​ ​w​a​s​ ​a​l​r​e​a​d​y​ ​d​e​l​e​t​e​d​.
+		 */
+		alreadyRemoved: string
+		/**
+		 * T​h​i​s​ ​m​e​s​s​a​g​e​ ​i​s​ ​t​o​o​ ​l​o​n​g​.
+		 */
+		tooLong: string
+		/**
+		 * T​h​a​t​ ​i​s​ ​n​o​t​ ​p​o​s​s​i​b​l​e​ ​i​n​ ​t​h​i​s​ ​g​r​o​u​p​.
+		 */
+		notPossible: string
 	}
 	ChatDetailsScreen: {
 		/**
@@ -10965,10 +11104,6 @@ export type TranslationFunctions = {
 		 */
 		filterAll: () => LocalizedString
 		/**
-		 * Groups
-		 */
-		filterGroups: () => LocalizedString
-		/**
 		 * Requests
 		 */
 		filterRequests: () => LocalizedString
@@ -10980,18 +11115,6 @@ export type TranslationFunctions = {
 		 * Pinned
 		 */
 		pinned: () => LocalizedString
-		/**
-		 * Admin
-		 */
-		groupAdmin: () => LocalizedString
-		/**
-		 * Member
-		 */
-		groupMember: () => LocalizedString
-		/**
-		 * New group
-		 */
-		newGroup: () => LocalizedString
 		/**
 		 * New chat
 		 */
@@ -11156,6 +11279,158 @@ export type TranslationFunctions = {
 		 * {name} is not on chat yet.
 		 */
 		notOnChatYet: (arg: { name: string }) => LocalizedString
+	}
+	GroupChat: {
+		/**
+		 * Flash Community
+		 */
+		name: () => LocalizedString
+		/**
+		 * News from the Flash team
+		 */
+		rowHint: () => LocalizedString
+		/**
+		 * Flash team
+		 */
+		flashTeam: () => LocalizedString
+		/**
+		 * Connecting...
+		 */
+		connecting: () => LocalizedString
+		/**
+		 * Can't reach group chat. Trying again...
+		 */
+		keepsTrying: () => LocalizedString
+		/**
+		 * Only the Flash team can post here.
+		 */
+		staffOnly: () => LocalizedString
+		/**
+		 * Message Flash Support
+		 */
+		messageSupport: () => LocalizedString
+		/**
+		 * Reply
+		 */
+		reply: () => LocalizedString
+		/**
+		 * Copy text
+		 */
+		copyText: () => LocalizedString
+		/**
+		 * Delete message
+		 */
+		removeMessage: () => LocalizedString
+		/**
+		 * This deletes the message for everyone.
+		 */
+		removeMessageQuestion: () => LocalizedString
+		/**
+		 * Remove this person
+		 */
+		removePerson: () => LocalizedString
+		/**
+		 * They will no longer be able to read or post in this group.
+		 */
+		removePersonQuestion: () => LocalizedString
+		/**
+		 * This person was removed from the group.
+		 */
+		personRemoved: () => LocalizedString
+		/**
+		 * Hide this message
+		 */
+		hideMessage: () => LocalizedString
+		/**
+		 * Hide everything from this person
+		 */
+		hidePerson: () => LocalizedString
+		/**
+		 * Show hidden messages again
+		 */
+		showHidden: () => LocalizedString
+		/**
+		 * Report message
+		 */
+		report: () => LocalizedString
+		/**
+		 * The message is sent to Flash Support in your private chat with them, and hidden on this phone.
+		 */
+		reportQuestion: () => LocalizedString
+		/**
+		 * Thank you. Flash Support has your report.
+		 */
+		reported: () => LocalizedString
+		/**
+		 * The report was not sent. Try again.
+		 */
+		reportFailed: () => LocalizedString
+		/**
+		 * I want to report a message in the group chat.
+
+	Message: {text}
+
+	From: {author}
+
+	Message ID: {id}
+		 */
+		reportText: (arg: { author: string, id: string, text: string }) => LocalizedString
+		/**
+		 * Check the date and time on this phone, then try again.
+		 */
+		checkClock: () => LocalizedString
+		/**
+		 * The chat key on this phone is not linked to your Flash account. Reconnect it in Chat settings, then try again.
+		 */
+		keyNotLinked: () => LocalizedString
+		/**
+		 * Group chat is not available for this account.
+		 */
+		accountNotOpen: () => LocalizedString
+		/**
+		 * You were removed from this group.
+		 */
+		youWereRemoved: () => LocalizedString
+		/**
+		 * This account changed its chat key too often to use group chat right now.
+		 */
+		tooManyKeyChanges: () => LocalizedString
+		/**
+		 * Group chat is open on too many of your devices. Close it on one of them, then try again.
+		 */
+		tooManyDevices: () => LocalizedString
+		/**
+		 * Could not sign in to group chat.
+		 */
+		couldNotSignIn: () => LocalizedString
+		/**
+		 * Could not reach group chat. Try again.
+		 */
+		couldNotReach: () => LocalizedString
+		/**
+		 * Too many messages at once. Wait a moment, then try again.
+		 */
+		slowDown: () => LocalizedString
+		/**
+		 * New accounts can read now and post after a few days.
+		 */
+		newAccount: () => LocalizedString
+		/**
+		 * This message was already posted.
+		 */
+		alreadyPosted: () => LocalizedString
+		/**
+		 * This message was already deleted.
+		 */
+		alreadyRemoved: () => LocalizedString
+		/**
+		 * This message is too long.
+		 */
+		tooLong: () => LocalizedString
+		/**
+		 * That is not possible in this group.
+		 */
+		notPossible: () => LocalizedString
 	}
 	ChatDetailsScreen: {
 		/**

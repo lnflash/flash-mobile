@@ -4,34 +4,31 @@ import Icon from "react-native-vector-icons/Ionicons"
 import { useNavigation } from "@react-navigation/native"
 import { StackNavigationProp } from "@react-navigation/stack"
 import { makeStyles } from "@rneui/themed"
-import { Event, nip19 } from "nostr-tools"
+import { nip19 } from "nostr-tools"
 
 import { Surface } from "@app/components/style-guide/surface"
 import { SUPPORT_CHAT_PUBKEY } from "@app/config"
 import { useHomeAuthedQuery } from "@app/graphql/generated"
 import { useIsAuthed } from "@app/graphql/is-authed-context"
 import { useI18nContext } from "@app/i18n/i18n-react"
-import { ChatStackParamList, RootStackParamList } from "@app/navigation/stack-param-lists"
-import { nostrRuntime } from "@app/nostr/runtime/NostrRuntime"
+import { ChatStackParamList } from "@app/navigation/stack-param-lists"
 import { styleGuideFor, useStyleGuide } from "@app/rne-theme/style-guide"
 import { convertRumorsToGroups, getGroupId } from "@app/utils/nostr"
-import { testProps } from "@app/utils/testProps"
 import {
   listPaidRecipients,
   loadKnownRecipients,
 } from "@app/screens/send-bitcoin-screen/known-recipients"
 
 import { useChatContext, useChatMessages } from "../chatContext"
-import { CreateGroupModal } from "../GroupChat/CreateGroupModal"
-import { useGroupRelayUrls } from "../GroupChat/useGroupRelayUrls"
-import { useNip29Groups } from "../GroupChat/useNip29Groups"
+import { useGroupServer } from "../GroupChat/use-group-room"
 import { HistoryListItem } from "../historyListItem"
 import { SearchListItem } from "../searchListItem"
+import { useFetchProfiles } from "../use-fetch-profiles"
 import { UserSearchBar, UserSearchBarHandle, UserSearchState } from "../UserSearchBar"
 import { ChatAvatar } from "./ChatAvatar"
+import { GroupRow } from "./GroupRow"
 import {
   InboxFilter,
-  InboxGroup,
   InboxRow,
   buildInbox,
   isHexPubkey,
@@ -43,9 +40,6 @@ import { SupportRow } from "./SupportRow"
 /** The most paid-before people listed under the contacts. */
 const MAX_PAID_ROWS = 30
 
-/** Profiles are asked for this many people at a time. */
-const PROFILE_BATCH = 150
-
 const profileName = (profile: NostrProfile | undefined, pubkey: string) =>
   textOf(profile?.name) ||
   textOf(profile?.username) ||
@@ -55,40 +49,29 @@ const profileName = (profile: NostrProfile | undefined, pubkey: string) =>
 /**
  * The Chat tab: one list. Flash Support, the user's private conversation with
  * support, is pinned first; then their direct messages, with a chip to narrow
- * the list to message requests. While group chat is available
- * (useGroupRelayUrls) the user's groups come after Support, with a chip of
- * their own. Search finds people and doubles as the contact list, and the
- * user's own picture opens their profile.
+ * the list to message requests. While there is group chat (useGroupServer) its
+ * room comes after Support. Search finds people and doubles as the contact
+ * list, and the user's own picture opens their profile.
  */
 export const ChatInbox: React.FC = () => {
   const styles = useStyles()
   const sg = useStyleGuide()
   const { LL } = useI18nContext()
   const navigation = useNavigation<StackNavigationProp<ChatStackParamList, "chatList">>()
-  const rootNavigation = useNavigation<StackNavigationProp<RootStackParamList>>()
-  const { profileMap, addEventToProfiles, userPublicKey, contactsEvent } =
-    useChatContext()
+  const { profileMap, userPublicKey, contactsEvent } = useChatContext()
   const { rumors } = useChatMessages()
 
-  const [chosenFilter, setFilter] = useState<InboxFilter>("all")
+  const [filter, setFilter] = useState<InboxFilter>("all")
   const [searchedUsers, setSearchedUsers] = useState<Chat[]>([])
   const [searchFocused, setSearchFocused] = useState(false)
   const [searchText, setSearchText] = useState("")
   const searchTextRef = useRef("")
   searchTextRef.current = searchText
   const [searchState, setSearchState] = useState<UserSearchState>("idle")
-  const [showCreateGroup, setShowCreateGroup] = useState(false)
-  // profileMap is a plain Map that does not re-render anything by itself.
-  const [profilesSeen, setProfilesSeen] = useState(0)
   const searchRef = useRef<UserSearchBarHandle>(null)
 
-  // No relays means no group chat: no groups, no Groups chip, no New group.
-  const groupRelayUrls = useGroupRelayUrls()
-  const groupChatAvailable = groupRelayUrls.length > 0
-  const myGroups = useNip29Groups(userPublicKey || undefined, groupRelayUrls)
-  // Without group chat there is no Groups list to stay on.
-  const filter: InboxFilter =
-    chosenFilter === "groups" && !groupChatAvailable ? "all" : chosenFilter
+  // The room is entered with the user's chat key, so without one it is not shown.
+  const hasGroupChat = useGroupServer() !== undefined && Boolean(userPublicKey)
 
   const supportConversationId = userPublicKey
     ? getGroupId([userPublicKey, SUPPORT_CHAT_PUBKEY])
@@ -101,7 +84,7 @@ export const ChatInbox: React.FC = () => {
         {
           conversations,
           supportConversationId,
-          groups: groupChatAvailable ? myGroups : [],
+          hasGroupChat,
           userPublicKey,
           contactsEvent,
         },
@@ -110,8 +93,7 @@ export const ChatInbox: React.FC = () => {
     [
       conversations,
       supportConversationId,
-      groupChatAvailable,
-      myGroups,
+      hasGroupChat,
       userPublicKey,
       contactsEvent,
       filter,
@@ -197,29 +179,7 @@ export const ChatInbox: React.FC = () => {
     const all = searching ? [...inList, ...contactPubkeys] : inList
     return Array.from(new Set(all))
   }, [conversations, userPublicKey, searching, contactPubkeys])
-  const wantedKey = wantedProfiles.join(",")
-
-  useEffect(() => {
-    if (wantedProfiles.length === 0) return undefined
-    const take = (event: Event) => {
-      addEventToProfiles(event)
-      setProfilesSeen((n) => n + 1)
-    }
-    // What another screen already fetched never reaches the callback.
-    wantedProfiles.forEach((pubkey) => {
-      const known = nostrRuntime.getEvent(`0:${pubkey}`)
-      if (known && !profileMap.get(pubkey)) take(known)
-    })
-    const keys: string[] = []
-    for (let i = 0; i < wantedProfiles.length; i += PROFILE_BATCH) {
-      const authors = wantedProfiles.slice(i, i + PROFILE_BATCH)
-      const key = `inboxProfiles:${authors.join(",")}`
-      keys.push(key)
-      nostrRuntime.ensureSubscription(key, { kinds: [0], authors }, take)
-    }
-    return () => keys.forEach((key) => nostrRuntime.releaseSubscription(key))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wantedKey])
+  const profilesSeen = useFetchProfiles(wantedProfiles)
 
   const contactRows = useMemo(() => {
     const needle = searchText.trim().toLowerCase()
@@ -239,44 +199,17 @@ export const ChatInbox: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contactPubkeys, searchText, profilesSeen])
 
-  const openGroup = (groupId: string) =>
-    rootNavigation.navigate("Nip29GroupChat", { groupId })
-
   const openChatWith = (pubkey: string) => {
     if (!userPublicKey) return
     searchRef.current?.clear()
     navigation.navigate("messages", { groupId: getGroupId([pubkey, userPublicKey]) })
   }
 
-  const renderGroup = (group: InboxGroup) => {
-    const name = group.name || group.groupId
-    const role = group.isAdmin ? LL.ChatScreen.groupAdmin() : LL.ChatScreen.groupMember()
-    const meta = [role, group.about].filter(Boolean).join(" · ")
-    return (
-      <Pressable
-        onPress={() => openGroup(group.groupId)}
-        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-        accessibilityRole="button"
-        testID={`inbox-group-${group.groupId}`}
-      >
-        <ChatAvatar uri={group.picture} name={name} />
-        <View style={styles.rowText}>
-          <Text style={styles.rowTitle} numberOfLines={1}>
-            {name}
-          </Text>
-          <Text style={styles.rowMeta} numberOfLines={1}>
-            {meta}
-          </Text>
-        </View>
-      </Pressable>
-    )
-  }
-
   const renderRow = ({ item }: { item: InboxRow }) => {
     if (item.kind === "support") {
       return <SupportRow groupId={item.groupId} groups={conversations} />
     }
-    if (item.kind === "group") return renderGroup(item.group)
+    if (item.kind === "group") return <GroupRow />
     return (
       <HistoryListItem
         item={item.groupId}
@@ -303,21 +236,6 @@ export const ChatInbox: React.FC = () => {
       </Pressable>
     )
   }
-
-  const listFooter =
-    filter === "groups" ? (
-      <Pressable
-        onPress={() => setShowCreateGroup(true)}
-        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-        accessibilityRole="button"
-        {...testProps("create-group")}
-      >
-        <View style={styles.addCircle}>
-          <Icon name="add" size={22} color={sg.color.accent} />
-        </View>
-        <Text style={styles.addText}>{LL.ChatScreen.newGroup()}</Text>
-      </Pressable>
-    ) : null
 
   const showRequestsChip = inbox.requestCount > 0 || filter === "requests"
 
@@ -506,18 +424,15 @@ export const ChatInbox: React.FC = () => {
       ) : (
         <>
           {/* "All" by itself is no choice to make, so the chips are left out. */}
-          {groupChatAvailable || showRequestsChip ? (
+          {showRequestsChip ? (
             <View style={styles.chips} testID="inbox-filters">
               {chip("all", LL.ChatScreen.filterAll())}
-              {groupChatAvailable ? chip("groups", LL.ChatScreen.filterGroups()) : null}
-              {showRequestsChip
-                ? chip(
-                    "requests",
-                    inbox.requestCount > 0
-                      ? LL.ChatScreen.filterRequestsCount({ count: inbox.requestCount })
-                      : LL.ChatScreen.filterRequests(),
-                  )
-                : null}
+              {chip(
+                "requests",
+                inbox.requestCount > 0
+                  ? LL.ChatScreen.filterRequestsCount({ count: inbox.requestCount })
+                  : LL.ChatScreen.filterRequests(),
+              )}
             </View>
           ) : null}
           <FlatList
@@ -526,12 +441,7 @@ export const ChatInbox: React.FC = () => {
             extraData={profilesSeen}
             keyExtractor={(row) => row.key}
             renderItem={renderRow}
-            ListFooterComponent={
-              <>
-                {listFooter}
-                {filter !== "groups" && !hasDirectMessages ? listEmpty : null}
-              </>
-            }
+            ListFooterComponent={hasDirectMessages ? null : listEmpty}
           />
           <Pressable
             onPress={() => searchRef.current?.focus()}
@@ -544,18 +454,6 @@ export const ChatInbox: React.FC = () => {
           </Pressable>
         </>
       )}
-
-      {groupChatAvailable ? (
-        <CreateGroupModal
-          visible={showCreateGroup}
-          onClose={() => setShowCreateGroup(false)}
-          onCreated={(groupId) => {
-            setShowCreateGroup(false)
-            openGroup(groupId)
-          }}
-          relayUrls={groupRelayUrls}
-        />
-      ) : null}
     </View>
   )
 }
@@ -640,19 +538,6 @@ const useStyles = makeStyles((theme) => {
       textAlign: "center",
       paddingHorizontal: sg.space.page,
       paddingVertical: sg.space.xxl,
-    },
-    addCircle: {
-      width: sg.size.rowAvatar,
-      height: sg.size.rowAvatar,
-      borderRadius: sg.size.rowAvatar / 2,
-      backgroundColor: sg.row.avatarFill,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    addText: {
-      color: sg.color.accentText,
-      fontFamily: sg.font.semibold,
-      fontSize: sg.type.rowTitle.size,
     },
     fab: {
       position: "absolute",

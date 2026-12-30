@@ -48,16 +48,18 @@ const contacts: Event = {
 const SUPPORT = SUPPORT_CHAT_PUBKEY
 const SUPPORT_CONVERSATION = getGroupId([ME, SUPPORT])
 
-// Group chat available: the user's groups are passed in.
+// There is group chat.
 const input = (rumors: Rumor[]) => ({
   conversations: convertRumorsToGroups(rumors),
   supportConversationId: SUPPORT_CONVERSATION,
-  groups: [{ groupId: "g1", name: "Kingston Bitcoiners" }],
+  hasGroupChat: true,
   userPublicKey: ME,
   contactsEvent: contacts,
 })
-// Group chat unavailable: there are no groups to pass.
-const inputWithoutGroups = (rumors: Rumor[]) => ({ ...input(rumors), groups: [] })
+const inputWithoutGroups = (rumors: Rumor[]) => ({
+  ...input(rumors),
+  hasGroupChat: false,
+})
 
 const messages = [
   rumor(FRIEND, [ME], 100),
@@ -67,7 +69,7 @@ const messages = [
 ]
 
 describe("buildInbox", () => {
-  it("lists Support, then groups, then conversations newest first", () => {
+  it("lists Support, then the group room, then conversations newest first", () => {
     const { rows } = buildInbox(input(messages), "all")
     expect(rows.map((r) => r.kind)).toEqual([
       "support",
@@ -99,19 +101,22 @@ describe("buildInbox", () => {
     ])
   })
 
-  it("shows the user's groups under Groups", () => {
-    const { rows } = buildInbox(input(messages), "groups")
-    expect(rows.map((r) => r.key)).toEqual(["group:g1"])
+  it("lists the group room once, and not under Requests", () => {
+    const all = buildInbox(input(messages), "all")
+    expect(all.rows.filter((r) => r.kind === "group")).toEqual([
+      { kind: "group", key: "group" },
+    ])
+    const { rows } = buildInbox(input(messages), "requests")
+    expect(rows.some((r) => r.kind === "group")).toBe(false)
   })
 
-  it("lists no group anywhere when there are no groups", () => {
+  it("lists no group room without group chat", () => {
     const all = buildInbox(inputWithoutGroups(messages), "all")
     expect(all.rows.map((r) => r.kind)).toEqual([
       "support",
       "conversation",
       "conversation",
     ])
-    expect(buildInbox(inputWithoutGroups(messages), "groups").rows).toEqual([])
   })
 
   it("still shows Support with nothing else", () => {

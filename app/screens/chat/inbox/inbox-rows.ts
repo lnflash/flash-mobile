@@ -4,19 +4,11 @@ import { Rumor } from "@app/utils/nostr"
 
 import { splitConversationsAndRequests } from "../utils"
 
-export type InboxFilter = "all" | "groups" | "requests"
-
-export type InboxGroup = {
-  groupId: string
-  name?: string
-  about?: string
-  picture?: string
-  isAdmin?: boolean
-}
+export type InboxFilter = "all" | "requests"
 
 export type InboxRow =
   | { kind: "support"; key: string; groupId: string | undefined }
-  | { kind: "group"; key: string; group: InboxGroup }
+  | { kind: "group"; key: string }
   | { kind: "conversation"; key: string; groupId: string }
   | { kind: "request"; key: string; groupId: string }
 
@@ -28,8 +20,8 @@ export type InboxInput = {
    * row. Undefined until the user's key is known.
    */
   supportConversationId: string | undefined
-  /** The groups the user created or joined. None while group chat is unavailable. */
-  groups: InboxGroup[]
+  /** Whether there is group chat: one room, the same for everyone. */
+  hasGroupChat: boolean
   userPublicKey: string | null | undefined
   contactsEvent: Event | null | undefined
 }
@@ -52,9 +44,9 @@ const newestFirst = (conversations: Map<string, Rumor[]>) => {
 /**
  * The one list the Chat tab shows.
  *
- * - "all": Support pinned first, then the user's groups, then direct messages,
- *   newest first. Message requests are left out; they have their own filter.
- * - "groups": the user's groups.
+ * - "all": Support pinned first, then the group chat room, then direct
+ *   messages, newest first. Message requests are left out; they have their own
+ *   filter.
  * - "requests": direct messages from people the user has neither added nor
  *   answered (the rule is splitConversationsAndRequests).
  *
@@ -62,8 +54,13 @@ const newestFirst = (conversations: Map<string, Rumor[]>) => {
  * never repeated among the conversations, and never a request.
  */
 export const buildInbox = (input: InboxInput, filter: InboxFilter): Inbox => {
-  const { conversations, supportConversationId, groups, userPublicKey, contactsEvent } =
-    input
+  const {
+    conversations,
+    supportConversationId,
+    hasGroupChat,
+    userPublicKey,
+    contactsEvent,
+  } = input
   const split = splitConversationsAndRequests(newestFirst(conversations), conversations, {
     userPublicKey,
     contactsEvent,
@@ -75,11 +72,7 @@ export const buildInbox = (input: InboxInput, filter: InboxFilter): Inbox => {
     key: "support",
     groupId: supportConversationId,
   }
-  const groupRows: InboxRow[] = groups.map((group) => ({
-    kind: "group",
-    key: `group:${group.groupId}`,
-    group,
-  }))
+  const groupRows: InboxRow[] = hasGroupChat ? [{ kind: "group", key: "group" }] : []
   const conversationRows: InboxRow[] = split.conversations
     .filter(notSupport)
     .map((groupId) => ({ kind: "conversation", key: `dm:${groupId}`, groupId }))
@@ -89,7 +82,6 @@ export const buildInbox = (input: InboxInput, filter: InboxFilter): Inbox => {
 
   const rowsFor: Record<InboxFilter, InboxRow[]> = {
     all: [supportRow, ...groupRows, ...conversationRows],
-    groups: groupRows,
     requests: requestRows,
   }
   return { rows: rowsFor[filter], requestCount: requestRows.length }

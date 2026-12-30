@@ -8,6 +8,7 @@ import { nip19 } from "nostr-tools"
 import { Rumor } from "@app/utils/nostr"
 import { makeStyles, useTheme } from "@rneui/themed"
 
+import { profileNameOf } from "../inbox/inbox-rows"
 import { INPUT_PADDING_V, MAX_BOX_HEIGHT, MIN_BOX_HEIGHT } from "./composer-height"
 
 type Props = {
@@ -39,10 +40,8 @@ export const MessageInput: React.FC<Props> = ({
     onCancelReply()
   }
 
-  const replyAuthorProfile = replyTo ? profileMap.get(replyTo.pubkey) : null
   const replyAuthorName = replyTo
-    ? replyAuthorProfile?.name ||
-      replyAuthorProfile?.username ||
+    ? profileNameOf(profileMap.get(replyTo.pubkey)) ||
       nip19.npubEncode(replyTo.pubkey).slice(0, 10)
     : null
 

@@ -5,25 +5,26 @@
  * behind the Requests chip; there it shows who and when, but not the sender's
  * picture or the message text. Search doubles as the contact list.
  *
- * The user's groups, the Groups chip and New group are there only while group
- * chat is available: Remote Config's groupChatEnabled is on and the build has
- * a group server address.
+ * The group chat room is there only while Remote Config's groupChatEnabled is
+ * on and the instance has a group server.
  */
 /* eslint-disable camelcase -- nostr events' own field names, and the
    testing library's UNSAFE_ queries */
 import React from "react"
 import { Image, Keyboard, StyleSheet } from "react-native"
 import AsyncStorage from "@react-native-async-storage/async-storage"
-import { act, fireEvent, render, within } from "@testing-library/react-native"
+import { act, cleanup, fireEvent, render, within } from "@testing-library/react-native"
 import { ThemeProvider } from "@rneui/themed"
-import { Event } from "nostr-tools"
 import SupportPicture from "@app/assets/images/Flash-Mascot.png"
 import { SUPPORT_CHAT_PUBKEY } from "@app/config"
 import theme from "@app/rne-theme/theme"
 import { loadLocale } from "@app/i18n/i18n-util.sync"
 import { Rumor } from "@app/utils/nostr"
 
+import type { GroupServer } from "../GroupChat/constants"
 import { ChatInbox } from "../inbox/ChatInbox"
+import { updateLastSeen } from "../utils"
+import { FakeGroupServer, newPerson, signerOf } from "./fake-group-server"
 
 const ME = "a".repeat(64)
 const FRIEND = "b".repeat(64)
@@ -31,17 +32,14 @@ const STRANGER = "c".repeat(64)
 const CONTACT = "d".repeat(64)
 
 const SUPPORT_GROUP = [ME, SUPPORT_CHAT_PUBKEY].sort().join(",")
-const GROUP_RELAY = "wss://groups.example.com"
 
 const mockNavigate = jest.fn()
 const mockEnsure = jest.fn()
 const mockRelease = jest.fn()
 let mockRumors: Rumor[] = []
-// Group chat is available when both of these say so.
+// There is group chat when both of these say so.
 let mockGroupChatEnabled = false
-let mockGroupRelayUrl: string | undefined
-// What the group relay has sent: the snapshots that list the user's groups.
-let mockGroupEvents: Event[] = []
+let mockGroupServer: GroupServer | undefined
 // Whether rows read their unread state, as they do on a focused screen.
 let mockFocused = false
 
@@ -56,13 +54,10 @@ jest.mock("@react-navigation/native", () => {
 jest.mock("@app/config/feature-flags-context", () => ({
   useFeatureFlags: () => ({ groupChatEnabled: mockGroupChatEnabled }),
 }))
-jest.mock("../GroupChat/constants", () =>
-  Object.defineProperty(
-    { ...jest.requireActual("../GroupChat/constants") },
-    "GROUP_RELAY_URL",
-    { get: () => mockGroupRelayUrl },
-  ),
-)
+jest.mock("../GroupChat/constants", () => ({
+  groupServerFor: (enabled: boolean) => (enabled ? mockGroupServer : undefined),
+}))
+jest.mock("@app/nostr/signer", () => ({ getSigner: () => mockGetSigner() }))
 jest.mock("@app/store/persistent-state", () => ({
   usePersistentStateContext: () => ({
     persistentState: { chatEnabled: true },
@@ -82,17 +77,9 @@ jest.mock("@app/nostr/runtime/NostrRuntime", () => ({
     releaseSubscription: (...args: unknown[]) => mockRelease(...args),
     getEvent: () => undefined,
     getEventStore: () => ({
-      getAllCanonical: () => mockGroupEvents,
+      getAllCanonical: () => [],
       subscribe: () => () => undefined,
     }),
-  },
-}))
-const mockCreateGroupModal = jest.fn()
-jest.mock("../GroupChat/CreateGroupModal", () => ({
-  CreateGroupModal: (props: { visible: boolean; relayUrls: string[] }) => {
-    const { Text } = jest.requireActual("react-native")
-    mockCreateGroupModal(props)
-    return props.visible ? <Text>create-group-modal</Text> : null
   },
 }))
 const mockSearch = jest.fn()
@@ -170,6 +157,7 @@ jest.mock("../chatContext", () => {
       addEventToProfiles: jest.fn(),
     }),
     useChatMessages: () => ({ rumors: mockRumors }),
+    useProfileArrivals: () => 0,
   }
 })
 
@@ -188,6 +176,8 @@ const rumor = (id: string, from: string, content: string): Rumor => ({
 
 const STRANGER_GROUP = [ME, STRANGER].sort().join(",")
 
+const settle = () => act(async () => undefined)
+
 const inbox = () => (
   <ThemeProvider theme={theme}>
     <ChatInbox />
@@ -204,36 +194,23 @@ const BOTH = [
   rumor("r2", STRANGER, "claim your free prize here"),
 ]
 
-// What a group relay sends for a user who is in one group, "Market crew".
-const relaySnapshot = (kind: number, tags: string[][]): Event => ({
-  id: `snapshot-${kind}`,
-  kind,
-  pubkey: "f".repeat(64),
-  created_at: NOW,
-  content: "",
-  sig: "",
-  tags: [["d", "team"], ...tags],
+let groupServer: FakeGroupServer
+const mockGetSigner = async () => ({
+  ...(await signerOf(newPerson())()),
+  getPublicKey: async () => ME,
 })
-const MY_GROUP = [
-  relaySnapshot(39001, [["p", ME, "king"]]),
-  relaySnapshot(39002, [["p", ME]]),
-  relaySnapshot(39000, [["name", "Market crew"]]),
-]
-
-const groupKeys = () =>
-  mockEnsure.mock.calls
-    .map(([key]) => String(key))
-    .filter((key) => key.startsWith("nip29:"))
 
 describe("ChatInbox", () => {
   beforeEach(async () => {
     jest.clearAllMocks()
     mockGroupChatEnabled = false
-    mockGroupRelayUrl = undefined
-    mockGroupEvents = []
+    mockGroupServer = undefined
     mockFocused = false
+    groupServer = new FakeGroupServer()
+    groupServer.install()
     await AsyncStorage.clear()
   })
+  afterEach(() => groupServer.uninstall())
 
   it("shows Support and conversations in one list, without requests", () => {
     const { getByTestId, getByText, queryByText } = renderInbox(BOTH)
@@ -331,30 +308,23 @@ describe("ChatInbox", () => {
     })
   })
 
-  describe("while group chat is unavailable", () => {
-    const cases: [string, boolean, string | undefined][] = [
-      ["the flag off and no group server", false, undefined],
-      ["the flag on but no group server", true, undefined],
-      ["a group server but the flag off", false, GROUP_RELAY],
-      [
-        "the flag on but an address that is not wss://",
-        true,
-        "https://groups.example.com",
-      ],
+  describe("without group chat", () => {
+    const cases: [string, boolean, boolean][] = [
+      ["the flag off and no group server", false, false],
+      ["the flag on but no group server", true, false],
+      ["a group server but the flag off", false, true],
     ]
-    cases.forEach(([name, enabled, relayUrl]) => {
-      it(`with ${name}, shows and asks for nothing of groups`, () => {
+    cases.forEach(([name, enabled, hasServer]) => {
+      it(`with ${name}, shows no room and connects to nothing`, async () => {
+        mockFocused = true
         mockGroupChatEnabled = enabled
-        mockGroupRelayUrl = relayUrl
-        mockGroupEvents = MY_GROUP
+        mockGroupServer = hasServer ? groupServer.server : undefined
 
-        const { queryByTestId, queryByText } = renderInbox(BOTH)
+        const { queryByTestId } = renderInbox(BOTH)
+        await settle()
 
-        expect(queryByTestId("inbox-group-team")).toBeNull()
-        expect(queryByTestId("inbox-filter-groups")).toBeNull()
-        expect(queryByText("New group")).toBeNull()
-        expect(mockCreateGroupModal).not.toHaveBeenCalled()
-        expect(groupKeys()).toEqual([])
+        expect(queryByTestId("inbox-group")).toBeNull()
+        expect(groupServer.sockets).toEqual([])
       })
     })
 
@@ -366,84 +336,90 @@ describe("ChatInbox", () => {
     })
 
     it("shows All and Requests when there is a request", () => {
-      const { getByTestId, queryByTestId } = renderInbox(BOTH)
+      const { getByTestId } = renderInbox(BOTH)
 
       expect(getByTestId("inbox-filter-all")).toBeTruthy()
       expect(getByTestId("inbox-filter-requests")).toBeTruthy()
-      expect(queryByTestId("inbox-filter-groups")).toBeNull()
     })
   })
 
-  describe("while group chat is available", () => {
+  describe("with group chat", () => {
+    const pass = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms))
+    const roomKey = `lastSeen_room:wss://groups.example.com:${ME}`
+
     beforeEach(() => {
+      jest.useFakeTimers({ now: NOW * 1000 })
+      mockFocused = true
       mockGroupChatEnabled = true
-      mockGroupRelayUrl = GROUP_RELAY
-      mockGroupEvents = MY_GROUP
+      mockGroupServer = groupServer.server
+    })
+    afterEach(async () => {
+      cleanup()
+      await jest.advanceTimersByTimeAsync(60 * 1000)
+      jest.useRealTimers()
     })
 
-    it("lists the user's groups after Support, from the build's group server", () => {
-      const { getByTestId } = renderInbox(BOTH)
-
-      expect(getByTestId("inbox-support")).toBeTruthy()
-      expect(
-        within(getByTestId("inbox-group-team")).getByText("Market crew"),
-      ).toBeTruthy()
-      expect(groupKeys()).toEqual([
-        "nip29:my_admin_groups:" + ME,
-        "nip29:my_member_groups:" + ME,
-        "nip29:list_meta:team",
+    it("shows the room after Support, without a chip, and opens it", async () => {
+      const { getByTestId, queryByTestId, UNSAFE_getAllByProps } = renderInbox([
+        rumor("r1", FRIEND, "hi"),
       ])
-      mockEnsure.mock.calls
-        .filter(([key]) => String(key).startsWith("nip29:"))
-        .forEach((call) => expect(call[4]).toEqual([GROUP_RELAY]))
+      expect(
+        within(getByTestId("inbox-group")).getByText("News from the Flash team"),
+      ).toBeTruthy()
+      await pass(300)
 
-      fireEvent.press(getByTestId("inbox-group-team"))
-      expect(mockNavigate).toHaveBeenCalledWith("Nip29GroupChat", { groupId: "team" })
-    })
-
-    it("narrows to groups and offers New group there", async () => {
-      const { getByTestId, getByText, queryByText, queryByTestId } = renderInbox(BOTH)
-      await act(async () => {
-        fireEvent.press(getByTestId("inbox-filter-groups"))
-      })
-      expect(getByTestId("inbox-group-team")).toBeTruthy()
-      expect(queryByTestId("inbox-support")).toBeNull()
-      expect(queryByText(/see you at the market/)).toBeNull()
-
-      await act(async () => {
-        fireEvent.press(getByText("New group"))
-      })
-      expect(getByText("create-group-modal")).toBeTruthy()
-      expect(mockCreateGroupModal).toHaveBeenLastCalledWith(
-        expect.objectContaining({ relayUrls: [GROUP_RELAY] }),
+      const buttons = UNSAFE_getAllByProps({ accessibilityRole: "button" })
+      const ids = buttons.map((button) => button.props.testID)
+      expect(ids.indexOf("inbox-group")).toBeGreaterThan(ids.indexOf("inbox-support"))
+      expect(ids.indexOf("inbox-group")).toBeLessThan(
+        ids.indexOf(`conversation-${[ME, FRIEND].sort().join(",")}`),
       )
+      expect(queryByTestId("inbox-filters")).toBeNull()
+
+      fireEvent.press(getByTestId("inbox-group"))
+      expect(mockNavigate).toHaveBeenCalledWith("Nip29GroupChat")
     })
 
-    it("falls back to All, and stops asking, when group chat goes away", async () => {
-      const { getByTestId, getByText, queryByTestId, queryByText, rerender } =
-        renderInbox(BOTH)
-      await act(async () => {
-        fireEvent.press(getByTestId("inbox-filter-groups"))
-      })
-      expect(queryByText(/see you at the market/)).toBeNull()
+    it("shows the newest message, and a dot until it has been read", async () => {
+      groupServer.message(groupServer.admin, "We are\nopen", NOW - 120)
+      const { getByTestId, queryByTestId } = renderInbox(BOTH)
+      await pass(300)
+
+      const row = within(getByTestId("inbox-group"))
+      expect(row.getByText("Flash Community")).toBeTruthy()
+      expect(row.getByText(/^npub1\w+: We are open$/)).toBeTruthy()
+      expect(row.getByText("2m ago")).toBeTruthy()
+      expect(getByTestId("inbox-group-unread")).toBeTruthy()
+
+      await act(async () => updateLastSeen(roomKey.slice("lastSeen_".length), NOW - 120))
+      expect(queryByTestId("inbox-group-unread")).toBeNull()
+
+      groupServer.message(groupServer.admin, "And closed", NOW)
+      await pass(300)
+      expect(getByTestId("inbox-group-unread")).toBeTruthy()
+    })
+
+    it("connects only while the inbox is in front", async () => {
+      mockFocused = false
+      const { getByTestId } = renderInbox(BOTH)
+      await pass(300)
+
+      expect(getByTestId("inbox-group")).toBeTruthy()
+      expect(groupServer.sockets).toEqual([])
+    })
+
+    it("takes the room away, and hangs up, when group chat goes away", async () => {
+      const { queryByTestId, getByText, rerender } = renderInbox(BOTH)
+      await pass(300)
+      expect(groupServer.socket.readyState).toBe(1)
 
       mockGroupChatEnabled = false
-      await act(async () => {
-        rerender(inbox())
-      })
+      rerender(inbox())
+      await pass(30 * 1000)
 
-      expect(getByTestId("inbox-support")).toBeTruthy()
+      expect(queryByTestId("inbox-group")).toBeNull()
       expect(getByText(/see you at the market/)).toBeTruthy()
-      expect(queryByTestId("inbox-group-team")).toBeNull()
-      expect(queryByTestId("inbox-filter-groups")).toBeNull()
-      expect(queryByText("New group")).toBeNull()
-      expect(getByTestId("inbox-filter-all").props.accessibilityState).toEqual({
-        selected: true,
-      })
-      // Every group subscription that was made has been given back.
-      expect(mockRelease.mock.calls.map(([key]) => key)).toEqual(
-        expect.arrayContaining(groupKeys()),
-      )
+      expect(groupServer.socket.readyState).toBe(3)
     })
   })
 
