@@ -1,5 +1,11 @@
-import { Event, EventTemplate, Filter, matchFilter, verifyEvent } from "nostr-tools"
-import { makeAuthEvent } from "nostr-tools/nip42"
+import {
+  Event,
+  EventTemplate,
+  Filter,
+  matchFilter,
+  nip42,
+  verifyEvent,
+} from "nostr-tools"
 
 import type { GroupServer } from "./constants"
 import {
@@ -193,8 +199,9 @@ export class RoomConnection {
     const signIn = async (challenge: string) => {
       let auth: Event
       try {
-        auth = await this.sign(makeAuthEvent(this.server.url, challenge))
-      } catch {
+        auth = await this.sign(nip42.makeAuthEvent(this.server.url, challenge))
+      } catch (err) {
+        console.warn("[GroupChat] could not sign in:", err)
         if (this.socket === socket) this.refuse(CANNOT_SIGN)
         return
       }
