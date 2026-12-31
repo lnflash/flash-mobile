@@ -147,6 +147,10 @@ export class GroupRoom {
     this.connection.retry()
   }
 
+  networkIsBack() {
+    this.connection.networkIsBack()
+  }
+
   /** Loads the page before the oldest message here. */
   async loadOlder(): Promise<void> {
     if (this.loadingOlder || !this.state.hasOlder) return

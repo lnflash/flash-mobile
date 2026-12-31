@@ -137,6 +137,16 @@ export class RoomConnection {
     this.connect()
   }
 
+  /**
+   * The phone is on a network again: tries now, and the waits start over. A
+   * refusal has nothing to do with the network and stands.
+   */
+  networkIsBack() {
+    if (this.status.phase !== "connecting") return
+    this.failures = 0
+    this.retry()
+  }
+
   /** Hands an event to the server. Resolves once the server has taken it. */
   publish(event: Event): Promise<void> {
     if (this.status.phase !== "ready") {

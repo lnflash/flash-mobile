@@ -179,6 +179,31 @@ describe("trying again", () => {
     expect(room.getState().status).toEqual({ phase: "ready" })
   })
 
+  it("tries at once when the phone is on a network again, and the waits start over", async () => {
+    setServer({ down: true })
+    const { room } = openRoom()
+    await pass(1)
+    for (const wait of [2, 4, 8, 16]) await pass(wait * 1000 + 1)
+    expect(server.sockets).toHaveLength(5)
+
+    // Often a moment before the server can be reached.
+    room.networkIsBack()
+    await pass(1)
+    expect(server.sockets).toHaveLength(6)
+    expect(room.getState().status).toEqual({ phase: "connecting", failures: 1 })
+
+    setServer({ down: false })
+    await pass(2000)
+    expect(server.sockets).toHaveLength(7)
+    await pass(200)
+    expect(room.getState().status).toEqual({ phase: "ready" })
+
+    // Nothing to do while it works.
+    room.networkIsBack()
+    await pass(100)
+    expect(server.sockets).toHaveLength(7)
+  })
+
   it("asks again on the same connection while the account check is busy", async () => {
     setServer({ requestRefusal: "error: busy: try again" })
     const { room } = openRoom()
