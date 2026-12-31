@@ -241,7 +241,7 @@ export type RootStackParamList = {
   NostrSettingsScreen: undefined
   Contacts: undefined
   SignInViaQRCode: undefined
-  Nip29GroupChat: { groupId: string }
+  Nip29GroupChat: undefined
   InviteFriend: undefined
   MyReferrals: undefined
   InviteFriendSuccess?: {

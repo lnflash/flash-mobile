@@ -115,7 +115,6 @@ export const App = () => {
           <PersistGate loading={null} persistor={persistor}>
             <PersistentStateProvider>
               <ChatContextProvider>
-                {/* NIP-29 group chat is mounted per-group by the chat screen, not globally. */}
                 <ActivityIndicatorProvider>
                   <TypesafeI18n locale={deviceLocale}>
                     <ThemeProvider theme={theme}>

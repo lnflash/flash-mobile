@@ -40,8 +40,8 @@ const AssistantServerFallbackKey = "assistantServerFallback"
 // only while assistantEnabled is on too (ask-flash-screen.tsx).
 const AssistantOnDeviceModelKey = "assistantOnDeviceModel"
 // Group chat. Off until Remote Config turns it on, on the Local instance and
-// in test builds too. The flag alone shows nothing: the build also needs a
-// group server address (app/screens/chat/GroupChat/constants.ts).
+// in test builds too. The flag alone shows nothing: the instance also needs
+// a group server (app/screens/chat/GroupChat/constants.ts).
 const GroupChatEnabledKey = "groupChatEnabled"
 
 // The eCash Card order entries and route follow the build, not the instance

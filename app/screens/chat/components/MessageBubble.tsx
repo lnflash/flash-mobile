@@ -14,6 +14,8 @@ import { Swipeable } from "react-native-gesture-handler"
 import Icon from "react-native-vector-icons/Ionicons"
 import { nip19 } from "nostr-tools"
 import { Rumor, sendStateOf } from "@app/utils/nostr"
+import { ChatAvatar } from "../inbox/ChatAvatar"
+import { profileNameOf } from "../inbox/inbox-rows"
 import { ReactionPicker } from "./ReactionPicker"
 import type { ReactionEntry } from "../chatContext"
 import { makeStyles, useTheme } from "@rneui/themed"
@@ -26,10 +28,19 @@ type Props = {
   profileMap: Map<string, any>
   reactions: ReactionEntry[]
   parentRumor: Rumor | null
-  onReply: (rumor: Rumor) => void
+  /** Without it the message cannot be swiped to reply to. */
+  onReply?: (rumor: Rumor) => void
   onReact: (emoji: string) => void
   isGroupChat?: boolean
-  onAdminPress?: () => void
+  /** Shown beside the sender's name in a group: what they are there. */
+  senderBadge?: string
+  /**
+   * The sender's picture is left out in a group of strangers: fetching it
+   * would tell whoever hosts it who is reading.
+   */
+  hideSenderPicture?: boolean
+  /** What a long press opens, in place of the reactions. */
+  onOpenMenu?: () => void
   deliveryInfo?: DeliveryInfo
   /** Offered on a message of the user's own that no relay took. */
   onRetry?: () => void
@@ -41,7 +52,13 @@ const formatTime = (createdAt: number) =>
     minute: "2-digit",
   })
 
+// Only text its owner chose as a name: a profile is any JSON, and one whose
+// name is not text must not take the screen down for everyone in the chat.
+const nameOf = (pubkey: string, profileMap: Props["profileMap"]) =>
+  profileNameOf(profileMap.get(pubkey)) || nip19.npubEncode(pubkey).slice(0, 10)
+
 const MAX_AVATARS = 3
+const AVATAR_SIZE = 32
 
 function groupReactions(
   reactions: ReactionEntry[],
@@ -70,7 +87,9 @@ export const MessageBubble: React.FC<Props> = ({
   onReply,
   onReact,
   isGroupChat = false,
-  onAdminPress,
+  senderBadge,
+  hideSenderPicture = false,
+  onOpenMenu,
   deliveryInfo,
   onRetry,
 }) => {
@@ -86,18 +105,14 @@ export const MessageBubble: React.FC<Props> = ({
   const swipeableRef = useRef<Swipeable>(null)
 
   const senderProfile = profileMap.get(rumor.pubkey)
-  const senderName =
-    senderProfile?.name ||
-    senderProfile?.username ||
-    senderProfile?.nip05 ||
-    nip19.npubEncode(rumor.pubkey).slice(0, 10)
+  const senderName = nameOf(rumor.pubkey, profileMap)
 
   const replyTag = rumor.tags.find((t) => t[0] === "e" && t[3] === "reply")
   const groupedReactions = groupReactions(reactions)
 
   const handleLongPress = (e: GestureResponderEvent) => {
-    if (onAdminPress) {
-      onAdminPress()
+    if (onOpenMenu) {
+      onOpenMenu()
     } else {
       setPickerPosition({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY })
       setPickerVisible(true)
@@ -120,10 +135,11 @@ export const MessageBubble: React.FC<Props> = ({
     <>
       <Swipeable
         ref={swipeableRef}
+        enabled={Boolean(onReply)}
         renderRightActions={isMe ? renderRightActions : undefined}
         renderLeftActions={!isMe ? renderLeftActions : undefined}
         onSwipeableOpen={() => {
-          onReply(rumor)
+          onReply?.(rumor)
           swipeableRef.current?.close()
         }}
         friction={2}
@@ -133,28 +149,43 @@ export const MessageBubble: React.FC<Props> = ({
         <View style={[styles.row, isMe ? styles.rowSent : styles.rowReceived]}>
           {/* Avatar for received messages in group chats */}
           {!isMe && isGroupChat && (
-            <Image
-              source={{
-                uri:
-                  senderProfile?.picture ||
-                  "https://pfp.nostr.build/520649f789e06c2a3912765c0081584951e91e3b5f3366d2ae08501162a5083b.jpg",
-              }}
-              style={styles.avatar}
-            />
+            <View style={styles.avatar}>
+              <ChatAvatar
+                uri={hideSenderPicture ? undefined : senderProfile?.picture}
+                name={profileNameOf(senderProfile)}
+                size={AVATAR_SIZE}
+              />
+            </View>
           )}
 
           <View
             style={[styles.bubbleWrapper, deliveryInfo?.pending && styles.bubblePending]}
           >
             {/* Sender name in group chats */}
-            {!isMe && isGroupChat && <Text style={styles.senderName}>{senderName}</Text>}
+            {!isMe && isGroupChat && (
+              <View style={styles.senderRow}>
+                <Text style={styles.senderName} numberOfLines={1}>
+                  {senderName}
+                </Text>
+                {/* A shape of its own: nobody can write one into their name. */}
+                {senderBadge ? (
+                  <View style={styles.senderBadge}>
+                    <Icon
+                      name="shield-checkmark"
+                      size={11}
+                      color={sg.color.accentOnFill}
+                    />
+                    <Text style={styles.senderBadgeText}>{senderBadge}</Text>
+                  </View>
+                ) : null}
+              </View>
+            )}
 
             {/* Quoted reply preview */}
             {replyTag && parentRumor && (
               <View style={styles.replyPreview}>
                 <Text style={styles.replyPreviewAuthor}>
-                  {profileMap.get(parentRumor.pubkey)?.name ||
-                    nip19.npubEncode(parentRumor.pubkey).slice(0, 10)}
+                  {nameOf(parentRumor.pubkey, profileMap)}
                 </Text>
                 <Text style={styles.replyPreviewText} numberOfLines={1}>
                   {parentRumor.content}
@@ -361,9 +392,6 @@ const useStyles = makeStyles((theme) => {
       justifyContent: "flex-start",
     },
     avatar: {
-      width: 32,
-      height: 32,
-      borderRadius: 16,
       marginRight: sg.space.sm,
       alignSelf: "flex-end",
       marginBottom: sg.space.xs,
@@ -378,8 +406,28 @@ const useStyles = makeStyles((theme) => {
       fontSize: sg.type.caption.size,
       fontFamily: sg.font.semibold,
       color: sg.color.textMuted,
-      marginBottom: 2,
+      flexShrink: 1,
       marginLeft: sg.space.xs,
+    },
+    senderRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: sg.space.sm,
+      marginBottom: 2,
+    },
+    senderBadge: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: sg.space.xs,
+      paddingHorizontal: sg.space.sm,
+      borderRadius: sg.space.sm,
+      backgroundColor: sg.color.accent,
+    },
+    senderBadgeText: {
+      fontSize: sg.type.handle.size,
+      lineHeight: sg.type.caption.lineHeight,
+      fontFamily: sg.font.semibold,
+      color: sg.color.accentOnFill,
     },
     replyPreview: {
       backgroundColor: sg.row.avatarFill,
