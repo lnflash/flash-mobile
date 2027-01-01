@@ -3,7 +3,7 @@ import { AppState } from "react-native"
 
 import { useFeatureFlags } from "@app/config/feature-flags-context"
 import { useAppConfig } from "@app/hooks/use-app-config"
-import { useOnNetworkReturn } from "@app/hooks/use-on-network-return"
+import { useOnNetworkChange } from "@app/hooks/use-on-network-change"
 import { getSigner } from "@app/nostr/signer"
 
 import { useChatContext } from "../chatContext"
@@ -70,7 +70,7 @@ export const useGroupRoom = (
     }
   }, [room, shown])
 
-  useOnNetworkReturn(() => room?.networkIsBack())
+  useOnNetworkChange(() => room?.networkChanged())
 
   return { room, state }
 }

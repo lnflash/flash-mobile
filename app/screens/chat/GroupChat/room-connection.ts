@@ -138,13 +138,16 @@ export class RoomConnection {
   }
 
   /**
-   * The phone is on a network again: tries now, and the waits start over. A
-   * refusal has nothing to do with the network and stands.
+   * The phone is on another network, or on one again: tries now, and the waits
+   * start over. A try under way is dropped, because it hangs when it began on
+   * a network that leads nowhere. A connection that worked has to show that it
+   * still does. A refusal has nothing to do with the network and stands.
    */
-  networkIsBack() {
-    if (this.status.phase !== "connecting") return
-    this.failures = 0
-    this.retry()
+  networkChanged() {
+    if (this.status.phase === "connecting") {
+      this.failures = 0
+      this.connect()
+    } else if (this.status.phase === "ready") this.pingLater(0)
   }
 
   /** Hands an event to the server. Resolves once the server has taken it. */
@@ -359,7 +362,7 @@ export class RoomConnection {
     this.pingLater()
   }
 
-  private pingLater() {
+  private pingLater(wait = PING_EVERY_MS) {
     // One at a time: an answer can come after the requests were opened again.
     clearTimeout(this.pingTimer)
     this.pingTimer = setTimeout(() => {
@@ -377,7 +380,7 @@ export class RoomConnection {
         },
         onRefused: answered,
       })
-    }, PING_EVERY_MS)
+    }, wait)
   }
 
   // ----- Ending and trying again -----

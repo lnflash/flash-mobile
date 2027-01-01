@@ -477,14 +477,15 @@ describe("the phone", () => {
     await open()
     setServer({ down: true })
     act(() => {
-      tell({ isConnected: false } as NetInfoState)
+      tell({ type: "wifi", isConnected: true } as NetInfoState)
+      tell({ type: "none", isConnected: false } as NetInfoState)
       server.socket.drop()
     })
     await pass(40 * 1000)
     const tries = server.sockets.length
 
     setServer({ down: false })
-    act(() => tell({ isConnected: true } as NetInfoState))
+    act(() => tell({ type: "wifi", isConnected: true } as NetInfoState))
     await pass(300)
     expect(server.sockets).toHaveLength(tries + 1)
     expect(server.socket.readyState).toBe(1)

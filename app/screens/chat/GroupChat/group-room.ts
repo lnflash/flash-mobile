@@ -147,8 +147,8 @@ export class GroupRoom {
     this.connection.retry()
   }
 
-  networkIsBack() {
-    this.connection.networkIsBack()
+  networkChanged() {
+    this.connection.networkChanged()
   }
 
   /** Loads the page before the oldest message here. */

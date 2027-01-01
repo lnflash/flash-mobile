@@ -179,7 +179,7 @@ describe("trying again", () => {
     expect(room.getState().status).toEqual({ phase: "ready" })
   })
 
-  it("tries at once when the phone is on a network again, and the waits start over", async () => {
+  it("tries at once on another network, and the waits start over", async () => {
     setServer({ down: true })
     const { room } = openRoom()
     await pass(1)
@@ -187,7 +187,7 @@ describe("trying again", () => {
     expect(server.sockets).toHaveLength(5)
 
     // Often a moment before the server can be reached.
-    room.networkIsBack()
+    room.networkChanged()
     await pass(1)
     expect(server.sockets).toHaveLength(6)
     expect(room.getState().status).toEqual({ phase: "connecting", failures: 1 })
@@ -197,11 +197,49 @@ describe("trying again", () => {
     expect(server.sockets).toHaveLength(7)
     await pass(200)
     expect(room.getState().status).toEqual({ phase: "ready" })
+  })
 
-    // Nothing to do while it works.
-    room.networkIsBack()
+  it("drops a try that hangs when the phone moves to another network", async () => {
+    setServer({ silent: true })
+    const { room } = openRoom()
+    await pass(3000)
+    expect(server.sockets).toHaveLength(1)
+
+    setServer({ silent: false })
+    room.networkChanged()
+    await pass(200)
+    expect(server.sockets[0].readyState).toBe(3)
+    expect(server.sockets).toHaveLength(2)
+    expect(room.getState().status).toEqual({ phase: "ready" })
+  })
+
+  it("asks a working connection whether it still is one on another network", async () => {
+    const { room } = await connected()
+    const asked = server.socket.sent("REQ").length
+    room.networkChanged()
     await pass(100)
-    expect(server.sockets).toHaveLength(7)
+    expect(server.socket.sent("REQ")).toHaveLength(asked + 1)
+    expect(server.sockets).toHaveLength(1)
+    expect(room.getState().status).toEqual({ phase: "ready" })
+
+    setServer({ silent: true })
+    room.networkChanged()
+    await pass(PING_TIMEOUT_MS + 10)
+    expect(room.getState().status).toEqual({ phase: "connecting", failures: 1 })
+  })
+
+  it("leaves a refusal and a room nobody looks at alone", async () => {
+    setServer({ requestRefusal: "blocked: banned: you were removed from this room" })
+    const { room } = openRoom()
+    await settle()
+    room.networkChanged()
+    await pass(1000)
+    expect(server.sockets).toHaveLength(1)
+
+    room.setInFront(false)
+    room.networkChanged()
+    await pass(1000)
+    expect(server.sockets).toHaveLength(1)
   })
 
   it("asks again on the same connection while the account check is busy", async () => {
