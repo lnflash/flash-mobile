@@ -213,6 +213,37 @@ describe("trying again", () => {
     expect(room.getState().status).toEqual({ phase: "ready" })
   })
 
+  it("closes a connection it gave up on as soon as that opens", async () => {
+    setServer({ opensAfter: 5000 })
+    const { room } = openRoom()
+    await pass(3000)
+    setServer({ opensAfter: 0 })
+    room.networkChanged()
+    await pass(200)
+    expect(room.getState().status).toEqual({ phase: "ready" })
+    expect(server.sockets[0].readyState).not.toBe(3)
+
+    await pass(3000)
+    expect(server.sockets[0].readyState).toBe(3)
+    expect(server.sockets[0].frames).toEqual([])
+    expect(room.getState().status).toEqual({ phase: "ready" })
+    expect(server.sockets).toHaveLength(2)
+  })
+
+  it("takes several reports of one change as one", async () => {
+    setServer({ down: true })
+    const { room } = openRoom()
+    await pass(1000)
+    setServer({ down: false, opensAfter: 500 })
+    room.networkChanged()
+    room.networkChanged()
+    await pass(300)
+    room.networkChanged()
+    await pass(1000)
+    expect(server.sockets).toHaveLength(2)
+    expect(room.getState().status).toEqual({ phase: "ready" })
+  })
+
   it("asks a working connection whether it still is one on another network", async () => {
     const { room } = await connected()
     const asked = server.socket.sent("REQ").length

@@ -59,6 +59,11 @@ export const PING_EVERY_MS = 30 * 1000
 export const PING_TIMEOUT_MS = 10 * 1000
 export const RETRY_FIRST_MS = 2 * 1000
 export const RETRY_MAX_MS = 60 * 1000
+/**
+ * A try this young is not dropped for another network. One change brings
+ * several reports within moments: each screen's own, and the API in reach.
+ */
+export const JUST_TRIED_MS = 1000
 /** A connection that worked this long was fine, and the waits start over. */
 export const HEALTHY_AFTER_MS = 30 * 1000
 
@@ -103,6 +108,7 @@ export class RoomConnection {
   /** What the server last said about the connection as a whole. */
   private notice?: Refusal
   private failures = 0
+  private triedAt = 0
   private readyAt?: number
   private loadTimer?: ReturnType<typeof setTimeout>
   private retryTimer?: ReturnType<typeof setTimeout>
@@ -146,6 +152,7 @@ export class RoomConnection {
   networkChanged() {
     if (this.status.phase === "connecting") {
       this.failures = 0
+      if (this.socket && Date.now() - this.triedAt < JUST_TRIED_MS) return
       this.connect()
     } else if (this.status.phase === "ready") this.pingLater(0)
   }
@@ -204,6 +211,7 @@ export class RoomConnection {
 
     const socket = new WebSocket(this.server.url)
     this.socket = socket
+    this.triedAt = Date.now()
     let signingIn = false
     let authId: string | undefined
 
@@ -241,6 +249,11 @@ export class RoomConnection {
         return
       }
       this.receive(frame)
+    }
+    // React Native on Android forgets a close() that comes before the
+    // connection is there, and it would stay open with nobody using it.
+    socket.onopen = () => {
+      if (this.socket !== socket) socket.close()
     }
     // A failed socket reports an error and then that it closed.
     socket.onclose = () => {
@@ -443,7 +456,7 @@ export class RoomConnection {
     this.requests.clear()
     const publishing = Array.from(this.publishing.values())
     this.publishing.clear()
-    // Also while it is still connecting: it would open later, with nobody left.
+    // While it is still connecting, its onopen does this.
     socket?.close()
 
     requests.forEach((request) => request.onLost?.())
