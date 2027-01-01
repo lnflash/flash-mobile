@@ -60,6 +60,11 @@ describe("the group chat servers", () => {
     expect(new Set(keys).size).toBe(keys.length)
   })
 
+  // Its key can then be changed without waiting for an app update.
+  it("have a spare key for customers' server", () => {
+    expect(GROUP_SERVERS.Main?.relayPubkeys).toHaveLength(2)
+  })
+
   it("have their addresses in constants.ts and nowhere else", () => {
     expect(
       filesWith(
