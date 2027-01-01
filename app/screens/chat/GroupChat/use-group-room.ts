@@ -3,6 +3,7 @@ import { AppState } from "react-native"
 
 import { useFeatureFlags } from "@app/config/feature-flags-context"
 import { useAppConfig } from "@app/hooks/use-app-config"
+import { useOnNetworkChange } from "@app/hooks/use-on-network-change"
 import { getSigner } from "@app/nostr/signer"
 
 import { useChatContext } from "../chatContext"
@@ -68,6 +69,8 @@ export const useGroupRoom = (
       if (current !== room) room.close()
     }
   }, [room, shown])
+
+  useOnNetworkChange(() => room?.networkChanged())
 
   return { room, state }
 }

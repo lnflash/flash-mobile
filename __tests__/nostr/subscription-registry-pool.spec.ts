@@ -145,6 +145,34 @@ describe("the runtime's subscriptions on a real pool", () => {
     )
   })
 
+  it("try at once on another network, and leave alone what works or is in the background", async () => {
+    mockRefusing = true
+    runtime.ensureSubscription("inbox", GIFT_WRAPS, undefined, undefined, INBOX_RELAYS)
+    // Tries after 0, 1, 3 and 7 seconds; the next would be after 15.
+    await jest.advanceTimersByTimeAsync(7500)
+    expect(mockSockets).toHaveLength(4 * INBOX_RELAYS.length)
+
+    runtime.onNetworkChange()
+    await jest.advanceTimersByTimeAsync(100)
+    expect(mockSockets).toHaveLength(5 * INBOX_RELAYS.length)
+    mockRefusing = false
+    // The waits started over.
+    await jest.advanceTimersByTimeAsync(1100)
+    expect(mockSockets).toHaveLength(6 * INBOX_RELAYS.length)
+    expect(mockRequests).toHaveLength(INBOX_RELAYS.length)
+
+    runtime.onNetworkChange()
+    await jest.advanceTimersByTimeAsync(100)
+    expect(mockRequests).toHaveLength(INBOX_RELAYS.length)
+
+    runtime.onBackground()
+    await jest.advanceTimersByTimeAsync(100)
+    runtime.onNetworkChange()
+    await jest.advanceTimersByTimeAsync(5000)
+    expect(mockRequests).toHaveLength(INBOX_RELAYS.length)
+    expect(mockSockets).toHaveLength(6 * INBOX_RELAYS.length)
+  })
+
   it("close every connection in the background, open none there, and start on new ones in front", async () => {
     runtime.ensureSubscription("inbox", GIFT_WRAPS, undefined, undefined, INBOX_RELAYS)
     runtime.ensureSubscription("contacts", { kinds: [3] })

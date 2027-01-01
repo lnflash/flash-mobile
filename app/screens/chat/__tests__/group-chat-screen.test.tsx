@@ -6,6 +6,7 @@
  */
 import React from "react"
 import AsyncStorage from "@react-native-async-storage/async-storage"
+import NetInfo, { NetInfoState } from "@react-native-community/netinfo"
 import { act, cleanup, fireEvent, render, within } from "@testing-library/react-native"
 import { ThemeProvider } from "@rneui/themed"
 import Clipboard from "@react-native-clipboard/clipboard"
@@ -467,6 +468,29 @@ describe("for staff", () => {
 })
 
 describe("the phone", () => {
+  it("comes back at once when the phone is on a network again", async () => {
+    let tell: (state: NetInfoState) => void = () => undefined
+    ;(NetInfo.addEventListener as jest.Mock).mockImplementationOnce((listener) => {
+      tell = listener
+      return jest.fn()
+    })
+    await open()
+    setServer({ down: true })
+    act(() => {
+      tell({ type: "wifi", isConnected: true } as NetInfoState)
+      tell({ type: "none", isConnected: false } as NetInfoState)
+      server.socket.drop()
+    })
+    await pass(40 * 1000)
+    const tries = server.sockets.length
+
+    setServer({ down: false })
+    act(() => tell({ type: "wifi", isConnected: true } as NetInfoState))
+    await pass(300)
+    expect(server.sockets).toHaveLength(tries + 1)
+    expect(server.socket.readyState).toBe(1)
+  })
+
   it("hangs up in the background and comes back in front", async () => {
     let tell: (state: AppStateStatus) => void = () => undefined
     jest.spyOn(AppState, "addEventListener").mockImplementation((_, listener) => {

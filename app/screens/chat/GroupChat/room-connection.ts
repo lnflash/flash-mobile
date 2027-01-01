@@ -1,5 +1,11 @@
-import { Event, EventTemplate, Filter, matchFilter, verifyEvent } from "nostr-tools"
-import { makeAuthEvent } from "nostr-tools/nip42"
+import {
+  Event,
+  EventTemplate,
+  Filter,
+  matchFilter,
+  nip42,
+  verifyEvent,
+} from "nostr-tools"
 
 import type { GroupServer } from "./constants"
 import {
@@ -53,6 +59,11 @@ export const PING_EVERY_MS = 30 * 1000
 export const PING_TIMEOUT_MS = 10 * 1000
 export const RETRY_FIRST_MS = 2 * 1000
 export const RETRY_MAX_MS = 60 * 1000
+/**
+ * A try this young is not dropped for another network. One change brings
+ * several reports within moments: each screen's own, and the API in reach.
+ */
+export const JUST_TRIED_MS = 1000
 /** A connection that worked this long was fine, and the waits start over. */
 export const HEALTHY_AFTER_MS = 30 * 1000
 
@@ -97,6 +108,7 @@ export class RoomConnection {
   /** What the server last said about the connection as a whole. */
   private notice?: Refusal
   private failures = 0
+  private triedAt = 0
   private readyAt?: number
   private loadTimer?: ReturnType<typeof setTimeout>
   private retryTimer?: ReturnType<typeof setTimeout>
@@ -129,6 +141,20 @@ export class RoomConnection {
     // A try that is under way is left alone.
     if (this.socket && this.retryTimer === undefined) return
     this.connect()
+  }
+
+  /**
+   * The phone is on another network, or on one again: tries now, and the waits
+   * start over. A try under way is dropped, because it hangs when it began on
+   * a network that leads nowhere. A connection that worked has to show that it
+   * still does. A refusal has nothing to do with the network and stands.
+   */
+  networkChanged() {
+    if (this.status.phase === "connecting") {
+      this.failures = 0
+      if (this.socket && Date.now() - this.triedAt < JUST_TRIED_MS) return
+      this.connect()
+    } else if (this.status.phase === "ready") this.pingLater(0)
   }
 
   /** Hands an event to the server. Resolves once the server has taken it. */
@@ -185,6 +211,7 @@ export class RoomConnection {
 
     const socket = new WebSocket(this.server.url)
     this.socket = socket
+    this.triedAt = Date.now()
     let signingIn = false
     let authId: string | undefined
 
@@ -193,8 +220,9 @@ export class RoomConnection {
     const signIn = async (challenge: string) => {
       let auth: Event
       try {
-        auth = await this.sign(makeAuthEvent(this.server.url, challenge))
-      } catch {
+        auth = await this.sign(nip42.makeAuthEvent(this.server.url, challenge))
+      } catch (err) {
+        console.warn("[GroupChat] could not sign in:", err)
         if (this.socket === socket) this.refuse(CANNOT_SIGN)
         return
       }
@@ -221,6 +249,11 @@ export class RoomConnection {
         return
       }
       this.receive(frame)
+    }
+    // React Native on Android forgets a close() that comes before the
+    // connection is there, and it would stay open with nobody using it.
+    socket.onopen = () => {
+      if (this.socket !== socket) socket.close()
     }
     // A failed socket reports an error and then that it closed.
     socket.onclose = () => {
@@ -342,7 +375,7 @@ export class RoomConnection {
     this.pingLater()
   }
 
-  private pingLater() {
+  private pingLater(wait = PING_EVERY_MS) {
     // One at a time: an answer can come after the requests were opened again.
     clearTimeout(this.pingTimer)
     this.pingTimer = setTimeout(() => {
@@ -360,7 +393,7 @@ export class RoomConnection {
         },
         onRefused: answered,
       })
-    }, PING_EVERY_MS)
+    }, wait)
   }
 
   // ----- Ending and trying again -----
@@ -423,7 +456,7 @@ export class RoomConnection {
     this.requests.clear()
     const publishing = Array.from(this.publishing.values())
     this.publishing.clear()
-    // Also while it is still connecting: it would open later, with nobody left.
+    // While it is still connecting, its onopen does this.
     socket?.close()
 
     requests.forEach((request) => request.onLost?.())

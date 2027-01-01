@@ -28,6 +28,7 @@ type Draft = { content?: string; at?: number; tags: string[][] }
 
 export class FakeSocket {
   readyState = 0
+  onopen?: () => void
   onmessage?: (message: { data: string }) => void
   onclose?: () => void
   /** Everything the app sent. */
@@ -45,9 +46,12 @@ export class FakeSocket {
     setTimeout(() => this.readyState === 1 && this.server.take(this, frame), 0)
   }
 
-  /** The app hangs up. A phone reports that later, or never. */
+  /**
+   * The app hangs up. A phone reports that later, or never. Before the
+   * connection is there Android forgets it, and the connection opens.
+   */
   close() {
-    this.readyState = 3
+    this.readyState = this.readyState === 0 ? 2 : 3
     this.requests.clear()
   }
 
@@ -81,6 +85,8 @@ export class FakeGroupServer {
 
   /** Nobody can connect. */
   down = false
+  /** How long it takes until a connection is there. */
+  opensAfter = 0
   /** Connections open, and then nothing is ever answered. */
   silent = false
   /** The answer to a sign-in, when it is not yes. */
@@ -97,14 +103,14 @@ export class FakeGroupServer {
       const socket = new FakeSocket(url, this)
       this.sockets.push(socket)
       setTimeout(() => {
-        if (socket.readyState !== 0) return
         if (this.down) {
           socket.drop()
           return
         }
         socket.readyState = 1
+        socket.onopen?.()
         if (!this.silent) socket.say("AUTH", `challenge-${this.sockets.length}`)
-      }, 0)
+      }, this.opensAfter)
       return socket
     }
     globalThis.WebSocket = jest.fn(connect) as unknown as typeof WebSocket

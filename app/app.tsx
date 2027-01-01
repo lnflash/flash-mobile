@@ -54,6 +54,7 @@ import { NotificationsProvider } from "./components/notification"
 import { RootSafeAreaProvider } from "./components/root-safe-area-provider"
 import { FlashcardProvider } from "./contexts/Flashcard"
 import { useTopUpMinter } from "./hooks/use-card-top-up"
+import { useOnNetworkChange } from "./hooks/use-on-network-change"
 import { DevLinks } from "./components/dev-links"
 import { PersistGate } from "redux-persist/integration/react"
 import { useEffect } from "react"
@@ -74,6 +75,15 @@ startLoadingPersistentState()
  */
 const CardTopUpMinter = () => {
   useTopUpMinter()
+  return null
+}
+
+/**
+ * Brings private chat back as soon as the phone has a network again, instead
+ * of after the wait that was running, which can be a minute.
+ */
+const ChatNetworkWatcher = () => {
+  useOnNetworkChange(() => nostrRuntime.onNetworkChange())
   return null
 }
 
@@ -147,6 +157,7 @@ export const App = () => {
                                     <DepositWatcher />
                                     <UsdtWalletScope />
                                     <CardTopUpMinter />
+                                    <ChatNetworkWatcher />
                                     <BreezProvider>
                                       {/* Inside NavigationContainerWrapper on
                                           purpose: the scan sheet only gets

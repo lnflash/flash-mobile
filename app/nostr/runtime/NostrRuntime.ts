@@ -27,6 +27,10 @@ export class NostrRuntime {
     this.relayManager.disconnectAll()
   }
 
+  onNetworkChange() {
+    this.subscriptions.hurry()
+  }
+
   /** 🔑 Public API */
 
   getEventStore() {

@@ -109,6 +109,18 @@ export class SubscriptionRegistry {
     }
   }
 
+  /**
+   * The phone is on another network, or on one again: what was waiting to try
+   * again does so now, and the waits start over. What works is left alone.
+   */
+  hurry() {
+    if (this.pausedAt !== undefined) return
+    for (const [key, entry] of this.subs.entries()) {
+      if (!entry.caughtUp) entry.retryMs = RETRY_FIRST_MS
+      if (entry.retryTimer !== undefined) this._subscribe(key, entry, true)
+    }
+  }
+
   clear() {
     // Clear map before closing so onclose handlers do not trigger reconnects
     const entries = Array.from(this.subs.values())
