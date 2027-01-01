@@ -1,0 +1,4 @@
+- New in your chats: Flash Community, with news from the Flash team. It appears shortly after this update
+- Flash Support now stays at the top of your chats
+- Chat is back within seconds after you lose signal
+- If the ID check for your USD account is not approved, the app now tells you why and what to do

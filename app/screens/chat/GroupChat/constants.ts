@@ -25,7 +25,10 @@ export type GroupServer = {
 export const GROUP_SERVERS: Partial<Record<GaloyInstanceName, GroupServer>> = {
   Main: {
     url: "wss://groups.flashapp.me",
-    relayPubkeys: ["161f283f1853438793f6b8bcc71b125aeab4a90093a3de882036d60d39a4af6e"],
+    relayPubkeys: [
+      "161f283f1853438793f6b8bcc71b125aeab4a90093a3de882036d60d39a4af6e",
+      "9a00b7b4d7427610acd591c80ee63a5310ae25e6d8ed5dd998b4ec0b590db69c",
+    ],
     roomId: "flashcommunity",
   },
   Test: {
