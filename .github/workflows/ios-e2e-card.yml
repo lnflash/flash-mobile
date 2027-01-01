@@ -1,7 +1,9 @@
 # Flashcard e2e (ENG-634): Maestro flows on an iOS simulator against the real
 # cashu-javacard applet in jCardSim (cardsim) and a local Nutshell on
-# FakeWallet. Advisory: nightly, on demand, and on PRs that touch the card
-# path, the send seam (app/payments) or the assistant (app/assistant); not a
+# FakeWallet. The cardsim/jest legs that skip the simulator (the 100 ppk fee
+# leg and the three mint-B legs) run on Linux; only the two flow legs need
+# macOS. Advisory: nightly, on demand, and on PRs that touch the card path,
+# the send seam (app/payments) or the assistant (app/assistant); not a
 # required check. See .maestro/flashcard/README.md.
 name: iOS e2e (Flashcard)
 
@@ -78,9 +80,10 @@ env:
   # Nutshell 0.20.3, the public release nearest forge's 0.20.3.1 (architect's
   # decision 6). It pins a breez-sdk-spark range PyPI no longer has, which
   # FakeWallet never uses: it is installed without its dependencies, and they
-  # are installed beside it with 0.21.1, which publishes Python 3.12 macOS
-  # universal wheels (including the ARM64 GitHub runner). FakeWallet only
-  # needs the module to import (sparkl2.py subclasses EventListener at load).
+  # are installed beside it with 0.25.0, which publishes Python 3.12 macOS
+  # universal wheels (including the ARM64 GitHub runner) and manylinux
+  # wheels for the Linux cardsim legs. FakeWallet only needs the module to
+  # import (sparkl2.py subclasses EventListener at load).
   # Upstream prunes old releases from PyPI (0.18.0, then 0.21.1 on 2026-12-16);
   # 0.25.0 is the oldest release that is still there.
   # marshmallow and limits are capped because their current majors break its
@@ -96,32 +99,249 @@ env:
   FIXTURES_URL: http://localhost:9877
 
 jobs:
-  flashcard-e2e:
-    name: Flashcard ${{ matrix.mintB && 'second mint' || 'flows' }} (iOS simulator, ${{ matrix.ids }} keyset ids, ${{ matrix.fee }} ppk)
-    runs-on: macos-15
-    # A maintainer can allow specific PRs to use a temporary TEST session.
-    # The review environment also enforces the allowed pull-request refs.
+  # Cardsim, Nutshell and the opt-in jest specs: no simulator, Xcode or
+  # Maestro. These four legs used to occupy macos-15 runners for ~10 minutes
+  # each and were among the jobs GitHub cancelled when six macOS legs queued
+  # at once (runs 52983196674, 52340260752).
+  flashcard-cardsim:
+    name: Flashcard ${{ matrix.mintB && 'second mint' || 'cardsim' }} (${{ matrix.ids }} keyset ids, ${{ matrix.fee }} ppk)
+    runs-on: ubuntu-latest
     environment:
-      name: ${{ matrix.flows && github.event.pull_request.head.repo.full_name == github.repository && contains(fromJSON(vars.FLASHCARD_PRIVATE_REVIEW_PRS || '[]'), github.event.pull_request.number) && 'flashcard-private-review' || 'flashcard-test-fixtures' }}
+      name: flashcard-test-fixtures
       deployment: false
-    # ENG-787: one leg per mint keyset id shape, as flash-pos's card relay job
-    # runs them (ENG-824): v1 (8-byte ids, forge's) and v2 (33-byte ids, as
-    # Minibits and Macadamia serve; a card slot holds the first 8 bytes). The
-    # fee leg runs the engine against a mint charging 100 ppk on inputs, below
-    # the UI only: the flows' amounts are written for a mint with no fee.
-    # The mint-b legs (ENG-787: a card at a mint of its own) are cardsim-jest
-    # only, like the fee leg, one per shape and fee: they start a second mint,
-    # which no flow leg needs.
     strategy:
       fail-fast: false
       matrix:
         include:
+          - { ids: v2, fee: 100, mintB: false }
+          - { ids: v1, fee: 0, mintB: true }
+          - { ids: v2, fee: 0, mintB: true }
+          - { ids: v2, fee: 100, mintB: true }
+    # These legs finished in about 10 minutes on macos-15; Linux should be
+    # similar or faster. Leave room for a cold yarn install.
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "yarn"
+
+      - name: Install JS dependencies
+        run: yarn install --frozen-lockfile
+
+      # The card and the mint come up first: a broken stack fails in minutes.
+      # cashu-javacard is checked out before Java: the Maven cache keys on
+      # cardsim's pom.xml, and this workspace has none.
+      - name: Checkout cashu-javacard (cardsim)
+        uses: actions/checkout@v7
+        with:
+          repository: cashucard/cashucard
+          ref: ${{ env.CASHU_JAVACARD_REF }}
+          path: .e2e/cashu-javacard
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: .e2e/cashu-javacard/tools/cardsim/pom.xml
+
+      - name: Start the card bridge
+        run: |
+          mvn -B -q -f .e2e/cashu-javacard/tools/cardsim/pom.xml package -DskipTests
+          nohup java -jar .e2e/cashu-javacard/tools/cardsim/target/cardsim.jar --port 9876 \
+            > .e2e/cardsim.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS "$BRIDGE_URL/state" > /dev/null && break; sleep 1; done
+          curl -fsS "$BRIDGE_URL/state" > /dev/null
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # Nutshell 0.20.3 derives a v2 keyset id (33 bytes, "01" + 64 hex) on
+      # first start; VERSION=0.19.2 makes it derive a v1 id (8 bytes), as
+      # forge's keysets are. A card slot holds 8 bytes: a v1 id whole, a v2 id
+      # by its first 8, which the app maps to the mint's full id (ENG-787).
+      - name: Start the mint (Nutshell, FakeWallet, ${{ matrix.ids }} keyset ids)
+        env:
+          MINT_IDS: ${{ matrix.ids }}
+          MINT_FEE_PPK: ${{ matrix.fee }}
+        run: |
+          python -m pip install --no-deps "cashu==${NUTSHELL_VERSION}"
+          python -c 'import importlib.metadata as m, re; print("\n".join(re.sub(r" \((.*)\)", r"\1", r) for r in m.requires("cashu") if not r.startswith("breez")))' > "$RUNNER_TEMP/nutshell-deps.txt"
+          python -m pip install -r "$RUNNER_TEMP/nutshell-deps.txt" \
+            "breez-sdk-spark==${NUTSHELL_BREEZ_SPARK}" "marshmallow<4" "limits<4"
+          mkdir -p .e2e/mint
+          cd .e2e/mint
+          if [ "$MINT_IDS" = v1 ]; then export VERSION=0.19.2; fi
+          MINT_PRIVATE_KEY=ci-e2e-only \
+            MINT_BACKEND_BOLT11_SAT=FakeWallet MINT_LISTEN_PORT=3338 \
+            MINT_INPUT_FEE_PPK="$MINT_FEE_PPK" MINT_RATE_LIMIT=FALSE FAKEWALLET_DELAY_INCOMING_PAYMENT=0 \
+            nohup mint > ../mint.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS "$MINT_URL/v1/keysets" > /dev/null && break; sleep 1; done
+          keysets=$(curl -fsS "$MINT_URL/v1/keysets")
+          echo "$keysets"
+          # The leg's id shape and fee, or fail here rather than test the wrong mint.
+          # shellcheck disable=SC2016 # JavaScript, not shell: nothing to expand.
+          KEYSETS="$keysets" node -e '
+            const { keysets } = JSON.parse(process.env.KEYSETS);
+            const active = keysets.filter((k) => k.active && k.unit === "sat");
+            const want = process.env.MINT_IDS === "v2" ? /^01[0-9a-f]{64}$/ : /^00[0-9a-f]{14}$/;
+            const fee = Number(process.env.MINT_FEE_PPK);
+            if (active.length !== 1 || !want.test(active[0].id) || (active[0].input_fee_ppk ?? 0) !== fee) {
+              console.error(`expected one active sat keyset, ${process.env.MINT_IDS} id, ${fee} ppk: ` +
+                JSON.stringify(active));
+              process.exit(1);
+            }'
+
+      # Mint B: the leg's id shape and fee, its own key and database, so its
+      # keysets are not mint A's. Nutshell is installed by the step above.
+      - name: Start mint B (Nutshell, FakeWallet, ${{ matrix.ids }} keyset ids)
+        if: matrix.mintB
+        env:
+          MINT_IDS: ${{ matrix.ids }}
+          MINT_FEE_PPK: ${{ matrix.fee }}
+        run: |
+          mkdir -p .e2e/mint-b
+          cd .e2e/mint-b
+          if [ "$MINT_IDS" = v1 ]; then export VERSION=0.19.2; fi
+          MINT_PRIVATE_KEY=ci-e2e-only-mint-b CASHU_DIR="$PWD/.cashu" \
+            MINT_BACKEND_BOLT11_SAT=FakeWallet MINT_LISTEN_PORT=3339 \
+            MINT_INPUT_FEE_PPK="$MINT_FEE_PPK" MINT_RATE_LIMIT=FALSE FAKEWALLET_DELAY_INCOMING_PAYMENT=0 \
+            nohup mint > ../mint-b.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS "$MINT_B_URL/v1/keysets" > /dev/null && break; sleep 1; done
+          keysets=$(curl -fsS "$MINT_B_URL/v1/keysets")
+          echo "$keysets"
+          # B's id shape and fee too: a fee that did not take on B would run
+          # the spec's 0-fee branch on the 100 ppk leg, and pass.
+          # shellcheck disable=SC2016 # JavaScript, not shell: nothing to expand.
+          KEYSETS="$keysets" node -e '
+            const { keysets } = JSON.parse(process.env.KEYSETS);
+            const active = keysets.filter((k) => k.active && k.unit === "sat");
+            const want = process.env.MINT_IDS === "v2" ? /^01[0-9a-f]{64}$/ : /^00[0-9a-f]{14}$/;
+            const fee = Number(process.env.MINT_FEE_PPK);
+            if (active.length !== 1 || !want.test(active[0].id) || (active[0].input_fee_ppk ?? 0) !== fee) {
+              console.error(`mint B: expected one active sat keyset, ${process.env.MINT_IDS} id, ${fee} ppk: ` +
+                JSON.stringify(active));
+              process.exit(1);
+            }'
+          # Two mints, two keysets: a card at B must never be answered by A.
+          a=$(curl -fsS "$MINT_URL/v1/keysets") b=$(curl -fsS "$MINT_B_URL/v1/keysets") node -e '
+            const ids = (body) => JSON.parse(body).keysets.map((k) => k.id);
+            const shared = ids(process.env.a).filter((id) => ids(process.env.b).includes(id));
+            if (shared.length) { console.error(`mints A and B share keysets: ${shared}`); process.exit(1); }'
+
+      - name: Start the fixture server and smoke every fixture
+        env:
+          MINT_B: ${{ matrix.mintB }}
+        run: |
+          mint_b=()
+          if [ "$MINT_B" = true ]; then mint_b=(--mint-b "$MINT_B_URL"); fi
+          nohup node_modules/.bin/tsx scripts/e2e/card-fixtures.ts serve --port 9877 \
+            --bridge "$BRIDGE_URL" --mint "$MINT_URL" "${mint_b[@]}" \
+            > .e2e/fixtures.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS "$FIXTURES_URL/health" > /dev/null && break; sleep 1; done
+          for fixture in fresh owned loaded spent full blocked limited missing-small missing-mid; do
+            curl -fsS -X POST "$FIXTURES_URL/load/$fixture"; echo
+          done
+
+      # The top-up engine and the dev card transport against the same card
+      # and mint, below the UI: no wallet, so no sign-in needed. The mint-b
+      # legs run the mint-B spec instead.
+      - name: Top-up against cardsim (jest, opt-in spec)
+        if: ${{ !matrix.mintB }}
+        env:
+          CARDSIM_URL: ${{ env.BRIDGE_URL }}
+          CARD_MINT_URL: ${{ env.MINT_URL }}
+          CARD_FIXTURES_URL: ${{ env.FIXTURES_URL }}
+        run: yarn test __tests__/integration/card-topup-cardsim.spec.ts
+
+      # ENG-826: the wallet's setup record across a restart, and the GET_CARD
+      # read-back after SET_CARD, against the real applet.
+      - name: Setup record and read-back against cardsim (jest, opt-in spec)
+        if: ${{ !matrix.mintB }}
+        env:
+          CARDSIM_URL: ${{ env.BRIDGE_URL }}
+          CARD_MINT_URL: ${{ env.MINT_URL }}
+          CARD_FIXTURES_URL: ${{ env.FIXTURES_URL }}
+        run: yarn test __tests__/integration/card-setup-cardsim.spec.ts
+
+      - name: A card at a mint of its own against cardsim (jest, opt-in spec)
+        if: matrix.mintB
+        env:
+          CARDSIM_URL: ${{ env.BRIDGE_URL }}
+          CARD_MINT_URL: ${{ env.MINT_URL }}
+          CARD_MINT_B_URL: ${{ env.MINT_B_URL }}
+          CARD_MINT_FEE_PPK: ${{ matrix.fee }}
+          CARD_FIXTURES_URL: ${{ env.FIXTURES_URL }}
+        run: yarn test __tests__/integration/card-mint-b-cardsim.spec.ts
+
+      # These legs never sign in, so E2E_TOKEN is unset and the scrub is a
+      # no-op; keep the same step as the flow legs so artifact handling stays
+      # identical.
+      - name: Scrub the session token from the results
+        id: scrub
+        if: always()
+        run: |
+          [ -n "$E2E_TOKEN" ] || exit 0
+          # Any Kratos session token, not just this one: a token typed with a
+          # character dropped is still most of the real one.
+          for f in .e2e/*.log .e2e/maestro-*.xml .e2e/samples/*.txt .e2e/probe/* build/xcodebuild-e2e.log; do
+            if [ -f "$f" ]; then
+              perl -pi -e 's/\Q$ENV{E2E_TOKEN}\E/***/g; s/ory_st_[A-Za-z0-9]+/ory_st_***/g' "$f"
+            fi
+          done
+          # Decide on the output, not the exit status: a missing path makes
+          # grep exit 2 even when it matched, which would hide a leftover token.
+          left="$(grep -rlF -- "$E2E_TOKEN" .e2e/*.log .e2e/maestro-*.xml .e2e/samples/*.txt .e2e/probe build/xcodebuild-e2e.log 2>/dev/null || true)"
+          if [ -n "$left" ]; then
+            echo "::error::The session token is still in the results"
+            exit 1
+          fi
+
+      - name: Upload results
+        if: always() && steps.scrub.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: flashcard-e2e-${{ matrix.ids }}-${{ matrix.fee }}ppk
+          path: |
+            .e2e/*.log
+            .e2e/maestro-*.xml
+            .e2e/samples/*.txt
+            .e2e/probe/*
+            ~/.maestro/tests/**/*.png
+          # .e2e is a dot directory: without this the logs and the JUnit
+          # report are silently left out and only the screenshots go up.
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+
+  flashcard-e2e:
+    name: Flashcard flows (iOS simulator, ${{ matrix.ids }} keyset ids, ${{ matrix.fee }} ppk)
+    runs-on: macos-15
+    # A maintainer can allow specific PRs to use a temporary TEST session.
+    # The review environment also enforces the allowed pull-request refs.
+    environment:
+      name: ${{ github.event.pull_request.head.repo.full_name == github.repository && contains(fromJSON(vars.FLASHCARD_PRIVATE_REVIEW_PRS || '[]'), github.event.pull_request.number) && 'flashcard-private-review' || 'flashcard-test-fixtures' }}
+      deployment: false
+    # ENG-787: one leg per mint keyset id shape, as flash-pos's card relay job
+    # runs them (ENG-824): v1 (8-byte ids, forge's) and v2 (33-byte ids, as
+    # Minibits and Macadamia serve; a card slot holds the first 8 bytes).
+    # Cap concurrency so a third macOS job would queue rather than sit
+    # unassigned until GitHub cancels it.
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
           - { ids: v1, fee: 0, flows: true, mintB: false }
           - { ids: v2, fee: 0, flows: true, mintB: false }
-          - { ids: v2, fee: 100, flows: false, mintB: false }
-          - { ids: v1, fee: 0, flows: false, mintB: true }
-          - { ids: v2, fee: 0, flows: false, mintB: true }
-          - { ids: v2, fee: 100, flows: false, mintB: true }
     # Native setup/build plus passing flows took about 90 minutes in #817.
     # Allow time for token revocation and post-job cleanup as well.
     timeout-minutes: 120
